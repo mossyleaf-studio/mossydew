@@ -13,7 +13,7 @@
         "mossesMisted": "Mousses en pot : {mosses}, × {factor} grâce aux brumisateurs (+{bonus} %)",
         "pots": "Pots",
         "potsUsed": "{used} / {total}",
-        "potsMax": "Chaque mousse augmente le rendement · jusqu’à {max} avec une verrière plus grande",
+        "potsMax": "Chaque mousse en pot augmente le rendement · jusqu’à {max} pots avec une verrière plus grande",
         "watering": "Arrosage",
         "multiplier": "× {n}",
         "wateringHint": "2 + niveau du récupérateur {level} · Planter reçoit le rendement × {n}, Arroser × {half}"
@@ -77,7 +77,7 @@
             "upgradeTo": "Passer le récupérateur d’eau de pluie au niveau {level}",
             "upgraded": "Le récupérateur d’eau de pluie passe au niveau {level}."
         },
-        "hint": "Les améliorations sont immédiates et définitives. La verrière ajoute des pots, les brumisateurs augmentent le rendement, le récupérateur rend l’arrosage plus généreux."
+        "hint": "Les améliorations sont immédiates et définitives. La verrière ajoute des pots, les brumisateurs augmentent le rendement, le récupérateur augmente le multiplicateur d’arrosage."
     },
     "expedition": {
         "section": "Expédition",

@@ -21,15 +21,15 @@
     },
     "streak_3": {
         "title": "Three damp mornings",
-        "description": "Complete something 3 days in a row."
+        "description": "Complete at least one task 3 days in a row."
     },
     "streak_7": {
         "title": "A week of dew",
-        "description": "Complete something 7 days in a row."
+        "description": "Complete at least one task 7 days in a row."
     },
     "streak_30": {
         "title": "Survives anything",
-        "description": "Complete something 30 days in a row."
+        "description": "Complete at least one task 30 days in a row."
     },
     "water_10": {
         "title": "Quick waterer",
@@ -41,7 +41,7 @@
     },
     "matrix_sorter": {
         "title": "Tidy patch",
-        "description": "Place 20 tasks in the matrix."
+        "description": "Sort 20 tasks into a matrix quadrant."
     },
     "field_trip": {
         "title": "Field trip",
@@ -49,7 +49,7 @@
     },
     "dew_1000": {
         "title": "Morning dew",
-        "description": "Gather 1,000 dew in the greenhouse."
+        "description": "Gather 1,000 dew in all."
     },
     "glasshouse_5": {
         "title": "Growing glasshouse",

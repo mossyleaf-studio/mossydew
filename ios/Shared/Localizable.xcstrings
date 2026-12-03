@@ -269,13 +269,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Subtasks still open"
+            "value" : "Completes once its subtasks are done"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sous-tâches en cours"
+            "value" : "Se termine quand ses sous-tâches sont faites"
           }
         }
       }

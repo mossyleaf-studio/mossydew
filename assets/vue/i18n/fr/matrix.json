@@ -1,6 +1,6 @@
 {
     "title": "Matrice",
-    "subtitle": "Glissez les tâches dans un quadrant. Toutes les listes suivent cet ordre.",
+    "subtitle": "Glissez chaque tâche dans un quadrant. Toutes les listes de tâches sont triées par quadrant : Arroser d’abord, puis Planter, Tailler, Composter, et les tâches à trier en dernier.",
     "unsorted": "À trier",
     "unsortedHint": "Glissez-les dans un quadrant pour les classer.",
     "urgent": "Urgent",

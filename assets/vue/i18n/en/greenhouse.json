@@ -5,7 +5,7 @@
     "amount": "{n} dew",
     "resources": {
         "dew": "Dew",
-        "gathered": "Spent on facilities and field trips · {gathered} gathered in all",
+        "gathered": "Spend it on facilities and field trips · {gathered} gathered in all",
         "yield": "Yield",
         "perTask": "{yield} / task",
         "noMoss": "No moss potted: empty pots yield nothing",
@@ -13,7 +13,7 @@
         "mossesMisted": "Potted mosses: {mosses}, × {factor} from the misters (+{bonus}%)",
         "pots": "Pots",
         "potsUsed": "{used} / {total}",
-        "potsMax": "Each moss adds to the yield · up to {max} with a bigger glasshouse",
+        "potsMax": "Each potted moss raises the yield · up to {max} pots with a bigger glasshouse",
         "watering": "Watering",
         "multiplier": "× {n}",
         "wateringHint": "2 + rain barrel level {level} · Plant tasks get the yield × {n}, Water tasks × {half}"
@@ -77,7 +77,7 @@
             "upgradeTo": "Upgrade the Rain barrel to level {level}",
             "upgraded": "Rain barrel raised to level {level}."
         },
-        "hint": "Upgrades are instant and permanent. The glasshouse adds pots, the misters raise the yield, the rain barrel makes watering bigger."
+        "hint": "Upgrades are instant and permanent. The glasshouse adds pots, the misters raise the yield, the rain barrel raises the watering multiplier."
     },
     "expedition": {
         "section": "Expedition",

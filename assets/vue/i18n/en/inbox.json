@@ -2,7 +2,7 @@
     "title": "Inbox",
     "subtitle": "Tasks without a project.",
     "empty": {
-        "title": "Inbox zero",
+        "title": "Your inbox is empty",
         "hint": "New tasks without a project land here."
     }
 }

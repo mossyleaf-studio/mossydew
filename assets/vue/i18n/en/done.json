@@ -4,10 +4,10 @@
     "older": "Show older",
     "empty": {
         "title": "Nothing done yet",
-        "hint": "Completed tasks gather here, day by day."
+        "hint": "Tasks you complete show up here, grouped by day."
     },
     "quiet": {
         "title": "A quiet month",
-        "hint": "Older completed tasks are still here."
+        "hint": "Press Show older below to see the tasks you completed before."
     }
 }

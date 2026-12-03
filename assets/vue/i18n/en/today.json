@@ -2,11 +2,11 @@
     "title": "Today",
     "composer": "Add a task for today",
     "left": "Nothing left | 1 task left | {count} tasks left",
-    "earlier": "From earlier",
+    "earlier": "Planned for earlier days",
     "moveAll": "Move all to today",
     "done": "Done today",
     "empty": {
         "title": "Nothing planned today",
-        "hint": "Add a task above, or use the sun on any task to bring it here."
+        "hint": "Add a task above, or press the sun button on a task in another list to plan it for today."
     }
 }

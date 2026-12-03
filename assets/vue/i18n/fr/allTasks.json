@@ -1,6 +1,6 @@
 {
     "title": "Toutes les tâches",
-    "summary": "{total} en cours : {tasks} et {subtasks}, rangées dans leur tâche tant que vous ne l’ouvrez pas.",
+    "summary": "{total} en cours : {tasks} et {subtasks}. Les sous-tâches restent repliées dans leur tâche tant que vous ne l’ouvrez pas.",
     "summaryFlat": "Rien en cours | 1 tâche en cours | {count} tâches en cours",
     "tasks": "{count} tâche | {count} tâches",
     "subtasks": "{count} sous-tâche | {count} sous-tâches",

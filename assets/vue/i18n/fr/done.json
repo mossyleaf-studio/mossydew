@@ -1,13 +1,13 @@
 {
     "title": "Terminées",
     "subtitle": "Rien de terminé ces 30 derniers jours | 1 tâche terminée ces 30 derniers jours | {count} tâches terminées ces 30 derniers jours",
-    "older": "Voir plus ancien",
+    "older": "Afficher les plus anciennes",
     "empty": {
         "title": "Rien de terminé pour l’instant",
-        "hint": "Les tâches terminées s’accumulent ici, jour après jour."
+        "hint": "Les tâches que vous terminez s’affichent ici, regroupées par jour."
     },
     "quiet": {
         "title": "Un mois calme",
-        "hint": "Les tâches terminées plus anciennes sont toujours là."
+        "hint": "Appuyez sur « Afficher les plus anciennes » ci-dessous pour voir les tâches terminées avant."
     }
 }

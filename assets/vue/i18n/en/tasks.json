@@ -18,7 +18,7 @@
     },
     "plan": {
         "open": "Plan",
-        "title": "Do it…",
+        "title": "Plan it for…",
         "today": "Today",
         "tomorrow": "Tomorrow",
         "next_week": "Next week",
@@ -26,10 +26,10 @@
         "none": "Not planned"
     },
     "menu": {
-        "open": "More for “{title}”",
+        "open": "More actions for “{title}”",
         "edit": "Edit",
         "addSubtask": "Add a subtask",
-        "promote": "Make it a task",
+        "promote": "Make it a standalone task",
         "select": "Select",
         "deselect": "Deselect"
     },
@@ -39,7 +39,7 @@
         "notes": "Notes",
         "project": "Project",
         "deadline": "Deadline",
-        "matrix": "Matrix",
+        "matrix": "Matrix quadrant",
         "delete": "Delete task",
         "deleteMessage": "“{title}” will be deleted. XP already earned is kept.",
         "repeat": "Repeat"
@@ -90,9 +90,9 @@
         "move": "Move",
         "delete": "Delete the selected tasks",
         "deleteMessage": "This task will be deleted. XP already earned is kept. | These {count} tasks will be deleted. XP already earned is kept.",
-        "clear": "Clear the selection",
-        "done": "Done for 1 task. | Done for {count} tasks.",
-        "partial": "Done for {done}, refused for {failed}: {error}",
+        "clear": "Deselect all",
+        "done": "Applied to 1 task. | Applied to {count} tasks.",
+        "partial": "Applied to {done}, failed for {failed}: {error}",
         "refused": "Not completed."
     }
 }

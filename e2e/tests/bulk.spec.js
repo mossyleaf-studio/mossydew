@@ -28,7 +28,7 @@ test('selected tasks are sorted, planned and completed together', async ({ page 
 
     await bar.getByRole('button', { name: 'Matrix' }).click();
     await page.getByRole('menuitem', { name: /Plant/ }).click();
-    await expect(page.getByTestId('toast').getByText('Done for 3 tasks.')).toBeVisible();
+    await expect(page.getByTestId('toast').getByText('Applied to 3 tasks.')).toBeVisible();
     await expect(bar).toBeHidden();
 
     await row(page, tasks[0]).locator('.task-row__meta').click({ modifiers: ['ControlOrMeta'] });

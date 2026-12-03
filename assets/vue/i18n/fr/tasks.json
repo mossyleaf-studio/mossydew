@@ -18,7 +18,7 @@
     },
     "plan": {
         "open": "Planifier",
-        "title": "À faire…",
+        "title": "Prévoir pour…",
         "today": "Aujourd’hui",
         "tomorrow": "Demain",
         "next_week": "La semaine prochaine",
@@ -29,7 +29,7 @@
         "open": "Plus d’options pour « {title} »",
         "edit": "Modifier",
         "addSubtask": "Ajouter une sous-tâche",
-        "promote": "En faire une tâche",
+        "promote": "En faire une tâche à part entière",
         "select": "Sélectionner",
         "deselect": "Désélectionner"
     },
@@ -39,7 +39,7 @@
         "notes": "Notes",
         "project": "Projet",
         "deadline": "Échéance",
-        "matrix": "Matrice",
+        "matrix": "Quadrant de la matrice",
         "delete": "Supprimer la tâche",
         "deleteMessage": "« {title} » sera supprimée. L’XP déjà gagnée est conservée.",
         "repeat": "Répéter"
@@ -90,9 +90,9 @@
         "move": "Déplacer",
         "delete": "Supprimer les tâches sélectionnées",
         "deleteMessage": "Cette tâche sera supprimée. L’XP déjà gagnée est conservée. | Ces {count} tâches seront supprimées. L’XP déjà gagnée est conservée.",
-        "clear": "Vider la sélection",
-        "done": "Fait pour 1 tâche. | Fait pour {count} tâches.",
-        "partial": "Fait pour {done}, refusé pour {failed} : {error}",
+        "clear": "Tout désélectionner",
+        "done": "Appliqué à 1 tâche. | Appliqué à {count} tâches.",
+        "partial": "Appliqué à {done}, échec pour {failed} : {error}",
         "refused": "Non terminée."
     }
 }

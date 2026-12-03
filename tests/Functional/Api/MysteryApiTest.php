@@ -103,7 +103,7 @@ final class MysteryApiTest extends WebTestCase
 
         $client->jsonRequest('PUT', $notes, ['placements' => [null], 'crosses' => []]);
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('These notes do not fit the board.', Json::string(self::body($client), 'detail'));
+        self::assertSame('These marks do not fit the floor plan. Reload the page and try again.', Json::string(self::body($client), 'detail'));
 
         $client->jsonRequest('PUT', $notes, ['placements' => [$size * $size, ...array_fill(0, $size - 1, null)], 'crosses' => []]);
         self::assertResponseStatusCodeSame(422);
@@ -165,7 +165,7 @@ final class MysteryApiTest extends WebTestCase
         $client->jsonRequest('POST', $accusation, ['placements' => [$solution[1], $solution[0], ...\array_slice($solution, 2)], 'murderer' => $case->murderer()]);
         self::assertResponseStatusCodeSame(422);
         $swapped = Json::string(self::body($client), 'detail');
-        self::assertSame('Something doesn’t add up yet. Look again.', $swapped);
+        self::assertSame('Not quite: someone is on the wrong square, or you accused the wrong person. Check the clues and try again.', $swapped);
 
         $client->jsonRequest('POST', $accusation, ['placements' => $solution, 'murderer' => $case->victim()]);
         self::assertResponseStatusCodeSame(422);
@@ -175,7 +175,7 @@ final class MysteryApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
 
         $client->jsonRequest('POST', $accusation, ['placements' => $solution, 'murderer' => $case->victim()], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
-        self::assertSame('Quelque chose ne colle pas encore. Regardez de plus près.', Json::string(self::body($client), 'detail'));
+        self::assertSame('Pas tout à fait : quelqu’un n’est pas sur la bonne case, ou vous accusez la mauvaise personne. Relisez les indices et réessayez.', Json::string(self::body($client), 'detail'));
 
         $client->jsonRequest('GET', '/api/mystery');
         self::assertSame([false, null, null, 0], [

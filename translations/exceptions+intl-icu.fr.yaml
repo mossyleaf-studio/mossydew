@@ -48,6 +48,6 @@ goal:
     needs_friends: 'Choisissez au moins une personne parmi vos amis pour le partager.'
     ends_in_the_past: 'Choisissez une date de fin à partir d’aujourd’hui.'
 mystery:
-    wrong_accusation: 'Quelque chose ne colle pas encore. Regardez de plus près.'
+    wrong_accusation: 'Pas tout à fait : quelqu’un n’est pas sur la bonne case, ou vous accusez la mauvaise personne. Relisez les indices et réessayez.'
     case_still_open: 'Terminez l’enquête en cours avant d’en ouvrir une nouvelle.'
-    invalid_notes: 'Ces notes ne correspondent pas au plan.'
+    invalid_notes: 'Ces marques ne correspondent pas au plan. Rechargez la page et réessayez.'

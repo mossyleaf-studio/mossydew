@@ -48,6 +48,6 @@ goal:
     needs_friends: 'Choose at least one friend to share the goal with.'
     ends_in_the_past: 'Pick an end date from today on.'
 mystery:
-    wrong_accusation: 'Something doesn’t add up yet. Look again.'
+    wrong_accusation: 'Not quite: someone is on the wrong square, or you accused the wrong person. Check the clues and try again.'
     case_still_open: 'Finish your current case before opening a new one.'
-    invalid_notes: 'These notes do not fit the board.'
+    invalid_notes: 'These marks do not fit the floor plan. Reload the page and try again.'

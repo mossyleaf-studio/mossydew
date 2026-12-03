@@ -2,7 +2,7 @@
     "title": "Boîte de réception",
     "subtitle": "Les tâches sans projet.",
     "empty": {
-        "title": "Boîte vide",
+        "title": "Votre boîte de réception est vide",
         "hint": "Les nouvelles tâches sans projet arrivent ici."
     }
 }

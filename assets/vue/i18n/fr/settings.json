@@ -2,12 +2,12 @@
     "title": "Réglages",
     "preferences": "Préférences",
     "timezone": "Fuseau horaire",
-    "timezoneHint": "Décide quand votre journée commence et se termine.",
+    "timezoneHint": "Fixe quand votre journée commence et se termine, pour Aujourd’hui, les séries et les échéances.",
     "timezoneSaved": "Fuseau horaire enregistré.",
     "language": "Langue",
     "sound": "Son de goutte quand une tâche est faite",
     "mysteries": "Mystères moussus",
-    "mysteriesHint": "Une énigme de logique : chaque tâche terminée révèle un indice. La désactiver garde votre affaire en cours.",
+    "mysteriesHint": "Une énigme de logique : chaque tâche terminée révèle un indice. La désactiver arrête les nouveaux indices et garde votre affaire en cours.",
     "import": {
         "title": "Importer depuis Super Productivity",
         "intro": "Exportez une sauvegarde depuis les réglages de Super Productivity, puis choisissez le fichier ici. Les tâches ouvertes arrivent avec leur projet, leurs étiquettes urgent et important (en quadrants de la matrice), leur jour prévu, leur échéance, leurs notes et leurs sous-tâches. Les tâches faites restent là-bas, et réimporter le même fichier n’ajoute rien de nouveau.",
@@ -17,10 +17,10 @@
     },
     "injust": {
         "title": "Injust Release",
-        "intro": "Injust Release peut envoyer ses étapes, étapes de studio et posts dans un projet Injust ici, et récupère ce que vous cochez, sautez ou rouvrez. MossyDew n’affiche que ce qui est en retard ou à faire dans les 14 jours. Créez un jeton, puis collez cette adresse et le jeton dans Injust Release › Réglages › Tâches › MossyDew.",
+        "intro": "Injust Release peut envoyer ses étapes, étapes de studio et publications dans un projet Injust ici, et récupère ce que vous cochez, sautez ou rouvrez. MossyDew n’affiche que ce qui est en retard ou à faire dans les 14 jours. Créez un jeton, puis collez cette adresse et le jeton dans Injust Release › Réglages › Tâches › MossyDew.",
         "off": "Non connecté.",
         "waitingFirst": "Jeton prêt : en attente des tâches d’Injust Release.",
-        "lastFeed": "Injust Release a envoyé ses tâches le {moment}. Changements en attente : {count}.",
+        "lastFeed": "Injust Release a envoyé ses tâches le {moment}. Changements en attente de récupération par Injust Release : {count}.",
         "create": "Créer un jeton",
         "replace": "Remplacer le jeton",
         "revoke": "Déconnecter",
@@ -44,7 +44,7 @@
     "credits": "Crédits et licences",
     "appearance": {
         "title": "Apparence",
-        "intro": "Choisissez les couleurs, le style et les icônes de l’application, rien que pour vous. MossyDew reprend les thèmes de MossyTrunk ; le style douillet et les icônes Phosphor sont ceux de muhmeal.",
+        "intro": "Choisissez les couleurs, le style et les icônes de l’application. Ils ne s’appliquent qu’à votre compte, sur tous vos appareils. MossyDew reprend les thèmes de MossyTrunk ; le style douillet et les icônes Phosphor sont ceux de muhmeal.",
         "themesLabel": "Thème",
         "saved": "Apparence enregistrée.",
         "themes": {

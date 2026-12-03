@@ -153,6 +153,6 @@ test('a wrong accusation is refused without saying what is wrong', async ({ page
     await page.getByTestId('suspect').first().click();
     await page.getByTestId('accuse').click();
 
-    await expect(page.getByTestId('toast').filter({ hasText: 'Look again' })).toBeVisible();
+    await expect(page.getByTestId('toast').filter({ hasText: 'Check the clues and try again' })).toBeVisible();
     await expect(page.getByTestId('verdict')).toHaveCount(0);
 });

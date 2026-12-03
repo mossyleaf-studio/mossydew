@@ -21,15 +21,15 @@
     },
     "streak_3": {
         "title": "Trois matins humides",
-        "description": "Terminez quelque chose 3 jours de suite."
+        "description": "Terminez au moins une tâche 3 jours de suite."
     },
     "streak_7": {
         "title": "Une semaine de rosée",
-        "description": "Terminez quelque chose 7 jours de suite."
+        "description": "Terminez au moins une tâche 7 jours de suite."
     },
     "streak_30": {
         "title": "Increvable",
-        "description": "Terminez quelque chose 30 jours de suite."
+        "description": "Terminez au moins une tâche 30 jours de suite."
     },
     "water_10": {
         "title": "Arrosage express",
@@ -41,7 +41,7 @@
     },
     "matrix_sorter": {
         "title": "Carré bien rangé",
-        "description": "Placez 20 tâches dans la matrice."
+        "description": "Classez 20 tâches dans un quadrant de la matrice."
     },
     "field_trip": {
         "title": "Sortie bryologique",
@@ -49,7 +49,7 @@
     },
     "dew_1000": {
         "title": "Rosée du matin",
-        "description": "Récoltez 1 000 gouttes de rosée dans la serre."
+        "description": "Récoltez 1 000 gouttes de rosée en tout."
     },
     "glasshouse_5": {
         "title": "Verrière en croissance",
@@ -65,7 +65,7 @@
     },
     "common_ground": {
         "title": "Terrain commun",
-        "description": "Atteindre un objectif commun avec des amis."
+        "description": "Atteignez un objectif commun avec vos amis."
     },
     "first_case": {
         "title": "Affaire classée",

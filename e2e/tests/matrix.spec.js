@@ -7,7 +7,7 @@ test('a task sorted into Water moves above every other quadrant in today', async
     await page.getByLabel('New task').fill(task);
     await page.getByLabel('New task').press('Enter');
 
-    await row(page, task).getByRole('button', { name: `More for “${task}”` }).click();
+    await row(page, task).getByRole('button', { name: `More actions for “${task}”` }).click();
     await page.getByRole('menuitemradio', { name: /Water/ }).click();
 
     await expect(row(page, task)).toHaveClass(/task-row--do_first/);
@@ -32,7 +32,7 @@ test('the matrix filters by project and plans tasks from its rows', async ({ pag
     await expect(page.getByRole('heading', { level: 1, name: project })).toBeVisible();
     await page.getByLabel('New task').fill(task);
     await page.getByLabel('New task').press('Enter');
-    await row(page, task).getByRole('button', { name: `More for “${task}”` }).click();
+    await row(page, task).getByRole('button', { name: `More actions for “${task}”` }).click();
     await page.getByRole('menuitemradio', { name: /Plant/ }).click();
     await expect(row(page, task)).toHaveClass(/task-row--schedule/);
 
@@ -62,20 +62,20 @@ test('sorting a parent asks whether its subtasks move along', async ({ page }) =
     const sketch = unique('Sketch');
     await page.getByLabel('New task').fill(parent);
     await page.getByLabel('New task').press('Enter');
-    await row(page, parent).getByRole('button', { name: `More for “${parent}”` }).click();
+    await row(page, parent).getByRole('button', { name: `More actions for “${parent}”` }).click();
     await page.getByRole('menuitem', { name: 'Add a subtask' }).click();
     await page.getByLabel('New subtask').fill(sketch);
     await page.getByLabel('New subtask').press('Enter');
     await page.getByLabel('New subtask').press('Escape');
     const question = page.getByRole('dialog', { name: 'Move the subtasks too?' });
 
-    await row(page, parent).getByRole('button', { name: `More for “${parent}”` }).click();
+    await row(page, parent).getByRole('button', { name: `More actions for “${parent}”` }).click();
     await page.getByRole('menuitemradio', { name: /Water/ }).click();
     await question.getByRole('button', { name: 'Leave them' }).click();
     await expect(row(page, parent)).toHaveClass(/task-row--do_first/);
     await expect(row(page, sketch)).toHaveClass(/task-row--unsorted/);
 
-    await row(page, parent).getByRole('button', { name: `More for “${parent}”` }).click();
+    await row(page, parent).getByRole('button', { name: `More actions for “${parent}”` }).click();
     await page.getByRole('menuitemradio', { name: /Plant/ }).click();
     await question.getByRole('button', { name: 'Move them too' }).click();
     await expect(row(page, parent)).toHaveClass(/task-row--schedule/);

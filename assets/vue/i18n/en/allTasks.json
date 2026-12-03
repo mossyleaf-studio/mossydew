@@ -1,6 +1,6 @@
 {
     "title": "All tasks",
-    "summary": "{total} open: {tasks} and {subtasks}, folded in their task until you open it.",
+    "summary": "{total} open: {tasks} and {subtasks}. Subtasks stay folded inside their task until you open it.",
     "summaryFlat": "Nothing open | 1 open task | {count} open tasks",
     "tasks": "{count} task | {count} tasks",
     "subtasks": "{count} subtask | {count} subtasks",

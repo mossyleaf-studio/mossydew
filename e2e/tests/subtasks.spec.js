@@ -61,7 +61,7 @@ test('steps are added from the task menu, dragged onto a task and made tasks aga
     }
     const subtasks = page.locator('.task-list__subtasks .task-row');
 
-    await row(page, page1).getByRole('button', { name: `More for “${page1}”` }).click();
+    await row(page, page1).getByRole('button', { name: `More actions for “${page1}”` }).click();
     await page.getByRole('menuitem', { name: 'Add a subtask' }).click();
     await page.getByLabel('New subtask').fill(sketch);
     await page.getByLabel('New subtask').press('Enter');
@@ -79,8 +79,8 @@ test('steps are added from the task menu, dragged onto a task and made tasks aga
     await expect(subtasks.filter({ hasText: ink })).toBeVisible();
     await expect(row(page, page1)).toContainText('0/3');
 
-    await subtasks.filter({ hasText: ink }).getByRole('button', { name: `More for “${ink}”` }).click();
-    await page.getByRole('menuitem', { name: 'Make it a task' }).click();
+    await subtasks.filter({ hasText: ink }).getByRole('button', { name: `More actions for “${ink}”` }).click();
+    await page.getByRole('menuitem', { name: 'Make it a standalone task' }).click();
     await expect(subtasks).toHaveCount(2);
     await expect(row(page, ink)).toBeVisible();
     await expect(row(page, page1)).toContainText('0/2');
@@ -103,7 +103,7 @@ test('moving steps between tasks leaves every task once on the page', async ({ p
     }
     const subtasks = page.locator('.task-list__subtasks .task-row');
 
-    await row(page, pages).getByRole('button', { name: `More for “${pages}”` }).click();
+    await row(page, pages).getByRole('button', { name: `More actions for “${pages}”` }).click();
     await page.getByRole('menuitem', { name: 'Add a subtask' }).click();
     await page.getByLabel('New subtask').fill(fold);
     await page.getByLabel('New subtask').press('Enter');
@@ -117,8 +117,8 @@ test('moving steps between tasks leaves every task once on the page', async ({ p
 
     await row(page, binding).dragTo(row(page, pages).getByRole('button', { name: pages, exact: true }));
     await expect(subtasks.filter({ hasText: binding })).toBeVisible();
-    await subtasks.filter({ hasText: binding }).getByRole('button', { name: `More for “${binding}”` }).click();
-    await page.getByRole('menuitem', { name: 'Make it a task' }).click();
+    await subtasks.filter({ hasText: binding }).getByRole('button', { name: `More actions for “${binding}”` }).click();
+    await page.getByRole('menuitem', { name: 'Make it a standalone task' }).click();
     await expect(subtasks.filter({ hasText: binding })).toHaveCount(0);
 
     for (const title of [cover, pages, binding, fold]) {

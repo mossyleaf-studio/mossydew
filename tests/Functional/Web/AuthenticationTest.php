@@ -105,7 +105,7 @@ final class AuthenticationTest extends WebTestCase
         $client->request('GET', '/login/check', ['state' => $this->authorizeQuery($client)['state'], 'error' => 'access_denied']);
         $client->followRedirect();
 
-        self::assertSame('Your mossyleaf account does not have access to MossyDew yet.', Json::string(self::props($client), 'error'));
+        self::assertSame('Your mossyleaf account does not have access to MossyDew yet. Ask the mossyleaf administrator to give you access.', Json::string(self::props($client), 'error'));
     }
 
     public function testAnEmailTakenByAnotherAccountIsExplained(): void

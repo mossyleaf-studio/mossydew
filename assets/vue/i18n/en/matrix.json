@@ -1,6 +1,6 @@
 {
     "title": "Matrix",
-    "subtitle": "Drag tasks into a quadrant. Every list follows this order.",
+    "subtitle": "Drag each task into a quadrant. Every task list is sorted by quadrant: Water first, then Plant, Trim, Compost, and unsorted tasks last.",
     "unsorted": "Unsorted",
     "unsortedHint": "Drag these into a quadrant to rank them.",
     "urgent": "Urgent",
