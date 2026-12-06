@@ -30,6 +30,30 @@
         "undone": "Tout est revenu comme avant."
     },
     "done": "Faites aujourd’hui",
+    "next": {
+        "title": "À faire maintenant",
+        "reason": {
+            "started": "Vous l’avez déjà commencée",
+            "do_first": "Important et urgent",
+            "schedule": "Important, pas encore urgent",
+            "unsorted": "La suivante sur la liste du jour",
+            "delegate": "Urgent, moins important",
+            "eliminate": "Rien de plus pressant aujourd’hui"
+        },
+        "start": "Commencer",
+        "done": "Fait",
+        "swap": "Changer",
+        "swapLabel": "Proposer une autre tâche",
+        "announce": "À faire maintenant : {title}",
+        "doneToday": "1 faite aujourd’hui | {count} faites aujourd’hui",
+        "more": "Tout le reste aujourd’hui ({count})",
+        "empty": {
+            "clear": "La liste du jour est vide",
+            "hint": "Ajoutez une tâche ci-dessus, ou choisissez-en une dans la boîte de réception.",
+            "done": "1 faite aujourd’hui. | {count} faites aujourd’hui.",
+            "inbox": "Ouvrir la boîte de réception"
+        }
+    },
     "empty": {
         "title": "Rien de prévu aujourd’hui",
         "hint": "Ajoutez une tâche ci-dessus, ou appuyez sur le soleil d’une tâche dans une autre liste pour la prévoir aujourd’hui."

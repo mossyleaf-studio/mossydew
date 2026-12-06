@@ -30,6 +30,30 @@
         "undone": "Back as before."
     },
     "done": "Done today",
+    "next": {
+        "title": "Next up",
+        "reason": {
+            "started": "You already started it",
+            "do_first": "Important and urgent",
+            "schedule": "Important, not urgent yet",
+            "unsorted": "Next on today’s list",
+            "delegate": "Urgent, less important",
+            "eliminate": "Nothing more pressing today"
+        },
+        "start": "Start",
+        "done": "Done",
+        "swap": "Swap",
+        "swapLabel": "Show another task",
+        "announce": "Next up: {title}",
+        "doneToday": "1 done today | {count} done today",
+        "more": "Everything else today ({count})",
+        "empty": {
+            "clear": "Today’s list is clear",
+            "hint": "Add a task above, or pick one from the inbox.",
+            "done": "1 done today. | {count} done today.",
+            "inbox": "Open the inbox"
+        }
+    },
     "empty": {
         "title": "Nothing planned today",
         "hint": "Add a task above, or press the sun button on a task in another list to plan it for today."

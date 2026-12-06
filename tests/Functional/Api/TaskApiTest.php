@@ -230,6 +230,33 @@ final class TaskApiTest extends WebTestCase
         self::assertCount(1, self::body($client));
     }
 
+    public function testTodayHasNoNextWithoutAdhdMode(): void
+    {
+        $client = self::signedInClient();
+        self::create($client, 'Vet', ['plan' => 'today']);
+
+        $client->jsonRequest('GET', '/api/tasks/today');
+
+        self::assertSame(['date', 'today', 'earlier', 'done'], array_keys(self::body($client)));
+    }
+
+    public function testTodaySuggestsNextUpInAdhdMode(): void
+    {
+        $client = self::signedInClient();
+        self::create($client, 'Secret', ['plan' => 'today', 'dueOn' => '2026-10-06']);
+        $client->loginUser(SecurityUser::fromUser(self::createUser()));
+        $client->jsonRequest('PUT', '/api/me/adhd-mode', ['enabled' => true]);
+        self::assertResponseIsSuccessful();
+        $id = self::create($client, 'Vet', ['plan' => 'today', 'dueOn' => '2026-10-06']);
+
+        $client->jsonRequest('GET', '/api/tasks/today');
+
+        $body = self::body($client);
+        self::assertCount(1, Json::array($body, 'next'));
+        self::assertSame([$id, 'due', '2026-10-06'], [Json::string($body, 'next', 0, 'task', 'id'), Json::string($body, 'next', 0, 'reason'), Json::string($body, 'next', 0, 'dueOn')]);
+        self::assertArrayHasKey('parentTitle', Json::array($body, 'next', 0, 'task'));
+    }
+
     public function testATaskPlannedTodayInParisIsListedInTodayNotEarlier(): void
     {
         self::freezeAt('2026-10-06 22:30 UTC');

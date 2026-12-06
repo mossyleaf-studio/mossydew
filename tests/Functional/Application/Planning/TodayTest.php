@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Application\Planning;
 
+use App\Application\Identity\ChooseAdhdMode\ChooseAdhdModeHandler;
 use App\Application\Planning\ListTodayTasks\ListTodayTasksHandler;
+use App\Application\Planning\ListTodayTasks\NextView;
 use App\Application\Planning\ListTodayTasks\TodayView;
 use App\Application\Planning\MoveOverdueToToday\MoveOverdueToTodayHandler;
 use App\Application\Planning\ShowMatrix\ShowMatrixHandler;
@@ -83,6 +85,42 @@ final class TodayTest extends KernelTestCase
 
         self::assertSame('2026-10-06', $this->listToday()->date);
         self::assertSame([], $this->listToday()->today);
+    }
+
+    public function testNextUpIsOnlyForAdhdMode(): void
+    {
+        self::actAsNewUser();
+        self::createTask('Vet', PlanShortcut::Today);
+
+        $before = $this->listToday();
+        self::getContainer()->get(ChooseAdhdModeHandler::class)(true);
+        $after = $this->listToday();
+
+        self::assertNull($before->next);
+        self::assertSame(['Vet'], array_map(static fn (NextView $next): string => $next->task->title, $after->next ?? []));
+    }
+
+    public function testNextUpSuggestsAtMostFiveInPolicyOrderInTheUsersTimezone(): void
+    {
+        self::freezeAt('2026-10-06 22:30 UTC');
+        self::actAsNewUser('Europe/Paris');
+        self::getContainer()->get(ChooseAdhdModeHandler::class)(true);
+        self::createTask('Water', planDate: '2026-10-07', quadrant: Quadrant::DoFirst);
+        foreach ([1, 2, 3, 4] as $number) {
+            self::createTask("Plant $number", planDate: '2026-10-07', quadrant: Quadrant::Schedule);
+        }
+        self::createTask('Due in Paris', dueOn: '2026-10-07');
+
+        $next = $this->listToday()->next ?? [];
+
+        self::assertCount(5, $next);
+        self::assertSame([
+            ['Due in Paris', 'due', '2026-10-07'],
+            ['Water', 'do_first', null],
+            ['Plant 1', 'schedule', null],
+            ['Plant 2', 'schedule', null],
+            ['Plant 3', 'schedule', null],
+        ], array_map(static fn (NextView $view): array => [$view->task->title, $view->reason, $view->dueOn], $next));
     }
 
     public function testDoneTodayFollowsTheUsersTimezone(): void
