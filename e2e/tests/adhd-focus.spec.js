@@ -172,6 +172,28 @@ test.describe('Focus screen', () => {
         await expect(page).toHaveURL('/');
     });
 
+    test('a subtask shows its parent instead of steps and Done completes it', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const drawing = unique('Fox drawing');
+        const sketch = unique('Sketch');
+        await newProject(page, unique('Drawings'));
+        await newTask(page, drawing);
+        await addStep(page, drawing, sketch);
+
+        const step = page.locator('.task-list__subtasks .task-row', { hasText: sketch });
+        await step.getByRole('button', { name: `More actions for “${sketch}”` }).click();
+        await page.getByRole('menuitem', { name: 'Focus' }).click();
+
+        await expect(page.getByRole('heading', { level: 1, name: sketch })).toBeVisible();
+        await expect(page.locator('.focus__context')).toHaveText(`Step of “${drawing}”`);
+        await expect(page.getByText('Next step', { exact: true })).toHaveCount(0);
+        const completed = page.waitForResponse((response) => response.url().endsWith('/complete') && response.ok());
+        await page.getByRole('button', { name: 'Done', exact: true }).click();
+        await completed;
+        await expect(page.getByText(`“${sketch}” is done`)).toBeVisible();
+    });
+
     test('an unknown task shows the missing state, and reduced motion stops the bar easing', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await freshAccount(page);
