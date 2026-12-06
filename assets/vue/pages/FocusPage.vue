@@ -12,10 +12,11 @@ import { useApi } from '../composables/useApi.js';
 import { useDates } from '../composables/useDates.js';
 import { useFocusTimer } from '../composables/useFocusTimer.js';
 import { useProjects } from '../composables/useProjects.js';
+import { useStepSheet } from '../composables/useStepSheet.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
 import { useToast } from '../composables/useToast.js';
 import { dueWords } from '../focus/due.js';
-import { nextStep } from '../tasks/subtasks.js';
+import { canMakeSmaller, nextStep } from '../tasks/subtasks.js';
 
 const props = defineProps({
     id: { type: String, required: true },
@@ -28,11 +29,14 @@ const dates = useDates();
 const toast = useToast();
 const actions = useTaskActions();
 const focusTimer = useFocusTimer();
+const stepSheet = useStepSheet();
 const projects = useProjects();
 const task = ref(null);
 const subtasks = ref(null);
 const failure = ref(null);
 const busy = ref(null);
+const asking = ref(false);
+const yes = ref(null);
 const heading = ref(null);
 const announcement = ref('');
 
@@ -51,11 +55,13 @@ watch(() => props.id, () => {
 const step = computed(() => nextStep(subtasks.value ?? []));
 const current = computed(() => step.value ?? task.value);
 const progress = computed(() => ({ done: (subtasks.value ?? []).filter((subtask) => subtask.done).length, total: (subtasks.value ?? []).length }));
+const lastOpenStep = computed(() => step.value !== null && progress.value.total - progress.value.done === 1);
 const project = computed(() => projects.byId.value.get(task.value?.projectId));
 const due = computed(() => dueWords(task.value?.dueOn, dates.today.value));
 const dueText = computed(() => t(`focus.due.${due.value.key}`, { count: due.value.count, day: due.value.format && dates[due.value.format](task.value.dueOn) }));
 
 watch(heading, (element) => element?.focus({ preventScroll: true }));
+watch(yes, (button) => button?.$el.focus());
 watch(() => step.value?.id, (id, previous) => {
     if (id && previous) announcement.value = t('focus.next.announce', { title: step.value.title });
 });
@@ -64,10 +70,23 @@ watch(() => task.value?.done, (done) => {
 });
 
 async function complete(source) {
+    if (source !== 'last' && lastOpenStep.value) {
+        asking.value = true;
+        busy.value = 'asking';
+        return;
+    }
     busy.value = source;
     const completion = await actions.complete(current.value);
     if (completion && (source === 'timer' || task.value.done)) focusTimer.clear(props.id);
     busy.value = null;
+    asking.value = false;
+}
+
+function notYet() {
+    const pending = step.value;
+    asking.value = false;
+    busy.value = null;
+    stepSheet.open(task.value, { prompt: 'next', onFirstAdd: () => actions.complete(pending) });
 }
 
 function leave() {
@@ -115,9 +134,17 @@ async function later(when) {
                         <span :key="step.id" class="focus__step-title">{{ step.title }}</span>
                     </Transition>
                 </div>
-                <p class="focus__progress">{{ t('focus.next.progress', progress) }}</p>
+                <div v-if="asking" class="focus__last">
+                    <p class="focus__last-question" role="status">{{ t('focus.last.question', { title: task.title }) }}</p>
+                    <div class="focus__last-actions">
+                        <BaseButton variant="secondary" :disabled="busy === 'last'" @click="notYet">{{ t('focus.last.notYet') }}</BaseButton>
+                        <BaseButton ref="yes" :loading="busy === 'last'" @click="complete('last')">{{ t('focus.last.yes') }}</BaseButton>
+                    </div>
+                </div>
+                <p v-else class="focus__progress">{{ t('focus.next.progress', progress) }}</p>
                 <p class="visually-hidden" aria-live="polite">{{ announcement }}</p>
             </section>
+            <BaseButton v-if="canMakeSmaller(task)" variant="secondary" class="focus__smaller" @click="stepSheet.open(task)">{{ t('focus.steps.title') }}</BaseButton>
             <FocusTimer :task-id="id" :busy="busy !== null" :loading="busy === 'timer'" @done="complete('timer')" />
             <div class="focus__actions">
                 <BaseButton variant="ghost" @click="leave">{{ t('focus.leave') }}</BaseButton>
@@ -155,6 +182,11 @@ async function later(when) {
 .focus__step :deep(.drop-check) { width: 2.75rem; height: 2.75rem; }
 .focus__step-title { font-size: 1.5rem; overflow-wrap: anywhere; }
 .focus__progress { margin: 0; color: var(--color-muted); }
+.focus__last { display: flex; flex-direction: column; gap: var(--space-3); }
+.focus__last-question { margin: 0; overflow-wrap: anywhere; }
+.focus__last-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.focus__last-actions :deep(.button) { flex: 1; }
+.focus__smaller { width: 100%; }
 .focus-step-enter-active, .focus-step-leave-active { transition: opacity 150ms ease-out; }
 .focus-step-enter-from, .focus-step-leave-to { opacity: 0; }
 .focus__actions { display: flex; gap: var(--space-3); margin-top: auto; padding-top: var(--space-5); }

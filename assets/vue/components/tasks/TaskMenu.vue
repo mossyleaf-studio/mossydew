@@ -8,7 +8,9 @@ import {
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { adhdMode } from '../../composables/useAdhdMode.js';
+import { useStepSheet } from '../../composables/useStepSheet.js';
 import { QUADRANTS } from '../../tasks/quadrants.js';
+import { canMakeSmaller } from '../../tasks/subtasks.js';
 
 const props = defineProps({
     task: { type: Object, required: true },
@@ -19,6 +21,7 @@ const emit = defineEmits(['edit', 'classify', 'addSubtask', 'promote', 'select']
 const { t } = useI18n();
 const router = useRouter();
 const UNSORTED = 'unsorted';
+const stepSheet = useStepSheet();
 
 const quadrant = computed({
     get: () => props.task.quadrant ?? UNSORTED,
@@ -34,6 +37,7 @@ const quadrant = computed({
         <DropdownMenuPortal>
             <DropdownMenuContent class="popover task-menu" :side-offset="4" align="end">
                 <DropdownMenuItem v-if="adhdMode" class="popover__item" @select="router.push({ name: 'focus', params: { id: task.id } })">{{ t('tasks.menu.focus') }}</DropdownMenuItem>
+                <DropdownMenuItem v-if="adhdMode && canMakeSmaller(task)" class="popover__item" @select="stepSheet.open(task)">{{ t('tasks.menu.makeSmaller') }}</DropdownMenuItem>
                 <DropdownMenuItem class="popover__item" @select="emit('edit')">{{ t('tasks.menu.edit') }}<kbd class="popover__hint">e</kbd></DropdownMenuItem>
                 <DropdownMenuItem v-if="!task.parentId" class="popover__item" @select="emit('addSubtask')">{{ t('tasks.menu.addSubtask') }}<kbd class="popover__hint">s</kbd></DropdownMenuItem>
                 <DropdownMenuItem v-else class="popover__item" @select="emit('promote')">{{ t('tasks.menu.promote') }}</DropdownMenuItem>
