@@ -8,6 +8,8 @@
     "sound": "Son de goutte quand une tâche est faite",
     "mysteries": "Mystères moussus",
     "mysteriesHint": "Une énigme de logique : chaque tâche terminée révèle un indice. La désactiver arrête les nouveaux indices et garde votre affaire en cours.",
+    "adhdMode": "Mode TDAH",
+    "adhdModeHint": "Une tâche à la fois, une prochaine étape claire et pas de culpabilité pour ce qui a glissé.",
     "import": {
         "title": "Importer depuis Super Productivity",
         "intro": "Exportez une sauvegarde depuis les réglages de Super Productivity, puis choisissez le fichier ici. Les tâches ouvertes arrivent avec leur projet, leurs étiquettes urgent et important (en quadrants de la matrice), leur jour prévu, leur échéance, leurs notes et leurs sous-tâches. Les tâches faites restent là-bas, et réimporter le même fichier n’ajoute rien de nouveau.",

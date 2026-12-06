@@ -53,6 +53,9 @@ class User
     #[ORM\Column(options: ['default' => false])]
     private bool $playsMysteries = false;
 
+    #[ORM\Column(options: ['default' => false])]
+    private bool $adhdMode = false;
+
     private function __construct(string $email, string $displayName, string $timezone, \DateTimeImmutable $now)
     {
         $this->id = new Ulid();
@@ -148,6 +151,16 @@ class User
     public function playsMysteries(): bool
     {
         return $this->playsMysteries;
+    }
+
+    public function useAdhdMode(bool $on): void
+    {
+        $this->adhdMode = $on;
+    }
+
+    public function usesAdhdMode(): bool
+    {
+        return $this->adhdMode;
     }
 
     public function today(\DateTimeImmutable $now): \DateTimeImmutable

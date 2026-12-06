@@ -23,12 +23,13 @@ final class SecurityUser implements UserInterface
         public readonly Design $design,
         public readonly IconSet $iconSet,
         public readonly bool $mysteries,
+        public readonly bool $adhdMode,
     ) {
     }
 
     public static function fromUser(User $user): self
     {
-        return new self($user->id(), $user->email(), $user->displayName(), $user->language(), $user->theme(), $user->design(), $user->iconSet(), $user->playsMysteries());
+        return new self($user->id(), $user->email(), $user->displayName(), $user->language(), $user->theme(), $user->design(), $user->iconSet(), $user->playsMysteries(), $user->usesAdhdMode());
     }
 
     public function getUserIdentifier(): string
@@ -52,10 +53,11 @@ final class SecurityUser implements UserInterface
             'design' => $this->design->value,
             'iconSet' => $this->iconSet->value,
             'mysteries' => $this->mysteries,
+            'adhdMode' => $this->adhdMode,
         ];
     }
 
-    /** @param array{id: string, email: string, displayName: string, language?: ?string, theme?: ?array{string, string}, design?: string, iconSet?: string, mysteries?: bool} $data */
+    /** @param array{id: string, email: string, displayName: string, language?: ?string, theme?: ?array{string, string}, design?: string, iconSet?: string, mysteries?: bool, adhdMode?: bool} $data */
     public function __unserialize(array $data): void
     {
         $this->id = Ulid::fromString($data['id']);
@@ -66,5 +68,6 @@ final class SecurityUser implements UserInterface
         $this->design = Design::tryFrom($data['design'] ?? '') ?? Design::Classic;
         $this->iconSet = IconSet::tryFrom($data['iconSet'] ?? '') ?? IconSet::Lucide;
         $this->mysteries = $data['mysteries'] ?? false;
+        $this->adhdMode = $data['adhdMode'] ?? false;
     }
 }

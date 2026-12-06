@@ -10,6 +10,7 @@ import BaseSelect from '../components/ui/BaseSelect.vue';
 import FormField from '../components/ui/FormField.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
+import { adhdMode, chooseAdhdMode } from '../composables/useAdhdMode.js';
 import { useApi } from '../composables/useApi.js';
 import { useInstall } from '../composables/useInstall.js';
 import { chooseMysteries, mysteriesEnabled } from '../composables/useMysteries.js';
@@ -95,6 +96,13 @@ const toggleMysteries = (value) => toast.attempt(() => chooseMysteries(value));
                         <span id="settings-mysteries-hint" class="settings__hint">{{ t('settings.mysteriesHint') }}</span>
                     </span>
                 </div>
+                <div class="settings__switch settings__switch--hinted">
+                    <SwitchRoot id="settings-adhd" :model-value="adhdMode" class="switch switch--roomy" aria-describedby="settings-adhd-hint" @update:model-value="chooseAdhdMode"><SwitchThumb class="switch__thumb" /></SwitchRoot>
+                    <span class="settings__switch-text">
+                        <label for="settings-adhd" class="settings__switch-label">{{ t('settings.adhdMode') }}</label>
+                        <span id="settings-adhd-hint" class="settings__hint">{{ t('settings.adhdModeHint') }}</span>
+                    </span>
+                </div>
             </div>
         </PageSection>
         <PageSection :title="t('settings.appearance.title')">
@@ -137,6 +145,7 @@ const toggleMysteries = (value) => toast.attempt(() => chooseMysteries(value));
 .settings__hint { color: var(--color-subtle); font-size: var(--font-size-sm); }
 .switch { position: relative; flex-shrink: 0; width: 2.5rem; height: 1.5rem; padding: 0; border: none; border-radius: var(--radius-pill); background: var(--color-border-strong); cursor: pointer; transition: background var(--transition); }
 .switch[data-state="checked"] { background: var(--color-accent); }
+.switch--roomy::before { content: ''; position: absolute; inset: -0.625rem -0.125rem; }
 .switch__thumb { display: block; width: 1.125rem; height: 1.125rem; border-radius: 50%; background: var(--color-surface); box-shadow: var(--shadow); transform: translateX(0.1875rem); transition: transform var(--transition); }
 .switch__thumb[data-state="checked"] { transform: translateX(1.1875rem); }
 .settings__intro { max-width: 36rem; color: var(--color-muted); font-size: var(--font-size-md); }
