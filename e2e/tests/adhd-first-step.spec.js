@@ -248,6 +248,33 @@ test.describe('Make it smaller', () => {
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     });
 
+    test('the timer Done on the last step clears the timer whatever the answer', async ({ page }) => {
+        await page.clock.install();
+        const { title } = await setup(page, 'Taxes');
+        await firstStepFromFocus(page, title);
+
+        await page.getByRole('button', { name: 'Start 5 minutes' }).click();
+        await page.clock.fastForward('05:01');
+        await expect(page.getByText("Time's up.")).toBeVisible();
+        await page.getByRole('button', { name: 'Done', exact: true }).click();
+        await expect(page.getByText('That was the last step.')).toBeVisible();
+        await expect(page.getByText("Time's up.")).toHaveCount(0);
+        expect(await page.evaluate(() => localStorage.getItem('mossydew.focus'))).toBeNull();
+
+        await page.getByRole('button', { name: 'Not yet' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Make it smaller' });
+        const saved = subtaskSaved(page);
+        const done = completed(page);
+        await dialog.getByRole('button', { name: 'Write one rough sentence' }).click();
+        await saved;
+        await done;
+        await dismissCelebration(page);
+        await dialog.getByRole('button', { name: 'Done' }).click();
+        await expect(page.locator('.focus__step-title')).toHaveText('Write one rough sentence');
+        await expect(page.getByText("Time's up.")).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Keep going' })).toHaveCount(0);
+    });
+
     test('French chips create French titles', async ({ page }) => {
         const { title } = await setup(page);
         await page.evaluate(() => fetch('/api/me/language', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'fr' }) }));

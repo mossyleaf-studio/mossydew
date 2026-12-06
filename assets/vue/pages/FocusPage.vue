@@ -71,6 +71,7 @@ watch(() => task.value?.done, (done) => {
 
 async function complete(source) {
     if (source !== 'last' && lastOpenStep.value) {
+        if (source === 'timer') focusTimer.clear(props.id);
         asking.value = true;
         busy.value = 'asking';
         return;
