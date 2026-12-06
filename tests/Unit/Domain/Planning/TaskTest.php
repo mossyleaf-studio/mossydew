@@ -84,6 +84,34 @@ final class TaskTest extends TestCase
         self::assertNull($task->dueOn());
     }
 
+    #[DataProvider('earlierCases')]
+    public function testWaitsFromEarlier(?string $plannedOn, ?string $dueOn, bool $waits): void
+    {
+        $task = $this->task('Vet');
+        if (null !== $plannedOn) {
+            $task->planFor(Day::of($plannedOn));
+        }
+        if (null !== $dueOn) {
+            $task->dueBy(Day::of($dueOn));
+        }
+
+        self::assertSame($waits, $task->waitsFromEarlier(new \DateTimeImmutable('2026-10-06 09:00')));
+    }
+
+    /**
+     * @return iterable<string, array{?string, ?string, bool}>
+     */
+    public static function earlierCases(): iterable
+    {
+        yield 'no plan' => [null, null, false];
+        yield 'planned today' => ['2026-10-06', null, false];
+        yield 'planned earlier, no deadline' => ['2026-10-01', null, true];
+        yield 'planned earlier, due tomorrow' => ['2026-10-01', '2026-10-07', true];
+        yield 'planned earlier, due today' => ['2026-10-01', '2026-10-06', false];
+        yield 'planned earlier, deadline past' => ['2026-10-01', '2026-10-03', false];
+        yield 'planned tomorrow' => ['2026-10-07', null, false];
+    }
+
     public function testCompletingTwiceThrows(): void
     {
         $task = $this->task('Vet');

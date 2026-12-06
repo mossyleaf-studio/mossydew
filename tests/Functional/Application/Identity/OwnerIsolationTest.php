@@ -26,6 +26,7 @@ use App\Application\Planning\ReopenTask\ReopenTaskHandler;
 use App\Application\Planning\ReorderQuadrant\ReorderQuadrant;
 use App\Application\Planning\ReorderQuadrant\ReorderQuadrantHandler;
 use App\Application\Planning\ShowMatrix\ShowMatrixHandler;
+use App\Application\Planning\SpreadEarlierTasks\SpreadEarlierTasksHandler;
 use App\Application\Planning\TaskView;
 use App\Domain\Planning\PlanShortcut;
 use App\Domain\Planning\ProjectColor;
@@ -107,6 +108,7 @@ final class OwnerIsolationTest extends KernelTestCase
         $today = self::getContainer()->get(ListTodayTasksHandler::class)();
         self::assertSame([[], []], [self::titles($today->earlier), self::titles($today->done)]);
         self::assertSame(0, self::getContainer()->get(MoveOverdueToTodayHandler::class)());
+        self::assertSame(0, self::getContainer()->get(SpreadEarlierTasksHandler::class)());
     }
 
     public function testMyNewTaskGoesFirstInAQuadrantOnlyAnotherUserUses(): void

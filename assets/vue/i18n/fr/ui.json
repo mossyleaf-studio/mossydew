@@ -10,6 +10,7 @@
         "nextMonth": "Mois suivant"
     },
     "toast": {
-        "label": "Notifications"
+        "label": "Notifications",
+        "undo": "Annuler"
     }
 }

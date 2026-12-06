@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { adhdMode } from '../../composables/useAdhdMode.js';
 import { onTimeRate } from '../../stats/scale.js';
 
 const props = defineProps({
@@ -19,7 +20,7 @@ const rate = computed(() => onTimeRate(props.onTime));
         <div class="on-time__track" role="meter" :aria-valuenow="rate" aria-valuemin="0" aria-valuemax="100" :aria-label="t('stats.onTime.title')">
             <span class="on-time__fill" :style="{ width: `${rate}%` }" />
         </div>
-        <p class="on-time__detail">{{ t('stats.onTime.detail', { onTime: onTime.onTime, late: onTime.late }) }}</p>
+        <p class="on-time__detail">{{ t(adhdMode ? 'stats.onTime.detailAfterDeadline' : 'stats.onTime.detail', { onTime: onTime.onTime, late: onTime.late }) }}</p>
     </div>
 </template>
 
