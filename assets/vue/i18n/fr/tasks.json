@@ -32,6 +32,7 @@
     },
     "menu": {
         "open": "Plus d’options pour « {title} »",
+        "focus": "Se concentrer",
         "edit": "Modifier",
         "addSubtask": "Ajouter une sous-tâche",
         "promote": "En faire une tâche à part entière",

@@ -26,3 +26,5 @@ export function canNest(dragged, target) {
 export function parentsMoving(tasks, quadrant) {
     return tasks.filter((task) => task.quadrant !== quadrant && hasOpenSubtasks(task));
 }
+
+export const nextStep = (subtasks) => subtasks.find((subtask) => !subtask.done) ?? null;
