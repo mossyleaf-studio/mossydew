@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { useToast } from '../../composables/useToast.js';
 
 const { t } = useI18n();
-const { toasts, dismiss } = useToast();
+const { toasts, dismiss, act } = useToast();
 </script>
 
 <template>
@@ -20,7 +20,7 @@ const { toasts, dismiss } = useToast();
             @update:open="(open) => !open && dismiss(toast.id)"
         >
             <ToastDescription class="toast__message">{{ toast.message }}</ToastDescription>
-            <ToastAction v-if="toast.action" class="toast__action" :alt-text="toast.action.label" @click="toast.action.run()">{{ toast.action.label }}</ToastAction>
+            <ToastAction v-if="toast.action" class="toast__action" :alt-text="toast.action.label" @click="act(toast)">{{ toast.action.label }}</ToastAction>
             <ToastClose class="toast__close" :aria-label="t('common.close')"><X size="1rem" aria-hidden="true" /></ToastClose>
         </ToastRoot>
         <ToastViewport class="toast-host" />

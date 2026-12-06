@@ -4,5 +4,49 @@
     "empty": {
         "title": "Your inbox is empty",
         "hint": "New tasks without a project land here."
+    },
+    "brainDump": {
+        "button": "Brain dump",
+        "title": "Brain dump",
+        "intro": "Write down whatever is on your mind, one thought per line. Each line becomes a task in your inbox, with no project and no day.",
+        "label": "Your thoughts",
+        "placeholder": "Call the vet\nBuy stamps\nReply to Sam",
+        "save": "Save | Save 1 thought | Save {count} thoughts",
+        "saved": "1 thought saved to the inbox. | {count} thoughts saved to the inbox.",
+        "sortNow": "Sort it now | Sort them now",
+        "later": "Later"
+    },
+    "sort": {
+        "open": "Sort one at a time",
+        "title": "Sort the inbox",
+        "subtitle": "One task at a time. Stop whenever you want.",
+        "stop": "Stop here",
+        "progress": "{current} of {total}",
+        "when": "When will you do it?",
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "nextWeek": "Next week",
+        "someday": "Someday",
+        "somedayHint": "No day, stays here",
+        "important": "Important?",
+        "importantHint": "Two quick questions",
+        "isImportant": "Is it important?",
+        "isUrgent": "Is it urgent?",
+        "yes": "Yes",
+        "no": "No",
+        "back": "Back",
+        "move": "Move to a project",
+        "delete": "Delete",
+        "subtasks": "1 subtask goes with it | {count} subtasks go with it",
+        "empty": {
+            "title": "Nothing to sort",
+            "hint": "Every inbox task already has a day."
+        },
+        "done": {
+            "title": "All sorted",
+            "text": "Nothing left to sort for now. Tasks you left for someday stay in the inbox."
+        },
+        "backToInbox": "Back to the inbox",
+        "seeToday": "See today"
     }
 }

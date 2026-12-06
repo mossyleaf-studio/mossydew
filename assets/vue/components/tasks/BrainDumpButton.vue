@@ -1,0 +1,119 @@
+<script>
+import { ref } from 'vue';
+
+const draft = ref('');
+</script>
+
+<script setup>
+import { computed, nextTick, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
+import { Brain } from '../../icons.js';
+import BaseButton from '../ui/BaseButton.vue';
+import BaseModal from '../ui/BaseModal.vue';
+import FieldError from '../ui/FieldError.vue';
+import { useApi } from '../../composables/useApi.js';
+import { useSelection } from '../../composables/useSelection.js';
+
+const { t } = useI18n();
+const api = useApi();
+const router = useRouter();
+const selection = useSelection();
+
+const open = ref(false);
+const saving = ref(false);
+const error = ref(null);
+const saved = ref(null);
+const sortNowButton = ref(null);
+
+const count = computed(() => draft.value.split(/\r\n|\r|\n/).filter((line) => line.trim() !== '').length);
+
+watch(open, (value) => {
+    if (!value) {
+        saved.value = null;
+        error.value = null;
+    }
+});
+
+async function save() {
+    if (!count.value || saving.value) return;
+    saving.value = true;
+    error.value = null;
+    try {
+        saved.value = await api.post('/api/tasks/brain-dump', { text: draft.value });
+        draft.value = '';
+        await nextTick();
+        sortNowButton.value?.$el.focus();
+    } catch (failure) {
+        error.value = failure.fieldErrors.text ?? failure.message;
+    } finally {
+        saving.value = false;
+    }
+}
+
+function sortNow() {
+    const ids = saved.value.map((task) => task.id);
+    open.value = false;
+    router.push({ name: 'inbox-sort', state: { ids } });
+}
+</script>
+
+<template>
+    <BaseButton v-if="!selection.count.value" class="brain-dump" data-test="brain-dump" @click="open = true">
+        <Brain size="1.25rem" aria-hidden="true" />{{ t('inbox.brainDump.button') }}
+    </BaseButton>
+    <BaseModal v-model:open="open" :title="t('inbox.brainDump.title')">
+        <template v-if="saved">
+            <p>{{ t('inbox.brainDump.saved', saved.length) }}</p>
+            <div class="brain-dump__options">
+                <BaseButton ref="sortNowButton" @click="sortNow">{{ t('inbox.brainDump.sortNow', saved.length) }}</BaseButton>
+                <BaseButton variant="secondary" @click="open = false">{{ t('inbox.brainDump.later') }}</BaseButton>
+            </div>
+        </template>
+        <form v-else class="brain-dump__form" @submit.prevent="save">
+            <p class="brain-dump__intro">{{ t('inbox.brainDump.intro') }}</p>
+            <textarea
+                v-model="draft"
+                class="control brain-dump__text"
+                :aria-label="t('inbox.brainDump.label')"
+                :placeholder="t('inbox.brainDump.placeholder')"
+                rows="10"
+                autocapitalize="sentences"
+                spellcheck="true"
+                enterkeyhint="enter"
+                @keydown.enter.meta.prevent="save"
+                @keydown.enter.ctrl.prevent="save"
+            />
+            <FieldError v-if="error">{{ error }}</FieldError>
+            <BaseButton type="submit" class="brain-dump__save" :disabled="!count" :loading="saving">{{ t('inbox.brainDump.save', count) }}</BaseButton>
+        </form>
+    </BaseModal>
+</template>
+
+<style scoped>
+.brain-dump.button {
+    position: sticky;
+    bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+    z-index: 20;
+    align-self: flex-end;
+    min-height: 3.5rem;
+    padding-inline: var(--space-5);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow);
+    transition: transform 120ms ease-out;
+}
+.brain-dump.button:active:not(:disabled) { transform: scale(0.97); box-shadow: var(--shadow); }
+.brain-dump.button:focus-visible { outline: none; box-shadow: var(--shadow), var(--focus-ring); }
+.brain-dump__form, .brain-dump__options { display: flex; flex-direction: column; gap: var(--space-3); }
+.brain-dump__intro { color: var(--color-muted); }
+.brain-dump__text { min-height: 14rem; font-size: 1.125rem; resize: vertical; }
+.brain-dump__save.button, .brain-dump__options :deep(.button) { min-height: 3.5rem; }
+
+@media (max-width: 48rem) {
+    .brain-dump.button { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .brain-dump.button { transition: none; }
+}
+</style>
