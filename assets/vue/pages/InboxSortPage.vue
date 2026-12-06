@@ -33,6 +33,8 @@ const busy = ref(false);
 const step = ref('choose');
 const important = ref(null);
 const title = ref(null);
+const question = ref(null);
+const end = ref(null);
 
 api.get('/api/tasks/inbox')
     .then((tasks) => { queue.value = sortQueue(tasks, window.history.state?.ids ?? null); })
@@ -49,6 +51,12 @@ const deadline = computed(() => (current.value?.dueOn ? dueLabel(current.value.d
 watch(() => current.value?.id, () => {
     step.value = 'choose';
     nextTick(() => title.value?.focus());
+});
+
+watch(step, (value) => nextTick(() => (value === 'choose' ? title : question).value?.focus()));
+
+watch(current, (value) => {
+    if (!value && queue.value?.length) nextTick(() => end.value?.querySelector('button')?.focus());
 });
 
 async function decide(request) {
@@ -100,7 +108,7 @@ function remove() {
                 <BaseButton class="sort__back" @click="router.push('/inbox')">{{ t('inbox.sort.backToInbox') }}</BaseButton>
             </EmptyState>
             <EmptyState v-else-if="!current" :title="t('inbox.sort.done.title')" :hint="t('inbox.sort.done.text')">
-                <div class="sort__end">
+                <div ref="end" class="sort__end">
                     <BaseButton class="sort__back" @click="router.push('/inbox')">{{ t('inbox.sort.backToInbox') }}</BaseButton>
                     <BaseButton variant="secondary" class="sort__back" @click="router.push('/')">{{ t('inbox.sort.seeToday') }}</BaseButton>
                 </div>
@@ -152,7 +160,7 @@ function remove() {
                     </div>
                 </template>
                 <template v-else>
-                    <h3 class="sort__question">{{ t(step === 'important' ? 'inbox.sort.isImportant' : 'inbox.sort.isUrgent') }}</h3>
+                    <h3 ref="question" tabindex="-1" class="sort__question">{{ t(step === 'important' ? 'inbox.sort.isImportant' : 'inbox.sort.isUrgent') }}</h3>
                     <div class="sort__yes-no">
                         <button type="button" class="sort__option" :disabled="busy" @click="step === 'important' ? ask(true) : classify(true)"><span class="sort__option-title">{{ t('inbox.sort.yes') }}</span></button>
                         <button type="button" class="sort__option" :disabled="busy" @click="step === 'important' ? ask(false) : classify(false)"><span class="sort__option-title">{{ t('inbox.sort.no') }}</span></button>
@@ -176,10 +184,10 @@ function remove() {
 .sort__meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); color: var(--color-muted); font-size: var(--font-size-sm); }
 .sort__notes { display: -webkit-box; overflow: hidden; color: var(--color-muted); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .sort__heading, .sort__question { font-size: 1.25rem; }
-.sort__grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-2); }
+.sort__question { outline: none; }
+.sort__grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-2); max-width: 40rem; }
 .sort__yes-no { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-2); max-width: 40rem; }
 .sort__option { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--space-1); width: 100%; min-height: 3.5rem; padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); font: inherit; text-align: left; cursor: pointer; transition: transform 120ms ease-out; }
-.sort__option:hover:not(:disabled) { background: var(--color-hover); }
 .sort__option:active:not(:disabled) { transform: scale(0.97); }
 .sort__option:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .sort__option:disabled { opacity: 0.6; cursor: default; }
@@ -190,6 +198,10 @@ function remove() {
 
 @media (min-width: 40rem) {
     .sort__grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+@media (hover: hover) {
+    .sort__option:hover:not(:disabled) { background: var(--color-hover); }
 }
 
 @media (prefers-reduced-motion: no-preference) {

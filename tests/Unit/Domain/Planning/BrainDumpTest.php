@@ -30,6 +30,7 @@ final class BrainDumpTest extends TestCase
         yield 'windows' => ["a\r\nb", ['a', 'b']];
         yield 'old mac' => ["a\rb", ['a', 'b']];
         yield 'blank and whitespace lines' => ["  a  \n\n \t \nb\n", ['a', 'b']];
+        yield 'unicode whitespace lines' => ["a\n\u{00A0}\u{3000}\nb", ['a', 'b']];
         yield 'multibyte is never split' => ['Å ok', ['Å ok']];
     }
 
@@ -53,6 +54,7 @@ final class BrainDumpTest extends TestCase
     {
         yield 'empty' => [''];
         yield 'whitespace' => [" \n\t\r\n "];
+        yield 'unicode whitespace' => ["\u{00A0}\n\u{3000}"];
     }
 
     public function testRejectsMoreThanAHundredLines(): void
