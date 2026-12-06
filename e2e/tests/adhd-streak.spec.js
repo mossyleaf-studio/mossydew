@@ -23,6 +23,15 @@ test('ADHD mode shows a fresh start instead of an empty streak', async ({ page }
     await page.goto('/stats');
     await expect(page.locator('.stat-tile').filter({ has: page.getByText('Streak', { exact: true }) })).toContainText('Fresh start');
 
+    await page.context().addCookies([{ name: 'locale', value: 'fr', url: page.url() }]);
+    await page.reload();
+    const tile = page.locator('.stat-tile').filter({ hasText: 'Nouveau départ' });
+    await expect(tile).toBeVisible();
+    const [box, value] = await Promise.all([tile.boundingBox(), tile.locator('.stat-tile__value').evaluate((node) => node.scrollWidth - node.clientWidth)]);
+    expect(value).toBeLessThanOrEqual(0);
+    expect(box.width).toBeLessThan(160);
+    await page.context().addCookies([{ name: 'locale', value: 'en', url: page.url() }]);
+
     await page.goto('/');
     const task = unique('Water the moss');
     await page.getByLabel('New task').fill(task);
