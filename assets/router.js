@@ -1,8 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { adhdMode } from './vue/composables/useAdhdMode.js';
 import AchievementsPage from './vue/pages/AchievementsPage.vue';
 import AllTasksPage from './vue/pages/AllTasksPage.vue';
 import CreditsPage from './vue/pages/CreditsPage.vue';
 import DonePage from './vue/pages/DonePage.vue';
+import FocusPage from './vue/pages/FocusPage.vue';
 import FriendsPage from './vue/pages/FriendsPage.vue';
 import GreenhousePage from './vue/pages/GreenhousePage.vue';
 import HerbariumPage from './vue/pages/HerbariumPage.vue';
@@ -39,6 +41,7 @@ export const router = createRouter({
         { path: '/stats', name: 'stats', component: StatsPage },
         { path: '/settings', name: 'settings', component: SettingsPage },
         { path: '/credits', name: 'credits', component: CreditsPage },
+        { path: '/focus/:id([0-9A-HJKMNP-TV-Z]{26})', name: 'focus', component: FocusPage, props: true, beforeEnter: () => (adhdMode.value ? true : { name: 'today' }) },
         { path: '/:path(.*)*', name: 'not-found', component: NotFoundPage },
     ],
     scrollBehavior: () => ({ top: 0 }),

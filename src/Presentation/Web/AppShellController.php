@@ -50,6 +50,10 @@ final class AppShellController extends AbstractController
             return ['/api/projects/'.$matches[1].'/tasks'];
         }
 
+        if (1 === preg_match('#^focus/([0-9A-HJKMNP-TV-Z]{26})$#', $path, $matches)) {
+            return ['/api/tasks/'.$matches[1], '/api/tasks/'.$matches[1].'/subtasks'];
+        }
+
         return self::PAGES[$path] ?? [];
     }
 }

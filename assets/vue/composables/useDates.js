@@ -18,6 +18,7 @@ export function useDates() {
         weekday: (day) => format({ weekday: 'long' }).format(parseDay(day)),
         short: (day) => format({ weekday: 'short', day: 'numeric', month: 'short' }).format(parseDay(day)),
         long: (day) => format({ weekday: 'long', day: 'numeric', month: 'long' }).format(parseDay(day)),
+        time: (moment) => format({ hour: 'numeric', minute: '2-digit' }).format(moment),
         dayNumber: (day) => format({ day: 'numeric' }).format(parseDay(day)),
         relative: (day) => relativeDay(day, today.value),
     };

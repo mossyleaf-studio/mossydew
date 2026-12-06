@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { STALE_AFTER, isOver, isStale, justEnded, parse, remaining, start } from './timer.js';
+
+const MIN = 60_000;
+const NOW = Date.UTC(2026, 11, 6, 14, 30);
+const timer = start('t1', 5, NOW);
+
+describe('timer', () => {
+    it('is kept as an end timestamp', () => {
+        expect(timer).toEqual({ taskId: 't1', minutes: 5, endsAt: NOW + 5 * MIN });
+    });
+
+    it('counts down to zero and never below', () => {
+        expect([remaining(timer, NOW), remaining(timer, NOW + 3 * MIN), remaining(timer, NOW + 9 * MIN)]).toEqual([5 * MIN, 2 * MIN, 0]);
+    });
+
+    it('is over at and after its end', () => {
+        expect([isOver(timer, timer.endsAt - 1), isOver(timer, timer.endsAt), isOver(timer, timer.endsAt + MIN)]).toEqual([false, true, true]);
+    });
+
+    it('goes stale an hour after its end', () => {
+        expect(STALE_AFTER).toBe(60 * MIN);
+        expect([isStale(timer, timer.endsAt + 60 * MIN), isStale(timer, timer.endsAt + 60 * MIN + 1)]).toEqual([false, true]);
+    });
+
+    it('drips only when the end falls inside a live tick', () => {
+        const end = timer.endsAt;
+        expect(justEnded(timer, end - 1000, end)).toBe(true);
+        expect(justEnded(timer, end, end + 1000)).toBe(false);
+        expect(justEnded(timer, end - 10_000, end + 1000)).toBe(false);
+        expect(justEnded(timer, end - 2000, end - 1000)).toBe(false);
+    });
+});
+
+describe('parse', () => {
+    it.each([
+        [null],
+        [''],
+        ['{'],
+        ['[]'],
+        ['{"taskId":1,"minutes":5,"endsAt":1}'],
+        [JSON.stringify({ taskId: 't1', minutes: 7, endsAt: NOW + MIN })],
+        [JSON.stringify({ taskId: 't1', minutes: 5, endsAt: 'soon' })],
+        ['{"taskId":"t1","minutes":5,"endsAt":null}'],
+        [JSON.stringify({ taskId: 't1', minutes: 5, endsAt: NOW + 30 * MIN })],
+    ])('refuses %s', (raw) => {
+        expect(parse(raw, NOW)).toBeNull();
+    });
+
+    it('returns a valid timer', () => {
+        const fifteen = start('t1', 15, NOW);
+        expect(parse(JSON.stringify(fifteen), NOW)).toEqual(fifteen);
+    });
+});

@@ -62,6 +62,18 @@ final class ShellTest extends WebTestCase
         self::assertSame(['/api/projects', '/api/player', '/api/matrix'], array_keys(Json::decode($crawler->filter('#app-preload')->text())));
     }
 
+    public function testTheFocusPagePreloadsTheTaskAndItsSubtasks(): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('POST', '/api/tasks', ['title' => 'Fox']);
+        $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+
+        $crawler = $client->request('GET', "/focus/$id");
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['/api/projects', '/api/player', "/api/tasks/$id", "/api/tasks/$id/subtasks"], array_keys(Json::decode($crawler->filter('#app-preload')->text())));
+    }
+
     public function testTheMysteriesPagePreloadsTheCase(): void
     {
         $client = self::signedInClient();

@@ -27,6 +27,7 @@
     },
     "menu": {
         "open": "More actions for “{title}”",
+        "focus": "Focus",
         "edit": "Edit",
         "addSubtask": "Add a subtask",
         "promote": "Make it a standalone task",

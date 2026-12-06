@@ -5,7 +5,9 @@ import {
     DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuPortal, DropdownMenuRadioGroup, DropdownMenuRadioItem,
     DropdownMenuRoot, DropdownMenuSeparator, DropdownMenuTrigger,
 } from 'reka-ui';
+import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { adhdMode } from '../../composables/useAdhdMode.js';
 import { QUADRANTS } from '../../tasks/quadrants.js';
 
 const props = defineProps({
@@ -15,6 +17,7 @@ const props = defineProps({
 const emit = defineEmits(['edit', 'classify', 'addSubtask', 'promote', 'select']);
 
 const { t } = useI18n();
+const router = useRouter();
 const UNSORTED = 'unsorted';
 
 const quadrant = computed({
@@ -30,6 +33,7 @@ const quadrant = computed({
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
             <DropdownMenuContent class="popover task-menu" :side-offset="4" align="end">
+                <DropdownMenuItem v-if="adhdMode" class="popover__item" @select="router.push({ name: 'focus', params: { id: task.id } })">{{ t('tasks.menu.focus') }}</DropdownMenuItem>
                 <DropdownMenuItem class="popover__item" @select="emit('edit')">{{ t('tasks.menu.edit') }}<kbd class="popover__hint">e</kbd></DropdownMenuItem>
                 <DropdownMenuItem v-if="!task.parentId" class="popover__item" @select="emit('addSubtask')">{{ t('tasks.menu.addSubtask') }}<kbd class="popover__hint">s</kbd></DropdownMenuItem>
                 <DropdownMenuItem v-else class="popover__item" @select="emit('promote')">{{ t('tasks.menu.promote') }}</DropdownMenuItem>
@@ -58,6 +62,8 @@ const quadrant = computed({
 
 <style>
 .task-menu { min-width: 17rem; }
+html[data-adhd="on"] .task-menu__trigger { width: 2.75rem; height: 2.75rem; }
+html[data-adhd="on"] .task-menu .popover__item { min-height: 2.75rem; }
 .task-menu kbd { font-family: inherit; }
 .task-menu__dot { width: 0.625rem; height: 0.625rem; border-radius: 50%; flex-shrink: 0; }
 .task-menu__dot--do_first { background: var(--quadrant-do-first); }

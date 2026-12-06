@@ -170,6 +170,20 @@ final class TaskApiTest extends WebTestCase
         self::assertSame(422, Json::int(self::body($client), 'status'));
     }
 
+    public function testShowTask(): void
+    {
+        $client = self::signedInClient();
+        $id = self::create($client, 'Fox drawing', ['dueOn' => '2026-10-09']);
+
+        $client->jsonRequest('GET', "/api/tasks/$id");
+
+        self::assertResponseIsSuccessful();
+        $body = self::body($client);
+        self::assertSame([$id, 'Fox drawing', '2026-10-09', false], [Json::string($body, 'id'), Json::string($body, 'title'), Json::string($body, 'dueOn'), Json::at($body, 'done')]);
+        $client->jsonRequest('GET', '/api/tasks/01K00000000000000000000000');
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testUnknownTaskIs404(): void
     {
         $client = self::signedInClient();
@@ -185,7 +199,7 @@ final class TaskApiTest extends WebTestCase
         $id = self::create($client, 'Secret');
         $client->loginUser(SecurityUser::fromUser(self::createUser()));
 
-        foreach ([['PATCH', "/api/tasks/$id", ['title' => 'Mine']], ['POST', "/api/tasks/$id/complete", []], ['POST', "/api/tasks/$id/plan", ['when' => 'today']], ['DELETE', "/api/tasks/$id", []], ['GET', "/api/tasks/$id/subtasks", []], ['POST', "/api/tasks/$id/subtasks", ['title' => 'Mine']], ['POST', "/api/tasks/$id/parent", ['parentId' => null]]] as [$method, $url, $payload]) {
+        foreach ([['GET', "/api/tasks/$id", []], ['PATCH', "/api/tasks/$id", ['title' => 'Mine']], ['POST', "/api/tasks/$id/complete", []], ['POST', "/api/tasks/$id/plan", ['when' => 'today']], ['DELETE', "/api/tasks/$id", []], ['GET', "/api/tasks/$id/subtasks", []], ['POST', "/api/tasks/$id/subtasks", ['title' => 'Mine']], ['POST', "/api/tasks/$id/parent", ['parentId' => null]]] as [$method, $url, $payload]) {
             $client->jsonRequest($method, $url, $payload);
             self::assertResponseStatusCodeSame(404, "$method $url");
         }

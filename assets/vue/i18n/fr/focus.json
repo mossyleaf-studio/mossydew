@@ -1,0 +1,48 @@
+{
+    "stepOf": "Étape de « {title} »",
+    "notes": "Notes",
+    "due": {
+        "today": "À rendre aujourd’hui",
+        "tomorrow": "À rendre demain",
+        "soon": "À rendre {day}, dans {count} jours",
+        "past": "C’était pour {day}"
+    },
+    "next": {
+        "title": "Prochaine étape",
+        "progress": "{done} / {total} étapes faites",
+        "announce": "Prochaine étape : {title}"
+    },
+    "timer": {
+        "title": "Juste 5 minutes",
+        "length": "{count} min",
+        "lengths": "Combien de temps",
+        "start": "Lancer {count} minutes",
+        "left": "Moins d’une minute, jusqu’à {time} | Encore 1 min, jusqu’à {time} | Encore {count} min, jusqu’à {time}",
+        "started": "C’est parti. Juste ces {count} minutes.",
+        "stop": "Arrêter",
+        "over": "C’est l’heure.",
+        "keepGoing": "Continuer",
+        "stopHere": "M’arrêter là"
+    },
+    "done": "Fait",
+    "stepDone": "Étape faite",
+    "notNow": "Pas maintenant",
+    "planned": {
+        "tomorrow": "Prévue pour demain.",
+        "next_week": "Prévue pour la semaine prochaine."
+    },
+    "leave": "Quitter",
+    "finished": {
+        "title": "« {title} » est faite"
+    },
+    "missing": {
+        "title": "Cette tâche n’est plus là",
+        "hint": "Elle a peut-être été supprimée."
+    },
+    "error": {
+        "title": "Impossible de charger cette tâche",
+        "hint": "Vérifie la connexion, puis réessaie."
+    },
+    "retry": "Réessayer",
+    "backToToday": "Retour à Aujourd’hui"
+}
