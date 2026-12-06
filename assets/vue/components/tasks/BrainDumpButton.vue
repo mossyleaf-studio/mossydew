@@ -45,7 +45,7 @@ async function save() {
         await nextTick();
         sortNowButton.value?.$el.focus();
     } catch (failure) {
-        error.value = failure.fieldErrors.text ?? failure.message;
+        error.value = failure.fieldErrors?.text ?? failure.message;
     } finally {
         saving.value = false;
     }
