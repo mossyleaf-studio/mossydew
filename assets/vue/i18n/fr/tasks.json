@@ -4,6 +4,11 @@
     "addToToday": "Ajouter à aujourd’hui",
     "removeFromToday": "Retirer d’aujourd’hui",
     "due": "Échéance {day}",
+    "wasDue": {
+        "yesterday": "C’était pour hier, {date}",
+        "weekday": "C’était pour {weekday}, {date}",
+        "past": "C’était pour {date}"
+    },
     "hasNotes": "Contient des notes",
     "deleted": "« {title} » supprimée.",
     "days": {

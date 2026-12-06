@@ -255,6 +255,23 @@ final class TaskApiTest extends WebTestCase
         self::assertSame(['moved' => 1], self::body($client));
     }
 
+    public function testSpreadEarlierTasks(): void
+    {
+        $client = self::signedInClient();
+        self::create($client, 'Last week', ['plan' => 'date', 'planDate' => '2026-09-29']);
+
+        $client->jsonRequest('POST', '/api/tasks/earlier/spread');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['moved' => 1], self::body($client));
+        $client->jsonRequest('GET', '/api/tasks/today');
+        self::assertSame([], Json::array(self::body($client), 'earlier'));
+
+        $client->loginUser(SecurityUser::fromUser(self::createUser()));
+        $client->jsonRequest('POST', '/api/tasks/earlier/spread');
+        self::assertSame(['moved' => 0], self::body($client));
+    }
+
     public function testReorderQuadrant(): void
     {
         $client = self::signedInClient();

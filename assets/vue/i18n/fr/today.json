@@ -4,6 +4,31 @@
     "left": "Plus rien à faire | 1 tâche restante | {count} tâches restantes",
     "earlier": "Prévues les jours précédents",
     "moveAll": "Tout ramener à aujourd’hui",
+    "adhd": {
+        "waiting": "En attente des jours précédents",
+        "freshStart": "Nouveau départ",
+        "intro": "1 tâche attend depuis les jours précédents. | {count} tâches attendent depuis les jours précédents.",
+        "options": {
+            "today": {
+                "title": "La ramener à aujourd’hui | Toutes les ramener à aujourd’hui",
+                "hint": "Elle rejoint la liste du jour. | Elles rejoignent la liste du jour."
+            },
+            "spread": {
+                "title": "La prévoir demain | Les répartir sur les prochains jours",
+                "hint": "Elle passe à demain. | Dès demain, 3 par jour au plus, dans l’ordre de la liste. Aucune ne dépasse son échéance."
+            },
+            "unplan": {
+                "title": "La laisser sans jour | Les laisser sans jour",
+                "hint": "Elle reste dans sa liste, sans jour prévu. | Elles restent dans leurs listes, sans jour prévu."
+            }
+        },
+        "toast": {
+            "today": "1 tâche ramenée à aujourd’hui. | {count} tâches ramenées à aujourd’hui.",
+            "spread": "1 tâche prévue demain. | {count} tâches réparties sur les prochains jours, dès demain.",
+            "unplan": "1 tâche n’a plus de jour prévu. | {count} tâches n’ont plus de jour prévu."
+        },
+        "undone": "Tout est revenu comme avant."
+    },
     "done": "Faites aujourd’hui",
     "empty": {
         "title": "Rien de prévu aujourd’hui",
