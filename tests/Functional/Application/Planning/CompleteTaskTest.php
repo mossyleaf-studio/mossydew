@@ -7,6 +7,7 @@ namespace App\Tests\Functional\Application\Planning;
 use App\Application\Gamification\PlantMoss\PlantMoss;
 use App\Application\Gamification\PlantMoss\PlantMossHandler;
 use App\Application\Gamification\ShowPlayer\ShowPlayerHandler;
+use App\Application\Planning\CompleteTask\CompletionView;
 use App\Application\Planning\ReopenTask\ReopenTaskHandler;
 use App\Domain\Gamification\Greenhouse\DewGain;
 use App\Domain\Gamification\Greenhouse\GreenhouseRepository;
@@ -16,6 +17,7 @@ use App\Domain\Gamification\PlayerRepository;
 use App\Domain\Gamification\Reward;
 use App\Domain\Identity\User;
 use App\Domain\Planning\Quadrant;
+use App\Domain\Shared\Day;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\PlansTasks;
@@ -102,6 +104,39 @@ final class CompleteTaskTest extends KernelTestCase
 
         self::assertEquals(new Reward(23), $completion->reward);
         self::assertSame([3, 3], [$completion->player->streak, $completion->player->bestStreak]);
+    }
+
+    public function testAdhdModeForgivesRestDaysAndKeepsTheMultiplier(): void
+    {
+        $this->useAdhdMode();
+
+        $completion = $this->completeOn(['2026-10-04', '2026-10-05', '2026-10-08']);
+
+        self::assertEquals(new Reward(23), $completion->reward);
+        self::assertSame([3, 3], [$completion->player->streak, $completion->player->bestStreak]);
+    }
+
+    public function testWithoutAdhdModeTwoMissedDaysRestartTheStreak(): void
+    {
+        $completion = $this->completeOn(['2026-10-04', '2026-10-05', '2026-10-08']);
+
+        self::assertEquals(new Reward(21), $completion->reward);
+        self::assertSame([1, 2], [$completion->player->streak, $completion->player->bestStreak]);
+    }
+
+    public function testRestDaysFollowTheUsersTimeZone(): void
+    {
+        $this->user = self::actAsNewUser('Pacific/Auckland');
+        $this->useAdhdMode();
+        self::freezeAt('2026-10-04 11:30 UTC');
+        self::completeTask(self::createTask('Water the fern', quadrant: Quadrant::DoFirst));
+        self::freezeAt('2026-10-08 10:30 UTC');
+
+        $completion = self::completeTask(self::createTask('Water the ivy', quadrant: Quadrant::DoFirst));
+
+        self::assertSame(2, $completion->player->streak);
+        $streak = self::getContainer()->get(PlayerRepository::class)->of($this->user)->streak();
+        self::assertEquals([Day::of('2026-10-06'), Day::of('2026-10-07'), Day::of('2026-10-08')], [$streak->restedBefore, $streak->restedOn, $streak->lastActiveOn]);
     }
 
     public function testLevellingUpIsReported(): void
@@ -225,5 +260,24 @@ final class CompleteTaskTest extends KernelTestCase
 
         $greenhouse = self::getContainer()->get(GreenhouseRepository::class)->of($this->user);
         self::assertSame([31, 31], [$greenhouse->dew(), $greenhouse->dewGathered()]);
+    }
+
+    private function useAdhdMode(): void
+    {
+        $this->user->useAdhdMode(true);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+    }
+
+    /**
+     * @param non-empty-list<string> $days
+     */
+    private function completeOn(array $days): CompletionView
+    {
+        foreach ($days as $day) {
+            self::freezeAt($day.' 08:00 UTC');
+            $completion = self::completeTask(self::createTask('Water the fern '.$day, quadrant: Quadrant::DoFirst));
+        }
+
+        return $completion;
     }
 }

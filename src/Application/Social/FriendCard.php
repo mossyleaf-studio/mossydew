@@ -29,7 +29,7 @@ final readonly class FriendCard
             $friend->displayName(),
             $player->level(),
             $player->xp(),
-            $player->streak()->asOf($friend->today($this->clock->now())),
+            $player->streakOn($friend->today($this->clock->now())),
             $player->streak()->best,
             \count($this->specimens->of($friend)),
             $friendship->since()->format(\DATE_ATOM),

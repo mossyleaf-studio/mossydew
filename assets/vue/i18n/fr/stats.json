@@ -2,6 +2,7 @@
     "title": "Statistiques",
     "subtitle": "Les graphiques couvrent les 30 derniers jours.",
     "days": "0 jour | 1 jour | {count} jours",
+    "freshStart": "Nouveau départ",
     "totals": {
         "completed": "Terminées",
         "allTime": "depuis le début",
