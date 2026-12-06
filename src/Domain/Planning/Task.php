@@ -369,8 +369,10 @@ class Task
     public function waitsFromEarlier(\DateTimeImmutable $today): bool
     {
         $today = Day::normalize($today);
+        $plannedOn = $this->plannedOn();
+        $dueOn = $this->dueOn();
 
-        return null !== $this->plannedOn && $this->plannedOn < $today && (null === $this->dueOn || $this->dueOn > $today);
+        return null !== $plannedOn && $plannedOn < $today && (null === $dueOn || $dueOn > $today);
     }
 
     public function id(): Ulid
