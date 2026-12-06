@@ -7,6 +7,7 @@ import DropCheck from './DropCheck.vue';
 import PlanMenu from './PlanMenu.vue';
 import QuadrantTag from './QuadrantTag.vue';
 import TaskMenu from './TaskMenu.vue';
+import { adhdMode } from '../../composables/useAdhdMode.js';
 import { useCollapsed } from '../../composables/useCollapsed.js';
 import { useDates } from '../../composables/useDates.js';
 import { useProjects } from '../../composables/useProjects.js';
@@ -16,7 +17,7 @@ import { useTaskActions } from '../../composables/useTaskActions.js';
 import { useTaskDrag } from '../../composables/useTaskDrag.js';
 import { useTaskEditor } from '../../composables/useTaskEditor.js';
 import { useToast } from '../../composables/useToast.js';
-import { isOverdue, isPlannedFor } from '../../tasks/days.js';
+import { isOverdue, isPlannedFor, pastDay } from '../../tasks/days.js';
 import { recurrenceLabel } from '../../tasks/recurrence.js';
 import { canNest, hasOpenSubtasks } from '../../tasks/subtasks.js';
 
@@ -55,6 +56,7 @@ const project = computed(() => (props.task.projectId ? byId.value.get(props.task
 const inToday = computed(() => isPlannedFor(props.task, dates.today.value));
 const due = computed(() => props.task.dueOn ?? props.nextDue);
 const overdue = computed(() => isOverdue({ done: props.task.done, dueOn: due.value }, dates.today.value));
+const calm = computed(() => adhdMode.value && overdue.value);
 
 function dayLabel(day) {
     const relative = dates.relative(day);
@@ -100,7 +102,15 @@ const repeatLabel = computed(() => recurrenceLabel(props.task.recurrence, t));
 
 const showQuadrant = computed(() => !props.compact && !props.task.done && props.task.quadrant !== null);
 
-const dueLabel = computed(() => (due.value ? t('tasks.due', { day: dayLabel(due.value) }) : null));
+function wasDueLabel(day) {
+    const when = pastDay(day, dates.today.value);
+    return t(`tasks.wasDue.${when}`, { weekday: dates.weekday(day), date: when === 'past' ? dates.short(day) : dates.dayMonth(day) });
+}
+
+const dueLabel = computed(() => {
+    if (!due.value) return null;
+    return calm.value ? wasDueLabel(due.value) : t('tasks.due', { day: dayLabel(due.value) });
+});
 
 function fold(open) {
     if (controlled.value) emit('fold', open);
@@ -199,7 +209,7 @@ function onKeydown(event) {
                 <span v-if="parentLabel" class="task-row__parent"><CornerDownRight size="0.875rem" aria-hidden="true" />{{ t('tasks.subtasks.of', { title: parentLabel }) }}</span>
                 <span v-if="showProject && project" class="task-row__project" :style="{ '--project': `var(--project-${project.color})` }">{{ project.name }}</span>
                 <span v-if="plannedLabel" class="task-row__planned">{{ plannedLabel }}</span>
-                <span v-if="dueLabel" :class="['task-row__due', { 'task-row__due--overdue': overdue }]">{{ dueLabel }}</span>
+                <span v-if="dueLabel" :class="['task-row__due', { 'task-row__due--overdue': overdue && !adhdMode }]">{{ dueLabel }}</span>
                 <span v-if="repeatLabel" class="task-row__repeat"><Repeat size="0.875rem" aria-hidden="true" />{{ repeatLabel }}</span>
                 <AlignLeft v-if="task.notes" size="0.875rem" class="task-row__notes" :aria-label="t('tasks.hasNotes')" role="img" />
                 <button v-if="task.subtaskCount && foldable" type="button" :class="['task-row__folder', { 'task-row__folder--open': unfolded }]" :aria-expanded="unfolded" :aria-label="t(unfolded ? 'tasks.subtasks.hide' : 'tasks.subtasks.show', { title: task.title })" @click="fold(!unfolded)">

@@ -7,6 +7,8 @@ namespace App\Tests\Functional\Application\Planning;
 use App\Application\Planning\ListTodayTasks\ListTodayTasksHandler;
 use App\Application\Planning\ListTodayTasks\TodayView;
 use App\Application\Planning\MoveOverdueToToday\MoveOverdueToTodayHandler;
+use App\Application\Planning\ShowMatrix\ShowMatrixHandler;
+use App\Application\Planning\SpreadEarlierTasks\SpreadEarlierTasksHandler;
 use App\Domain\Planning\PlanShortcut;
 use App\Domain\Planning\Quadrant;
 use App\Tests\Support\ActsAsUser;
@@ -113,6 +115,67 @@ final class TodayTest extends KernelTestCase
         self::assertEqualsCanonicalizing(['Last week', 'Yesterday', 'Today'], self::titles($today->today));
         self::assertSame([], $today->earlier);
         self::assertSame(0, self::getContainer()->get(MoveOverdueToTodayHandler::class)());
+    }
+
+    public function testSpreadPlansEarlierTasksThreeADayFromTomorrowInListOrder(): void
+    {
+        self::actAsNewUser();
+        self::createTask('Compost', planDate: '2026-10-01', quadrant: Quadrant::Eliminate);
+        self::createTask('Trim', planDate: '2026-10-01', quadrant: Quadrant::Delegate);
+        self::createTask('Water', planDate: '2026-10-01', quadrant: Quadrant::DoFirst);
+        self::createTask('Plant', planDate: '2026-10-01', quadrant: Quadrant::Schedule);
+        self::createTask('Loose 1', planDate: '2026-10-01');
+        self::createTask('Loose 2', planDate: '2026-10-01');
+        self::createTask('Loose 3', planDate: '2026-10-01');
+        self::createTask('Due today', planDate: '2026-10-05', dueOn: '2026-10-06');
+        self::createTask('Planned today', PlanShortcut::Today);
+        self::createTask('Someday');
+        self::completeTask(self::createTask('Done', planDate: '2026-10-01'));
+        $order = self::titles($this->listToday()->earlier);
+
+        self::assertSame(['Water', 'Plant', 'Trim', 'Compost'], \array_slice($order, 0, 4));
+        self::assertSame(7, self::getContainer()->get(SpreadEarlierTasksHandler::class)());
+
+        $days = self::plannedDays();
+        self::assertSame(['2026-10-07', '2026-10-07', '2026-10-07', '2026-10-08', '2026-10-08', '2026-10-08', '2026-10-09'], array_map(static fn (string $title): ?string => $days[$title], $order));
+        self::assertSame(['2026-10-05', '2026-10-06', null], [$days['Due today'], $days['Planned today'], $days['Someday']]);
+        self::assertSame([], $this->listToday()->earlier);
+        self::assertSame(0, self::getContainer()->get(SpreadEarlierTasksHandler::class)());
+    }
+
+    public function testSpreadNeverPlansATaskAfterItsDeadline(): void
+    {
+        self::actAsNewUser();
+        self::createTask('Water', planDate: '2026-10-01', quadrant: Quadrant::DoFirst);
+        self::createTask('Plant', planDate: '2026-10-01', quadrant: Quadrant::Schedule);
+        self::createTask('Trim', planDate: '2026-10-01', quadrant: Quadrant::Delegate);
+        self::createTask('Compost', planDate: '2026-10-01', dueOn: '2026-10-07', quadrant: Quadrant::Eliminate);
+        self::createTask('Loose', planDate: '2026-10-01', dueOn: '2026-10-20');
+
+        self::getContainer()->get(SpreadEarlierTasksHandler::class)();
+
+        $days = self::plannedDays();
+        self::assertSame(['2026-10-07', '2026-10-08'], [$days['Compost'], $days['Loose']]);
+    }
+
+    public function testSpreadStartsTomorrowInTheUsersTimezone(): void
+    {
+        self::freezeAt('2026-10-06 22:30 UTC');
+        self::actAsNewUser('Europe/Paris');
+        self::createTask('Tuesday', planDate: '2026-10-06');
+
+        self::assertSame(1, self::getContainer()->get(SpreadEarlierTasksHandler::class)());
+        self::assertSame('2026-10-08', self::plannedDays()['Tuesday']);
+    }
+
+    /**
+     * @return array<string, ?string>
+     */
+    private static function plannedDays(): array
+    {
+        $matrix = self::getContainer()->get(ShowMatrixHandler::class)();
+
+        return array_combine(self::titles($matrix), array_column($matrix, 'plannedOn'));
     }
 
     private function listToday(): TodayView

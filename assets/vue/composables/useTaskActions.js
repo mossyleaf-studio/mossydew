@@ -34,6 +34,7 @@ export function useTaskActions() {
         nest: (task, parent) => attempt(() => api.post(`/api/tasks/${task.id}/parent`, { parentId: parent.id })),
         promote: (task) => attempt(() => api.post(`/api/tasks/${task.id}/parent`, { parentId: null })),
         moveOverdueToToday: () => attempt(() => api.post('/api/tasks/overdue/plan-today')),
+        spreadEarlier: () => attempt(() => api.post('/api/tasks/earlier/spread')),
         async complete(task) {
             task.done = true;
             const completion = await attempt(() => api.post(`/api/tasks/${task.id}/complete`));
