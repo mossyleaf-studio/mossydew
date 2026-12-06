@@ -51,6 +51,7 @@ test('with ADHD mode off, past deadlines stay red and Move all to today stays', 
 
 test('with ADHD mode on, a past deadline reads Was due, without red, and stats stay calm', async ({ page }) => {
     await signInFresh(page);
+    await seed(page, 'Card first', { dueOn: parisDay(-9) });
     await seed(page, 'Late vet', { dueOn: parisDay(-1) });
     const lateDone = await seed(page, 'Late done', { dueOn: parisDay(-1) });
     expect((await page.request.post(`/api/tasks/${lateDone}/complete`)).ok()).toBeTruthy();
@@ -71,6 +72,7 @@ test('with ADHD mode on, a past deadline reads Was due, without red, and stats s
 
 test('Waiting from earlier days is folded below today and brings them all to today, with undo', async ({ page }) => {
     await signInFresh(page);
+    await seed(page, 'Card first', { plan: 'today', quadrant: 'do_first' });
     await seed(page, 'Today task', { plan: 'today' });
     await seed(page, 'Old 1', earlier);
     await seed(page, 'Old 2', earlier);
