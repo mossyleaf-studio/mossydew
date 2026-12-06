@@ -2,6 +2,7 @@
     "title": "Statistics",
     "subtitle": "Charts cover the last 30 days.",
     "days": "0 days | 1 day | {count} days",
+    "freshStart": "Fresh start",
     "totals": {
         "completed": "Completed",
         "allTime": "all time",

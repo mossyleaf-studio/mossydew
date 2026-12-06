@@ -53,8 +53,31 @@ final class PlayerTest extends TestCase
         self::assertSame(2, $player->streak()->current);
     }
 
-    private function player(): Player
+    public function testAdhdModeForgivesARestDay(): void
     {
-        return Player::start(User::join('account', 'louis@example.com', 'Louis', 'Europe/Paris', new \DateTimeImmutable('2026-10-06 09:00')));
+        $player = $this->player(true);
+
+        $player->recordActivity(Day::of('2026-10-04'));
+        $player->recordActivity(Day::of('2026-10-06'));
+
+        self::assertSame([2, 2], [$player->streak()->current, $player->streakOn(Day::of('2026-10-08'))]);
+    }
+
+    public function testWithoutAdhdModeAMissedDayRestarts(): void
+    {
+        $player = $this->player();
+
+        $player->recordActivity(Day::of('2026-10-04'));
+        $player->recordActivity(Day::of('2026-10-06'));
+
+        self::assertSame([1, 0], [$player->streak()->current, $player->streakOn(Day::of('2026-10-08'))]);
+    }
+
+    private function player(bool $adhd = false): Player
+    {
+        $user = User::join('account', 'louis@example.com', 'Louis', 'Europe/Paris', new \DateTimeImmutable('2026-10-06 09:00'));
+        $user->useAdhdMode($adhd);
+
+        return Player::start($user);
     }
 }
