@@ -55,6 +55,17 @@ final class AccountApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
     }
 
+    public function testChooseAdhdMode(): void
+    {
+        $client = self::signedInClient();
+
+        $client->jsonRequest('PUT', '/api/me/adhd-mode', ['enabled' => true]);
+        self::assertResponseStatusCodeSame(204);
+
+        $client->jsonRequest('PUT', '/api/me/adhd-mode', ['enabled' => 'maybe']);
+        self::assertResponseStatusCodeSame(422);
+    }
+
     public function testChooseIcons(): void
     {
         $client = self::signedInClient();

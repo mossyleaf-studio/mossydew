@@ -1,0 +1,5 @@
+# ADHD mode
+
+An optional mode for people with ADHD who struggle to prioritise, follow through and know what to do next. Touch-first (the iPad is the main device). No AI or LLM anywhere: helpers use fixed chips, templates and the user's own words (epic #1).
+
+- **AD1** ADHD mode is one switch per user in Settings › Preferences, off by default (`PUT /api/me/adhd-mode` `{enabled}`; anything but a boolean is refused). It is saved on the account and in the session as `adhdMode`, so it survives a reload and every device follows the server on its next page load. While it is on, the SPA sets `data-adhd="on"` on `<html>` (absent while off) for the mode's styles. With it off MossyDew behaves and looks exactly as before. Switching it on adds nothing by itself; the features below come with it as they arrive: none yet. No feature inside the mode gets its own setting. — `User::useAdhdMode()`, `ChooseAdhdModeHandler`, `SecurityUser`, `assets/vue/composables/useAdhdMode.js`, migration `Version20261206213024`

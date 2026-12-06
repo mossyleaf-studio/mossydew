@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Application\Identity;
 
 use App\Application\Identity\ChangeTimezone\ChangeTimezoneHandler;
+use App\Application\Identity\ChooseAdhdMode\ChooseAdhdModeHandler;
 use App\Application\Identity\ChooseLanguage\ChooseLanguageHandler;
 use App\Application\Identity\ChooseMysteries\ChooseMysteriesHandler;
 use App\Application\Identity\SignIn\SignIn;
@@ -124,6 +125,20 @@ final class AccountUseCasesTest extends KernelTestCase
         self::getContainer()->get(ChooseMysteriesHandler::class)(false);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         self::assertFalse(self::getContainer()->get(UserRepository::class)->get($user->id())->playsMysteries());
+    }
+
+    public function testChooseAdhdMode(): void
+    {
+        $user = self::actAsNewUser();
+        self::assertFalse($user->usesAdhdMode());
+
+        self::getContainer()->get(ChooseAdhdModeHandler::class)(true);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertTrue(self::getContainer()->get(UserRepository::class)->get($user->id())->usesAdhdMode());
+
+        self::getContainer()->get(ChooseAdhdModeHandler::class)(false);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertFalse(self::getContainer()->get(UserRepository::class)->get($user->id())->usesAdhdMode());
     }
 
     private function signIn(SignIn $command): User

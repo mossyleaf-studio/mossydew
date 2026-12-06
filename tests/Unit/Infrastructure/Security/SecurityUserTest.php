@@ -30,6 +30,25 @@ final class SecurityUserTest extends TestCase
         self::assertFalse($old->mysteries);
     }
 
+    public function testTheAdhdModeChoiceSurvivesTheSession(): void
+    {
+        $user = User::join('account', 'louis@example.com', 'Louis', 'Europe/Paris', new \DateTimeImmutable());
+        self::assertFalse(self::throughTheSession(SecurityUser::fromUser($user))->adhdMode);
+
+        $user->useAdhdMode(true);
+
+        self::assertTrue(self::throughTheSession(SecurityUser::fromUser($user))->adhdMode);
+    }
+
+    public function testASessionStoredBeforeAdhdModeExistedHasItOff(): void
+    {
+        $old = new \ReflectionClass(SecurityUser::class)->newInstanceWithoutConstructor();
+
+        $old->__unserialize(['id' => (string) new Ulid(), 'email' => 'louis@example.com', 'displayName' => 'Louis', 'mysteries' => true]);
+
+        self::assertFalse($old->adhdMode);
+    }
+
     private static function throughTheSession(SecurityUser $user): SecurityUser
     {
         $restored = unserialize(serialize($user), ['allowed_classes' => [SecurityUser::class, Ulid::class]]);

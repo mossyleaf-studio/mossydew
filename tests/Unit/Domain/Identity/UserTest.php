@@ -89,6 +89,18 @@ final class UserTest extends TestCase
         self::assertFalse($user->playsMysteries());
     }
 
+    public function testAdhdModeIsOffUntilChosen(): void
+    {
+        $user = $this->user();
+        self::assertFalse($user->usesAdhdMode());
+
+        $user->useAdhdMode(true);
+        self::assertTrue($user->usesAdhdMode());
+
+        $user->useAdhdMode(false);
+        self::assertFalse($user->usesAdhdMode());
+    }
+
     public function testFollowsItsMossyleafAccount(): void
     {
         $user = $this->user();

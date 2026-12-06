@@ -29,6 +29,7 @@ final class ThemeTest extends WebTestCase
         self::assertSame('classic', Json::string($session, 'design'));
         self::assertSame('lucide', Json::string($session, 'icons'));
         self::assertFalse(Json::at($session, 'mysteries'));
+        self::assertFalse(Json::at($session, 'adhdMode'));
     }
 
     public function testChooseMysteriesFlagsEveryPageAfterAFullReload(): void
@@ -47,6 +48,24 @@ final class ThemeTest extends WebTestCase
 
         $crawler = $client->request('GET', '/today');
         self::assertFalse(Json::at(Json::decode($crawler->filter('#app-session')->text()), 'mysteries'));
+    }
+
+    public function testChooseAdhdModeFlagsEveryPageAfterAFullReload(): void
+    {
+        $client = self::signedInClient();
+
+        $client->jsonRequest('PUT', '/api/me/adhd-mode', ['enabled' => true]);
+        self::assertResponseStatusCodeSame(204);
+
+        foreach (['/today', '/settings', '/today'] as $path) {
+            $crawler = $client->request('GET', $path);
+            self::assertTrue(Json::at(Json::decode($crawler->filter('#app-session')->text()), 'adhdMode'));
+        }
+
+        $client->jsonRequest('PUT', '/api/me/adhd-mode', ['enabled' => false]);
+
+        $crawler = $client->request('GET', '/today');
+        self::assertFalse(Json::at(Json::decode($crawler->filter('#app-session')->text()), 'adhdMode'));
     }
 
     public function testChooseDesignAndIconsStoresThemAndStylesThePages(): void
