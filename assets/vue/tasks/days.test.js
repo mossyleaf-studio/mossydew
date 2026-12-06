@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, daysBetween, isOverdue, relativeDay } from './days.js';
+import { addDays, daysBetween, isOverdue, pastDay, relativeDay } from './days.js';
 
 describe('days', () => {
     it('adds days across months and years', () => {
@@ -20,6 +20,16 @@ describe('days', () => {
         expect(relativeDay('2026-11-09', '2026-10-06')).toBe('later');
         expect(relativeDay('2026-09-01', '2026-10-06')).toBe('past');
         expect(relativeDay(null, '2026-10-06')).toBeNull();
+    });
+
+    it('tells how long ago a past deadline was', () => {
+        expect(pastDay('2026-10-05', '2026-10-06')).toBe('yesterday');
+        expect(pastDay('2026-10-04', '2026-10-06')).toBe('weekday');
+        expect(pastDay('2026-09-30', '2026-10-06')).toBe('weekday');
+        expect(pastDay('2026-09-29', '2026-10-06')).toBe('past');
+        expect(pastDay('2026-11-30', '2026-12-01')).toBe('yesterday');
+        expect(pastDay('2026-12-27', '2027-01-02')).toBe('weekday');
+        expect(pastDay('2026-12-26', '2027-01-02')).toBe('past');
     });
 
     it('flags open tasks past their deadline', () => {

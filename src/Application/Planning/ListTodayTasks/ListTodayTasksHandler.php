@@ -25,13 +25,11 @@ final readonly class ListTodayTasksHandler
         $today = $this->today->date();
         $zone = $this->currentUser->get()->zone();
         $open = $this->tasks->openForDay($today);
-        $isEarlier = static fn (Task $task): bool => null !== $task->plannedOn() && $task->plannedOn() < $today
-            && (null === $task->dueOn() || $task->dueOn() > $today);
 
         return new TodayView(
             (string) Day::format($today),
-            TaskView::list(array_values(array_filter($open, static fn (Task $task): bool => !$isEarlier($task)))),
-            TaskView::list(array_values(array_filter($open, $isEarlier))),
+            TaskView::list(array_values(array_filter($open, static fn (Task $task): bool => !$task->waitsFromEarlier($today)))),
+            TaskView::list(array_values(array_filter($open, static fn (Task $task): bool => $task->waitsFromEarlier($today)))),
             TaskView::list($this->tasks->completedBetween(Day::startOf($today, $zone), Day::startOf($today->modify('+1 day'), $zone))),
         );
     }

@@ -4,6 +4,31 @@
     "left": "Nothing left | 1 task left | {count} tasks left",
     "earlier": "Planned for earlier days",
     "moveAll": "Move all to today",
+    "adhd": {
+        "waiting": "Waiting from earlier days",
+        "freshStart": "Fresh start",
+        "intro": "1 task is waiting from earlier days. | {count} tasks are waiting from earlier days.",
+        "options": {
+            "today": {
+                "title": "Bring it to today | Bring them all to today",
+                "hint": "It joins today’s list. | They join today’s list."
+            },
+            "spread": {
+                "title": "Plan it for tomorrow | Spread them over the next days",
+                "hint": "It moves to tomorrow. | From tomorrow, 3 a day at most, in list order. None goes past its deadline."
+            },
+            "unplan": {
+                "title": "Unplan it | Unplan them",
+                "hint": "It stays in its list, with no day. | They stay in their lists, with no day."
+            }
+        },
+        "toast": {
+            "today": "1 task brought to today. | {count} tasks brought to today.",
+            "spread": "1 task planned for tomorrow. | {count} tasks spread over the next days, from tomorrow.",
+            "unplan": "1 task now has no day. | {count} tasks now have no day."
+        },
+        "undone": "Back as before."
+    },
     "done": "Done today",
     "empty": {
         "title": "Nothing planned today",

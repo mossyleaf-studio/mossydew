@@ -4,6 +4,11 @@
     "addToToday": "Add to today",
     "removeFromToday": "Remove from today",
     "due": "Due {day}",
+    "wasDue": {
+        "yesterday": "Was due yesterday, {date}",
+        "weekday": "Was due {weekday}, {date}",
+        "past": "Was due {date}"
+    },
     "hasNotes": "Has notes",
     "deleted": "“{title}” deleted.",
     "days": {

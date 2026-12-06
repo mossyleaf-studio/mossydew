@@ -10,6 +10,7 @@
         "thisMonth": "Ce mois-ci",
         "open": "En cours",
         "overdue": "En retard",
+        "pastDeadline": "Échéance passée",
         "streak": "Série",
         "bestStreak": "Meilleure série"
     },
@@ -32,6 +33,7 @@
         "title": "Échéances tenues",
         "rate": "{rate} % à temps",
         "detail": "{onTime} à temps · {late} en retard",
+        "detailAfterDeadline": "{onTime} à temps · {late} après l’échéance",
         "empty": "Aucune tâche avec échéance terminée ces 30 derniers jours."
     }
 }

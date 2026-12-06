@@ -8,6 +8,7 @@ import PageSection from '../components/ui/PageSection.vue';
 import ProjectCounts from '../components/stats/ProjectCounts.vue';
 import QuadrantSplit from '../components/stats/QuadrantSplit.vue';
 import StatTile from '../components/stats/StatTile.vue';
+import { adhdMode } from '../composables/useAdhdMode.js';
 import { useApi } from '../composables/useApi.js';
 import { intlLocale } from '../i18n/locale.js';
 
@@ -27,7 +28,7 @@ const tiles = computed(() => {
         { key: 'month', label: t('stats.totals.thisMonth'), value: number.format(totals.completedThisMonth) },
         { key: 'week', label: t('stats.totals.thisWeek'), value: number.format(totals.completedThisWeek) },
         { key: 'open', label: t('stats.totals.open'), value: number.format(totals.open) },
-        { key: 'overdue', label: t('stats.totals.overdue'), value: number.format(totals.overdue), tone: totals.overdue ? 'alert' : null },
+        { key: 'overdue', label: t(adhdMode.value ? 'stats.totals.pastDeadline' : 'stats.totals.overdue'), value: number.format(totals.overdue), tone: totals.overdue && !adhdMode.value ? 'alert' : null },
         { key: 'streak', label: t('stats.totals.streak'), value: t('stats.days', streak) },
         { key: 'best', label: t('stats.totals.bestStreak'), value: t('stats.days', bestStreak) },
     ];

@@ -5,8 +5,10 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
+import FreshStartSheet from '../components/tasks/FreshStartSheet.vue';
 import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
+import { adhdMode } from '../composables/useAdhdMode.js';
 import { useApi } from '../composables/useApi.js';
 import { useDates } from '../composables/useDates.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
@@ -16,6 +18,8 @@ const api = useApi();
 const dates = useDates();
 const actions = useTaskActions();
 
+const earlierOpen = ref(false);
+const freshStart = ref(false);
 const view = ref(null);
 api.load('/api/tasks/today', view);
 
@@ -34,15 +38,28 @@ const empty = computed(() => view.value && !view.value.today.length && !view.val
         <template v-if="view">
             <EmptyState v-if="empty" :title="t('today.empty.title')" :hint="t('today.empty.hint')" />
             <TaskList v-else-if="view.today.length" :tasks="view.today" :show-planned="false" />
-            <PageSection v-if="view.earlier.length" :title="t('today.earlier')" :count="view.earlier.length">
-                <template #actions>
-                    <BaseButton variant="secondary" @click="actions.moveOverdueToToday()">{{ t('today.moveAll') }}</BaseButton>
-                </template>
-                <TaskList :tasks="view.earlier" />
-            </PageSection>
+            <template v-if="view.earlier.length">
+                <PageSection v-if="adhdMode" v-model:open="earlierOpen" :title="t('today.adhd.waiting')" :count="view.earlier.length">
+                    <template #actions>
+                        <BaseButton variant="secondary" class="today__fresh-start" @click="freshStart = true">{{ t('today.adhd.freshStart') }}</BaseButton>
+                    </template>
+                    <TaskList :tasks="view.earlier" />
+                </PageSection>
+                <PageSection v-else :title="t('today.earlier')" :count="view.earlier.length">
+                    <template #actions>
+                        <BaseButton variant="secondary" @click="actions.moveOverdueToToday()">{{ t('today.moveAll') }}</BaseButton>
+                    </template>
+                    <TaskList :tasks="view.earlier" />
+                </PageSection>
+            </template>
             <PageSection v-if="view.done.length" :title="t('today.done')" :count="view.done.length">
                 <TaskList :tasks="view.done" :sorted="false" :show-planned="false" />
             </PageSection>
+            <FreshStartSheet v-if="adhdMode" v-model:open="freshStart" :tasks="view.earlier" />
         </template>
     </div>
 </template>
+
+<style scoped>
+.today__fresh-start.button { min-height: 2.75rem; }
+</style>

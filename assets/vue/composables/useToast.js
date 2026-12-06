@@ -4,9 +4,10 @@ const state = reactive({ toasts: [] });
 let nextId = 1;
 
 const DURATION = { success: 3500, error: 7000, info: 4000 };
+const ACTION_DURATION = 8000;
 
-function push(type, message) {
-    state.toasts.push({ id: nextId++, type, message, duration: DURATION[type] });
+function push(type, message, action = null) {
+    state.toasts.push({ id: nextId++, type, message, duration: action ? ACTION_DURATION : DURATION[type], action });
 }
 
 function dismiss(id) {
@@ -30,7 +31,7 @@ async function attempt(action, successMessage = null) {
 export function useToast() {
     return {
         toasts: state.toasts,
-        success: (message) => push('success', message),
+        success: (message, action = null) => push('success', message, action),
         error: (message) => push('error', message),
         info: (message) => push('info', message),
         attempt,

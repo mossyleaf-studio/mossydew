@@ -10,6 +10,7 @@
         "thisMonth": "This month",
         "open": "Open",
         "overdue": "Overdue",
+        "pastDeadline": "Past their deadline",
         "streak": "Streak",
         "bestStreak": "Best streak"
     },
@@ -32,6 +33,7 @@
         "title": "Deadlines met",
         "rate": "{rate}% on time",
         "detail": "{onTime} on time · {late} late",
+        "detailAfterDeadline": "{onTime} on time · {late} after the deadline",
         "empty": "No task with a deadline was completed in the last 30 days."
     }
 }

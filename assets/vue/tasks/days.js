@@ -29,6 +29,12 @@ export function relativeDay(day, today) {
     return distance < 0 ? 'past' : 'later';
 }
 
+export function pastDay(day, today) {
+    const distance = daysBetween(day, today);
+    if (distance === 1) return 'yesterday';
+    return distance < 7 ? 'weekday' : 'past';
+}
+
 export function isOverdue(task, today) {
     return !task.done && task.dueOn !== null && task.dueOn < today;
 }

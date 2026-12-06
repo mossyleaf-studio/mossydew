@@ -1,6 +1,6 @@
 <script setup>
 import { X } from '../../icons.js';
-import { ToastClose, ToastDescription, ToastProvider, ToastRoot, ToastViewport } from 'reka-ui';
+import { ToastAction, ToastClose, ToastDescription, ToastProvider, ToastRoot, ToastViewport } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { useToast } from '../../composables/useToast.js';
 
@@ -20,6 +20,7 @@ const { toasts, dismiss } = useToast();
             @update:open="(open) => !open && dismiss(toast.id)"
         >
             <ToastDescription class="toast__message">{{ toast.message }}</ToastDescription>
+            <ToastAction v-if="toast.action" class="toast__action" :alt-text="toast.action.label" @click="toast.action.run()">{{ toast.action.label }}</ToastAction>
             <ToastClose class="toast__close" :aria-label="t('common.close')"><X size="1rem" aria-hidden="true" /></ToastClose>
         </ToastRoot>
         <ToastViewport class="toast-host" />
@@ -31,6 +32,10 @@ const { toasts, dismiss } = useToast();
 .toast { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-left: 0.25rem solid var(--color-accent); border-radius: var(--radius); background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow); }
 .toast--error { border-left-color: var(--color-danger); }
 .toast__message { flex: 1; }
+.toast__action { min-height: 2.75rem; padding: 0 var(--space-3); border: none; border-radius: var(--radius); background: none; color: var(--color-accent-strong); font: inherit; font-weight: 600; cursor: pointer; }
+.toast__action:hover { background: var(--color-hover); }
+.toast__action:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.toast:has(.toast__action) { align-items: center; }
 .toast__close { display: inline-flex; border: none; background: none; color: var(--color-muted); cursor: pointer; }
 .toast__close:hover { color: var(--color-ink); }
 .toast[data-state="open"] { animation: toast-in var(--transition); }
