@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { LENGTHS, isOver, justEnded, remaining } from '../../focus/timer.js';
@@ -19,6 +19,7 @@ const { t } = useI18n();
 const dates = useDates();
 const sound = useSound();
 const { timer, restore, start, clear } = useFocusTimer();
+const titleId = useId();
 const minutes = ref(5);
 const fresh = ref(false);
 const now = ref(Date.now());
@@ -62,7 +63,7 @@ onBeforeUnmount(() => {
 
 <template>
     <section class="focus-timer">
-        <h2 class="focus-timer__title">{{ t('focus.timer.title') }}</h2>
+        <h2 :id="titleId" class="focus-timer__title">{{ t('focus.timer.title') }}</h2>
         <template v-if="!mine">
             <ToggleGroupRoot type="single" :model-value="String(minutes)" :aria-label="t('focus.timer.lengths')" class="focus-timer__lengths" @update:model-value="(value) => value && (minutes = Number(value))">
                 <ToggleGroupItem v-for="length in LENGTHS" :key="length" :value="String(length)" class="focus-timer__length">{{ t('focus.timer.length', { count: length }) }}</ToggleGroupItem>
@@ -70,7 +71,7 @@ onBeforeUnmount(() => {
             <BaseButton variant="secondary" @click="begin(minutes)">{{ t('focus.timer.start', { count: minutes }) }}</BaseButton>
         </template>
         <template v-else-if="!over">
-            <div :class="['focus-timer__bar', { 'focus-timer__bar--fresh': fresh }]" role="progressbar" aria-valuemin="0" :aria-valuemax="mine.minutes * 60" :aria-valuenow="Math.round(left / 1000)" :aria-valuetext="leftText">
+            <div :class="['focus-timer__bar', { 'focus-timer__bar--fresh': fresh }]" role="progressbar" :aria-labelledby="titleId" aria-valuemin="0" :aria-valuemax="mine.minutes * 60" :aria-valuenow="Math.round(left / 1000)" :aria-valuetext="leftText">
                 <span class="focus-timer__fill" :style="{ transform: `scaleX(${left / (mine.minutes * 60_000)})` }" />
             </div>
             <div class="focus-timer__row">

@@ -60,13 +60,13 @@ watch(() => step.value?.id, (id, previous) => {
     if (id && previous) announcement.value = t('focus.next.announce', { title: step.value.title });
 });
 watch(() => task.value?.done, (done) => {
-    if (done) focusTimer.clear(props.id);
+    if (done && busy.value === null) focusTimer.clear(props.id);
 });
 
 async function complete(source) {
     busy.value = source;
-    if (source === 'timer') focusTimer.clear(props.id);
-    await actions.complete(current.value);
+    const completion = await actions.complete(current.value);
+    if (completion && (source === 'timer' || task.value.done)) focusTimer.clear(props.id);
     busy.value = null;
 }
 
