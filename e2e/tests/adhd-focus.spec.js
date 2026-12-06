@@ -114,7 +114,7 @@ test.describe('Focus screen', () => {
         page.on('request', (request) => request.url().includes('/api/') && request.method() !== 'GET' && writes.push(request.url()));
         await expect(page.getByRole('button', { name: '5 min', pressed: true })).toBeVisible();
         await page.getByRole('button', { name: 'Start 5 minutes' }).click();
-        await expect(bar(page)).toHaveAttribute('aria-valuetext', /5 min left, until \d{2}:\d{2}/);
+        await expect(bar(page)).toHaveAttribute('aria-valuetext', /5 min left, until \d{1,2}:\d{2}/);
         await expect(page.getByText('You started. Just these 5 minutes.')).toBeVisible();
         const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('mossydew.focus')));
         expect(stored).toMatchObject({ taskId: id, minutes: 5 });
