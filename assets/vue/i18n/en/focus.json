@@ -1,0 +1,48 @@
+{
+    "stepOf": "Step of “{title}”",
+    "notes": "Notes",
+    "due": {
+        "today": "Due today",
+        "tomorrow": "Due tomorrow",
+        "soon": "Due {day}, in {count} days",
+        "past": "Was due {day}"
+    },
+    "next": {
+        "title": "Next step",
+        "progress": "{done} / {total} steps done",
+        "announce": "Next step: {title}"
+    },
+    "timer": {
+        "title": "Just 5 minutes",
+        "length": "{count} min",
+        "lengths": "How long",
+        "start": "Start {count} minutes",
+        "left": "Less than a minute left, until {time} | 1 min left, until {time} | {count} min left, until {time}",
+        "started": "You started. Just these {count} minutes.",
+        "stop": "Stop",
+        "over": "Time's up.",
+        "keepGoing": "Keep going",
+        "stopHere": "Stop here"
+    },
+    "done": "Done",
+    "stepDone": "Step done",
+    "notNow": "Not now",
+    "planned": {
+        "tomorrow": "Planned for tomorrow.",
+        "next_week": "Planned for next week."
+    },
+    "leave": "Leave",
+    "finished": {
+        "title": "“{title}” is done"
+    },
+    "missing": {
+        "title": "This task isn't here any more",
+        "hint": "It may have been deleted."
+    },
+    "error": {
+        "title": "Couldn't load this task",
+        "hint": "Check the connection, then try again."
+    },
+    "retry": "Try again",
+    "backToToday": "Back to Today"
+}

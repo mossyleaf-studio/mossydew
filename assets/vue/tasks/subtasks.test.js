@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canNest, hasOpenSubtasks, nestSubtasks, parentsMoving } from './subtasks.js';
+import { canNest, hasOpenSubtasks, nestSubtasks, nextStep, parentsMoving } from './subtasks.js';
 
 const task = (overrides) => ({
     id: overrides.id,
@@ -76,5 +76,16 @@ describe('canNest', () => {
         expect(parentsMoving([parent, finished, plain], 'do_first')).toEqual([parent]);
         expect(parentsMoving([parent], 'schedule')).toEqual([]);
         expect(parentsMoving([parent], null)).toEqual([parent]);
+    });
+});
+
+describe('nextStep', () => {
+    it('is the first open step in the given order', () => {
+        expect(nextStep([task({ id: 'a', done: true }), task({ id: 'b' }), task({ id: 'c' })]).id).toBe('b');
+    });
+
+    it('is null without an open step', () => {
+        expect(nextStep([])).toBeNull();
+        expect(nextStep([task({ id: 'a', done: true })])).toBeNull();
     });
 });
