@@ -156,7 +156,7 @@ for (const viewport of VIEWPORTS) {
             expect(box.x).toBeGreaterThanOrEqual(rail.x + rail.width);
             expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
 
-            await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+            await page.locator('#main').evaluate((main) => main.scrollTo(0, main.scrollHeight));
             const last = await page.locator('.shell__main .task-row').last().boundingBox();
             const after = await bar.boundingBox();
             expect(last.y + last.height).toBeLessThanOrEqual(after.y);
