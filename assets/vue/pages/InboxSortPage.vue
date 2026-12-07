@@ -67,12 +67,15 @@ async function decide(request) {
 
 const plan = (when) => decide(() => actions.plan(current.value, when));
 
+let tapped = null;
+const remember = (event) => { tapped = event.target.closest('button'); };
+
 async function save(request) {
-    const chip = document.activeElement;
+    const chip = tapped;
     busy.value = true;
     const updated = await request();
     busy.value = false;
-    nextTick(() => chip?.focus());
+    nextTick(() => chip?.focus({ preventScroll: true }));
     if (updated) queue.value[position.value] = updated;
     return updated;
 }
@@ -174,14 +177,14 @@ async function saveEstimate(task, minutes) {
                     </div>
                     <div v-if="projects.length" class="sort__row">
                         <p class="sort__label">{{ t('inbox.sort.project') }}</p>
-                        <ToggleGroupRoot type="single" :model-value="place" :aria-label="t('inbox.sort.project')" :disabled="busy" class="sort__chips" data-test="sort-project" @update:model-value="move">
+                        <ToggleGroupRoot type="single" :model-value="place" :aria-label="t('inbox.sort.project')" :disabled="busy" class="sort__chips" data-test="sort-project" @click.capture="remember" @update:model-value="move">
                             <ToggleGroupItem value="inbox" class="chip sort__chip"><span class="sort__chip-name">{{ t('inbox.sort.inbox') }}</span></ToggleGroupItem>
                             <ToggleGroupItem v-for="project in projects" :key="project.id" :value="project.id" class="chip sort__chip sort__chip--dot" :style="{ '--dot': `var(--project-${project.color})` }"><span class="sort__chip-name">{{ project.name }}</span></ToggleGroupItem>
                         </ToggleGroupRoot>
                     </div>
                     <div class="sort__row">
                         <p class="sort__label">{{ t('inbox.sort.important') }}</p>
-                        <ToggleGroupRoot type="single" :model-value="current.quadrant ?? ''" :aria-label="t('inbox.sort.important')" :disabled="busy" class="sort__chips" @update:model-value="classify">
+                        <ToggleGroupRoot type="single" :model-value="current.quadrant ?? ''" :aria-label="t('inbox.sort.important')" :disabled="busy" class="sort__chips" @click.capture="remember" @update:model-value="classify">
                             <ToggleGroupItem v-for="{ value } in QUADRANTS" :key="value" :value="value" class="chip sort__chip sort__chip--dot" :style="{ '--dot': `var(--quadrant-${value.replace('_', '-')})` }"><span class="sort__chip-name">{{ t(`matrix.quadrants.${value}.plain`) }}</span></ToggleGroupItem>
                         </ToggleGroupRoot>
                     </div>
