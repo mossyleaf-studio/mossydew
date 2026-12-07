@@ -10,6 +10,7 @@ import TaskMenu from './TaskMenu.vue';
 import { adhdMode } from '../../composables/useAdhdMode.js';
 import { useCollapsed } from '../../composables/useCollapsed.js';
 import { useDates } from '../../composables/useDates.js';
+import { useDueLabel } from '../../composables/useDueLabel.js';
 import { useProjects } from '../../composables/useProjects.js';
 import { useSelection } from '../../composables/useSelection.js';
 import { useSubtaskComposer } from '../../composables/useSubtaskComposer.js';
@@ -17,7 +18,7 @@ import { useTaskActions } from '../../composables/useTaskActions.js';
 import { useTaskDrag } from '../../composables/useTaskDrag.js';
 import { useTaskEditor } from '../../composables/useTaskEditor.js';
 import { useToast } from '../../composables/useToast.js';
-import { isOverdue, isPlannedFor, pastDay } from '../../tasks/days.js';
+import { isOverdue, isPlannedFor } from '../../tasks/days.js';
 import { recurrenceLabel } from '../../tasks/recurrence.js';
 import { canNest, hasOpenSubtasks } from '../../tasks/subtasks.js';
 
@@ -38,6 +39,7 @@ const emit = defineEmits(['fold']);
 
 const { t } = useI18n();
 const dates = useDates();
+const { dayLabel, dueLabel: labelForDue } = useDueLabel();
 const { byId } = useProjects();
 const actions = useTaskActions();
 const editor = useTaskEditor();
@@ -57,13 +59,6 @@ const inToday = computed(() => isPlannedFor(props.task, dates.today.value));
 const due = computed(() => props.task.dueOn ?? props.nextDue);
 const overdue = computed(() => isOverdue({ done: props.task.done, dueOn: due.value }, dates.today.value));
 const calm = computed(() => adhdMode.value && overdue.value);
-
-function dayLabel(day) {
-    const relative = dates.relative(day);
-    if (relative === 'weekday') return dates.weekday(day);
-    if (relative === 'past' || relative === 'later') return dates.short(day);
-    return t(`tasks.days.${relative}`);
-}
 
 const plannedLabel = computed(() => {
     if (!props.showPlanned || !props.task.plannedOn || props.task.done) return null;
@@ -102,15 +97,7 @@ const repeatLabel = computed(() => recurrenceLabel(props.task.recurrence, t));
 
 const showQuadrant = computed(() => !props.compact && !props.task.done && props.task.quadrant !== null);
 
-function wasDueLabel(day) {
-    const when = pastDay(day, dates.today.value);
-    return t(`tasks.wasDue.${when}`, { weekday: dates.weekday(day), date: when === 'past' ? dates.short(day) : dates.dayMonth(day) });
-}
-
-const dueLabel = computed(() => {
-    if (!due.value) return null;
-    return calm.value ? wasDueLabel(due.value) : t('tasks.due', { day: dayLabel(due.value) });
-});
+const dueLabel = computed(() => (due.value ? labelForDue(due.value, calm.value) : null));
 
 function fold(open) {
     if (controlled.value) emit('fold', open);
