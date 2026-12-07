@@ -215,7 +215,7 @@ test.describe('Make it smaller', () => {
         await page.getByRole('button', { name: "Yes, it's done" }).click();
         await done;
         await dismissCelebration(page);
-        await expect(page.getByText(`“${title}” is done`)).toBeVisible();
+        await expect(page.locator('.empty-state__title', { hasText: `“${title}” is done` })).toBeVisible();
     });
 
     test('Not yet completes the pending step once the next one is added, and closing changes nothing', async ({ page }) => {
@@ -264,7 +264,7 @@ test.describe('Make it smaller', () => {
         await page.getByRole('button', { name: 'Start 5 minutes' }).click();
         await page.clock.fastForward('05:01');
         await expect(page.locator('.focus-timer__over')).toBeVisible();
-        await page.getByRole('button', { name: 'Done', exact: true }).click();
+        await page.locator('.focus-timer__over').getByRole('button', { name: 'Step done' }).click();
         await expect(page.getByText('That was the last step.')).toBeVisible();
         await expect(page.locator('.focus-timer__over')).toHaveCount(0);
         expect(await page.evaluate(() => localStorage.getItem('mossydew.focus'))).toBeNull();

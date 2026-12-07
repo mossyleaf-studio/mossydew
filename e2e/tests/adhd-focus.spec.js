@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { row, unique } from './support/session.js';
-import { addStep, dismissCelebration, freshAccount, MIN_TOUCH_REM, newProject, newTask, openFocus, switchAdhdOn, touchHeight } from './support/adhd.js';
+import { addStep, buttonsAfterH1, dismissCelebration, freshAccount, MIN_TOUCH_REM, newProject, newTask, openFocus, seedStep, seedTask, switchAdhdOn, touchHeight } from './support/adhd.js';
 
 const bar = (page) => page.locator('.focus-timer__bar');
 
@@ -89,8 +89,9 @@ test.describe('Focus screen', () => {
         const lastDone = page.waitForResponse((response) => response.url().endsWith('/complete') && response.ok());
         await page.getByRole('button', { name: "Yes, it's done" }).click();
         await lastDone;
-        await expect(page.getByText(`“${drawing}” is done`)).toBeVisible();
+        await expect(page.locator('.empty-state__title', { hasText: `“${drawing}” is done` })).toBeVisible();
         await expect(page.getByRole('button', { name: 'Back to Today' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
         expect(await page.evaluate(() => localStorage.getItem('mossydew.focus'))).toBeNull();
     });
 
@@ -152,7 +153,7 @@ test.describe('Focus screen', () => {
         await expect(page.locator('.focus-timer__over')).toBeVisible();
 
         const done = page.waitForResponse((response) => response.url().endsWith('/complete') && response.ok());
-        await page.getByRole('button', { name: 'Step done' }).click();
+        await page.locator('.focus__actions').getByRole('button', { name: 'Step done' }).click();
         await done;
         await dismissCelebration(page);
 
@@ -185,7 +186,7 @@ test.describe('Focus screen', () => {
         await expect(page).toHaveURL('/');
     });
 
-    test('a subtask shows its parent instead of steps and Done completes it', async ({ page }) => {
+    test('a focused step shows its parent, reads Step done and asks about the parent on its last step', async ({ page }) => {
         await freshAccount(page);
         await switchAdhdOn(page);
         const drawing = unique('Fox drawing');
@@ -201,10 +202,312 @@ test.describe('Focus screen', () => {
         await expect(page.getByRole('heading', { level: 1, name: sketch })).toBeVisible();
         await expect(page.locator('.focus__context')).toHaveText(`Step of “${drawing}”`);
         await expect(page.getByText('Next step', { exact: true })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Done', exact: true })).toHaveCount(0);
+        await page.getByRole('button', { name: 'Step done' }).click();
+        await expect(page.getByText(`That was the last step. Is “${drawing}” done?`)).toBeVisible();
+        await expect(page.getByRole('button', { name: "Yes, it's done" })).toBeFocused();
         const completed = page.waitForResponse((response) => response.url().endsWith('/complete') && response.ok());
-        await page.getByRole('button', { name: 'Done', exact: true }).click();
+        await page.getByRole('button', { name: "Yes, it's done" }).click();
         await completed;
-        await expect(page.getByText(`“${sketch}” is done`)).toBeVisible();
+        await dismissCelebration(page);
+        await expect(page.locator('.empty-state__title', { hasText: `“${sketch}” is done` })).toBeVisible();
+    });
+
+    const completed = (page) => page.waitForResponse((response) => response.url().endsWith('/complete') && response.ok());
+    const subtaskSaved = (page) => page.waitForResponse((response) => response.url().endsWith('/subtasks') && response.request().method() === 'POST' && response.ok());
+    const isDone = async (page, id) => (await (await page.request.get(`/api/tasks/${id}`)).json()).done;
+    const order = (page, first, second) => page.evaluate(([a, b]) => {
+        const find = (key) => (key.startsWith('.') ? document.querySelector(key) : [...document.querySelectorAll('.focus button')].find((button) => button.textContent.trim() === key));
+        return Boolean(find(a).compareDocumentPosition(find(b)) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }, [first, second]);
+
+    test('Start comes first, full width and touch-sized', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const id = await seedTask(page, unique('Fox drawing'), { plan: 'today', notes: 'Paper' });
+        await page.goto(`/focus/${id}`);
+
+        const names = await buttonsAfterH1(page);
+        expect(names[0]).toBe('Start 5 minutes');
+        expect(names.indexOf('Notes')).toBeGreaterThan(0);
+        expect(names.indexOf("I'm stuck")).toBeGreaterThan(names.indexOf('Notes'));
+        expect(names.indexOf('Half a day')).toBeGreaterThan(names.indexOf("I'm stuck"));
+
+        const start = page.getByRole('button', { name: 'Start 5 minutes' });
+        expect(await touchHeight(page, start)).toBeGreaterThanOrEqual(MIN_TOUCH_REM - 0.01);
+        const column = await page.locator('.focus').evaluate((element) => {
+            const style = getComputedStyle(element);
+            return element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        });
+        expect(Math.abs((await start.boundingBox()).width - column)).toBeLessThanOrEqual(1);
+        await start.click();
+        await expect(bar(page)).toHaveAttribute('aria-valuetext', /5 min left/);
+    });
+
+    test("with a Next step card: h1, card, Start, I'm stuck", async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const parent = await seedTask(page, unique('Fox drawing'), { plan: 'today' });
+        await seedStep(page, parent, unique('Sketch'));
+        await seedStep(page, parent, unique('Colouring'));
+        await page.goto(`/focus/${parent}`);
+
+        expect((await buttonsAfterH1(page))[0]).toBe('Start 5 minutes');
+        expect(await order(page, '.focus__step', 'Start 5 minutes')).toBe(true);
+        expect(await order(page, 'Start 5 minutes', "I'm stuck")).toBe(true);
+        await page.getByRole('button', { name: 'Start 5 minutes' }).click();
+        await expect(bar(page)).toBeVisible();
+        expect((await page.evaluate(() => JSON.parse(localStorage.getItem('mossydew.focus')))).taskId).toBe(parent);
+    });
+
+    test('timer lengths are a segmented control, the estimate keeps chips', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const id = await seedTask(page, unique('Fox drawing'), { plan: 'today' });
+        expect((await page.request.post(`/api/tasks/${id}/estimate`, { data: { minutes: 60 } })).ok()).toBeTruthy();
+        await page.goto(`/focus/${id}`);
+
+        const lengths = page.getByRole('group', { name: 'How long', exact: true });
+        await expect(page.locator('.focus-timer__length').first()).not.toHaveClass(/chip/);
+        await expect(lengths.getByRole('button', { name: '1 h' })).toBeVisible();
+        await page.getByRole('button', { name: 'Change the duration' }).click();
+        await expect(page.getByRole('group', { name: 'How long will it take?' }).getByRole('button').first()).toHaveClass(/chip/);
+        await lengths.getByRole('button', { name: '15 min' }).click();
+        await expect(page.getByRole('button', { name: 'Start 15 minutes' })).toBeVisible();
+    });
+
+    test('Step done on step 1 leads to step 2', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const parent = await seedTask(page, unique('Fox drawing'), { plan: 'today' });
+        const first = unique('Sketch');
+        const second = unique('Colouring');
+        const firstId = await seedStep(page, parent, first);
+        const secondId = await seedStep(page, parent, second);
+        await page.goto('/');
+        await page.goto(`/focus/${firstId}`);
+
+        const done = completed(page);
+        await page.getByRole('button', { name: 'Step done' }).click();
+        await done;
+        await dismissCelebration(page);
+        await expect(page.locator('.empty-state__title', { hasText: `“${first}” is done` })).toBeVisible();
+        const after = page.locator('.focus__after');
+        await expect(after).toContainText('Next step');
+        await expect(after).toContainText(second);
+        await expect(page.getByRole('button', { name: 'Back to Today' })).toBeVisible();
+        await page.getByRole('button', { name: 'Start', exact: true }).click();
+        await expect(page).toHaveURL(`/focus/${secondId}`);
+        await expect(page.getByRole('heading', { level: 1, name: second })).toBeVisible();
+        await page.goBack();
+        await expect(page).not.toHaveURL(`/focus/${firstId}`);
+    });
+
+    test('the next step is offered even when the Today lookup fails', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const parent = await seedTask(page, unique('Fox drawing'), { plan: 'today' });
+        const second = unique('Colouring');
+        const firstId = await seedStep(page, parent, unique('Sketch'));
+        await seedStep(page, parent, second);
+        await page.goto('/');
+        await page.goto(`/focus/${firstId}`);
+        await page.route('**/api/tasks/today', (route) => route.abort());
+
+        const done = completed(page);
+        await page.getByRole('button', { name: 'Step done' }).click();
+        await done;
+        await dismissCelebration(page);
+        await expect(page.locator('.focus__after')).toContainText(second);
+    });
+
+    test('a focused last step asks about the parent; Yes completes both', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const title = unique('Fox drawing');
+        const step = unique('Sketch');
+        const parent = await seedTask(page, title, { plan: 'today' });
+        const stepId = await seedStep(page, parent, step);
+        await page.goto(`/focus/${stepId}`);
+
+        const writes = [];
+        page.on('request', (request) => request.url().includes('/api/') && request.method() !== 'GET' && writes.push(request.url()));
+        await page.getByRole('button', { name: 'Step done' }).click();
+        await expect(page.getByText(`That was the last step. Is “${title}” done?`)).toBeVisible();
+        await expect(page.getByRole('button', { name: "Yes, it's done" })).toBeFocused();
+        expect(writes).toEqual([]);
+
+        const done = completed(page);
+        await page.getByRole('button', { name: "Yes, it's done" }).click();
+        await done;
+        await dismissCelebration(page);
+        await expect.poll(() => isDone(page, parent)).toBe(true);
+        await expect(page.locator('.empty-state__title', { hasText: `“${step}” is done` })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Back to Today' })).toBeVisible();
+    });
+
+    test('the parent question stays on screen while the last step of a top-level task is being completed', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const title = unique('Fox drawing');
+        const step = unique('Sketch');
+        const parent = await seedTask(page, title, { plan: 'today' });
+        await seedStep(page, parent, step);
+        await page.goto(`/focus/${parent}`);
+
+        let release;
+        const gate = new Promise((resolve) => { release = resolve; });
+        await page.route('**/api/tasks/*/complete', async (route) => {
+            await gate;
+            await route.continue();
+        });
+        const errors = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+
+        await page.getByRole('checkbox', { name: `Complete “${step}”` }).click();
+        const question = page.getByText(`That was the last step. Is “${title}” done?`);
+        await expect(question).toBeVisible();
+        const done = completed(page);
+        await page.getByRole('button', { name: "Yes, it's done" }).click();
+        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+        await expect(question).toBeVisible();
+        expect(errors).toEqual([]);
+
+        release();
+        await done;
+        await dismissCelebration(page);
+        await expect(page.getByRole('button', { name: 'Back to Today' })).toBeVisible();
+    });
+
+    test('Not yet on a focused last step adds the next one and offers it', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const parent = await seedTask(page, unique('Fox drawing'), { plan: 'today' });
+        const stepId = await seedStep(page, parent, unique('Sketch'));
+        await page.goto(`/focus/${stepId}`);
+
+        const writes = [];
+        page.on('request', (request) => request.url().endsWith('/complete') && writes.push(request.url()));
+        await page.getByRole('button', { name: 'Step done' }).click();
+        await page.getByRole('button', { name: 'Not yet' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Make it smaller' });
+        await expect(dialog.getByText("What's the next step?")).toBeVisible();
+        await dialog.getByRole('button', { name: 'Close' }).click();
+        await expect(dialog).toBeHidden();
+        expect(writes).toEqual([]);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+        await page.getByRole('button', { name: 'Step done' }).click();
+        await page.getByRole('button', { name: 'Not yet' }).click();
+        const saved = subtaskSaved(page);
+        const done = completed(page);
+        await dialog.getByRole('button', { name: 'Write one rough sentence' }).click();
+        await saved;
+        await done;
+        await dismissCelebration(page);
+        await dialog.getByRole('button', { name: 'Done' }).click();
+        const after = page.locator('.focus__after');
+        await expect(after).toContainText('Next step');
+        await expect(after).toContainText('Write one rough sentence');
+        await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+    });
+
+    test('the last step then a planned task: Next up with its reason', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const parent = await seedTask(page, unique('Fox drawing'), { plan: 'today' });
+        const stepId = await seedStep(page, parent, unique('Sketch'));
+        const otherTitle = unique('Taxes');
+        const other = await seedTask(page, otherTitle, { plan: 'today', quadrant: 'do_first' });
+        await page.goto(`/focus/${stepId}`);
+
+        await page.getByRole('button', { name: 'Step done' }).click();
+        const done = completed(page);
+        await page.getByRole('button', { name: "Yes, it's done" }).click();
+        await done;
+        await dismissCelebration(page);
+        const after = page.locator('.focus__after');
+        await expect(after).toContainText('Next up');
+        await expect(after).toContainText(otherTitle);
+        await expect(after).toContainText('Important and urgent');
+        await page.getByRole('button', { name: 'Start', exact: true }).click();
+        await expect(page).toHaveURL(`/focus/${other}`);
+    });
+
+    test('a top-level task without steps falls back to Next up', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const first = await seedTask(page, unique('Water the plants'), { plan: 'today', quadrant: 'do_first' });
+        const secondTitle = unique('Call the bank');
+        const second = await seedTask(page, secondTitle, { plan: 'today', quadrant: 'schedule' });
+        await page.goto(`/focus/${first}`);
+
+        const done = completed(page);
+        await page.getByRole('button', { name: 'Done', exact: true }).click();
+        await done;
+        await dismissCelebration(page);
+        await expect(page.locator('.focus__after')).toContainText(secondTitle);
+        await page.getByRole('button', { name: 'Start', exact: true }).click();
+        await expect(page).toHaveURL(`/focus/${second}`);
+    });
+
+    test('reopening a done task runs the same lookup and announces it', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const doneTitle = unique('Water the plants');
+        const first = await seedTask(page, doneTitle, { plan: 'today', quadrant: 'do_first' });
+        expect((await page.request.post(`/api/tasks/${first}/complete`)).ok()).toBeTruthy();
+        await page.goto(`/focus/${first}`);
+        await expect(page.locator('.empty-state__title', { hasText: `“${doneTitle}” is done` })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Back to Today' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
+        await expect(page.locator('p[aria-live="polite"]')).toHaveText(`“${doneTitle}” is done`);
+
+        const secondTitle = unique('Call the bank');
+        const second = await seedTask(page, secondTitle, { plan: 'today', quadrant: 'schedule' });
+        await page.reload();
+        await expect(page.locator('.focus__after')).toContainText('Next up');
+        await expect(page.locator('.focus__after')).toContainText(secondTitle);
+        await expect(page.locator('p[aria-live="polite"]')).toContainText(`“${doneTitle}” is done`);
+        await dismissCelebration(page);
+        await page.getByRole('button', { name: 'Start', exact: true }).click();
+        await expect(page).toHaveURL(`/focus/${second}`);
+    });
+
+    test('Step done wording on a focused step, Done on a plain task', async ({ page }) => {
+        await page.clock.install();
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const parent = await seedTask(page, unique('Fox drawing'), { plan: 'today' });
+        const stepId = await seedStep(page, parent, unique('Sketch'));
+        await seedStep(page, parent, unique('Colouring'));
+        const plain = await seedTask(page, unique('Plain'), { plan: 'today' });
+        await page.goto(`/focus/${stepId}`);
+
+        await expect(page.locator('.focus__actions').getByRole('button', { name: 'Step done' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Done', exact: true })).toHaveCount(0);
+        await page.getByRole('button', { name: 'Start 5 minutes' }).click();
+        await page.clock.fastForward('05:01');
+        await expect(page.locator('.focus-timer__over').getByRole('button', { name: 'Step done' })).toBeVisible();
+
+        await page.goto(`/focus/${plain}`);
+        await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+    });
+
+    test('French: stuck, change and step wording', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const parent = await seedTask(page, unique('Dessin'), { plan: 'today' });
+        const stepId = await seedStep(page, parent, unique('Croquis'));
+        await seedStep(page, parent, unique('Couleurs'));
+        expect((await page.request.post(`/api/tasks/${stepId}/estimate`, { data: { minutes: 60 } })).ok()).toBeTruthy();
+        await page.evaluate(() => fetch('/api/me/language', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'fr' }) }));
+        await page.goto(`/focus/${stepId}`);
+
+        await expect(page.getByRole('button', { name: 'Étape faite' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Modifier la durée' })).toBeVisible();
+        await page.getByRole('button', { name: 'Je bloque' }).click();
+        await expect(page.getByRole('dialog', { name: 'Je bloque' }).locator('.option-card__title').first()).toHaveText('Trop gros, ou je ne sais pas par où commencer');
     });
 
     test('an unknown task shows the missing state, and reduced motion stops the bar easing', async ({ page }) => {

@@ -67,3 +67,18 @@ export const touchHeight = async (page, locator) => {
     const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
     return (await locator.evaluate((element) => element.offsetHeight)) / rem;
 };
+
+export async function seedTask(page, title, data = {}) {
+    const response = await page.request.post('/api/tasks', { data: { title, ...data } });
+    expect(response.ok()).toBeTruthy();
+    return (await response.json()).id;
+}
+
+export const seedStep = async (page, parentId, title) => (await (await page.request.post(`/api/tasks/${parentId}/subtasks`, { data: { title } })).json()).id;
+
+export const buttonsAfterH1 = (page) => page.evaluate(() => {
+    const h1 = document.querySelector('.focus h1');
+    return [...document.querySelectorAll('.focus button:not([role])')]
+        .filter((button) => h1.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)
+        .map((button) => button.textContent.trim());
+});

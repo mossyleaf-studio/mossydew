@@ -49,7 +49,7 @@ const elsewhere = computed(() => !TABS.some(tabActive));
 
 function focusComposer(event) {
     const typing = event.target.closest?.('input, textarea, [contenteditable], [role="dialog"], [role="menu"]');
-    if (!typing && event.key === 'Escape' && selection.count.value) {
+    if (!typing && event.key === 'Escape' && selection.selecting.value) {
         selection.clear();
         return;
     }
@@ -74,7 +74,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
                     <NavMenu @new-project="creatingProject = true"><PlayerProgress /></NavMenu>
                 </nav>
 
-                <main id="main" class="shell__main">
+                <main id="main" class="shell__main" tabindex="-1">
                     <div class="shell__strip"><PlayerProgress compact /></div>
                     <RouterView />
                 </main>
@@ -116,25 +116,31 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
 .shell__skip:focus { top: var(--space-4); }
 
 .shell__rail {
-    position: sticky;
-    top: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
-    height: 100vh;
     overflow-y: auto;
-    padding: var(--space-6) var(--space-4);
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+    padding: var(--space-6) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
     border-right: var(--border-width) solid var(--color-border);
     background: var(--color-sidebar);
 }
 
 .shell__main { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; padding: var(--space-6) var(--space-7) var(--space-7); }
+.shell__main:focus { outline: none; }
 .shell__main :deep(.page) { display: flex; flex-direction: column; gap: var(--space-5); width: 100%; max-width: 46rem; }
 .shell__main :deep(.page--wide) { max-width: none; }
 
 .shell__strip { display: none; }
 
 .shell__tabs { display: none; }
+
+@media (min-width: 48.0625rem) {
+    .shell { grid-template-rows: minmax(0, 1fr); height: 100dvh; min-height: 0; overflow: hidden; }
+    .shell__main { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; padding-bottom: calc(var(--space-7) + env(safe-area-inset-bottom)); }
+}
 
 @media (max-width: 72rem) {
     .shell__main { padding-inline: var(--space-6); }

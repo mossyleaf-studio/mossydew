@@ -14,6 +14,7 @@ const props = defineProps({
     busy: { type: Boolean, default: false },
     loading: { type: Boolean, default: false },
     estimate: { type: Number, default: null },
+    doneLabel: { type: String, required: true },
 });
 const emit = defineEmits(['done']);
 
@@ -87,12 +88,12 @@ onBeforeUnmount(() => {
 
 <template>
     <section class="focus-timer">
-        <h2 :id="titleId" class="focus-timer__title">{{ t('focus.timer.title') }}</h2>
+        <h2 :id="titleId" class="visually-hidden">{{ t('focus.timer.title') }}</h2>
         <template v-if="!mine">
+            <BaseButton class="focus-timer__start" @click="begin(minutes)">{{ startLabel }}</BaseButton>
             <ToggleGroupRoot type="single" :model-value="String(minutes)" :aria-label="t('focus.timer.lengths')" class="focus-timer__lengths" @update:model-value="(value) => value && (minutes = Number(value))">
-                <ToggleGroupItem v-for="length in lengths" :key="length" :value="String(length)" class="chip focus-timer__length">{{ chipLabel(length) }}</ToggleGroupItem>
+                <ToggleGroupItem v-for="length in lengths" :key="length" :value="String(length)" class="focus-timer__length">{{ chipLabel(length) }}</ToggleGroupItem>
             </ToggleGroupRoot>
-            <BaseButton variant="secondary" @click="begin(minutes)">{{ startLabel }}</BaseButton>
         </template>
         <template v-else-if="!over">
             <div :class="['focus-timer__bar', { 'focus-timer__bar--fresh': fresh }]" role="progressbar" :aria-labelledby="titleId" aria-valuemin="0" :aria-valuemax="mine.minutes * 60" :aria-valuenow="Math.round(left / 1000)" :aria-valuetext="leftText">
@@ -108,7 +109,7 @@ onBeforeUnmount(() => {
             <p class="focus-timer__left">{{ t('focus.timer.over') }}</p>
             <div class="focus-timer__buttons">
                 <BaseButton variant="secondary" @click="begin(mine.minutes)">{{ t('focus.timer.keepGoing') }}</BaseButton>
-                <BaseButton :loading="loading" :disabled="busy" @click="emit('done')">{{ t('focus.done') }}</BaseButton>
+                <BaseButton :loading="loading" :disabled="busy" @click="emit('done')">{{ doneLabel }}</BaseButton>
                 <BaseButton variant="secondary" @click="stop">{{ t('focus.timer.stopHere') }}</BaseButton>
             </div>
         </div>
@@ -118,9 +119,14 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .focus-timer { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
-.focus-timer__title { margin: 0; font-size: var(--font-size-md); }
 .focus-timer :deep(.button) { min-height: 2.75rem; }
-.focus-timer__lengths { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.focus-timer__start { align-self: stretch; }
+.focus-timer :deep(.focus-timer__start) { min-height: 3rem; }
+.focus-timer__lengths { align-self: stretch; display: flex; border: var(--border-width) solid var(--color-border-strong); border-radius: var(--radius); overflow: hidden; background: var(--color-surface); }
+.focus-timer__length { flex: 1 1 0; min-width: 0; min-height: 2.75rem; padding: 0 var(--space-1); border: none; border-inline-start: var(--border-width) solid var(--color-border-strong); background: none; color: var(--color-ink); font: inherit; font-size: var(--font-size-md); white-space: nowrap; cursor: pointer; }
+.focus-timer__length:first-child { border-inline-start: none; }
+.focus-timer__length[data-state="on"] { background: var(--color-accent-soft); box-shadow: inset 0 0 0 var(--border-width) var(--color-accent); font-weight: 600; }
+.focus-timer__length:focus-visible { outline: 0.125rem solid var(--color-accent); outline-offset: -0.25rem; }
 .focus-timer__bar { align-self: stretch; height: 0.75rem; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-accent-soft); }
 .focus-timer__fill { display: block; height: 100%; background: var(--color-accent); transform-origin: left; transition: transform 1s linear; }
 .focus-timer__bar--fresh .focus-timer__fill { animation: focus-grow 400ms ease-out; }

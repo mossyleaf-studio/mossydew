@@ -93,7 +93,7 @@ test.describe('Duration and day budget', () => {
         await more(page).click();
         await expect(more(page)).toHaveAttribute('aria-expanded', 'true');
         await expect(page.getByText(`Maybe “${big}” (2 h)?`)).toBeVisible();
-        const move = page.getByRole('button', { name: `Move “${big}” to tomorrow` });
+        const move = page.locator('.day-budget').getByRole('button', { name: `Move “${big}” to tomorrow` });
         expect(await touchHeight(page, move)).toBeGreaterThanOrEqual(2.74);
         const planned = page.waitForResponse((response) => response.url().endsWith('/plan') && response.ok());
         await move.focus();
@@ -154,6 +154,31 @@ test.describe('Duration and day budget', () => {
         await expect(row(page, title).getByRole('img', { name: 'Takes about 2 h' })).toBeVisible();
     });
 
+    test('Focus: a set estimate opens as one line with Change', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const id = await todayTask(page, unique('Draft'), 120);
+        await page.goto(`/focus/${id}`);
+
+        const chips = page.getByRole('group', { name: 'How long will it take?' });
+        await expect(page.getByText('Takes about 2 h')).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Change the duration' })).toBeVisible();
+        await expect(chips).toHaveCount(0);
+        await page.getByRole('button', { name: 'Change the duration' }).click();
+        await expect(chips.getByRole('button', { name: '2 h' })).toHaveAttribute('aria-pressed', 'true');
+        await expect(chips.getByRole('button', { name: '2 h' })).toBeFocused();
+
+        const saved = page.waitForResponse((response) => response.url().endsWith('/estimate') && response.ok());
+        await chips.getByRole('button', { name: '1 h' }).click();
+        await saved;
+        await expect(chips).toBeVisible();
+        await expect(chips.getByRole('button', { name: '1 h' })).toHaveAttribute('aria-pressed', 'true');
+
+        await page.reload();
+        await expect(page.getByText('Takes about 1 h')).toBeVisible();
+        await expect(chips).toHaveCount(0);
+    });
+
     test('B13: estimate taps are sent in series and the last tap wins', async ({ page }) => {
         await freshAccount(page);
         await switchAdhdOn(page);
@@ -182,7 +207,8 @@ test.describe('Duration and day budget', () => {
         expect(sent).toEqual([60, 120]);
         await expect(chips.getByRole('button', { name: '2 h' })).toHaveAttribute('aria-pressed', 'true');
         await page.reload();
-        await expect(chips.getByRole('button', { name: '2 h' })).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.getByText('Takes about 2 h')).toBeVisible();
+        await expect(chips).toHaveCount(0);
     });
 
     test('B13: a failed last tap shows the stored value', async ({ page }) => {

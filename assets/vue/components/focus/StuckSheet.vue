@@ -27,6 +27,7 @@ const buttons = {};
 let handover = false;
 
 const splittable = computed(() => canMakeSmaller(props.task));
+const options = computed(() => (splittable.value ? OPTIONS : ['lost', 'boring', 'scary', 'notToday']));
 const whole = computed(() => (props.task.parentId ? { id: props.task.parentId, title: props.task.parentTitle } : props.task));
 const withSteps = computed(() => Boolean(props.task.parentId) || hasOpenSubtasks(props.task));
 const choices = computed(() => (props.task.parentId || (props.task.dueOn && props.task.dueOn <= dates.today.value) ? ['tomorrow', 'next_week'] : ['tomorrow', 'next_week', 'none']));
@@ -36,7 +37,7 @@ watch(open, (value) => {
 });
 watch(lead, (element) => element?.focus());
 
-const hint = (option) => (['big', 'start'].includes(option) && !splittable.value ? t('focus.stuck.stepNow', { title: (props.step ?? props.task).title }) : t(`focus.stuck.${option}.hint`));
+const hint = (option) => (option === 'lost' ? t('focus.stuck.stepNow', { title: (props.step ?? props.task).title }) : t(`focus.stuck.${option}.hint`));
 const label = (when) => t(when === 'none' ? 'focus.stuck.none' : `tasks.plan.${when}`);
 
 function five() {
@@ -58,7 +59,7 @@ function closed(event) {
 }
 
 function choose(option) {
-    if (option === 'boring') return five();
+    if (option === 'boring' || option === 'lost') return five();
     if (option === 'scary' || option === 'notToday') {
         from.value = option;
         view.value = option;
@@ -98,7 +99,7 @@ async function plan(when) {
             <template v-if="view === 'options'">
                 <p class="stuck-sheet__muted">{{ t('focus.stuck.intro') }}</p>
                 <div class="stuck-sheet__options">
-                    <button v-for="option in OPTIONS" :key="option" :ref="(element) => { buttons[option] = element; }" type="button" class="option-card stuck-sheet__option" @click="choose(option)">
+                    <button v-for="option in options" :key="option" :ref="(element) => { buttons[option] = element; }" type="button" class="option-card stuck-sheet__option" @click="choose(option)">
                         <span class="option-card__title">{{ t(`focus.stuck.${option}.title`) }}</span>
                         <span class="option-card__hint">{{ hint(option) }}</span>
                     </button>

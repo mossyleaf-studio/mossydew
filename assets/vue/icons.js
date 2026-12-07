@@ -5,6 +5,7 @@ import {
     PhCaretRight, PhChartBar, PhCheck, PhCheckCircle, PhClock, PhCloudFog, PhCloudRain, PhCompass, PhCookingPot, PhCouch, PhDotsThree, PhDrop,
     PhDropHalfBottom, PhFire, PhFolderSimplePlus, PhGear, PhGenderFemale, PhGenderMale, PhGridFour, PhLamp, PhLeaf, PhList, PhListChecks, PhLock, PhMagnifyingGlass,
     PhPencilSimple, PhPianoKeys, PhPlant, PhPlus, PhPottedPlant, PhRecycle, PhRepeat, PhScissors, PhShovel, PhSignOut, PhStack, PhSun,
+    PhSunHorizon, PhTarget,
     PhTelevision, PhTextAlignLeft, PhToilet, PhTrash, PhTray, PhTrophy, PhUserMinus, PhUsers, PhWarehouse, PhWashingMachine, PhX,
 } from '@phosphor-icons/vue';
 import { useSession } from './composables/useSession.js';
@@ -69,6 +70,8 @@ export const Shovel = icon(Lucide.Shovel, PhShovel, 'duotone');
 export const Sofa = icon(Lucide.Sofa, PhCouch, 'duotone');
 export const Sprout = icon(Lucide.Sprout, PhPlant, 'duotone');
 export const Sun = icon(Lucide.Sun, PhSun, 'duotone');
+export const Sunrise = icon(Lucide.Sunrise, PhSunHorizon);
+export const Target = icon(Lucide.Target, PhTarget);
 export const Toilet = icon(Lucide.Toilet, PhToilet, 'duotone');
 export const Trash2 = icon(Lucide.Trash2, PhTrash);
 export const Trophy = icon(Lucide.Trophy, PhTrophy, 'duotone');
