@@ -54,6 +54,9 @@
         "swap": "Changer",
         "swapLabel": "Proposer une autre tâche",
         "announce": "À faire maintenant : {title}",
+        "doneAround": "Environ {duration}, fini vers {time}",
+        "doneAroundOnly": "Fini vers {time}",
+        "backToIt": "Reprendre",
         "doneToday": "1 faite aujourd’hui | {count} faites aujourd’hui",
         "more": "Tout le reste aujourd’hui ({count})",
         "empty": {

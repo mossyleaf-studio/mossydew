@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { entryFor, pickedOn, reasonWords, shownEntry, swapTo } from './nextUp.js';
+import { entryFor, pickedOn, reasonWords, runningTask, shownEntry, swapTo } from './nextUp.js';
 
 const entry = (id) => ({ task: { id }, reason: 'unsorted', dueOn: null });
 const step = (id, parentId) => ({ task: { id, parentId }, reason: 'unsorted', dueOn: null });
@@ -82,5 +82,18 @@ describe('reasonWords', () => {
 
     it('a small task names its duration', () => {
         expect(reasonWords({ task: { estimateMinutes: null }, reason: 'small' }, '2026-12-07', t, {})).toBe('today.next.reason.smallStep');
+    });
+});
+
+describe('runningTask', () => {
+    const view = { next: [{ task: { id: 's', done: false } }], today: [{ id: 't', done: false }], earlier: [{ id: 'e', done: false }], done: [{ id: 'd', done: true }] };
+
+    it('finds the task in next, today, earlier and done', () => {
+        expect(['s', 't', 'e', 'd'].map((id) => runningTask(view, id)?.id)).toEqual(['s', 't', 'e', 'd']);
+        expect(runningTask(view, 'd').done).toBe(true);
+    });
+
+    it('is undefined when absent', () => {
+        expect(runningTask(view, 'x')).toBeUndefined();
     });
 });

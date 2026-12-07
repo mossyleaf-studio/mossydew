@@ -36,6 +36,16 @@ const touchHeight = async (page, locator) => {
     return (await locator.evaluate((element) => element.offsetHeight)) / rem;
 };
 const card = (page) => page.getByRole('region', { name: 'Next up' });
+const at = (date, utc) => new Date(`${date}T${utc}Z`);
+const clock = (zone, moment) => new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: '2-digit', timeZone: zone }).format(moment);
+const estimate = async (page, id, minutes) => expect((await page.request.post(`/api/tasks/${id}/estimate`, { data: { minutes } })).ok()).toBeTruthy();
+const backToIt = (page) => card(page).getByRole('button', { name: 'Back to it' });
+const runFiveMinutes = async (page, id) => {
+    await page.goto(`/focus/${id}`);
+    await page.getByRole('button', { name: 'Start 5 minutes' }).click();
+    await page.getByRole('button', { name: 'Leave' }).click();
+    await expect(page).toHaveURL('/');
+};
 
 test.describe('Next up', () => {
     test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true });
@@ -173,11 +183,148 @@ test.describe('Next up', () => {
 
     test('with ADHD mode off Today is unchanged', async ({ page }) => {
         await freshAccount(page, false);
-        for (const title of ['One', 'Two', 'Three', 'Four'].map(unique)) await seed(page, title);
+        const [id] = await Promise.all(['One', 'Two', 'Three', 'Four'].map((title) => seed(page, unique(title))));
+        await page.evaluate((taskId) => localStorage.setItem('mossydew.focus', JSON.stringify({ taskId, minutes: 5, endsAt: Date.now() + 120_000 })), id);
         await page.reload();
 
         await expect(page.getByText('4 tasks left')).toBeVisible();
         await expect(card(page)).toHaveCount(0);
         await expect(page.getByRole('button', { name: /Everything else today/ })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Back to it' })).toHaveCount(0);
+    });
+});
+
+test.describe('Next up time', () => {
+    test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true });
+
+    test('the card says when an estimated task would be done', async ({ page }) => {
+        await freshAccount(page);
+        const [a, b] = [unique('Draft the summary'), unique('Water the ferns')];
+        const date = await todayDate(page);
+        await estimate(page, await seed(page, a, { quadrant: 'do_first' }), 60);
+        await seed(page, b, { quadrant: 'eliminate' });
+        await page.clock.install({ time: at(date, '09:37:20') });
+        await page.goto('/');
+
+        await expect(card(page)).toContainText(`About 1 h, done around ${clock('Europe/Paris', at(date, '10:40:00'))}`);
+        await page.clock.fastForward('05:00');
+        await expect(card(page)).toContainText(`done around ${clock('Europe/Paris', at(date, '10:45:00'))}`);
+
+        await card(page).getByRole('button', { name: 'Show another task' }).click();
+        await expect(card(page)).toContainText(b);
+        await expect(card(page).getByText(/done around/)).toHaveCount(0);
+    });
+
+    test('the done-around time follows the account time zone', async ({ page }) => {
+        await freshAccount(page);
+        expect((await page.request.put('/api/me/timezone', { data: { timezone: 'America/New_York' } })).ok()).toBeTruthy();
+        await estimate(page, await seed(page, unique('Draft the summary')), 60);
+        const date = await todayDate(page);
+        await page.clock.install({ time: at(date, '14:37:20') });
+        await page.goto('/');
+
+        await expect(card(page)).toContainText(`done around ${clock('America/New_York', at(date, '15:40:00'))}`);
+    });
+
+    test('with Low energy the line drops the duration', async ({ page }) => {
+        await freshAccount(page);
+        await estimate(page, await seed(page, unique('Big one'), { quadrant: 'do_first' }), 60);
+        await estimate(page, await seed(page, unique('Small one'), { quadrant: 'eliminate' }), 15);
+        await page.reload();
+
+        const saved = page.waitForResponse((response) => response.url().endsWith('/api/me/low-energy'));
+        await page.getByRole('button', { name: 'Low energy today' }).click();
+        await saved;
+
+        await expect(card(page)).toContainText('Small, about 15 min');
+        await expect(card(page).getByText(/^Done around \d{1,2}:\d{2}$/)).toBeVisible();
+        await expect(card(page).getByText(/About 15 min, done/)).toHaveCount(0);
+    });
+
+    test('a running timer turns the card into Back to it until it ends', async ({ page }) => {
+        await freshAccount(page);
+        const [a, b] = [unique('Draft the summary'), unique('Water the ferns')];
+        const idA = await seed(page, a, { quadrant: 'do_first' });
+        await seed(page, b, { quadrant: 'eliminate' });
+        await page.clock.install();
+        await page.goto('/');
+
+        await card(page).getByRole('button', { name: 'Start', exact: true }).click();
+        await page.getByRole('button', { name: 'Start 5 minutes' }).click();
+        await page.getByRole('button', { name: 'Leave' }).click();
+        await expect(page).toHaveURL('/');
+
+        await expect(card(page)).toContainText(a);
+        await expect(card(page).getByText(/^5 min left, until \d{1,2}:\d{2}$/)).toBeVisible();
+        await expect(card(page).locator('.next-up__bar')).toBeVisible();
+        await expect(card(page).getByRole('button')).toHaveCount(1);
+        await expect(backToIt(page)).toBeVisible();
+        expect(await touchHeight(page, backToIt(page))).toBeGreaterThanOrEqual(MIN_TOUCH_REM);
+
+        await backToIt(page).click();
+        await expect(page).toHaveURL(new RegExp(`/focus/${idA}$`));
+        await expect(page.locator('.focus-timer__bar')).toBeVisible();
+        await page.getByRole('button', { name: 'Leave' }).click();
+
+        await page.clock.fastForward('05:01');
+        await expect(card(page).getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+        await expect(card(page)).toContainText('Important and urgent');
+        await expect(backToIt(page)).toHaveCount(0);
+    });
+
+    test('a timer on another Today task shows it first and keeps the suggestion', async ({ page }) => {
+        await freshAccount(page);
+        const [a, b] = [unique('Draft the summary'), unique('Water the ferns')];
+        await seed(page, a, { quadrant: 'do_first' });
+        const idB = await seed(page, b, { quadrant: 'eliminate' });
+        await page.clock.install();
+        await runFiveMinutes(page, idB);
+
+        await expect(card(page)).toContainText(b);
+        await expect(backToIt(page)).toBeVisible();
+        await expect(row(page, a)).toBeVisible();
+        await expect(page.getByRole('button', { name: /^Do “.*” next$/ })).toHaveCount(0);
+
+        await backToIt(page).click();
+        await page.getByRole('button', { name: 'Stop', exact: true }).click();
+        await page.getByRole('button', { name: 'Leave' }).click();
+        await expect(card(page)).toContainText(a);
+        await expect(card(page).getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+    });
+
+    test('a timer on a task not on Today takes the clear slot', async ({ page }) => {
+        await freshAccount(page);
+        const project = await (await page.request.post('/api/projects', { data: { name: unique('Garden'), color: 'berry' } })).json();
+        const title = unique('Dig the bed');
+        const id = await seed(page, title, { plan: undefined, projectId: project.id });
+        await page.clock.install();
+        await runFiveMinutes(page, id);
+
+        await expect(card(page)).toContainText(title);
+        await expect(backToIt(page)).toBeVisible();
+        await expect(page.getByRole('region', { name: 'Pick one for today' })).toHaveCount(0);
+        await expect(page.getByText('Nothing planned today')).toHaveCount(0);
+
+        await page.clock.fastForward('05:01');
+        await expect(page.getByRole('region', { name: 'Pick one for today' })).toBeVisible();
+        await expect(page.getByText('Nothing planned today')).toBeVisible();
+    });
+
+    test('completing the running task from its row brings the normal card back', async ({ page }) => {
+        await freshAccount(page);
+        const [a, e] = [unique('Draft the summary'), unique('Old chore')];
+        await seed(page, a, { quadrant: 'do_first' });
+        const idE = await seed(page, e, { plan: 'date', planDate: parisDay(-3), quadrant: 'eliminate' });
+        await page.clock.install();
+        await runFiveMinutes(page, idE);
+
+        await expect(card(page)).toContainText(e);
+        await page.getByRole('button', { name: /^Waiting from earlier days/ }).click();
+        await page.getByRole('checkbox', { name: `Complete “${e}”` }).click();
+        await dismissCelebration(page);
+
+        await expect(card(page)).toContainText(a);
+        await expect(card(page).getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+        await expect(backToIt(page)).toHaveCount(0);
     });
 });
