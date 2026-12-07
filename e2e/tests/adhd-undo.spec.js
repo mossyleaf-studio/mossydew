@@ -239,7 +239,7 @@ test('ADHD on: Undo of a Focus Done brings the running timer back with its end t
     const before = await timerValue(page);
 
     await focusDone(page).click();
-    await expect(page.getByText(`“${title}” is done`)).toBeVisible();
+    await expect(page.locator('.empty-state__title', { hasText: `“${title}” is done` })).toBeVisible();
     await expect.poll(() => timerValue(page)).toBeNull();
     await undo(page).click();
 
@@ -259,7 +259,7 @@ test('ADHD on: the rail XP is up to date after a completion on Focus', async ({ 
 
     await page.goto(`/focus/${id}`);
     await focusDone(page).click();
-    await expect(page.getByText(`“${title}” is done`)).toBeVisible();
+    await expect(page.locator('.empty-state__title', { hasText: `“${title}” is done` })).toBeVisible();
     await page.getByRole('button', { name: 'Back to Today' }).click();
 
     await expect(page).toHaveURL('/');
