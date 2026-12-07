@@ -1,6 +1,9 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
+import { ChevronRight } from '../icons.js';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
@@ -8,17 +11,21 @@ import PageSection from '../components/ui/PageSection.vue';
 import DayBudget from '../components/tasks/DayBudget.vue';
 import BrainDumpButton from '../components/tasks/BrainDumpButton.vue';
 import FreshStartSheet from '../components/tasks/FreshStartSheet.vue';
+import NextUpCard from '../components/tasks/NextUpCard.vue';
 import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
 import { adhdMode } from '../composables/useAdhdMode.js';
 import { useApi } from '../composables/useApi.js';
 import { useDates } from '../composables/useDates.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
+import { calmToday } from '../tasks/calmToday.js';
+import { shownEntry, swapTo } from '../tasks/nextUp.js';
 
 const { t } = useI18n();
 const api = useApi();
 const dates = useDates();
 const actions = useTaskActions();
+const router = useRouter();
 
 const earlierOpen = ref(false);
 const freshStart = ref(false);
@@ -26,8 +33,21 @@ const view = ref(null);
 api.load('/api/tasks/today', view);
 
 const open = computed(() => (view.value?.today ?? []).filter((task) => !task.done));
+const calm = computed(() => adhdMode.value && Array.isArray(view.value?.next));
+const shownId = ref(null);
+const entry = computed(() => (calm.value ? shownEntry(view.value.next, shownId.value) : null));
+const calmList = computed(() => calm.value && calmToday(view.value.today, entry.value?.task ?? null, view.value.date));
+const inboxButton = ref(null);
+
+watch(entry, (shown) => { shownId.value = shown?.task.id ?? null; }, { immediate: true });
+
+watch(entry, (now, before) => {
+    if (before && !now && calm.value) inboxButton.value?.$el.focus();
+}, { flush: 'post' });
+
 const subtitle = computed(() => {
     if (!view.value) return null;
+    if (calm.value) return dates.long(view.value.date);
     return `${dates.long(view.value.date)} · ${t('today.left', open.value.length)}`;
 });
 const empty = computed(() => view.value && !view.value.today.length && !view.value.earlier.length && !view.value.done.length);
@@ -36,10 +56,24 @@ const empty = computed(() => view.value && !view.value.today.length && !view.val
 <template>
     <div class="page">
         <PageHeader :title="t('today.title')" :subtitle="subtitle" />
+        <template v-if="entry">
+            <NextUpCard :entry="entry" :today="view.date" :swappable="view.next.length > 1" @swap="shownId = swapTo(view.next, entry.task.id)" />
+            <p v-if="view.done.length" class="today__done-line">{{ t('today.next.doneToday', view.done.length) }}</p>
+        </template>
         <TaskComposer :defaults="{ plan: 'today' }" :placeholder="t('today.composer')" />
         <template v-if="view">
             <DayBudget :tasks="view.today" :date="view.date" />
-            <EmptyState v-if="empty" :title="t('today.empty.title')" :hint="t('today.empty.hint')" />
+            <EmptyState v-if="calm && !entry" :title="t(view.done.length ? 'today.next.empty.clear' : 'today.empty.title')" :hint="view.done.length ? t('today.next.empty.done', view.done.length) : t('today.next.empty.hint')">
+                <BaseButton ref="inboxButton" variant="secondary" class="today__inbox" @click="router.push('/inbox')">{{ t('today.next.empty.inbox') }}</BaseButton>
+            </EmptyState>
+            <EmptyState v-else-if="empty" :title="t('today.empty.title')" :hint="t('today.empty.hint')" />
+            <template v-else-if="calm">
+                <TaskList v-if="calmList.visible.length" :tasks="calmList.visible" :show-planned="false" />
+                <CollapsibleRoot v-if="calmList.foldedCount" class="today__fold">
+                    <CollapsibleTrigger class="today__more"><ChevronRight size="1rem" aria-hidden="true" />{{ t('today.next.more', { count: calmList.foldedCount }) }}</CollapsibleTrigger>
+                    <CollapsibleContent><TaskList :tasks="calmList.folded" :show-planned="false" /></CollapsibleContent>
+                </CollapsibleRoot>
+            </template>
             <TaskList v-else-if="view.today.length" :tasks="view.today" :show-planned="false" />
             <template v-if="view.earlier.length">
                 <PageSection v-if="adhdMode" v-model:open="earlierOpen" :title="t('today.adhd.waiting')" :count="view.earlier.length">
@@ -65,5 +99,9 @@ const empty = computed(() => view.value && !view.value.today.length && !view.val
 </template>
 
 <style scoped>
-.today__fresh-start.button { min-height: 2.75rem; }
+.today__fresh-start.button, .today__inbox.button { min-height: 2.75rem; }
+.today__done-line { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
+.today__fold { display: flex; flex-direction: column; gap: var(--space-2); }
+.today__more { display: inline-flex; align-items: center; gap: var(--space-1); width: 100%; min-height: 2.75rem; padding: 0; border: none; background: none; color: var(--color-muted); cursor: pointer; }
+.today__more[data-state="open"] svg { transform: rotate(90deg); }
 </style>
