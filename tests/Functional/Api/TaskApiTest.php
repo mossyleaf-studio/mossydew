@@ -395,6 +395,40 @@ final class TaskApiTest extends WebTestCase
         self::assertSame(['moved' => 0], self::body($client));
     }
 
+    public function testWrapUpDay(): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('GET', '/api/player');
+        $before = Json::decode((string) $client->getResponse()->getContent());
+        $moved = self::create($client, 'Water', ['plan' => 'today']);
+        self::create($client, 'Rent', ['plan' => 'today', 'dueOn' => '2026-10-06']);
+
+        $client->jsonRequest('POST', '/api/tasks/today/wrap-up');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['date' => '2026-10-06', 'ids' => [$moved]], self::body($client));
+        $client->jsonRequest('GET', '/api/tasks/today');
+        self::assertSame(['Rent'], array_column(Json::array(self::body($client), 'today'), 'title'));
+        $client->jsonRequest('GET', '/api/player');
+        self::assertSame($before, Json::decode((string) $client->getResponse()->getContent()));
+
+        $client->loginUser(SecurityUser::fromUser(self::createUser()));
+        $client->jsonRequest('POST', '/api/tasks/today/wrap-up');
+        self::assertSame(['date' => '2026-10-06', 'ids' => []], self::body($client));
+    }
+
+    public function testWrapUpDayRefusesCrossSiteRequests(): void
+    {
+        $client = self::signedInClient();
+        self::create($client, 'Water', ['plan' => 'today']);
+
+        $client->jsonRequest('POST', '/api/tasks/today/wrap-up', server: ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+
+        self::assertResponseStatusCodeSame(403);
+        $client->jsonRequest('GET', '/api/tasks/today');
+        self::assertSame(['Water'], array_column(Json::array(self::body($client), 'today'), 'title'));
+    }
+
     public function testReorderQuadrant(): void
     {
         $client = self::signedInClient();
