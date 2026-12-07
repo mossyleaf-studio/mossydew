@@ -23,6 +23,11 @@ async function todayTask(page, title, minutes = null) {
     return id;
 }
 
+async function cardFirst(page) {
+    const created = await page.request.post('/api/tasks', { data: { title: unique('Card first'), plan: 'today', quadrant: 'do_first' } });
+    expect(created.ok()).toBeTruthy();
+}
+
 async function dayOf(page, minutes) {
     for (const [index, value] of minutes.entries()) await todayTask(page, unique(`Task ${index}`), value);
     await page.goto('/');
@@ -42,6 +47,7 @@ test.describe('Duration and day budget', () => {
         await freshAccount(page);
         await switchAdhdOn(page);
         const title = unique('Vet');
+        await cardFirst(page);
         await todayTask(page, title);
         await page.goto('/');
 
@@ -112,6 +118,7 @@ test.describe('Duration and day budget', () => {
         await freshAccount(page);
         await switchAdhdOn(page);
         const title = unique('Draft');
+        await cardFirst(page);
         const id = await todayTask(page, title);
 
         await page.goto(`/focus/${id}`);
