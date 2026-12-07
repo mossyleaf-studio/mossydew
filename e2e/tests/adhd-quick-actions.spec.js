@@ -242,8 +242,8 @@ test.describe('French', () => {
         expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
         await adhdOn(page);
 
-        await expect(row(page, b)).toContainText('Faire maintenant');
-        await expect(row(page, b)).toContainText('Demain');
+        await expect(row(page, b).getByRole('button', { name: `Faire « ${b} » maintenant` })).toHaveAttribute('title', 'Faire maintenant');
+        await expect(row(page, b).getByRole('button', { name: `Reporter « ${b} » à demain` })).toHaveAttribute('title', 'Demain');
         await expect(selectToggle(page, 'Sélectionner')).toBeVisible();
         await selectToggle(page, 'Sélectionner').tap();
         await expect(selectToggle(page, 'Annuler')).toBeVisible();
