@@ -15,6 +15,8 @@ import FieldError from '../ui/FieldError.vue';
 import { useApi } from '../../composables/useApi.js';
 import { useSelection } from '../../composables/useSelection.js';
 
+defineProps({ header: { type: Boolean, default: false } });
+
 const { t } = useI18n();
 const api = useApi();
 const router = useRouter();
@@ -59,8 +61,8 @@ function sortNow() {
 </script>
 
 <template>
-    <BaseButton v-if="!selection.count.value" class="brain-dump" data-test="brain-dump" @click="open = true">
-        <Brain size="1.25rem" aria-hidden="true" />{{ t('inbox.brainDump.button') }}
+    <BaseButton v-if="header || !selection.count.value" :variant="header ? 'secondary' : 'primary'" :class="['brain-dump', header ? 'brain-dump--header' : 'brain-dump--floating']" :data-test="header ? undefined : 'brain-dump'" @click="open = true">
+        <Brain :size="header ? '1rem' : '1.25rem'" aria-hidden="true" />{{ t('inbox.brainDump.button') }}
     </BaseButton>
     <BaseModal v-model:open="open" :title="t('inbox.brainDump.title')" :locked="saving">
         <template v-if="saved">
@@ -92,7 +94,7 @@ function sortNow() {
 </template>
 
 <style scoped>
-.brain-dump.button {
+.brain-dump--floating.button {
     position: sticky;
     bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
     z-index: 20;
@@ -103,18 +105,24 @@ function sortNow() {
     box-shadow: var(--shadow);
     transition: transform 120ms ease-out;
 }
-.brain-dump.button:active:not(:disabled) { transform: scale(0.97); box-shadow: var(--shadow); }
-.brain-dump.button:focus-visible { outline: none; box-shadow: var(--shadow), var(--focus-ring); }
+.brain-dump--floating.button:active:not(:disabled) { transform: scale(0.97); box-shadow: var(--shadow); }
+.brain-dump--floating.button:focus-visible { outline: none; box-shadow: var(--shadow), var(--focus-ring); }
+.brain-dump--header.button { min-height: 2.75rem; }
 .brain-dump__form, .brain-dump__options { display: flex; flex-direction: column; gap: var(--space-3); }
 .brain-dump__intro { color: var(--color-muted); }
 .brain-dump__text { min-height: 14rem; font-size: 1.125rem; resize: vertical; }
 .brain-dump__save.button, .brain-dump__options :deep(.button) { min-height: 3.5rem; }
 
 @media (max-width: 48rem) {
-    .brain-dump.button { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+    .brain-dump--floating.button { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+    .brain-dump--header.button { display: none; }
+}
+
+@media (min-width: 48.0625rem) {
+    .brain-dump--floating.button { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .brain-dump.button { transition: none; }
+    .brain-dump--floating.button { transition: none; }
 }
 </style>

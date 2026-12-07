@@ -83,7 +83,7 @@ watch(freshRunning, (running) => {
 
 <template>
     <div class="page">
-        <PageHeader ref="header" :title="t('today.title')" :subtitle="subtitle"><template v-if="calm" #default><LowEnergyChip v-model="lowEnergy" /></template></PageHeader>
+        <PageHeader ref="header" :title="t('today.title')" :subtitle="subtitle"><template v-if="adhdMode" #default><LowEnergyChip v-if="calm" v-model="lowEnergy" /><BrainDumpButton header /></template></PageHeader>
         <p v-if="calm" aria-live="polite" :class="['today__low-energy', { 'visually-hidden': !lowEnergy }]">{{ lowEnergy ? t('today.lowEnergy.line') : '' }}</p>
         <template v-if="entry">
             <NextUpCard :entry="entry" :today="view.date" :swappable="view.next.length > 1" @swap="shownId = swapTo(view.next, entry.task.id)" />
@@ -91,7 +91,7 @@ watch(freshRunning, (running) => {
         </template>
         <TaskComposer :defaults="{ plan: 'today' }" :placeholder="t('today.composer')" />
         <template v-if="view">
-            <DayBudget :tasks="view.today" :date="view.date" :low-energy="lowEnergy" />
+            <DayBudget :tasks="view.today" :date="view.date" :low-energy="lowEnergy" :next-id="entry?.task.id ?? null" />
             <EmptyState v-if="calm && !entry" :title="t(view.done.length ? 'today.next.empty.clear' : 'today.empty.title')" :hint="view.done.length ? t('today.next.empty.done', view.done.length) : t('today.next.empty.hint')">
                 <BaseButton ref="inboxButton" variant="secondary" class="today__inbox" @click="router.push('/inbox')">{{ t('today.next.empty.inbox') }}</BaseButton>
             </EmptyState>

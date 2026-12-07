@@ -46,6 +46,8 @@ test('with ADHD mode off, Today and the Inbox have no brain dump and no sorting'
         await expect(button(page, 'Brain dump')).toHaveCount(0);
         await expect(button(page, 'Sort one at a time')).toHaveCount(0);
     }
+    await page.goto('/');
+    await expect(page.locator('.page-header__actions')).toHaveCount(0);
     await page.goto('/inbox/sort');
     await expect(page).toHaveURL(/\/inbox$/);
 });
@@ -350,15 +352,38 @@ test('Nothing to sort when every inbox task has a day', async ({ page }) => {
     await expect(page.getByText('Nothing to sort')).toBeVisible();
 });
 
-test('the Brain dump button stays reachable and never covers the last row', async ({ page }) => {
-    await signInFresh(page);
-    for (let index = 1; index <= 30; index += 1) await seed(page, `Task ${String(index).padStart(2, '0')}`, { plan: 'today' });
-    await adhdOn(page);
+test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-    const last = page.locator('.shell__main .task-row').last();
-    await last.scrollIntoViewIfNeeded();
-    await expect(button(page, 'Brain dump')).toBeInViewport();
-    await last.locator('.task-menu__trigger').click({ trial: true });
-    const box = await button(page, 'Brain dump').boundingBox();
-    expect(box.height).toBeGreaterThanOrEqual(56);
+    test('the Brain dump button stays reachable and never covers the last row', async ({ page }) => {
+        await signInFresh(page);
+        for (let index = 1; index <= 30; index += 1) await seed(page, `Task ${String(index).padStart(2, '0')}`, { plan: 'today' });
+        await adhdOn(page);
+
+        const last = page.locator('.shell__main .task-row').last();
+        await last.scrollIntoViewIfNeeded();
+        await expect(button(page, 'Brain dump')).toBeInViewport();
+        await last.locator('.task-menu__trigger').click({ trial: true });
+        const box = await button(page, 'Brain dump').boundingBox();
+        expect(box.height).toBeGreaterThanOrEqual(56);
+    });
+
+    test('the pill stays on phones and hides during a bulk selection', async ({ page }) => {
+        await signInFresh(page);
+        await seedCardFirst(page);
+        await seed(page, 'Phone task', { plan: 'today' });
+        await seed(page, 'Loose phone task');
+        await adhdOn(page);
+
+        for (const path of ['/', '/inbox']) {
+            await page.goto(path);
+            await expect(page.getByTestId('brain-dump')).toBeVisible();
+            await expect(page.locator('.page-header').getByRole('button', { name: 'Brain dump' })).toHaveCount(0);
+        }
+        await page.goto('/');
+        await row(page, 'Phone task').getByRole('button', { name: 'More actions for “Phone task”' }).click();
+        await page.getByRole('menuitem', { name: 'Select' }).click();
+        await expect(page.getByTestId('brain-dump')).toHaveCount(0);
+    });
 });
+
