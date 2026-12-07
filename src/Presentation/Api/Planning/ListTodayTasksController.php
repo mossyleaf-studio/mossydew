@@ -17,6 +17,6 @@ final class ListTodayTasksController extends AbstractController
     {
         $today = $listToday();
 
-        return $this->json($today, context: null === $today->next ? [AbstractNormalizer::IGNORED_ATTRIBUTES => ['next']] : []);
+        return $this->json($today, context: null === $today->next ? [AbstractNormalizer::IGNORED_ATTRIBUTES => ['next', 'lowEnergy']] : []);
     }
 }
