@@ -100,6 +100,7 @@
         "completedMany": "Terminées : {count} tâches"
     },
     "bulk": {
+        "selectLabel": "Sélectionner « {title} »",
         "label": "Tâches sélectionnées",
         "selected": "{count} sélectionnée | {count} sélectionnées",
         "complete": "Terminer",

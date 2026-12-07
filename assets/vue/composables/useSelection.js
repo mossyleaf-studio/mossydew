@@ -1,9 +1,10 @@
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { rangeBetween } from '../tasks/selectionRange.js';
 import { settling } from './useTaskActions.js';
 
 const selected = reactive(new Map());
 const shown = new Map();
+const active = ref(false);
 let anchor = null;
 
 function toggle(task) {
@@ -27,6 +28,8 @@ export function useSelection() {
     return {
         tasks: computed(() => [...selected.values()]),
         count: computed(() => selected.size),
+        selecting: computed(() => active.value || selected.size > 0),
+        start: () => { active.value = true; },
         has: (task) => selected.has(task.id),
         toggle,
         extend,
@@ -34,6 +37,7 @@ export function useSelection() {
         hide: (id) => shown.delete(id),
         clear: () => {
             selected.clear();
+            active.value = false;
             anchor = null;
         },
     };
