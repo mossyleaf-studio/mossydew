@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Api;
 
+use App\Domain\Gamification\PlayerRepository;
+use App\Domain\Shared\Day;
+use App\Infrastructure\Security\SecurityUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -60,6 +64,20 @@ final class HistoryApiTest extends WebTestCase
         self::assertSame(1, Json::int($statistics, 'byQuadrant', 'schedule'));
         self::assertSame([['id' => null, 'name' => null, 'color' => null, 'count' => 1]], Json::array($statistics, 'byProject'));
         self::assertSame(['onTime' => 0, 'late' => 0], Json::array($statistics, 'onTime'));
+    }
+
+    public function testTheStreakForgivesARestDayInAdhdMode(): void
+    {
+        $client = self::signedInClient();
+        $user = self::createUser();
+        $user->useAdhdMode(true);
+        self::getContainer()->get(PlayerRepository::class)->of($user)->recordActivity(Day::of('2026-10-05'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $client->loginUser(SecurityUser::fromUser($user));
+
+        $client->jsonRequest('GET', '/api/stats');
+
+        self::assertSame([1, 1], [Json::int(self::body($client), 'streak'), Json::int(self::body($client), 'bestStreak')]);
     }
 
     public function testTheShellPreloadsBothPages(): void

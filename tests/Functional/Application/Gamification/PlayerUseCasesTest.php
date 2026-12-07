@@ -56,6 +56,21 @@ final class PlayerUseCasesTest extends KernelTestCase
         self::assertSame([0, 1], [$this->player()->streak, $this->player()->bestStreak]);
     }
 
+    public function testAdhdModeKeepsTheStreakThroughTwoRestDays(): void
+    {
+        $this->user->useAdhdMode(true);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        self::completeTask(self::createTask('Vet'));
+
+        foreach (['2026-10-07', '2026-10-08', '2026-10-09'] as $day) {
+            self::freezeAt($day.' 08:00 UTC');
+            self::assertSame(1, $this->player()->streak);
+        }
+
+        self::freezeAt('2026-10-10 08:00 UTC');
+        self::assertSame([0, 1], [$this->player()->streak, $this->player()->bestStreak]);
+    }
+
     public function testNewAchievementsAreCelebratedOnce(): void
     {
         self::completeTask(self::createTask('Vet'));

@@ -13,8 +13,16 @@ function push(type, message, action = null) {
 function dismiss(id) {
     const index = state.toasts.findIndex((toast) => toast.id === id);
     if (index !== -1) {
-        state.toasts.splice(index, 1);
+        const [toast] = state.toasts.splice(index, 1);
+        queueMicrotask(() => {
+            if (!toast.acted) toast.action?.expire?.();
+        });
     }
+}
+
+function act(toast) {
+    toast.acted = true;
+    toast.action.run();
 }
 
 async function attempt(action, successMessage = null) {
@@ -36,5 +44,6 @@ export function useToast() {
         info: (message) => push('info', message),
         attempt,
         dismiss,
+        act,
     };
 }

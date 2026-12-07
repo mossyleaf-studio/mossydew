@@ -318,6 +318,59 @@ final class TaskApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testBrainDump(): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('GET', '/api/player');
+        $before = Json::decode((string) $client->getResponse()->getContent());
+
+        $client->jsonRequest('POST', '/api/tasks/brain-dump', ['text' => "Vet\n\nStamps\nSam"]);
+
+        self::assertResponseStatusCodeSame(201);
+        $tasks = self::body($client);
+        self::assertSame(['Vet', 'Stamps', 'Sam'], array_column($tasks, 'title'));
+        self::assertSame([null, null, null], array_column($tasks, 'projectId'));
+        self::assertSame([null, null, null], array_column($tasks, 'plannedOn'));
+        $client->jsonRequest('GET', '/api/tasks/inbox');
+        self::assertSame(['Vet', 'Stamps', 'Sam'], array_column(self::body($client), 'title'));
+        $client->jsonRequest('GET', '/api/player');
+        self::assertSame($before, Json::decode((string) $client->getResponse()->getContent()));
+
+        $client->loginUser(SecurityUser::fromUser(self::createUser()));
+        $client->jsonRequest('GET', '/api/tasks/inbox');
+        self::assertSame([], self::body($client));
+    }
+
+    public function testInvalidBrainDumpsAre422AndCreateNothing(): void
+    {
+        $client = self::signedInClient();
+
+        $client->jsonRequest('POST', '/api/tasks/brain-dump', ['text' => " \n "]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertResponseHeaderSame('Content-Type', 'application/problem+json');
+        self::assertSame('Write at least one thought.', Json::string(self::body($client), 'detail'));
+
+        $client->jsonRequest('POST', '/api/tasks/brain-dump', ['text' => implode("\n", array_map(static fn (int $i): string => "Thought $i", range(1, 101)))]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Up to 100 thoughts at a time. Save these in two goes.', Json::string(self::body($client), 'detail'));
+
+        $client->jsonRequest('POST', '/api/tasks/brain-dump', ['text' => str_repeat('a', 50001)]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('text', Json::string(self::body($client), 'violations', 0, 'propertyPath'));
+
+        $client->jsonRequest('GET', '/api/tasks/inbox');
+        self::assertSame([], self::body($client));
+    }
+
+    public function testSignedOutBrainDumpIs401(): void
+    {
+        $client = self::createClient();
+
+        $client->jsonRequest('POST', '/api/tasks/brain-dump', ['text' => 'Vet']);
+
+        self::assertResponseStatusCodeSame(401);
+    }
+
     public function testWritesCanAskForRefreshedLists(): void
     {
         $client = self::signedInClient();

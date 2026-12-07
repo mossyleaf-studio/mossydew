@@ -1,0 +1,215 @@
+import { expect, test } from '@playwright/test';
+import { row, signInWithAccount, unique } from './support/session.js';
+
+async function signInFresh(page) {
+    const account = unique('inbox').replace(' ', '-');
+    await page.goto('/login');
+    await signInWithAccount(page, account, { email: `${account}@mossyleaf.test`, name: 'Ada' });
+    await page.waitForURL('/');
+}
+
+const parisDay = (offset) => {
+    const [year, month, date] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()).split('-').map(Number);
+    return new Date(Date.UTC(year, month - 1, date + offset)).toISOString().slice(0, 10);
+};
+const nextMondayParis = () => parisDay(((8 - new Date(parisDay(0)).getUTCDay()) % 7) || 7);
+
+async function seed(page, title, data = {}) {
+    const response = await page.request.post('/api/tasks', { data: { title, ...data } });
+    expect(response.ok()).toBeTruthy();
+    return (await response.json()).id;
+}
+
+async function adhdOn(page, path = '/') {
+    expect((await page.request.put('/api/me/adhd-mode', { data: { enabled: true } })).ok()).toBeTruthy();
+    await page.goto(path);
+}
+
+const inboxTasks = async (page) => (await page.request.get('/api/tasks/inbox')).json();
+const inboxTask = async (page, title) => (await inboxTasks(page)).find((task) => task.title === title);
+const button = (page, name) => page.getByRole('button', { name });
+const progress = (page) => page.getByTestId('sort-progress');
+const card = (page) => page.getByTestId('sort-card').getByRole('heading');
+
+async function dump(page, lines) {
+    await button(page, 'Brain dump').click();
+    await page.getByRole('textbox', { name: 'Your thoughts' }).fill(lines.join('\n'));
+    await button(page, /^Save \d+ thoughts?$/).click();
+}
+
+test('with ADHD mode off, Today and the Inbox have no brain dump and no sorting', async ({ page }) => {
+    await signInFresh(page);
+    await seed(page, 'Loose thought');
+
+    for (const path of ['/', '/inbox']) {
+        await page.goto(path);
+        await expect(row(page, 'Loose thought').or(page.getByRole('heading', { name: 'Today' }))).toBeVisible();
+        await expect(button(page, 'Brain dump')).toHaveCount(0);
+        await expect(button(page, 'Sort one at a time')).toHaveCount(0);
+    }
+    await page.goto('/inbox/sort');
+    await expect(page).toHaveURL(/\/inbox$/);
+});
+
+test('a brain dump from Today saves each line to the inbox in order', async ({ page }) => {
+    await signInFresh(page);
+    await adhdOn(page);
+
+    const dialog = page.getByRole('dialog', { name: 'Brain dump' });
+    await button(page, 'Brain dump').click();
+    await expect(dialog.getByRole('textbox', { name: 'Your thoughts' })).toBeFocused();
+    await dialog.getByRole('textbox', { name: 'Your thoughts' }).fill('Call the vet\n\nBuy stamps\nReply to Sam');
+    await dialog.getByRole('button', { name: 'Save 3 thoughts' }).click();
+    await expect(dialog).toContainText('3 thoughts saved to the inbox.');
+    await dialog.getByRole('button', { name: 'Later' }).click();
+    await expect(dialog).toBeHidden();
+
+    await page.goto('/inbox');
+    await expect(page.locator('.shell__main .task-row')).toContainText(['Call the vet', 'Buy stamps', 'Reply to Sam']);
+});
+
+test('Sort them now sorts only the new thoughts', async ({ page }) => {
+    await signInFresh(page);
+    await seed(page, 'Old one');
+    await adhdOn(page);
+
+    await dump(page, ['First thought', 'Second thought']);
+    await button(page, 'Sort them now').click();
+
+    await expect(page).toHaveURL(/\/inbox\/sort$/);
+    await expect(progress(page)).toHaveText('1 of 2');
+    await expect(card(page)).toHaveText('First thought');
+    await button(page, /^Someday/).click();
+    await expect(card(page)).toHaveText('Second thought');
+    await button(page, /^Someday/).click();
+    await expect(page.getByText('All sorted')).toBeVisible();
+    await expect(page.getByText('Old one')).toHaveCount(0);
+});
+
+test('Today, Tomorrow, Next week and Someday plan the card and move on', async ({ page }) => {
+    await signInFresh(page);
+    for (const title of ['Q1', 'Q2', 'Q3', 'Q4']) await seed(page, title);
+    await adhdOn(page, '/inbox');
+
+    await button(page, 'Sort one at a time').click();
+    await expect(progress(page)).toHaveText('1 of 4');
+    await button(page, /^Today/).click();
+    await expect(progress(page)).toHaveText('2 of 4');
+    await button(page, /^Tomorrow/).click();
+    await expect(progress(page)).toHaveText('3 of 4');
+    await button(page, /^Next week/).click();
+    await expect(progress(page)).toHaveText('4 of 4');
+    await button(page, /^Someday/).click();
+    await expect(page.getByText('All sorted')).toBeVisible();
+
+    expect((await inboxTask(page, 'Q1')).plannedOn).toBe(parisDay(0));
+    expect((await inboxTask(page, 'Q2')).plannedOn).toBe(parisDay(1));
+    expect((await inboxTask(page, 'Q3')).plannedOn).toBe(nextMondayParis());
+    expect((await inboxTask(page, 'Q4')).plannedOn).toBeNull();
+
+    await button(page, 'See today').click();
+    await expect(row(page, 'Q1')).toBeVisible();
+});
+
+test('Important? sets the quadrant and keeps the card', async ({ page }) => {
+    await signInFresh(page);
+    await seed(page, 'Plan the trip');
+    await adhdOn(page, '/inbox/sort');
+
+    await button(page, /^Important\?/).click();
+    await expect(page.getByRole('heading', { name: 'Is it important?' })).toBeVisible();
+    await button(page, 'Back').click();
+    await expect(page.getByRole('heading', { name: 'When will you do it?' })).toBeVisible();
+    expect((await inboxTask(page, 'Plan the trip')).quadrant).toBeNull();
+
+    await button(page, /^Important\?/).click();
+    await button(page, 'Yes').click();
+    await expect(page.getByRole('heading', { name: 'Is it urgent?' })).toBeVisible();
+    await button(page, 'No').click();
+    await expect(page.getByTestId('sort-card').locator('.quadrant-tag')).toContainText('Plant');
+    await expect(page.getByRole('heading', { name: 'When will you do it?' })).toBeVisible();
+    await expect(progress(page)).toHaveText('1 of 1');
+    expect((await inboxTask(page, 'Plan the trip')).quadrant).toBe('schedule');
+});
+
+test('Move to a project files the task', async ({ page }) => {
+    await signInFresh(page);
+    await seed(page, 'Fix the tap');
+    const project = await (await page.request.post('/api/projects', { data: { name: 'Home', color: 'berry' } })).json();
+    await adhdOn(page, '/inbox/sort');
+
+    await button(page, 'Move to a project').click();
+    await page.getByRole('menuitem', { name: 'Home' }).click();
+    await expect(page.getByText('All sorted')).toBeVisible();
+
+    expect(await inboxTask(page, 'Fix the tap')).toBeUndefined();
+    await page.goto(`/projects/${project.id}`);
+    await expect(row(page, 'Fix the tap')).toBeVisible();
+});
+
+test('Delete waits for its toast and can be undone', async ({ page }) => {
+    await signInFresh(page);
+    await seed(page, 'D1');
+    await seed(page, 'D2');
+    await adhdOn(page, '/inbox/sort');
+
+    await button(page, /^Delete/).click();
+    await expect(progress(page)).toHaveText('2 of 2');
+    await page.getByTestId('toast').getByRole('button', { name: 'Undo' }).click();
+    await expect(card(page)).toHaveText('D1');
+    await expect(progress(page)).toHaveText('1 of 2');
+    await page.reload();
+    expect(await inboxTask(page, 'D1')).toBeDefined();
+
+    await button(page, /^Delete/).click();
+    const deleted = page.waitForResponse((response) => response.request().method() === 'DELETE');
+    await page.getByTestId('toast').getByRole('button', { name: 'Close' }).click();
+    await deleted;
+    await page.reload();
+    expect(await inboxTask(page, 'D1')).toBeUndefined();
+    expect(await inboxTask(page, 'D2')).toBeDefined();
+});
+
+test('Stop here keeps what was decided and finishing shows All sorted', async ({ page }) => {
+    await signInFresh(page);
+    await seed(page, 'S1');
+    await seed(page, 'S2');
+    await adhdOn(page, '/inbox/sort');
+
+    await button(page, /^Today/).click();
+    await button(page, 'Stop here').click();
+    await expect(page).toHaveURL(/\/inbox$/);
+    expect((await inboxTask(page, 'S1')).plannedOn).toBe(parisDay(0));
+
+    await button(page, 'Sort one at a time').click();
+    await expect(progress(page)).toHaveText('1 of 1');
+    await expect(card(page)).toHaveText('S2');
+    await button(page, /^Someday/).click();
+    await expect(page.getByText('All sorted')).toBeVisible();
+    await button(page, 'Back to the inbox').click();
+    await expect(page).toHaveURL(/\/inbox$/);
+});
+
+test('Nothing to sort when every inbox task has a day', async ({ page }) => {
+    await signInFresh(page);
+    await seed(page, 'Planned', { plan: 'today' });
+    await adhdOn(page, '/inbox');
+
+    await expect(row(page, 'Planned')).toBeVisible();
+    await expect(button(page, 'Sort one at a time')).toHaveCount(0);
+    await page.goto('/inbox/sort');
+    await expect(page.getByText('Nothing to sort')).toBeVisible();
+});
+
+test('the Brain dump button stays reachable and never covers the last row', async ({ page }) => {
+    await signInFresh(page);
+    for (let index = 1; index <= 30; index += 1) await seed(page, `Task ${String(index).padStart(2, '0')}`, { plan: 'today' });
+    await adhdOn(page);
+
+    const last = page.locator('.shell__main .task-row').last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(button(page, 'Brain dump')).toBeInViewport();
+    await last.locator('.task-menu__trigger').click({ trial: true });
+    const box = await button(page, 'Brain dump').boundingBox();
+    expect(box.height).toBeGreaterThanOrEqual(56);
+});

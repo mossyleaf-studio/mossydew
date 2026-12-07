@@ -24,4 +24,32 @@ describe('useToast', () => {
         last.action.run();
         expect(run).toHaveBeenCalledOnce();
     });
+
+    it('runs expire once when the toast closes without its action', async () => {
+        const run = vi.fn();
+        const expire = vi.fn();
+        toast.success('Deleted', { label: 'Undo', run, expire });
+        const { id } = toast.toasts.at(-1);
+
+        toast.dismiss(id);
+        toast.dismiss(id);
+        await Promise.resolve();
+
+        expect(expire).toHaveBeenCalledOnce();
+        expect(run).not.toHaveBeenCalled();
+    });
+
+    it('never runs expire once the action ran', async () => {
+        const run = vi.fn();
+        const expire = vi.fn();
+        toast.success('Deleted', { label: 'Undo', run, expire });
+        const last = toast.toasts.at(-1);
+
+        toast.act(last);
+        toast.dismiss(last.id);
+        await Promise.resolve();
+
+        expect(run).toHaveBeenCalledOnce();
+        expect(expire).not.toHaveBeenCalled();
+    });
 });

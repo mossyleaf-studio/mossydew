@@ -15,6 +15,10 @@ export function addDays(day, count) {
     return isoDay(date);
 }
 
+export function nextMonday(day) {
+    return addDays(day, ((8 - parseDay(day).getDay()) % 7) || 7);
+}
+
 export function daysBetween(from, to) {
     return Math.round((parseDay(to) - parseDay(from)) / 86_400_000);
 }

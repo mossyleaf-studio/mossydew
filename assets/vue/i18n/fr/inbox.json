@@ -4,5 +4,49 @@
     "empty": {
         "title": "Votre boîte de réception est vide",
         "hint": "Les nouvelles tâches sans projet arrivent ici."
+    },
+    "brainDump": {
+        "button": "Vider ma tête",
+        "title": "Vider ma tête",
+        "intro": "Notez tout ce qui vous passe par la tête, une idée par ligne. Chaque ligne devient une tâche dans votre boîte de réception, sans projet ni jour.",
+        "label": "Vos idées",
+        "placeholder": "Appeler le véto\nAcheter des timbres\nRépondre à Sam",
+        "save": "Enregistrer | Enregistrer 1 idée | Enregistrer {count} idées",
+        "saved": "1 idée enregistrée dans la boîte de réception. | {count} idées enregistrées dans la boîte de réception.",
+        "sortNow": "La trier maintenant | Les trier maintenant",
+        "later": "Plus tard"
+    },
+    "sort": {
+        "open": "Trier une par une",
+        "title": "Trier la boîte de réception",
+        "subtitle": "Une tâche à la fois. Arrêtez quand vous voulez.",
+        "stop": "S’arrêter là",
+        "progress": "{current} sur {total}",
+        "when": "Quand allez-vous la faire ?",
+        "today": "Aujourd’hui",
+        "tomorrow": "Demain",
+        "nextWeek": "La semaine prochaine",
+        "someday": "Un jour",
+        "somedayHint": "Sans jour, elle reste ici",
+        "important": "Important ?",
+        "importantHint": "Deux questions rapides",
+        "isImportant": "Est-ce important ?",
+        "isUrgent": "Est-ce urgent ?",
+        "yes": "Oui",
+        "no": "Non",
+        "back": "Retour",
+        "move": "Ranger dans un projet",
+        "delete": "Supprimer",
+        "subtasks": "1 sous-tâche la suit | {count} sous-tâches la suivent",
+        "empty": {
+            "title": "Rien à trier",
+            "hint": "Chaque tâche de la boîte de réception a déjà un jour."
+        },
+        "done": {
+            "title": "Tout est trié",
+            "text": "Plus rien à trier pour l’instant. Les tâches laissées pour un jour restent dans la boîte de réception."
+        },
+        "backToInbox": "Retour à la boîte de réception",
+        "seeToday": "Voir aujourd’hui"
     }
 }
