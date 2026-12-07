@@ -16,6 +16,7 @@ use App\Domain\Planning\Exception\TaskCannotNestUnderItself;
 use App\Domain\Planning\Exception\TaskHasOpenSubtasks;
 use App\Domain\Planning\Exception\TaskNotDone;
 use App\Domain\Planning\Exception\TaskWithSubtasksCannotBeNested;
+use App\Domain\Planning\Exception\UnknownEstimate;
 use App\Domain\Shared\Day;
 use App\Domain\Shared\OptionalText;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -33,6 +34,7 @@ use Symfony\Component\Uid\Ulid;
 class Task
 {
     public const int MAX_TITLE_LENGTH = 200;
+    public const array ESTIMATES = [5, 15, 30, 60, 120, 240];
 
     #[ORM\Id]
     #[ORM\Column(type: UlidType::NAME, unique: true)]
@@ -72,6 +74,9 @@ class Task
 
     #[ORM\Column]
     private int $rank = 0;
+
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private ?int $estimateMinutes = null;
 
     #[ORM\Column(length: 8, nullable: true, enumType: RecurrenceUnit::class)]
     private ?RecurrenceUnit $recurrenceUnit = null;
@@ -213,6 +218,14 @@ class Task
         $this->rank = 0;
     }
 
+    public function estimate(?int $minutes): void
+    {
+        if (null !== $minutes && !\in_array($minutes, self::ESTIMATES, true)) {
+            throw new UnknownEstimate($minutes);
+        }
+        $this->estimateMinutes = $minutes;
+    }
+
     /**
      * @return list<Task>
      */
@@ -260,6 +273,7 @@ class Task
         $occurrence->project = $this->project;
         $occurrence->quadrant = $this->quadrant;
         $occurrence->rank = $this->rank;
+        $occurrence->estimateMinutes = $this->estimateMinutes;
         if (null !== $plannedOn || null === $dueOn) {
             $occurrence->plannedOn = $nextDay;
         }
@@ -267,7 +281,9 @@ class Task
             $occurrence->dueOn = $dueOn->modify(\sprintf('%+d days', Day::daysBetween($anchor, $nextDay)));
         }
         foreach ($this->subtasks as $subtask) {
-            $occurrence->addSubtask($subtask->title, $now)->describe($subtask->notes);
+            $copy = $occurrence->addSubtask($subtask->title, $now);
+            $copy->describe($subtask->notes);
+            $copy->estimateMinutes = $subtask->estimateMinutes;
         }
         $occurrence->repeat($recurrence);
         $this->repeat(null);
@@ -426,6 +442,11 @@ class Task
     public function plannedOn(): ?\DateTimeImmutable
     {
         return null === $this->plannedOn ? null : Day::normalize($this->plannedOn);
+    }
+
+    public function estimateMinutes(): ?int
+    {
+        return $this->estimateMinutes;
     }
 
     public function dueOn(): ?\DateTimeImmutable

@@ -86,6 +86,7 @@ final class WidgetApiTest extends WebTestCase
         $water = self::task($client, ['title' => 'Water', 'plan' => 'today', 'quadrant' => 'do_first']);
         $bank = self::task($client, ['title' => 'Call the bank', 'plan' => 'today']);
         $client->jsonRequest('POST', "/api/tasks/$bank/complete");
+        $client->jsonRequest('POST', "/api/tasks/$water/estimate", ['minutes' => 30]);
         $token = self::deviceToken($client);
 
         self::asDevice($client, $token, 'GET', '/widget/today');
