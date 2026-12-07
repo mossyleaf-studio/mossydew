@@ -141,7 +141,7 @@ for (const viewport of VIEWPORTS) {
                 titles.push(unique(`Task ${index}`));
                 await seed(page, titles[index]);
             }
-            await adhdOn(page);
+            await adhdOn(page, '/inbox');
 
             await menuOf(page, titles[0]).tap();
             await page.getByRole('menuitem', { name: 'Select' }).tap();
@@ -217,7 +217,7 @@ for (const viewport of VIEWPORTS) {
             await freshAccount(page);
             const title = unique('Alone');
             await seed(page, title);
-            await adhdOn(page);
+            await adhdOn(page, '/inbox');
 
             await menuOf(page, title).tap();
             await page.getByRole('menuitem', { name: 'Make it a subtask of…' }).tap();
