@@ -66,6 +66,20 @@ final class AccountApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
     }
 
+    public function testChooseLowEnergy(): void
+    {
+        $client = self::signedInClient();
+
+        $client->jsonRequest('PUT', '/api/me/low-energy', ['on' => true]);
+        self::assertResponseStatusCodeSame(204);
+
+        $client->jsonRequest('PUT', '/api/me/low-energy', ['on' => 'yes']);
+        self::assertResponseStatusCodeSame(422);
+
+        $client->jsonRequest('PUT', '/api/me/low-energy', []);
+        self::assertResponseStatusCodeSame(204);
+    }
+
     public function testChooseIcons(): void
     {
         $client = self::signedInClient();

@@ -41,6 +41,13 @@ describe('estimates', () => {
         expect(budget([task(1, 240), task(2, 60), task(3, 5)]).over).toBe(true);
     });
 
+    it('halves the budget on a low-energy day', () => {
+        expect(dayBudget([task(1, 120), task(2, 30)], TODAY, true).over).toBe(false);
+        expect(dayBudget([task(1, 120), task(2, 30), task(3, 5)], TODAY, true).over).toBe(true);
+        expect(dayBudget([task(1, 240), task(2, 60)], TODAY, false).over).toBe(false);
+        expect(dayBudget([task(1, 240), task(2, 30), task(3, 5)], TODAY, true).suggestion.id).toBe('3');
+    });
+
     it('suggests the last eligible task', () => {
         expect(budget([task(1, 240), task(2, 60), task(3, 30, { dueOn: TODAY })]).suggestion.id).toBe('2');
         expect(budget([task(1, 240, { dueOn: '2026-12-01' }), task(2, 120, { dueOn: '2026-12-05' })]).suggestion).toBeNull();

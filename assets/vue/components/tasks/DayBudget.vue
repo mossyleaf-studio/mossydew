@@ -11,6 +11,7 @@ const KEY = 'mossydew.dayBudget';
 const props = defineProps({
     tasks: { type: Array, required: true },
     date: { type: String, required: true },
+    lowEnergy: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
@@ -27,7 +28,7 @@ function read() {
 const dismissedOn = ref(read());
 const moving = ref(false);
 const line = ref(null);
-const budget = computed(() => dayBudget(props.tasks, props.date));
+const budget = computed(() => dayBudget(props.tasks, props.date, props.lowEnergy));
 const suggestion = computed(() => budget.value.suggestion);
 const totalText = computed(() => [
     t('today.budget.total', { duration: durationWords(budget.value.total, t) }),
@@ -57,7 +58,7 @@ function dismiss() {
             {{ totalText }}
         </p>
         <div v-if="budget.over && dismissedOn !== date" role="status" class="day-budget__note">
-            <p>{{ t('today.budget.full') }}</p>
+            <p>{{ t(lowEnergy ? 'today.budget.lowEnergy' : 'today.budget.full') }}</p>
             <p v-if="suggestion" class="day-budget__suggestion">{{ t('today.budget.suggest', { title: suggestion.title, duration: durationWords(suggestion.estimateMinutes, t) }) }}</p>
             <div class="day-budget__buttons">
                 <BaseButton v-if="suggestion" variant="secondary" :loading="moving" :aria-label="t('today.budget.moveLabel', { title: suggestion.title })" @click="move">{{ t('today.budget.move') }}</BaseButton>

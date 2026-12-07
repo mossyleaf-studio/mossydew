@@ -8,6 +8,7 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
+import LowEnergyChip from '../components/tasks/LowEnergyChip.vue';
 import DayBudget from '../components/tasks/DayBudget.vue';
 import BrainDumpButton from '../components/tasks/BrainDumpButton.vue';
 import FreshStartSheet from '../components/tasks/FreshStartSheet.vue';
@@ -35,6 +36,8 @@ api.load('/api/tasks/today', view);
 const open = computed(() => (view.value?.today ?? []).filter((task) => !task.done));
 const calm = computed(() => adhdMode.value && Array.isArray(view.value?.next));
 const shownId = ref(null);
+const lowEnergy = ref(false);
+watch(() => view.value?.lowEnergy, (on) => { lowEnergy.value = on === true; shownId.value = null; }, { immediate: true });
 const entry = computed(() => (calm.value ? shownEntry(view.value.next, shownId.value) : null));
 const calmList = computed(() => calm.value && calmToday(view.value.today, entry.value?.task ?? null, view.value.date));
 const inboxButton = ref(null);
@@ -55,14 +58,15 @@ const empty = computed(() => view.value && !view.value.today.length && !view.val
 
 <template>
     <div class="page">
-        <PageHeader :title="t('today.title')" :subtitle="subtitle" />
+        <PageHeader :title="t('today.title')" :subtitle="subtitle"><template v-if="calm" #default><LowEnergyChip v-model="lowEnergy" /></template></PageHeader>
+        <p v-if="calm" aria-live="polite" :class="['today__low-energy', { 'visually-hidden': !lowEnergy }]">{{ lowEnergy ? t('today.lowEnergy.line') : '' }}</p>
         <template v-if="entry">
             <NextUpCard :entry="entry" :today="view.date" :swappable="view.next.length > 1" @swap="shownId = swapTo(view.next, entry.task.id)" />
             <p v-if="view.done.length" class="today__done-line">{{ t('today.next.doneToday', view.done.length) }}</p>
         </template>
         <TaskComposer :defaults="{ plan: 'today' }" :placeholder="t('today.composer')" />
         <template v-if="view">
-            <DayBudget :tasks="view.today" :date="view.date" />
+            <DayBudget :tasks="view.today" :date="view.date" :low-energy="lowEnergy" />
             <EmptyState v-if="calm && !entry" :title="t(view.done.length ? 'today.next.empty.clear' : 'today.empty.title')" :hint="view.done.length ? t('today.next.empty.done', view.done.length) : t('today.next.empty.hint')">
                 <BaseButton ref="inboxButton" variant="secondary" class="today__inbox" @click="router.push('/inbox')">{{ t('today.next.empty.inbox') }}</BaseButton>
             </EmptyState>
@@ -100,7 +104,7 @@ const empty = computed(() => view.value && !view.value.today.length && !view.val
 
 <style scoped>
 .today__fresh-start.button, .today__inbox.button { min-height: 2.75rem; }
-.today__done-line { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
+.today__done-line, .today__low-energy { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
 .today__fold { display: flex; flex-direction: column; gap: var(--space-2); }
 .today__more { display: inline-flex; align-items: center; gap: var(--space-1); width: 100%; min-height: 2.75rem; padding: 0; border: none; background: none; color: var(--color-muted); cursor: pointer; }
 .today__more[data-state="open"] svg { transform: rotate(90deg); }

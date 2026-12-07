@@ -28,13 +28,15 @@ final readonly class ListTodayTasksHandler
         $user = $this->currentUser->get();
         $zone = $user->zone();
         $open = $this->tasks->openForDay($today);
+        $lowEnergy = $user->usesAdhdMode() ? $user->hasLowEnergy($this->today->now()) : null;
 
         return new TodayView(
             (string) Day::format($today),
             TaskView::list(array_values(array_filter($open, static fn (Task $task): bool => !$task->waitsFromEarlier($today)))),
             TaskView::list(array_values(array_filter($open, static fn (Task $task): bool => $task->waitsFromEarlier($today)))),
             TaskView::list($this->tasks->completedBetween(Day::startOf($today, $zone), Day::startOf($today->modify('+1 day'), $zone))),
-            $user->usesAdhdMode() ? array_map(NextView::of(...), \array_slice($this->policy->suggest($open, $today), 0, 5)) : null,
+            null === $lowEnergy ? null : array_map(NextView::of(...), \array_slice($this->policy->suggest($open, $today, $lowEnergy), 0, 5)),
+            $lowEnergy,
         );
     }
 }
