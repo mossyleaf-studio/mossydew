@@ -98,4 +98,32 @@ test.describe('Wrap up the day', () => {
         release();
         await expect(page.getByTestId('toast').filter({ hasText: 'Day wrapped up: 1 task moved to tomorrow.' })).toBeVisible();
     });
+
+    test('keeps the button busy while the undo is still running after the list came back', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const titles = [1, 2, 3].map((n) => unique(`Chore ${n}`));
+        for (const title of titles) await todayTask(page, title);
+        await page.goto('/');
+        await button(page).click();
+        const toast = page.getByTestId('toast').filter({ hasText: 'Day wrapped up: 3 tasks moved to tomorrow.' });
+        await expect(toast).toBeVisible();
+        await expect(button(page)).toHaveCount(0);
+
+        let release;
+        const gate = new Promise((resolve) => { release = resolve; });
+        let plans = 0;
+        await page.route('**/api/tasks/*/plan', async (route) => {
+            if (++plans > 1) await gate;
+            await route.continue();
+        });
+        await toast.getByRole('button', { name: 'Undo' }).click();
+        await expect(button(page)).toBeVisible();
+        await expect(button(page)).toBeDisabled();
+        await expect(button(page)).toHaveAttribute('aria-busy', 'true');
+        release();
+        await expect(page.getByTestId('toast').filter({ hasText: 'Back as before.' })).toBeVisible();
+        await expect(button(page)).toBeEnabled();
+        await expect.poll(() => plannedDays(page, titles)).toEqual(Array(3).fill(parisDay(0)));
+    });
 });

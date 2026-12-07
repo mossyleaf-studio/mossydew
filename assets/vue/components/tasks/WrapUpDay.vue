@@ -1,5 +1,11 @@
+<script>
+import { ref } from 'vue';
+
+const running = ref(false);
+</script>
+
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, useId } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref as localRef, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import { useApi } from '../../composables/useApi.js';
@@ -21,12 +27,11 @@ const toast = useToast();
 const actions = useTaskActions();
 const zone = useSession()?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-const now = ref(new Date());
+const now = localRef(new Date());
 const tick = window.setInterval(() => { now.value = new Date(); }, 60_000);
 onBeforeUnmount(() => window.clearInterval(tick));
 
-const running = ref(false);
-const button = ref(null);
+const button = localRef(null);
 const hintId = useId();
 const split = computed(() => wrapUp(props.tasks, props.date, settling));
 const evening = computed(() => isEvening(now.value, zone));
