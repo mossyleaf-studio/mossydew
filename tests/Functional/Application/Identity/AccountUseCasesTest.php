@@ -7,6 +7,7 @@ namespace App\Tests\Functional\Application\Identity;
 use App\Application\Identity\ChangeTimezone\ChangeTimezoneHandler;
 use App\Application\Identity\ChooseAdhdMode\ChooseAdhdModeHandler;
 use App\Application\Identity\ChooseLanguage\ChooseLanguageHandler;
+use App\Application\Identity\ChooseLowEnergy\ChooseLowEnergyHandler;
 use App\Application\Identity\ChooseMysteries\ChooseMysteriesHandler;
 use App\Application\Identity\SignIn\SignIn;
 use App\Application\Identity\SignIn\SignInHandler;
@@ -139,6 +140,23 @@ final class AccountUseCasesTest extends KernelTestCase
         self::getContainer()->get(ChooseAdhdModeHandler::class)(false);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         self::assertFalse(self::getContainer()->get(UserRepository::class)->get($user->id())->usesAdhdMode());
+    }
+
+    public function testChooseLowEnergy(): void
+    {
+        $user = self::actAsNewUser();
+        $day = new \DateTimeImmutable('2026-10-06 08:00 UTC');
+        $nextDay = new \DateTimeImmutable('2026-10-07 08:00 UTC');
+
+        self::getContainer()->get(ChooseLowEnergyHandler::class)(true);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $reloaded = self::getContainer()->get(UserRepository::class)->get($user->id());
+        self::assertTrue($reloaded->hasLowEnergy($day));
+        self::assertFalse($reloaded->hasLowEnergy($nextDay));
+
+        self::getContainer()->get(ChooseLowEnergyHandler::class)(false);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertFalse(self::getContainer()->get(UserRepository::class)->get($user->id())->hasLowEnergy($day));
     }
 
     private function signIn(SignIn $command): User

@@ -7,6 +7,7 @@ import { useDates } from '../../composables/useDates.js';
 import { useProjects } from '../../composables/useProjects.js';
 import { useTaskActions } from '../../composables/useTaskActions.js';
 import { dueWords } from '../../focus/due.js';
+import { durationWords } from '../../tasks/estimates.js';
 
 const props = defineProps({
     entry: { type: Object, required: true },
@@ -27,6 +28,7 @@ const announcement = ref('');
 const task = computed(() => props.entry.task);
 const project = computed(() => projects.byId.value.get(task.value.projectId));
 const reason = computed(() => {
+    if (props.entry.reason === 'small') return task.value.estimateMinutes ? t('today.next.reason.small', { duration: durationWords(task.value.estimateMinutes, t) }) : t('today.next.reason.smallStep');
     if (props.entry.reason !== 'due') return t(`today.next.reason.${props.entry.reason}`);
     const due = dueWords(props.entry.dueOn, props.today);
     return t(`focus.due.${due.key}`, { count: due.count, day: due.format && dates[due.format](props.entry.dueOn) });

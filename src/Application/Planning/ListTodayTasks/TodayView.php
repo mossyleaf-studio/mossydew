@@ -20,6 +20,7 @@ final readonly class TodayView
         public array $earlier,
         public array $done,
         public ?array $next,
+        public ?bool $lowEnergy,
     ) {
     }
 }

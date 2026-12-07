@@ -11,7 +11,7 @@ final readonly class NextTaskPolicy
      *
      * @return list<NextSuggestion>
      */
-    public function suggest(array $open, \DateTimeImmutable $today): array
+    public function suggest(array $open, \DateTimeImmutable $today, bool $lowEnergy = false): array
     {
         $listed = array_flip(array_map(static fn (Task $task): string => (string) $task->id(), $open));
         $tiers = array_fill_keys(array_map(static fn (NextReason $reason): string => $reason->value, NextReason::cases()), []);
@@ -24,7 +24,35 @@ final readonly class NextTaskPolicy
             $tiers[$reason->value][] = new NextSuggestion(self::step($item), $reason, $item->dueOn());
         }
 
-        return array_merge(...array_values($tiers));
+        $suggestions = array_merge(...array_values($tiers));
+
+        return $lowEnergy ? self::smallFirst($suggestions) : $suggestions;
+    }
+
+    /**
+     * @param list<NextSuggestion> $suggestions
+     *
+     * @return list<NextSuggestion>
+     */
+    private static function smallFirst(array $suggestions): array
+    {
+        $due = $small = $rest = [];
+        foreach ($suggestions as $suggestion) {
+            if (NextReason::Due === $suggestion->reason) {
+                $due[] = $suggestion;
+            } elseif (self::isSmall($suggestion->task)) {
+                $small[] = new NextSuggestion($suggestion->task, NextReason::Small, $suggestion->dueOn);
+            } else {
+                $rest[] = $suggestion;
+            }
+        }
+
+        return [...$due, ...$small, ...$rest];
+    }
+
+    private static function isSmall(Task $task): bool
+    {
+        return null !== $task->parent() || \in_array($task->estimateMinutes(), [5, 15], true);
     }
 
     private static function step(Task $item): Task

@@ -30,6 +30,10 @@
         "undone": "Back as before."
     },
     "done": "Done today",
+    "lowEnergy": {
+        "chip": "Low energy today",
+        "line": "Low-energy day: small steps count."
+    },
     "next": {
         "title": "Next up",
         "reason": {
@@ -38,6 +42,8 @@
             "schedule": "Important, not urgent yet",
             "unsorted": "Next on today’s list",
             "delegate": "Urgent, less important",
+            "small": "Small, about {duration}",
+            "smallStep": "Just the next step",
             "eliminate": "Nothing more pressing today"
         },
         "start": "Start",
@@ -62,6 +68,7 @@
         "total": "About {duration} planned.",
         "unestimated": "1 task has no duration. | {count} tasks have no duration.",
         "full": "That's a full day. Want to move something to tomorrow?",
+        "lowEnergy": "That's a lot for a low-energy day. Want to move something to tomorrow?",
         "suggest": "Maybe “{title}” ({duration})?",
         "move": "Move to tomorrow",
         "moveLabel": "Move “{title}” to tomorrow",
