@@ -36,6 +36,9 @@
     },
     "next": {
         "title": "Next up",
+        "pick": "Do next",
+        "pickLabel": "Do “{title}” next",
+        "moved": "Moved to tomorrow: “{title}”",
         "reason": {
             "started": "You already started it",
             "do_first": "Important and urgent",

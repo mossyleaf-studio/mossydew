@@ -12,15 +12,17 @@ import LowEnergyChip from '../components/tasks/LowEnergyChip.vue';
 import DayBudget from '../components/tasks/DayBudget.vue';
 import BrainDumpButton from '../components/tasks/BrainDumpButton.vue';
 import FreshStartSheet from '../components/tasks/FreshStartSheet.vue';
+import SelectToggle from '../components/tasks/SelectToggle.vue';
 import NextUpCard from '../components/tasks/NextUpCard.vue';
 import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
 import { adhdMode } from '../composables/useAdhdMode.js';
 import { useApi } from '../composables/useApi.js';
+import { readPick, savePick } from '../composables/useNextPick.js';
 import { useDates } from '../composables/useDates.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
 import { calmToday } from '../tasks/calmToday.js';
-import { shownEntry, swapTo } from '../tasks/nextUp.js';
+import { entryFor, shownEntry, swapTo } from '../tasks/nextUp.js';
 
 const { t } = useI18n();
 const api = useApi();
@@ -40,10 +42,43 @@ const open = computed(() => (view.value?.today ?? []).filter((task) => !task.don
 const calm = computed(() => adhdMode.value && Array.isArray(view.value?.next));
 const shownId = ref(null);
 const lowEnergy = ref(false);
-watch(() => view.value?.lowEnergy, (on) => { lowEnergy.value = on === true; shownId.value = null; }, { immediate: true });
+watch(() => view.value?.lowEnergy, (on, before) => {
+    lowEnergy.value = on === true;
+    if (before !== undefined) savePick(view.value?.date, null);
+    shownId.value = before === undefined ? readPick(view.value?.date) : null;
+}, { immediate: true });
 const entry = computed(() => (calm.value ? shownEntry(view.value.next, shownId.value) : null));
 const calmList = computed(() => calm.value && calmToday(view.value.today, entry.value?.task ?? null, view.value.date));
 const inboxButton = ref(null);
+const nextUp = ref(null);
+const listed = computed(() => [...(view.value?.today ?? []), ...(view.value?.earlier ?? [])]);
+const selectable = computed(() => Boolean(calm.value && (calmList.value.visible.length || calmList.value.folded.length || view.value.earlier.length)));
+
+function choose(id) {
+    shownId.value = id;
+    savePick(view.value.date, id);
+}
+
+function pickable(task) {
+    const found = entryFor(view.value.next, task);
+    return found !== null && found.task.id !== entry.value?.task.id;
+}
+
+async function pick(task) {
+    choose(entryFor(view.value.next, task).task.id);
+    await nextTick();
+    nextUp.value?.start.$el.focus();
+}
+
+async function postpone(task) {
+    const hadFocus = Boolean(document.activeElement?.closest('.task-row__actions'));
+    if (await actions.postpone(task, listed.value) && hadFocus) {
+        await nextTick();
+        header.value.title.focus();
+    }
+}
+
+const quick = computed(() => (calm.value ? { pickable, pick, postpone } : null));
 
 watch(entry, (shown) => { shownId.value = shown?.task.id ?? null; }, { immediate: true });
 
@@ -77,10 +112,10 @@ watch(freshRunning, (running) => {
 
 <template>
     <div class="page">
-        <PageHeader ref="header" :title="t('today.title')" :subtitle="subtitle"><template v-if="adhdMode" #default><LowEnergyChip v-if="calm" v-model="lowEnergy" /><BrainDumpButton header /></template></PageHeader>
+        <PageHeader ref="header" :title="t('today.title')" :subtitle="subtitle"><template v-if="adhdMode" #default><SelectToggle :available="selectable" /><LowEnergyChip v-if="calm" v-model="lowEnergy" /><BrainDumpButton header /></template></PageHeader>
         <p v-if="calm" aria-live="polite" :class="['today__low-energy', { 'visually-hidden': !lowEnergy }]">{{ lowEnergy ? t('today.lowEnergy.line') : '' }}</p>
         <template v-if="entry">
-            <NextUpCard :entry="entry" :today="view.date" :swappable="view.next.length > 1" @swap="shownId = swapTo(view.next, entry.task.id)" />
+            <NextUpCard ref="nextUp" :entry="entry" :today="view.date" :listed="listed" :swappable="view.next.length > 1" @swap="choose(swapTo(view.next, entry.task.id))" />
             <p v-if="view.done.length" class="today__done-line">{{ t('today.next.doneToday', view.done.length) }}</p>
         </template>
         <TaskComposer :defaults="{ plan: 'today' }" :placeholder="t('today.composer')" />
@@ -91,10 +126,10 @@ watch(freshRunning, (running) => {
             </EmptyState>
             <EmptyState v-else-if="empty" :title="t('today.empty.title')" :hint="t('today.empty.hint')" />
             <template v-else-if="calm">
-                <TaskList v-if="calmList.visible.length" :tasks="calmList.visible" :show-planned="false" />
+                <TaskList v-if="calmList.visible.length" :tasks="calmList.visible" :show-planned="false" :quick="quick" />
                 <CollapsibleRoot v-if="calmList.foldedCount" class="today__fold">
                     <CollapsibleTrigger class="today__more"><ChevronRight size="1rem" aria-hidden="true" />{{ t('today.next.more', { count: calmList.foldedCount }) }}</CollapsibleTrigger>
-                    <CollapsibleContent><TaskList :tasks="calmList.folded" :show-planned="false" /></CollapsibleContent>
+                    <CollapsibleContent><TaskList :tasks="calmList.folded" :show-planned="false" :quick="quick" /></CollapsibleContent>
                 </CollapsibleRoot>
             </template>
             <TaskList v-else-if="view.today.length" :tasks="view.today" :show-planned="false" />
@@ -103,7 +138,7 @@ watch(freshRunning, (running) => {
                     <template #actions>
                         <BaseButton ref="freshButton" variant="secondary" class="today__fresh-start" :loading="freshRunning" @click="freshStart = true">{{ t('today.adhd.freshStart') }}</BaseButton>
                     </template>
-                    <TaskList :tasks="view.earlier" />
+                    <TaskList :tasks="view.earlier" :quick="quick" />
                 </PageSection>
                 <PageSection v-else :title="t('today.earlier')" :count="view.earlier.length">
                     <template #actions>

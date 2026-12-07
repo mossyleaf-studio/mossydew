@@ -1,6 +1,7 @@
 import { reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { undoOrder } from '../tasks/bulk.js';
+import { runEach, undoOrder } from '../tasks/bulk.js';
+import { tomorrowBlock, undoPlan } from '../tasks/tomorrow.js';
 import { adhdMode } from './useAdhdMode.js';
 import { useApi } from './useApi.js';
 import { useCelebration } from './useCelebration.js';
@@ -67,6 +68,21 @@ export function useTaskActions() {
         tasks.forEach((task) => undoToasts.set(task.id, entry));
     }
 
+    const planEach = (tasks, payload) => runEach(tasks, (task) => api.post(`/api/tasks/${task.id}/plan`, payload(task)));
+
+    async function restore(moved) {
+        const { error } = await planEach(moved, undoPlan);
+        if (error) toast.error(error);
+    }
+
+    async function postpone(task, listed) {
+        const block = tomorrowBlock(task, listed.filter((each) => !settling.has(each.id))).map(({ id, plannedOn }) => ({ id, plannedOn }));
+        const { failed, error, passed } = await planEach(block, () => ({ when: 'tomorrow', date: null }));
+        if (error) toast.error(error);
+        if (passed.length) toast.success(t('today.next.moved', { title: task.title }), { label: t('ui.toast.undo'), run: () => restore(passed) });
+        return failed === 0;
+    }
+
     async function complete(task, { inPlace = false, undo = true } = {}) {
         const held = inPlace && adhdMode.value;
         const release = held ? api.hold() : null;
@@ -104,6 +120,7 @@ export function useTaskActions() {
         moveOverdueToToday: () => attempt(() => api.post('/api/tasks/overdue/plan-today')),
         spreadEarlier: () => attempt(() => api.post('/api/tasks/earlier/spread')),
         complete,
+        postpone,
         reopen,
         offerUndo,
         async remove(task) {

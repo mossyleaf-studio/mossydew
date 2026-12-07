@@ -15,6 +15,7 @@ const props = defineProps({
     showProject: { type: Boolean, default: true },
     showPlanned: { type: Boolean, default: true },
     nestable: { type: Boolean, default: true },
+    quick: { type: Object, default: null },
 });
 
 const { t } = useI18n();
@@ -40,7 +41,7 @@ const items = computed(() => nested.value.flatMap(({ task, subtasks }) => [
                     <Plus size="1rem" aria-hidden="true" />{{ t('tasks.subtasks.more') }}
                 </button>
             </li>
-            <TaskRow v-else :task="task" :show-project="showProject" :show-planned="showPlanned" :nestable="nestable" :collapsible="collapsible" />
+            <TaskRow v-else :task="task" :show-project="showProject" :show-planned="showPlanned" :nestable="nestable" :collapsible="collapsible" :quick="quick" />
         </template>
     </TransitionGroup>
 </template>

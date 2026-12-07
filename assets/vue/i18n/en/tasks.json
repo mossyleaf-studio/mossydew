@@ -100,6 +100,7 @@
         "completedMany": "Done: {count} tasks"
     },
     "bulk": {
+        "selectLabel": "Select “{title}”",
         "label": "Selected tasks",
         "selected": "{count} selected | {count} selected",
         "complete": "Complete",

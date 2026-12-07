@@ -7,6 +7,7 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import BrainDumpButton from '../components/tasks/BrainDumpButton.vue';
+import SelectToggle from '../components/tasks/SelectToggle.vue';
 import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
 import { adhdMode } from '../composables/useAdhdMode.js';
@@ -25,6 +26,7 @@ const sortable = computed(() => adhdMode.value && tasks.value !== null && sortQu
     <div class="page">
         <PageHeader :title="t('inbox.title')" :subtitle="t('inbox.subtitle')">
             <template v-if="adhdMode" #default>
+                <SelectToggle :available="tasks?.some((task) => !task.done) ?? false" />
                 <BaseButton v-if="sortable" variant="secondary" class="inbox__sort" @click="router.push({ name: 'inbox-sort' })"><ListChecks size="1rem" aria-hidden="true" />{{ t('inbox.sort.open') }}</BaseButton>
                 <BrainDumpButton header />
             </template>

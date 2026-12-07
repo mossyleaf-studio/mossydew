@@ -93,7 +93,7 @@ test.describe('Duration and day budget', () => {
         await more(page).click();
         await expect(more(page)).toHaveAttribute('aria-expanded', 'true');
         await expect(page.getByText(`Maybe “${big}” (2 h)?`)).toBeVisible();
-        const move = page.getByRole('button', { name: `Move “${big}” to tomorrow` });
+        const move = page.locator('.day-budget').getByRole('button', { name: `Move “${big}” to tomorrow` });
         expect(await touchHeight(page, move)).toBeGreaterThanOrEqual(2.74);
         const planned = page.waitForResponse((response) => response.url().endsWith('/plan') && response.ok());
         await move.focus();
