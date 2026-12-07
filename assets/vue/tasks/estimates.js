@@ -1,0 +1,31 @@
+import { sortTasks } from './compareTasks.js';
+
+export const ESTIMATES = [5, 15, 30, 60, 120, 240];
+export const DAY_BUDGET = 300;
+const HALF_DAY = 240;
+
+export function durationWords(minutes, t) {
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    if (!hours) return t('tasks.estimate.minutes', { count: minutes });
+    if (!rest) return t('tasks.estimate.hours', { count: hours });
+    return t('tasks.estimate.hoursMinutes', { hours, minutes: rest, padded: String(rest).padStart(2, '0') });
+}
+
+export const durationLabel = (minutes, t) => (minutes === HALF_DAY ? t('tasks.estimate.halfDay') : durationWords(minutes, t));
+
+export function dayBudget(tasks, today) {
+    const open = sortTasks(tasks.filter((task) => !task.done));
+    const listed = new Set(open.map((task) => task.id));
+    const items = open
+        .filter((task) => !listed.has(task.parentId))
+        .map((task) => {
+            const subtasks = open.filter((subtask) => subtask.parentId === task.id);
+            const minutes = task.estimateMinutes ?? subtasks.reduce((sum, subtask) => sum + (subtask.estimateMinutes ?? 0), 0);
+            return { task, subtasks: subtasks.length, minutes };
+        });
+    const total = items.reduce((sum, item) => sum + item.minutes, 0);
+    const over = total > DAY_BUDGET;
+    const movable = (item) => item.task.estimateMinutes && !item.subtasks && !(item.task.dueOn && item.task.dueOn <= today);
+    return { total, over, unestimated: items.filter((item) => !item.minutes).length, suggestion: over ? (items.findLast(movable)?.task ?? null) : null };
+}

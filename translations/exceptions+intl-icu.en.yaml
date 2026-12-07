@@ -19,6 +19,7 @@ task:
     foreign_project: 'This project belongs to someone else.'
     missing_plan_date: 'Pick a date on the calendar.'
     invalid_recurrence: 'A task repeats every 1 to 365 days, weeks, months or years, not every {interval}.'
+    unknown_estimate: 'A duration is 5, 15 or 30 minutes, 1 or 2 hours, or half a day, not {minutes} minutes.'
     done_cannot_repeat: '“{title}” is done: reopen it before making it repeat.'
     subtask_cannot_have_subtasks: '“{title}” is a subtask: it cannot have subtasks of its own.'
     subtask_cannot_repeat: '“{title}” is a subtask: make its parent task repeat instead.'

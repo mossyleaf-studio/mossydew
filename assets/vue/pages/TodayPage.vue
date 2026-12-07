@@ -5,6 +5,7 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
+import DayBudget from '../components/tasks/DayBudget.vue';
 import FreshStartSheet from '../components/tasks/FreshStartSheet.vue';
 import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
@@ -36,6 +37,7 @@ const empty = computed(() => view.value && !view.value.today.length && !view.val
         <PageHeader :title="t('today.title')" :subtitle="subtitle" />
         <TaskComposer :defaults="{ plan: 'today' }" :placeholder="t('today.composer')" />
         <template v-if="view">
+            <DayBudget :tasks="view.today" :date="view.date" />
             <EmptyState v-if="empty" :title="t('today.empty.title')" :hint="t('today.empty.hint')" />
             <TaskList v-else-if="view.today.length" :tasks="view.today" :show-planned="false" />
             <template v-if="view.earlier.length">

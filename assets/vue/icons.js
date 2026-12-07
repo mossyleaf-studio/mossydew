@@ -2,7 +2,7 @@ import { h, ref } from 'vue';
 import * as Lucide from '@lucide/vue';
 import {
     PhArmchair, PhArrowElbowDownRight, PhArrowRight, PhArrowUp, PhBathtub, PhBed, PhBooks, PhCalendarDots, PhCaretDown, PhCaretLeft,
-    PhCaretRight, PhChartBar, PhCheck, PhCheckCircle, PhCloudFog, PhCloudRain, PhCompass, PhCookingPot, PhCouch, PhDotsThree, PhDrop,
+    PhCaretRight, PhChartBar, PhCheck, PhCheckCircle, PhClock, PhCloudFog, PhCloudRain, PhCompass, PhCookingPot, PhCouch, PhDotsThree, PhDrop,
     PhDropHalfBottom, PhFire, PhFolderSimplePlus, PhGear, PhGenderFemale, PhGenderMale, PhGridFour, PhLamp, PhLeaf, PhList, PhListChecks, PhLock, PhMagnifyingGlass,
     PhPencilSimple, PhPianoKeys, PhPlant, PhPlus, PhPottedPlant, PhRecycle, PhRepeat, PhScissors, PhShovel, PhSignOut, PhStack, PhSun,
     PhTelevision, PhTextAlignLeft, PhToilet, PhTrash, PhTray, PhTrophy, PhUserMinus, PhUsers, PhWarehouse, PhWashingMachine, PhX,
@@ -32,6 +32,7 @@ export const Check = icon(Lucide.Check, PhCheck);
 export const ChevronDown = icon(Lucide.ChevronDown, PhCaretDown);
 export const ChevronLeft = icon(Lucide.ChevronLeft, PhCaretLeft);
 export const ChevronRight = icon(Lucide.ChevronRight, PhCaretRight);
+export const Clock = icon(Lucide.Clock3, PhClock);
 export const CircleCheckBig = icon(Lucide.CircleCheckBig, PhCheckCircle, 'duotone');
 export const CloudDrizzle = icon(Lucide.CloudDrizzle, PhCloudFog, 'duotone');
 export const CloudRain = icon(Lucide.CloudRain, PhCloudRain, 'duotone');

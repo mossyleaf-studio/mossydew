@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { AlignLeft, ChevronRight, CornerDownRight, ListChecks, Repeat, Sun } from '../../icons.js';
+import { AlignLeft, ChevronRight, Clock, CornerDownRight, ListChecks, Repeat, Sun } from '../../icons.js';
 import { useI18n } from 'vue-i18n';
 import IconButton from '../ui/IconButton.vue';
 import DropCheck from './DropCheck.vue';
@@ -18,6 +18,7 @@ import { useTaskDrag } from '../../composables/useTaskDrag.js';
 import { useTaskEditor } from '../../composables/useTaskEditor.js';
 import { useToast } from '../../composables/useToast.js';
 import { isOverdue, isPlannedFor, pastDay } from '../../tasks/days.js';
+import { durationLabel } from '../../tasks/estimates.js';
 import { recurrenceLabel } from '../../tasks/recurrence.js';
 import { canNest, hasOpenSubtasks } from '../../tasks/subtasks.js';
 
@@ -99,6 +100,7 @@ const checkLabel = computed(() => {
 });
 
 const repeatLabel = computed(() => recurrenceLabel(props.task.recurrence, t));
+const estimateLabel = computed(() => (adhdMode.value && !props.task.done && props.task.estimateMinutes ? durationLabel(props.task.estimateMinutes, t) : null));
 
 const showQuadrant = computed(() => !props.compact && !props.task.done && props.task.quadrant !== null);
 
@@ -204,13 +206,14 @@ function onKeydown(event) {
         <DropCheck :done="task.done" :disabled="locked" :label="checkLabel" @toggle="toggle" />
         <div class="task-row__main">
             <button type="button" class="task-row__title" :title="dense ? task.title : undefined">{{ task.title }}</button>
-            <p v-if="showQuadrant || parentLabel || (showProject && project) || task.subtaskCount || plannedLabel || dueLabel || repeatLabel || task.notes" class="task-row__meta">
+            <p v-if="showQuadrant || parentLabel || (showProject && project) || task.subtaskCount || plannedLabel || dueLabel || repeatLabel || estimateLabel || task.notes" class="task-row__meta">
                 <QuadrantTag v-if="showQuadrant" :quadrant="task.quadrant" />
                 <span v-if="parentLabel" class="task-row__parent"><CornerDownRight size="0.875rem" aria-hidden="true" />{{ t('tasks.subtasks.of', { title: parentLabel }) }}</span>
                 <span v-if="showProject && project" class="task-row__project" :style="{ '--project': `var(--project-${project.color})` }">{{ project.name }}</span>
                 <span v-if="plannedLabel" class="task-row__planned">{{ plannedLabel }}</span>
                 <span v-if="dueLabel" :class="['task-row__due', { 'task-row__due--overdue': overdue && !adhdMode }]">{{ dueLabel }}</span>
                 <span v-if="repeatLabel" class="task-row__repeat"><Repeat size="0.875rem" aria-hidden="true" />{{ repeatLabel }}</span>
+                <span v-if="estimateLabel" class="task-row__estimate" role="img" :aria-label="t('tasks.estimate.takes', { duration: estimateLabel })"><Clock size="0.875rem" aria-hidden="true" /><span aria-hidden="true">{{ estimateLabel }}</span></span>
                 <AlignLeft v-if="task.notes" size="0.875rem" class="task-row__notes" :aria-label="t('tasks.hasNotes')" role="img" />
                 <button v-if="task.subtaskCount && foldable" type="button" :class="['task-row__folder', { 'task-row__folder--open': unfolded }]" :aria-expanded="unfolded" :aria-label="t(unfolded ? 'tasks.subtasks.hide' : 'tasks.subtasks.show', { title: task.title })" @click="fold(!unfolded)">
                     <ListChecks size="0.875rem" aria-hidden="true" /><span>{{ task.subtasksDone }}/{{ task.subtaskCount }}</span><ChevronRight size="0.75rem" class="task-row__folder-chevron" aria-hidden="true" />
@@ -268,7 +271,7 @@ function onKeydown(event) {
 .task-row__project { display: inline-flex; align-items: center; gap: var(--space-1); }
 .task-row__project::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--project); }
 .task-row__due--overdue { color: var(--color-danger); font-weight: 600; }
-.task-row__repeat, .task-row__parent { display: inline-flex; align-items: center; gap: var(--space-1); }
+.task-row__repeat, .task-row__parent, .task-row__estimate { display: inline-flex; align-items: center; gap: var(--space-1); }
 .task-row__parent { min-width: 0; overflow-wrap: anywhere; }
 .task-row__notes { color: var(--color-subtle); }
 .task-row__actions { display: flex; align-items: center; flex-shrink: 0; }

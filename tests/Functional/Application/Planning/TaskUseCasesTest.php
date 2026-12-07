@@ -9,6 +9,8 @@ use App\Application\Planning\CreateTask\CreateTaskHandler;
 use App\Application\Planning\DeleteTask\DeleteTaskHandler;
 use App\Application\Planning\EditTask\EditTask;
 use App\Application\Planning\EditTask\EditTaskHandler;
+use App\Application\Planning\EstimateTask\EstimateTask;
+use App\Application\Planning\EstimateTask\EstimateTaskHandler;
 use App\Application\Planning\PlanTask\PlanTask;
 use App\Application\Planning\PlanTask\PlanTaskHandler;
 use App\Application\Planning\ReopenTask\ReopenTaskHandler;
@@ -186,6 +188,14 @@ final class TaskUseCasesTest extends KernelTestCase
     private function plan(TaskView $task, PlanShortcut $when, ?string $date = null): TaskView
     {
         return self::getContainer()->get(PlanTaskHandler::class)(new PlanTask(Ulid::fromString($task->id), $when, null === $date ? null : Day::of($date)));
+    }
+
+    public function testEditingKeepsTheEstimate(): void
+    {
+        $task = self::createTask('Vet');
+        self::getContainer()->get(EstimateTaskHandler::class)(new EstimateTask(Ulid::fromString($task->id), 30));
+
+        self::assertSame(30, $this->edit($task, 'Vet appointment', null, null, null)->estimateMinutes);
     }
 
     private function edit(TaskView $task, string $title, ?string $notes, ?string $projectId, ?string $dueOn, ?Recurrence $recurrence = null): TaskView
