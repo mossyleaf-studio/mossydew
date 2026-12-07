@@ -215,7 +215,7 @@ test.describe('Make it smaller', () => {
         await page.getByRole('button', { name: "Yes, it's done" }).click();
         await done;
         await dismissCelebration(page);
-        await expect(page.getByText(`“${title}” is done`)).toBeVisible();
+        await expect(page.locator('.empty-state__title', { hasText: `“${title}” is done` })).toBeVisible();
     });
 
     test('Not yet completes the pending step once the next one is added, and closing changes nothing', async ({ page }) => {

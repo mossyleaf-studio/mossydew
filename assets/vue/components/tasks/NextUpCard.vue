@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import { Sunrise } from '../../icons.js';
 import BaseButton from '../ui/BaseButton.vue';
 import { useDates } from '../../composables/useDates.js';
 import { useTaskActions } from '../../composables/useTaskActions.js';
@@ -12,6 +13,7 @@ const props = defineProps({
     entry: { type: Object, required: true },
     today: { type: String, required: true },
     swappable: { type: Boolean, default: false },
+    listed: { type: Array, required: true },
 });
 const emit = defineEmits(['swap']);
 
@@ -19,26 +21,33 @@ const { t } = useI18n();
 const router = useRouter();
 const dates = useDates();
 const actions = useTaskActions();
-const busy = ref(false);
+const busy = ref(null);
 const doneButton = ref(null);
+const tomorrowButton = ref(null);
+const startButton = ref(null);
+defineExpose({ start: startButton });
 const announcement = ref('');
 
 const task = computed(() => props.entry.task);
 const reason = computed(() => reasonWords(props.entry, props.today, t, dates));
+const head = computed(() => props.listed.find((each) => each.id === task.value.parentId) ?? task.value);
 
 watch(() => task.value.id, (id, before) => {
     if (before) announcement.value = t('today.next.announce', { title: task.value.title });
 });
 
-async function done() {
-    const el = doneButton.value?.$el;
+async function run(kind, button, action) {
+    const el = button.value?.$el;
     const hadFocus = document.activeElement === el;
-    busy.value = true;
-    await actions.complete(task.value);
-    busy.value = false;
+    busy.value = kind;
+    await action();
+    busy.value = null;
     await nextTick();
     if (hadFocus && el?.isConnected) el.focus({ preventScroll: true });
 }
+
+const done = () => run('done', doneButton, () => actions.complete(task.value));
+const tomorrow = () => run('tomorrow', tomorrowButton, () => actions.postpone(head.value, props.listed));
 </script>
 
 <template>
@@ -52,9 +61,10 @@ async function done() {
             </div>
         </Transition>
         <div class="next-up__actions">
-            <BaseButton class="next-up__start" :disabled="busy" @click="router.push({ name: 'focus', params: { id: task.id } })">{{ t('today.next.start') }}</BaseButton>
-            <BaseButton ref="doneButton" variant="secondary" :loading="busy" @click="done">{{ t(task.parentId ? 'focus.stepDone' : 'today.next.done') }}</BaseButton>
-            <BaseButton v-if="swappable" variant="ghost" :disabled="busy" :aria-label="t('today.next.swapLabel')" @click="emit('swap')">{{ t('today.next.swap') }}</BaseButton>
+            <BaseButton ref="startButton" class="next-up__start" :disabled="busy !== null" @click="router.push({ name: 'focus', params: { id: task.id } })">{{ t('today.next.start') }}</BaseButton>
+            <BaseButton ref="doneButton" variant="secondary" :loading="busy === 'done'" :disabled="busy !== null" @click="done">{{ t(task.parentId ? 'focus.stepDone' : 'today.next.done') }}</BaseButton>
+            <BaseButton ref="tomorrowButton" variant="ghost" :loading="busy === 'tomorrow'" :disabled="busy !== null" :aria-label="t('today.budget.moveLabel', { title: head.title })" @click="tomorrow"><Sunrise size="1.125rem" aria-hidden="true" />{{ t('tasks.plan.tomorrow') }}</BaseButton>
+            <BaseButton v-if="swappable" variant="ghost" :disabled="busy !== null" :aria-label="t('today.next.swapLabel')" @click="emit('swap')">{{ t('today.next.swap') }}</BaseButton>
         </div>
         <p class="visually-hidden" aria-live="polite">{{ announcement }}</p>
     </section>

@@ -9,6 +9,7 @@ import IconButton from '../components/ui/IconButton.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
 import ProjectEditor from '../components/projects/ProjectEditor.vue';
+import SelectToggle from '../components/tasks/SelectToggle.vue';
 import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
 import { useApi } from '../composables/useApi.js';
@@ -50,6 +51,7 @@ async function remove() {
 <template>
     <div v-if="project" class="page">
         <PageHeader :title="project.name" :subtitle="t('projects.left', open.length)" :tone="`var(--project-${project.color})`">
+            <SelectToggle :available="open.length > 0" />
             <IconButton :icon="Pencil" :label="t('projects.edit')" @click="editing = true" />
             <ConfirmButton :icon="Trash2" :label="t('projects.delete')" :message="t('projects.deleteMessage', { name: project.name })" @confirm="remove" />
         </PageHeader>
