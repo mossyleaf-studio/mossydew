@@ -12,6 +12,30 @@
         "progress": "{done} / {total} étapes faites",
         "announce": "Prochaine étape : {title}"
     },
+    "steps": {
+        "title": "Découper en petits pas",
+        "first": "Quel est le tout premier pas ?",
+        "next": "Quelle est la prochaine étape ?",
+        "then": "Et ensuite ?",
+        "placeholder": "Ou écris le tien",
+        "add": "Ajouter",
+        "done": "Terminé",
+        "enough": "C’est largement assez. Commence par le premier.",
+        "added": "Étape ajoutée : {title}",
+        "chips": {
+            "open": "Ouvrir le fichier",
+            "gather": "Rassembler ce qu’il me faut",
+            "sentence": "Écrire une phrase au brouillon",
+            "message": "Envoyer un message",
+            "desk": "Le poser sur mon bureau",
+            "things": "Sortir mes affaires"
+        }
+    },
+    "last": {
+        "question": "C’était la dernière étape. La tâche « {title} » est-elle finie ?",
+        "yes": "Oui, c’est fini",
+        "notYet": "Pas encore"
+    },
     "timer": {
         "title": "Juste 5 minutes",
         "length": "{count} min",
