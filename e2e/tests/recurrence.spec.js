@@ -22,7 +22,8 @@ test('completing a weekly task plans its next occurrence a week later', async ({
     await completed;
     await expect(row(page, task).getByRole('checkbox', { name: `Reopen “${task}”` })).toBeVisible();
 
-    await page.locator('.shell__rail').getByRole('link', { name: 'Upcoming' }).click();
+    await page.locator('.shell__rail').getByRole('link', { name: 'Tasks', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Upcoming', exact: true }).click();
     await page.getByRole('button', { name: 'Next week' }).click();
     const nextWeek = page.locator('.upcoming__day').first().locator('.task-row', { hasText: task });
     await expect(nextWeek).toBeVisible();

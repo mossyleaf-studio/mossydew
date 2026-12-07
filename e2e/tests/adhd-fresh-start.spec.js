@@ -133,7 +133,8 @@ test('Spread plans three a day from tomorrow, with undo', async ({ page }) => {
     const toast = page.getByTestId('toast').filter({ hasText: '4 tasks spread over the next days, from tomorrow.' });
     await expect(toast).toBeVisible();
 
-    await page.getByRole('link', { name: /^Upcoming/ }).first().click();
+    await page.locator('.shell__rail').getByRole('link', { name: 'Tasks', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Upcoming', exact: true }).click();
     const days = page.locator('.upcoming__day');
     for (const title of ['S1', 'S2', 'S3']) await expect(days.nth(1).locator('.task-row', { hasText: title })).toBeVisible();
     await expect(days.nth(2).locator('.task-row', { hasText: 'S4' })).toBeVisible();

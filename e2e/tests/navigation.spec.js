@@ -4,7 +4,7 @@ import { adhdOn, rail, seedProjects } from './support/scroll.js';
 import { unique } from './support/session.js';
 
 const strip = (page) => page.locator('.section-tabs');
-const FORMER = ['Matrix', 'All tasks', 'Done', 'Herbarium', 'Greenhouse', 'Achievements', 'Statistics', 'Mysteries'];
+const FORMER = ['Upcoming', 'Matrix', 'All tasks', 'Done', 'Herbarium', 'Greenhouse', 'Achievements', 'Statistics', 'Mysteries'];
 
 async function mysteriesOn(page) {
     expect((await page.request.put('/api/me/mysteries', { data: { enabled: true } })).ok()).toBeTruthy();
@@ -12,17 +12,17 @@ async function mysteriesOn(page) {
 }
 
 async function expectSixEntries(page) {
-    await expect(rail(page).getByTestId('nav-entry')).toHaveText(['Today', 'Inbox', 'Upcoming', 'Garden', 'Friends', 'Settings']);
+    await expect(rail(page).getByTestId('nav-entry')).toHaveText(['Today', 'Inbox', 'Tasks', 'Garden', 'Friends', 'Settings']);
     for (const name of FORMER) {
         await expect(rail(page).getByRole('link', { name, exact: true })).toHaveCount(0);
     }
 }
 
 const REACH = [
-    ['Upcoming', ['Upcoming']],
-    ['All tasks', ['Upcoming', 'All tasks']],
-    ['Matrix', ['Upcoming', 'Matrix']],
-    ['Done', ['Upcoming', 'Done']],
+    ['Matrix', ['Tasks']],
+    ['Upcoming', ['Tasks', 'Upcoming']],
+    ['All tasks', ['Tasks', 'All tasks']],
+    ['Done', ['Tasks', 'Done']],
     ['Herbarium', ['Garden']],
     ['Greenhouse', ['Garden', 'Greenhouse']],
     ['Moss Mysteries', ['Garden', 'Mysteries']],
@@ -62,10 +62,10 @@ test('every old URL opens its page with the right entry and tab', async ({ page 
     const { id } = await created.json();
     expect((await page.request.post('/api/tasks', { data: { title: unique('Loose') } })).ok()).toBeTruthy();
     const pages = [
-        ['/upcoming', 'Upcoming', 'Upcoming', 'Upcoming'],
-        ['/all', 'All tasks', 'Upcoming', 'All tasks'],
-        ['/matrix', 'Matrix', 'Upcoming', 'Matrix'],
-        ['/done', 'Done', 'Upcoming', 'Done'],
+        ['/upcoming', 'Upcoming', 'Tasks', 'Upcoming'],
+        ['/all', 'All tasks', 'Tasks', 'All tasks'],
+        ['/matrix', 'Matrix', 'Tasks', 'Matrix'],
+        ['/done', 'Done', 'Tasks', 'Done'],
         ['/herbarium', 'Herbarium', 'Garden', 'Herbarium'],
         ['/greenhouse', 'Greenhouse', 'Garden', 'Greenhouse'],
         ['/mysteries', 'Moss Mysteries', 'Garden', 'Mysteries'],
@@ -120,7 +120,7 @@ test('the rail and the strip speak French', async ({ page }) => {
     await freshAccount(page);
     expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
     await page.reload();
-    await expect(rail(page).getByTestId('nav-entry')).toHaveText(['Aujourd’hui', 'Boîte de réception', 'À venir', 'Jardin', 'Amis', 'Réglages']);
+    await expect(rail(page).getByTestId('nav-entry')).toHaveText(['Aujourd’hui', 'Boîte de réception', 'Tâches', 'Jardin', 'Amis', 'Réglages']);
     await expect(rail(page).getByRole('link', { name: 'Tous les projets' })).toBeVisible();
     await page.goto('/matrix');
     await expect(page.getByRole('navigation', { name: 'Vues des tâches' }).locator('[aria-current="page"]')).toHaveText('Matrice');

@@ -154,7 +154,6 @@ test('a task with subtasks folds them away with its progress pill and remembers 
     await page.keyboard.press('ArrowRight');
     await expect(row(page, sketch)).toBeVisible();
 
-    await page.locator('.shell__rail').getByRole('link', { name: 'Upcoming', exact: true }).click();
-    await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Matrix', exact: true }).click();
+    await page.locator('.shell__rail').getByRole('link', { name: 'Tasks', exact: true }).click();
     await expect(row(page, drawing).getByRole('img', { name: '0 of 1 subtasks done' })).toBeVisible();
 });
