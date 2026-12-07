@@ -63,7 +63,8 @@ onBeforeUnmount(() => {
     window.clearInterval(ticker);
     document.removeEventListener('visibilitychange', tick);
 });
-const live = computed(() => (calm.value && focusTimer.timer.value && !isOver(focusTimer.timer.value, now.value) ? focusTimer.timer.value : null));
+const over = computed(() => Boolean(focusTimer.timer.value) && isOver(focusTimer.timer.value, now.value));
+const live = computed(() => (calm.value && focusTimer.timer.value && !over.value ? focusTimer.timer.value : null));
 const fetched = ref(null);
 watch(() => live.value?.taskId, async (id) => {
     if (!id || runningTask(view.value, id) || fetched.value?.id === id) return;
