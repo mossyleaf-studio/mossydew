@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canNest, hasOpenSubtasks, nestSubtasks, nextStep, parentsMoving } from './subtasks.js';
+import { canMakeSmaller, canNest, hasOpenSubtasks, nestSubtasks, nextStep, parentsMoving } from './subtasks.js';
 
 const task = (overrides) => ({
     id: overrides.id,
@@ -50,6 +50,19 @@ describe('hasOpenSubtasks', () => {
         expect(hasOpenSubtasks(task({ id: 'drawing', subtaskCount: 3, subtasksDone: 3 }))).toBe(false);
         expect(hasOpenSubtasks(task({ id: 'drawing', done: true, subtaskCount: 3, subtasksDone: 3 }))).toBe(false);
         expect(hasOpenSubtasks(task({ id: 'vet' }))).toBe(false);
+    });
+});
+
+describe('canMakeSmaller', () => {
+    it('is true for an open top level task with no open subtasks', () => {
+        expect(canMakeSmaller(task({ id: 'report' }))).toBe(true);
+        expect(canMakeSmaller(task({ id: 'report', subtaskCount: 2, subtasksDone: 2 }))).toBe(true);
+    });
+
+    it('is false for a subtask, a done task or a task with an open subtask', () => {
+        expect(canMakeSmaller(task({ id: 'sketch', parentId: 'drawing' }))).toBe(false);
+        expect(canMakeSmaller(task({ id: 'report', done: true }))).toBe(false);
+        expect(canMakeSmaller(task({ id: 'report', subtaskCount: 2, subtasksDone: 1 }))).toBe(false);
     });
 });
 
