@@ -12,6 +12,30 @@
         "progress": "{done} / {total} steps done",
         "announce": "Next step: {title}"
     },
+    "steps": {
+        "title": "Make it smaller",
+        "first": "What's the very first step?",
+        "next": "What's the next step?",
+        "then": "And then?",
+        "placeholder": "Or type your own",
+        "add": "Add",
+        "done": "Done",
+        "enough": "That's plenty. Start with the first one.",
+        "added": "Step added: {title}",
+        "chips": {
+            "open": "Open the file",
+            "gather": "Gather what I need",
+            "sentence": "Write one rough sentence",
+            "message": "Send one message",
+            "desk": "Put it on my desk",
+            "things": "Get my things out"
+        }
+    },
+    "last": {
+        "question": "That was the last step. Is “{title}” done?",
+        "yes": "Yes, it's done",
+        "notYet": "Not yet"
+    },
     "timer": {
         "title": "Just 5 minutes",
         "length": "{count} min",

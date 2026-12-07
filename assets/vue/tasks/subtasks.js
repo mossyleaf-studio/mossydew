@@ -4,6 +4,8 @@ export function hasOpenSubtasks(task) {
     return !task.done && task.subtasksDone < task.subtaskCount;
 }
 
+export const canMakeSmaller = (task) => !task.parentId && !task.done && task.subtasksDone === task.subtaskCount;
+
 export function nestSubtasks(tasks) {
     const listed = new Set(tasks.map((task) => task.id));
     const isNested = (task) => task.parentId !== null && task.parentId !== undefined && listed.has(task.parentId);
