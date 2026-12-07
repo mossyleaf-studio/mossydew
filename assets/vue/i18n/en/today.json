@@ -63,6 +63,17 @@
             "inbox": "Open the inbox"
         }
     },
+    "pick": {
+        "title": "Pick one for today",
+        "todayLabel": "Plan “{title}” for today",
+        "notNow": "Not now",
+        "announce": "Suggested: {title}",
+        "reason": {
+            "inbox": "Waiting in your inbox",
+            "eliminate": "Nothing more pressing",
+            "unsorted": "Top of your projects"
+        }
+    },
     "empty": {
         "title": "Nothing planned today",
         "hint": "Add a task above, or press the sun button on a task in another list to plan it for today."

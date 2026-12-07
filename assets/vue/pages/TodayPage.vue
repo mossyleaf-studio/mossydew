@@ -14,6 +14,7 @@ import BrainDumpButton from '../components/tasks/BrainDumpButton.vue';
 import FreshStartSheet from '../components/tasks/FreshStartSheet.vue';
 import SelectToggle from '../components/tasks/SelectToggle.vue';
 import NextUpCard from '../components/tasks/NextUpCard.vue';
+import TodayPickCard from '../components/tasks/TodayPickCard.vue';
 import WrapUpDay from '../components/tasks/WrapUpDay.vue';
 import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
@@ -22,6 +23,7 @@ import { useApi } from '../composables/useApi.js';
 import { readPick, savePick } from '../composables/useNextPick.js';
 import { useDates } from '../composables/useDates.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
+import { useTodayPick } from '../composables/useTodayPick.js';
 import { calmToday } from '../tasks/calmToday.js';
 import { entryFor, shownEntry, swapTo } from '../tasks/nextUp.js';
 
@@ -50,7 +52,12 @@ watch(() => view.value?.lowEnergy, (on, before) => {
 }, { immediate: true });
 const entry = computed(() => (calm.value ? shownEntry(view.value.next, shownId.value) : null));
 const calmList = computed(() => calm.value && calmToday(view.value.today, entry.value?.task ?? null, view.value.date));
+const clear = computed(() => calm.value && !entry.value);
+const { ready, candidate, sortable, skip } = useTodayPick(clear, computed(() => view.value?.date));
+const inbox = computed(() => (sortable.value ? { path: '/inbox/sort', label: t('inbox.sort.title') } : { path: '/inbox', label: t('today.next.empty.inbox') }));
 const inboxButton = ref(null);
+const pickCard = ref(null);
+const planning = ref(false);
 const nextUp = ref(null);
 const listed = computed(() => [...(view.value?.today ?? []), ...(view.value?.earlier ?? [])]);
 const selectable = computed(() => Boolean(calm.value && (calmList.value.visible.length || calmList.value.folded.length || view.value.earlier.length)));
@@ -71,6 +78,20 @@ async function pick(task) {
     nextUp.value?.start.$el.focus();
 }
 
+async function planToday(task) {
+    planning.value = true;
+    const planned = await actions.plan(task, 'today');
+    planning.value = false;
+    if (planned && entryFor(view.value.next, task)) await pick(task);
+}
+
+async function skipPick(id) {
+    skip(id);
+    if (candidate.value) return;
+    await nextTick();
+    inboxButton.value?.$el.focus();
+}
+
 async function postpone(task) {
     const hadFocus = Boolean(document.activeElement?.closest('.task-row__actions'));
     if (await actions.postpone(task, listed.value) && hadFocus) {
@@ -84,7 +105,7 @@ const quick = computed(() => (calm.value ? { pickable, pick, postpone } : null))
 watch(entry, (shown) => { shownId.value = shown?.task.id ?? null; }, { immediate: true });
 
 watch(entry, (now, before) => {
-    if (before && !now && calm.value) inboxButton.value?.$el.focus();
+    if (before && !now && calm.value) (pickCard.value?.today ?? inboxButton.value)?.$el.focus();
 }, { flush: 'post' });
 
 const subtitle = computed(() => {
@@ -124,12 +145,22 @@ watch(freshRunning, (running) => {
             <NextUpCard ref="nextUp" :entry="entry" :today="view.date" :listed="listed" :swappable="view.next.length > 1" @swap="choose(swapTo(view.next, entry.task.id))" />
             <p v-if="view.done.length" class="today__done-line">{{ t('today.next.doneToday', view.done.length) }}</p>
         </template>
+        <template v-else-if="candidate">
+            <p class="today__done-line">{{ t(view.done.length ? 'today.next.empty.clear' : 'today.empty.title') }}</p>
+            <TodayPickCard ref="pickCard" :task="candidate" :today="view.date" :busy="planning" @today="planToday(candidate)" @skip="skipPick(candidate.id)" />
+            <div class="today__pick-footer">
+                <p v-if="view.done.length" class="today__done-line">{{ t('today.next.doneToday', view.done.length) }}</p>
+                <BaseButton ref="inboxButton" variant="secondary" class="today__inbox" @click="router.push(inbox.path)">{{ inbox.label }}</BaseButton>
+            </div>
+        </template>
         <TaskComposer :defaults="{ plan: 'today' }" :placeholder="t('today.composer')" />
         <template v-if="view">
             <DayBudget :tasks="view.today" :date="view.date" :low-energy="lowEnergy" :next-id="entry?.task.id ?? null" />
-            <EmptyState v-if="calm && !entry" :title="t(view.done.length ? 'today.next.empty.clear' : 'today.empty.title')" :hint="view.done.length ? t('today.next.empty.done', view.done.length) : t('today.next.empty.hint')">
-                <BaseButton ref="inboxButton" variant="secondary" class="today__inbox" @click="router.push('/inbox')">{{ t('today.next.empty.inbox') }}</BaseButton>
-            </EmptyState>
+            <template v-if="calm && !entry">
+                <EmptyState v-if="ready && !candidate" :title="t(view.done.length ? 'today.next.empty.clear' : 'today.empty.title')" :hint="view.done.length ? t('today.next.empty.done', view.done.length) : t('today.next.empty.hint')">
+                    <BaseButton ref="inboxButton" variant="secondary" class="today__inbox" @click="router.push(inbox.path)">{{ inbox.label }}</BaseButton>
+                </EmptyState>
+            </template>
             <EmptyState v-else-if="empty" :title="t('today.empty.title')" :hint="t('today.empty.hint')" />
             <template v-else-if="calm">
                 <TaskList v-if="calmList.visible.length" :tasks="calmList.visible" :show-planned="false" :quick="quick" />
@@ -166,6 +197,8 @@ watch(freshRunning, (running) => {
 <style scoped>
 .today__fresh-start.button, .today__inbox.button { min-height: 2.75rem; }
 .today__done-line, .today__low-energy { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
+.today__pick-footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.today__pick-footer .today__inbox { margin-inline-start: auto; }
 .today__fold { display: flex; flex-direction: column; gap: var(--space-2); }
 .today__more { display: inline-flex; align-items: center; gap: var(--space-1); width: 100%; min-height: 2.75rem; padding: 0; border: none; background: none; color: var(--color-muted); cursor: pointer; }
 .today__more[data-state="open"] svg { transform: rotate(90deg); }
