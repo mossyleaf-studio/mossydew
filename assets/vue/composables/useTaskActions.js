@@ -103,6 +103,7 @@ export function useTaskActions() {
         promote: (task) => attempt(() => api.post(`/api/tasks/${task.id}/parent`, { parentId: null })),
         moveOverdueToToday: () => attempt(() => api.post('/api/tasks/overdue/plan-today')),
         spreadEarlier: () => attempt(() => api.post('/api/tasks/earlier/spread')),
+        wrapUpDay: () => attempt(() => api.post('/api/tasks/today/wrap-up')),
         complete,
         reopen,
         offerUndo,

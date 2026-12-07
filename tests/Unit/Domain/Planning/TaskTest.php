@@ -113,6 +113,38 @@ final class TaskTest extends TestCase
         yield 'planned tomorrow' => ['2026-10-07', null, false];
     }
 
+    #[DataProvider('tomorrowCases')]
+    public function testWaitsForTomorrow(?string $plannedOn, ?string $dueOn, bool $done, bool $waits): void
+    {
+        $task = $this->task('Vet');
+        if (null !== $plannedOn) {
+            $task->planFor(Day::of($plannedOn));
+        }
+        if (null !== $dueOn) {
+            $task->dueBy(Day::of($dueOn));
+        }
+        if ($done) {
+            $task->complete(new \DateTimeImmutable(self::NOW));
+        }
+
+        self::assertSame($waits, $task->waitsForTomorrow(new \DateTimeImmutable('2026-10-06 09:00')));
+    }
+
+    /**
+     * @return iterable<string, array{?string, ?string, bool, bool}>
+     */
+    public static function tomorrowCases(): iterable
+    {
+        yield 'planned today, no deadline' => ['2026-10-06', null, false, true];
+        yield 'planned today, due tomorrow' => ['2026-10-06', '2026-10-07', false, true];
+        yield 'planned today, done' => ['2026-10-06', null, true, false];
+        yield 'planned today, due today' => ['2026-10-06', '2026-10-06', false, false];
+        yield 'planned today, deadline past' => ['2026-10-06', '2026-10-03', false, false];
+        yield 'planned yesterday' => ['2026-10-05', null, false, false];
+        yield 'planned tomorrow' => ['2026-10-07', null, false, false];
+        yield 'unplanned, due today' => [null, '2026-10-06', false, false];
+    }
+
     public function testCompletingTwiceThrows(): void
     {
         $task = $this->task('Vet');

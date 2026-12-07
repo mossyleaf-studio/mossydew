@@ -73,5 +73,13 @@
         "move": "Move to tomorrow",
         "moveLabel": "Move “{title}” to tomorrow",
         "keep": "No, keep my day"
+    },
+    "wrapUp": {
+        "button": "Wrap up the day",
+        "hint": "1 task moves to tomorrow. | {count} tasks move to tomorrow.",
+        "dueStay": "Due tasks stay on today.",
+        "done": "Day wrapped up: 1 task moved to tomorrow. | Day wrapped up: {count} tasks moved to tomorrow.",
+        "stayed": "1 due task stays on today. | {count} due tasks stay on today.",
+        "nothing": "Nothing left to move."
     }
 }

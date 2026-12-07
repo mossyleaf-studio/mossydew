@@ -13,6 +13,7 @@
         icons: app.user.iconSet.value,
         mysteries: app.user.mysteries,
         adhdMode: app.user.adhdMode,
+        timezone: app.user.timezone,
         logoutToken: csrf_token('logout'),
         accountsUrl: accounts_url,
     }|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}</script>
