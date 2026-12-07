@@ -25,7 +25,6 @@ test('a Super Productivity backup brings its projects and quadrants, once', asyn
 
     await page.locator('.shell__rail').getByRole('link', { name: project }).click();
     await expect(row(page, task)).toBeVisible();
-    await page.locator('.shell__rail').getByRole('link', { name: 'Upcoming', exact: true }).click();
-    await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Matrix', exact: true }).click();
+    await page.locator('.shell__rail').getByRole('link', { name: 'Tasks', exact: true }).click();
     await expect(page.locator('.matrix__zone--do_first', { hasText: task })).toBeVisible();
 });

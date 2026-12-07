@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink, RouterView, useRoute } from 'vue-router';
-import { CalendarDays, Inbox, Menu, Sprout, Sun } from '../icons.js';
+import { Grid2x2, Inbox, Menu, Sprout, Sun } from '../icons.js';
 import { ConfigProvider, TooltipProvider } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import CelebrationLayer from '../components/herbarium/CelebrationLayer.vue';
@@ -42,7 +42,7 @@ useSync();
 const TABS = [
     { to: '/', icon: Sun, label: 'nav.today' },
     { to: '/inbox', icon: Inbox, label: 'nav.inbox' },
-    { to: '/upcoming', icon: CalendarDays, label: 'nav.upcoming' },
+    { to: '/matrix', icon: Grid2x2, label: 'nav.tasks' },
     { to: '/herbarium', icon: Sprout, label: 'nav.garden' },
 ];
 

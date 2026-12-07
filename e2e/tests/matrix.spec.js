@@ -17,8 +17,7 @@ test('a task sorted into Water moves above every other quadrant in today', async
     const position = order.findIndex((entry) => entry.text.includes(task));
     expect(order.slice(0, position + 1).every((entry) => entry.first)).toBe(true);
 
-    await page.locator('.shell__rail').getByRole('link', { name: 'Upcoming', exact: true }).click();
-    await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Matrix', exact: true }).click();
+    await page.locator('.shell__rail').getByRole('link', { name: 'Tasks', exact: true }).click();
     await expect(page.locator('.matrix__zone--do_first .task-row', { hasText: task })).toBeVisible();
 });
 
@@ -37,8 +36,7 @@ test('the matrix filters by project and plans tasks from its rows', async ({ pag
     await page.getByRole('menuitemradio', { name: /Plant/ }).click();
     await expect(row(page, task)).toHaveClass(/task-row--schedule/);
 
-    await page.locator('.shell__rail').getByRole('link', { name: 'Upcoming', exact: true }).click();
-    await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Matrix', exact: true }).click();
+    await page.locator('.shell__rail').getByRole('link', { name: 'Tasks', exact: true }).click();
     await expect(page.locator('.matrix__zone .task-row').filter({ hasNotText: project }).first()).toBeVisible();
 
     await page.getByRole('group', { name: 'Filter by project' }).getByRole('button', { name: project }).click();
@@ -94,8 +92,7 @@ test('a crowded unsorted tray keeps every card whole and fits a phone', async ({
         await expect(row(page, title)).toBeVisible();
     }
 
-    await page.locator('.shell__rail').getByRole('link', { name: 'Upcoming', exact: true }).click();
-    await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Matrix', exact: true }).click();
+    await page.locator('.shell__rail').getByRole('link', { name: 'Tasks', exact: true }).click();
     const tray = page.locator('.matrix__tasks--tray');
     await expect(tray.locator('> .task-row', { hasText: titles[15] })).toBeAttached();
     const clipped = await tray.locator('> .task-row').evaluateAll((rows) => rows.filter((element) => element.scrollHeight > element.clientHeight + 1).length);

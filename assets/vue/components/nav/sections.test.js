@@ -5,13 +5,13 @@ const garden = ['/herbarium', '/greenhouse', '/achievements', '/stats'];
 const paths = (section) => section.tabs.map((tab) => tab.to);
 
 describe('sectionOf', () => {
-    it.each(['/upcoming', '/all', '/matrix', '/done'])('%s is a task view', (path) => {
+    it.each(['/matrix', '/upcoming', '/all', '/done'])('%s is a task view', (path) => {
         expect(sectionOf(path)).toEqual({
             name: 'nav.taskViews',
             tabs: [
+                { to: '/matrix', label: 'nav.matrix' },
                 { to: '/upcoming', label: 'nav.upcoming' },
                 { to: '/all', label: 'nav.all' },
-                { to: '/matrix', label: 'nav.matrix' },
                 { to: '/done', label: 'nav.done' },
             ],
         });
@@ -41,9 +41,10 @@ describe('entryOf', () => {
         ['/', '/'],
         ['/inbox', '/inbox'],
         ['/inbox/sort', '/inbox'],
-        ['/upcoming', '/upcoming'],
-        ['/matrix', '/upcoming'],
-        ['/done', '/upcoming'],
+        ['/upcoming', '/matrix'],
+        ['/all', '/matrix'],
+        ['/matrix', '/matrix'],
+        ['/done', '/matrix'],
         ['/herbarium', '/herbarium'],
         ['/stats', '/herbarium'],
         ['/mysteries', '/herbarium'],

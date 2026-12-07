@@ -9,7 +9,7 @@ test('pointing at a task in all tasks shows its actions without resizing its lin
     await page.getByLabel('New task').press('Enter');
     await expect(row(page, task)).toBeVisible();
 
-    await page.locator('.shell__rail').getByRole('link', { name: 'Upcoming', exact: true }).click();
+    await page.locator('.shell__rail').getByRole('link', { name: 'Tasks', exact: true }).click();
     await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'All tasks', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'All tasks' })).toBeVisible();
     const line = row(page, task);
@@ -46,7 +46,7 @@ test('all tasks folds the subtasks of a task until it is opened', async ({ page 
     await editor.getByRole('button', { name: 'Cancel' }).click();
     await expect(editor).toBeHidden();
 
-    await page.locator('.shell__rail').getByRole('link', { name: 'Upcoming', exact: true }).click();
+    await page.locator('.shell__rail').getByRole('link', { name: 'Tasks', exact: true }).click();
     await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'All tasks', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'All tasks' })).toBeVisible();
     const group = page.locator('.task-group', { has: page.locator('.task-group__name', { hasText: 'Album' }) });
