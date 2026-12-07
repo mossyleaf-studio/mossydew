@@ -37,6 +37,9 @@
         "back": "Retour",
         "move": "Ranger dans un projet",
         "delete": "Supprimer",
+        "moved": "Rangée dans {project}.",
+        "estimate": "Combien de temps cela prendra ?",
+        "optional": "Facultatif",
         "subtasks": "1 sous-tâche la suit | {count} sous-tâches la suivent",
         "empty": {
             "title": "Rien à trier",

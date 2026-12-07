@@ -1,7 +1,8 @@
 import { sortTasks } from './compareTasks.js';
+import { withoutPending } from './pendingDeletes.js';
 
 export function sortQueue(tasks, ids = null) {
-    const open = tasks.filter((task) => !task.done && task.parentId === null && task.plannedOn === null);
+    const open = withoutPending(tasks).filter((task) => !task.done && task.parentId === null && task.plannedOn === null);
     return ids ? ids.map((id) => open.find((task) => task.id === id)).filter(Boolean) : sortTasks(open);
 }
 
