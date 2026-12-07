@@ -1,35 +1,38 @@
 <script setup>
-import { computed } from 'vue';
-import { RouterLink } from 'vue-router';
-import { CalendarDays, ChartColumn, CircleCheckBig, Grid2x2, Inbox, Layers, Leaf, Plus, Search, Settings, Sun, Trophy, Users, Warehouse } from '../../icons.js';
+import { computed, useId } from 'vue';
+import { RouterLink, useRoute } from 'vue-router';
+import { CalendarDays, ChevronDown, ChevronRight, Inbox, Plus, Settings, Sprout, Sun, Users } from '../../icons.js';
 import { useI18n } from 'vue-i18n';
 import IconButton from '../ui/IconButton.vue';
-import { mysteriesEnabled } from '../../composables/useMysteries.js';
+import { projectsFolded } from '../../composables/useProjectsFolded.js';
 import { useProjects } from '../../composables/useProjects.js';
+import { entryOf } from './sections.js';
 
 const emit = defineEmits(['new-project']);
 
 const { t } = useI18n();
 const { projects } = useProjects();
+const route = useRoute();
+const listId = useId();
 
-const MAIN = [
+const TOP = [
     { to: '/', icon: Sun, label: 'nav.today' },
-    { to: '/upcoming', icon: CalendarDays, label: 'nav.upcoming' },
-    { to: '/all', icon: Layers, label: 'nav.all' },
     { to: '/inbox', icon: Inbox, label: 'nav.inbox' },
-    { to: '/matrix', icon: Grid2x2, label: 'nav.matrix' },
-    { to: '/done', icon: CircleCheckBig, label: 'nav.done' },
+    { to: '/upcoming', icon: CalendarDays, label: 'nav.upcoming' },
 ];
 
-const secondary = computed(() => [
-    { to: '/herbarium', icon: Leaf, label: 'nav.herbarium' },
-    { to: '/greenhouse', icon: Warehouse, label: 'nav.greenhouse' },
-    ...(mysteriesEnabled.value ? [{ to: '/mysteries', icon: Search, label: 'nav.mysteries' }] : []),
-    { to: '/achievements', icon: Trophy, label: 'nav.achievements' },
+const BOTTOM = [
+    { to: '/herbarium', icon: Sprout, label: 'nav.garden' },
     { to: '/friends', icon: Users, label: 'nav.friends' },
-    { to: '/stats', icon: ChartColumn, label: 'nav.stats' },
     { to: '/settings', icon: Settings, label: 'nav.settings' },
-]);
+];
+
+const active = computed(() => entryOf(route.path));
+const shown = computed(() => (projectsFolded.value ? projects.value.filter((project) => route.path === `/projects/${project.id}`) : projects.value));
+
+function toggle() {
+    projectsFolded.value = !projectsFolded.value;
+}
 </script>
 
 <template>
@@ -37,30 +40,35 @@ const secondary = computed(() => [
         <RouterLink to="/" class="nav-menu__brand">mossydew</RouterLink>
         <slot />
         <ul class="nav-menu__links">
-            <li v-for="link in MAIN" :key="link.to">
-                <RouterLink :to="link.to" class="nav-menu__link" exact-active-class="nav-menu__link--active">
+            <li v-for="link in TOP" :key="link.to">
+                <RouterLink :to="link.to" :class="['nav-menu__link', { 'nav-menu__link--active': active === link.to }]" data-test="nav-entry">
                     <component :is="link.icon" class="nav-menu__icon" size="1.125rem" :stroke-width="1.75" aria-hidden="true" />{{ t(link.label) }}
                 </RouterLink>
             </li>
         </ul>
         <div class="nav-menu__projects">
             <div class="nav-menu__projects-header">
-                <RouterLink to="/projects" class="nav-menu__projects-title">{{ t('nav.projects') }}</RouterLink>
+                <button type="button" class="nav-menu__toggle" :aria-expanded="!projectsFolded" :aria-controls="listId" @click="toggle">
+                    <component :is="projectsFolded ? ChevronRight : ChevronDown" size="0.875rem" :stroke-width="2" aria-hidden="true" />{{ t('nav.projects') }}
+                </button>
                 <IconButton :icon="Plus" :label="t('projects.new')" @click="emit('new-project')" />
             </div>
-            <ul class="nav-menu__links">
-                <li v-for="project in projects" :key="project.id">
+            <p v-if="!projectsFolded && !projects.length" class="nav-menu__hint">{{ t('nav.noProjects') }}</p>
+            <ul :id="listId" class="nav-menu__links">
+                <li v-for="project in shown" :key="project.id">
                     <RouterLink :to="`/projects/${project.id}`" class="nav-menu__link nav-menu__link--project" active-class="nav-menu__link--active" :style="{ '--project': `var(--project-${project.color})` }">
                         <span class="nav-menu__project-name">{{ project.name }}</span>
                         <span v-if="project.openTasks" class="nav-menu__count tabular">{{ project.openTasks }}</span>
                     </RouterLink>
                 </li>
+                <li v-if="!projectsFolded">
+                    <RouterLink to="/projects" class="nav-menu__link nav-menu__link--all" exact-active-class="nav-menu__link--active">{{ t('nav.allProjects') }}</RouterLink>
+                </li>
             </ul>
-            <p v-if="!projects.length" class="nav-menu__hint">{{ t('nav.noProjects') }}</p>
         </div>
         <ul class="nav-menu__links nav-menu__links--secondary">
-            <li v-for="link in secondary" :key="link.to">
-                <RouterLink :to="link.to" class="nav-menu__link" active-class="nav-menu__link--active">
+            <li v-for="link in BOTTOM" :key="link.to">
+                <RouterLink :to="link.to" :class="['nav-menu__link', { 'nav-menu__link--active': active === link.to }]" data-test="nav-entry">
                     <component :is="link.icon" class="nav-menu__icon" size="1.125rem" :stroke-width="1.75" aria-hidden="true" />{{ t(link.label) }}
                 </RouterLink>
             </li>
@@ -78,6 +86,7 @@ const secondary = computed(() => [
     display: flex;
     align-items: center;
     gap: var(--space-3);
+    min-height: 2.75rem;
     padding: var(--space-2) var(--space-3);
     border-left: 0.125rem solid transparent;
     color: var(--color-muted);
@@ -100,7 +109,10 @@ const secondary = computed(() => [
 
 .nav-menu__projects { display: flex; flex-direction: column; gap: var(--space-1); }
 .nav-menu__projects-header { display: flex; align-items: center; justify-content: space-between; padding-left: var(--space-3); }
-.nav-menu__projects-title { color: var(--color-subtle); font-size: var(--font-size-xs); font-weight: 600; text-decoration: none; }
-.nav-menu__projects-title:hover { color: var(--color-ink); }
+.nav-menu__toggle { display: flex; flex: 1; align-items: center; gap: var(--space-2); min-height: 2.75rem; padding: 0; border: none; background: none; color: var(--color-subtle); font: inherit; font-size: var(--font-size-xs); font-weight: 600; text-align: left; cursor: pointer; }
+@media (hover: hover) { .nav-menu__toggle:hover { color: var(--color-ink); } }
+.nav-menu__toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.nav-menu__projects-header :deep(.icon-button) { width: 2.75rem; height: 2.75rem; }
+.nav-menu__link--all::before { content: ""; flex-shrink: 0; width: 1.125rem; }
 .nav-menu__hint { padding: 0 var(--space-3); color: var(--color-subtle); font-size: var(--font-size-sm); }
 </style>
