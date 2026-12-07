@@ -1,4 +1,4 @@
-import { dueWords } from '../focus/due.js';
+import { dueText } from '../focus/due.js';
 import { durationWords } from './estimates.js';
 
 export const SWAP_COUNT = 5;
@@ -25,8 +25,7 @@ export function pickedOn(stored, date) {
 export function reasonWords(entry, today, t, dates) {
     if (entry.reason === 'small') return entry.task.estimateMinutes ? t('today.next.reason.small', { duration: durationWords(entry.task.estimateMinutes, t) }) : t('today.next.reason.smallStep');
     if (entry.reason !== 'due') return t(`today.next.reason.${entry.reason}`);
-    const due = dueWords(entry.dueOn, today);
-    return t(`focus.due.${due.key}`, { count: due.count, day: due.format && dates[due.format](entry.dueOn) });
+    return dueText(entry.dueOn, today, t, dates);
 }
 
 export const runningTask = (view, taskId) => [...view.next.map((entry) => entry.task), ...view.today, ...view.earlier, ...view.done].find((task) => task.id === taskId);

@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { dueWords } from './due.js';
+import { dueText } from './due.js';
 
-describe('dueWords', () => {
+describe('dueText', () => {
+    const t = (key, params) => `${key}${params ? JSON.stringify(params) : ''}`;
+    const dates = { weekday: (d) => `weekday ${d}`, short: (d) => `short ${d}`, dayMonth: (d) => `dayMonth ${d}` };
+
     it.each([
-        [null, null],
-        ['2026-12-07', { key: 'today', count: 0, format: null }],
-        ['2026-12-08', { key: 'tomorrow', count: 1, format: null }],
-        ['2026-12-11', { key: 'soon', count: 4, format: 'weekday' }],
-        ['2026-12-14', { key: 'soon', count: 7, format: 'short' }],
-        ['2026-12-06', { key: 'past', count: -1, format: 'weekday' }],
-        ['2026-11-30', { key: 'past', count: -7, format: 'short' }],
-    ])('words %s', (dueOn, expected) => {
-        expect(dueWords(dueOn, '2026-12-07')).toEqual(expected);
+        ['2026-12-07', 'focus.due.today'],
+        ['2026-12-08', 'focus.due.tomorrow'],
+        ['2026-12-11', 'focus.due.soon{"count":4,"day":"weekday 2026-12-11"}'],
+        ['2026-12-14', 'focus.due.soon{"count":7,"day":"short 2026-12-14"}'],
+        ['2026-12-06', 'tasks.wasDue.yesterday{"weekday":"weekday 2026-12-06","date":"dayMonth 2026-12-06"}'],
+        ['2026-12-02', 'tasks.wasDue.weekday{"weekday":"weekday 2026-12-02","date":"dayMonth 2026-12-02"}'],
+        ['2026-11-30', 'tasks.wasDue.past{"weekday":"weekday 2026-11-30","date":"short 2026-11-30"}'],
+    ])('reads %s', (dueOn, expected) => {
+        expect(dueText(dueOn, '2026-12-07', t, dates)).toBe(expected);
     });
 });
