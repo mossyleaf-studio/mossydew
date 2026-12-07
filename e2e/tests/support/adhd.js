@@ -11,6 +11,9 @@ export async function switchAdhdOn(page) {
     const saved = page.waitForResponse((response) => response.url().endsWith('/api/me/adhd-mode'));
     await page.getByRole('switch', { name: 'ADHD mode' }).click();
     await saved;
+    const intro = page.getByRole('dialog', { name: 'ADHD mode is on' });
+    await intro.getByRole('button', { name: 'Got it' }).click();
+    await expect(intro).toBeHidden();
 }
 
 export const parisDay = (offset) => {

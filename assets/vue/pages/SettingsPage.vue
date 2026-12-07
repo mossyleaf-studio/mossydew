@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { SwitchRoot, SwitchThumb } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import AdhdIntroSheet from '../components/settings/AdhdIntroSheet.vue';
 import AppearanceSettings from '../components/settings/AppearanceSettings.vue';
 import InjustSettings from '../components/settings/InjustSettings.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -72,6 +73,24 @@ function toggleSound(value) {
 }
 
 const toggleMysteries = (value) => toast.attempt(() => chooseMysteries(value));
+
+const adhdIntro = ref(false);
+const adhdIntroFrom = ref('settings-adhd');
+
+function showAdhdIntro(from) {
+    adhdIntroFrom.value = from;
+    adhdIntro.value = true;
+}
+
+async function switchAdhdMode(enabled) {
+    await chooseAdhdMode(enabled);
+    if (enabled && adhdMode.value) showAdhdIntro('settings-adhd');
+}
+
+function returnFromAdhdIntro(event) {
+    event.preventDefault();
+    document.getElementById(adhdIntroFrom.value)?.focus();
+}
 </script>
 
 <template>
@@ -97,10 +116,11 @@ const toggleMysteries = (value) => toast.attempt(() => chooseMysteries(value));
                     </span>
                 </div>
                 <div class="settings__switch settings__switch--hinted">
-                    <SwitchRoot id="settings-adhd" :model-value="adhdMode" class="switch switch--roomy" aria-describedby="settings-adhd-hint" @update:model-value="chooseAdhdMode"><SwitchThumb class="switch__thumb" /></SwitchRoot>
+                    <SwitchRoot id="settings-adhd" :model-value="adhdMode" class="switch switch--roomy" aria-describedby="settings-adhd-hint" @update:model-value="switchAdhdMode"><SwitchThumb class="switch__thumb" /></SwitchRoot>
                     <span class="settings__switch-text">
                         <label for="settings-adhd" class="settings__switch-label">{{ t('settings.adhdMode') }}</label>
                         <span id="settings-adhd-hint" class="settings__hint">{{ t('settings.adhdModeHint') }}</span>
+                        <BaseButton v-if="adhdMode" id="settings-adhd-intro" variant="ghost" class="settings__adhd-intro" @click="showAdhdIntro('settings-adhd-intro')">{{ t('settings.adhdIntro.open') }}</BaseButton>
                     </span>
                 </div>
             </div>
@@ -133,6 +153,7 @@ const toggleMysteries = (value) => toast.attempt(() => chooseMysteries(value));
             </div>
         </PageSection>
         <RouterLink to="/credits" class="settings__credits">{{ t('settings.credits') }}</RouterLink>
+        <AdhdIntroSheet v-model:open="adhdIntro" @close-auto-focus="returnFromAdhdIntro" />
     </div>
 </template>
 
@@ -143,6 +164,7 @@ const toggleMysteries = (value) => toast.attempt(() => chooseMysteries(value));
 .settings__switch-text { display: flex; flex-direction: column; gap: var(--space-1); }
 .settings__switch-label { cursor: pointer; }
 .settings__hint { color: var(--color-subtle); font-size: var(--font-size-sm); }
+.settings__adhd-intro.button { align-self: flex-start; min-height: 2.75rem; padding-inline: 0; }
 .switch { position: relative; flex-shrink: 0; width: 2.5rem; height: 1.5rem; padding: 0; border: none; border-radius: var(--radius-pill); background: var(--color-border-strong); cursor: pointer; transition: background var(--transition); }
 .switch[data-state="checked"] { background: var(--color-accent); }
 .switch--roomy::before { content: ''; position: absolute; inset: -0.625rem -0.125rem; }
