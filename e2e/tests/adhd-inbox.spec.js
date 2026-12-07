@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { row, signInWithAccount, unique } from './support/session.js';
+import { parisDay, seedCardFirst } from './support/adhd.js';
 
 async function signInFresh(page) {
     const account = unique('inbox').replace(' ', '-');
@@ -8,10 +9,6 @@ async function signInFresh(page) {
     await page.waitForURL('/');
 }
 
-const parisDay = (offset) => {
-    const [year, month, date] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()).split('-').map(Number);
-    return new Date(Date.UTC(year, month - 1, date + offset)).toISOString().slice(0, 10);
-};
 const nextMondayParis = () => parisDay(((8 - new Date(parisDay(0)).getUTCDay()) % 7) || 7);
 
 async function seed(page, title, data = {}) {
@@ -89,6 +86,7 @@ test('Sort them now sorts only the new thoughts', async ({ page }) => {
 test('Today, Tomorrow, Next week and Someday plan the card and move on', async ({ page }) => {
     await signInFresh(page);
     for (const title of ['Q1', 'Q2', 'Q3', 'Q4']) await seed(page, title);
+    await seedCardFirst(page);
     await adhdOn(page, '/inbox');
 
     await button(page, 'Sort one at a time').click();

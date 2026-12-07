@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { row, signInWithAccount, unique } from './support/session.js';
+import { seedCardFirst } from './support/adhd.js';
 
 async function freshAccount(page) {
     const account = unique('time').replace(' ', '-');
@@ -42,6 +43,7 @@ test.describe('Duration and day budget', () => {
         await freshAccount(page);
         await switchAdhdOn(page);
         const title = unique('Vet');
+        await seedCardFirst(page);
         await todayTask(page, title);
         await page.goto('/');
 
@@ -114,6 +116,7 @@ test.describe('Duration and day budget', () => {
         await freshAccount(page);
         await switchAdhdOn(page);
         const title = unique('Draft');
+        await seedCardFirst(page);
         const id = await todayTask(page, title);
 
         await page.goto(`/focus/${id}`);

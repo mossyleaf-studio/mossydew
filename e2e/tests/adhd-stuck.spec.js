@@ -1,11 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { row, unique } from './support/session.js';
-import { freshAccount, MIN_TOUCH_REM, switchAdhdOn, touchHeight } from './support/adhd.js';
-
-const parisDay = (offset) => {
-    const [year, month, date] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()).split('-').map(Number);
-    return new Date(Date.UTC(year, month - 1, date + offset)).toISOString().slice(0, 10);
-};
+import { freshAccount, MIN_TOUCH_REM, parisDay, seedCardFirst, switchAdhdOn, touchHeight } from './support/adhd.js';
 
 async function seed(page, title, data = {}) {
     const response = await page.request.post('/api/tasks', { data: { title, ...data } });
@@ -20,6 +15,7 @@ const subtaskSaved = (page) => page.waitForResponse((response) => response.url()
 async function setup(page, data = { plan: 'today' }) {
     await freshAccount(page);
     await switchAdhdOn(page);
+    await seedCardFirst(page);
     const title = unique('Report');
     const id = await seed(page, title, data);
     await page.goto('/');

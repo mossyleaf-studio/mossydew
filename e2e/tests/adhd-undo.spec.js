@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { row, signInWithAccount, unique } from './support/session.js';
+import { seedCardFirst } from './support/adhd.js';
 
 test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true });
 
@@ -32,6 +33,7 @@ async function warmUp(page) {
 async function start(page, count = 3) {
     await signInFresh(page);
     await warmUp(page);
+    await seedCardFirst(page);
     const titles = [];
     for (let index = 0; index < count; index += 1) {
         titles.push(unique(`Task ${'ABC'[index]}`));
@@ -171,6 +173,7 @@ test('ADHD on: Done on the Focus screen can be undone', async ({ page }) => {
 test('ADHD on: undoing the last subtask reopens it and its parent (S3, S4)', async ({ page }) => {
     await signInFresh(page);
     await warmUp(page);
+    await seedCardFirst(page);
     const parent = await seed(page, unique('Parent'));
     const step = unique('Step');
     const response = await page.request.post(`/api/tasks/${parent}/subtasks`, { data: { title: step } });
