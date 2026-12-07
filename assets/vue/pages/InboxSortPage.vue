@@ -159,17 +159,6 @@ async function saveEstimate(task, minutes) {
                     </p>
                     <p v-if="current.notes" class="sort__notes">{{ current.notes }}</p>
                 </article>
-                <h3 class="sort__heading">{{ t('inbox.sort.when') }}</h3>
-                <div class="sort__grid">
-                    <button v-for="[when, key, day] in days" :key="when" type="button" class="sort__option" :disabled="busy" @click="plan(when)">
-                        <span class="sort__option-title">{{ t(`inbox.sort.${key}`) }}</span>
-                        <span class="sort__option-hint">{{ dates.short(day) }}</span>
-                    </button>
-                    <button type="button" class="sort__option" :disabled="busy" @click="someday">
-                        <span class="sort__option-title">{{ t('inbox.sort.someday') }}</span>
-                        <span class="sort__option-hint">{{ t('inbox.sort.somedayHint') }}</span>
-                    </button>
-                </div>
                 <div class="sort__more">
                     <div class="sort__more-head">
                         <h3 class="sort__heading sort__heading--muted">{{ t('inbox.sort.optional') }}</h3>
@@ -192,6 +181,20 @@ async function saveEstimate(task, minutes) {
                         <p class="sort__label">{{ t('inbox.sort.estimate') }}</p>
                         <DurationChips :model-value="estimateShown" :label="t('inbox.sort.estimate')" :disabled="busy" @update:model-value="estimate" />
                     </div>
+                </div>
+                <div class="sort__when-head">
+                    <h3 class="sort__heading">{{ t('inbox.sort.when') }}</h3>
+                    <p class="sort__hint">{{ t('inbox.sort.whenHint') }}</p>
+                </div>
+                <div class="sort__grid">
+                    <button v-for="[when, key, day] in days" :key="when" type="button" class="sort__option" :disabled="busy" @click="plan(when)">
+                        <span class="sort__option-title">{{ t(`inbox.sort.${key}`) }}</span>
+                        <span class="sort__option-hint">{{ dates.short(day) }}</span>
+                    </button>
+                    <button type="button" class="sort__option" :disabled="busy" @click="someday">
+                        <span class="sort__option-title">{{ t('inbox.sort.someday') }}</span>
+                        <span class="sort__option-hint">{{ t('inbox.sort.somedayHint') }}</span>
+                    </button>
                 </div>
                 <button type="button" class="sort__option sort__option--danger sort__delete" :disabled="busy" @click="remove">
                     <span class="sort__option-title">{{ t('inbox.sort.delete') }}</span>
@@ -221,7 +224,8 @@ async function saveEstimate(task, minutes) {
 .sort__option-hint { color: var(--color-muted); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
 .sort__option--danger { border-color: transparent; background: none; }
 .sort__option--danger .sort__option-title { color: var(--color-danger); }
-.sort__more { display: flex; flex-direction: column; gap: var(--space-4); max-width: 40rem; margin-top: calc(var(--space-6) - var(--space-5)); }
+.sort__more { display: flex; flex-direction: column; gap: var(--space-4); max-width: 40rem; }
+.sort__when-head { display: flex; flex-direction: column; gap: var(--space-1); max-width: 40rem; margin-top: calc(var(--space-6) - var(--space-5)); }
 .sort__more-head { display: flex; flex-direction: column; gap: var(--space-1); }
 .sort__heading--muted { color: var(--color-muted); }
 .sort__hint { color: var(--color-muted); font-size: var(--font-size-sm); }

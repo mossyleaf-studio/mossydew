@@ -44,7 +44,8 @@
         },
         "backToInbox": "Retour à la boîte de réception",
         "seeToday": "Voir aujourd’hui",
-        "optionalHint": "La carte reste jusqu’à ce que vous choisissiez quand.",
+        "optionalHint": "Réglez-les d’abord si vous voulez. Rien ne bouge tant que vous n’avez pas choisi un jour.",
+        "whenHint": "Choisir un jour range la tâche et passe à la suivante.",
         "project": "Projet",
         "inbox": "Boîte de réception",
         "movedToInbox": "Remise dans la boîte de réception."
