@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { adhdMode } from './vue/composables/useAdhdMode.js';
+import { useApi } from './vue/composables/useApi.js';
 import AchievementsPage from './vue/pages/AchievementsPage.vue';
 import AllTasksPage from './vue/pages/AllTasksPage.vue';
 import CreditsPage from './vue/pages/CreditsPage.vue';
@@ -48,3 +49,5 @@ export const router = createRouter({
     ],
     scrollBehavior: () => ({ top: 0 }),
 });
+
+router.afterEach(() => useApi().settle());

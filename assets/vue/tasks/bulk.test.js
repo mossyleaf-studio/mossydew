@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { movePayload, runEach, subtasksFirst } from './bulk.js';
+import { movePayload, runEach, subtasksFirst, undoOrder } from './bulk.js';
 
 describe('bulk actions', () => {
     it('moves a task with the whole edit payload, so nothing else is cleared', () => {
@@ -23,6 +23,13 @@ describe('bulk actions', () => {
         });
 
         expect(seen).toEqual([1, 2, 3]);
-        expect(report).toEqual({ done: 2, failed: 1, error: 'Refused' });
+        expect(report).toEqual({ done: 2, failed: 1, error: 'Refused', passed: [{ id: 1 }, { id: 3 }] });
+    });
+
+    it('undoes only the tasks that went through, last completed first', () => {
+        const passed = [{ id: 'child' }, { id: 'parent' }];
+
+        expect(undoOrder(passed).map((task) => task.id)).toEqual(['parent', 'child']);
+        expect(passed[0].id).toBe('child');
     });
 });

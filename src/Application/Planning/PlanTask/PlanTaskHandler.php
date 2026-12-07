@@ -22,7 +22,9 @@ final readonly class PlanTaskHandler
     {
         $task = $this->tasks->get($command->id);
         $day = $command->when->resolve($this->today->date(), $command->date);
-        null === $day ? $task->unplan() : $task->planFor($day);
+        foreach ([$task, ...($command->withSubtasks ? $task->openSubtasks() : [])] as $each) {
+            null === $day ? $each->unplan() : $each->planFor($day);
+        }
         $this->transaction->commit();
 
         return TaskView::of($task);

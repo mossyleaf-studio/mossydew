@@ -90,6 +90,10 @@
             "only": "Leave them"
         }
     },
+    "adhd": {
+        "completed": "Done: “{title}”",
+        "completedMany": "Done: {count} tasks"
+    },
     "bulk": {
         "label": "Selected tasks",
         "selected": "{count} selected | {count} selected",

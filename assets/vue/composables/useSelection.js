@@ -1,5 +1,6 @@
 import { computed, reactive } from 'vue';
 import { rangeBetween } from '../tasks/selectionRange.js';
+import { settling } from './useTaskActions.js';
 
 const selected = reactive(new Map());
 const shown = new Map();
@@ -18,7 +19,7 @@ function extend(task) {
         toggle(task);
         return;
     }
-    ids.map((id) => shown.get(id)?.()).filter((each) => each && !each.done).forEach((each) => selected.set(each.id, each));
+    ids.map((id) => shown.get(id)?.()).filter((each) => each && !each.done && !settling.has(each.id)).forEach((each) => selected.set(each.id, each));
     window.getSelection()?.removeAllRanges();
 }
 

@@ -7,7 +7,9 @@ const DURATION = { success: 3500, error: 7000, info: 4000 };
 const ACTION_DURATION = 8000;
 
 function push(type, message, action = null) {
-    state.toasts.push({ id: nextId++, type, message, duration: action ? ACTION_DURATION : DURATION[type], action });
+    const id = nextId++;
+    state.toasts.push({ id, type, message, duration: action ? ACTION_DURATION : DURATION[type], action });
+    return id;
 }
 
 function dismiss(id) {

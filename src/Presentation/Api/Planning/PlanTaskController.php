@@ -19,6 +19,6 @@ final class PlanTaskController extends AbstractController
 {
     public function __invoke(Ulid $id, #[MapRequestPayload] PlanPayload $payload, PlanTaskHandler $planTask): JsonResponse
     {
-        return $this->json($planTask(new PlanTask($id, $payload->when, DayParameter::of($payload->date))));
+        return $this->json($planTask(new PlanTask($id, $payload->when, DayParameter::of($payload->date), $payload->withSubtasks)));
     }
 }

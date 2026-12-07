@@ -24,6 +24,7 @@ const { timer, restore, start, clear } = useFocusTimer();
 const titleId = useId();
 const minutes = ref(5);
 const fresh = ref(false);
+const line = ref(null);
 const now = ref(Date.now());
 let ticker = null;
 
@@ -39,7 +40,7 @@ const mine = computed(() => (timer.value?.taskId === props.taskId ? timer.value 
 const over = computed(() => mine.value !== null && isOver(mine.value, now.value));
 const left = computed(() => (mine.value ? remaining(mine.value, now.value) : 0));
 const leftMinutes = computed(() => (left.value < 60_000 ? 0 : Math.ceil(left.value / 60_000)));
-const cheer = computed(() => (custom(mine.value.minutes) ? t('focus.timer.startedFor', { duration: durationWords(mine.value.minutes, t) }) : t('focus.timer.started', { count: mine.value.minutes })));
+const cheer = computed(() => (line.value ? t(line.value, { count: mine.value.minutes }) : custom(mine.value.minutes) ? t('focus.timer.startedFor', { duration: durationWords(mine.value.minutes, t) }) : t('focus.timer.started', { count: mine.value.minutes })));
 const leftText = computed(() => t('focus.timer.left', { count: leftMinutes.value, time: dates.time(mine.value.endsAt) }, leftMinutes.value));
 
 function tick() {
@@ -48,7 +49,8 @@ function tick() {
     if (mine.value && justEnded(mine.value, before, now.value)) sound.drip();
 }
 
-function begin(length) {
+function begin(length, key = null) {
+    line.value = key;
     start(props.taskId, length);
     now.value = Date.now();
     fresh.value = true;
@@ -58,6 +60,8 @@ function stop() {
     clear(props.taskId);
     fresh.value = false;
 }
+
+defineExpose({ begin });
 
 onMounted(() => {
     restore();
@@ -89,7 +93,7 @@ onBeforeUnmount(() => {
                 <p class="focus-timer__left">{{ leftText }}</p>
                 <BaseButton variant="ghost" @click="stop">{{ t('focus.timer.stop') }}</BaseButton>
             </div>
-            <p v-if="fresh" class="focus-timer__cheer">{{ cheer }}</p>
+            <p v-if="fresh" class="focus-timer__cheer" role="status">{{ cheer }}</p>
         </template>
         <div v-else role="status" class="focus-timer__over">
             <p class="focus-timer__left">{{ t('focus.timer.over') }}</p>
