@@ -31,7 +31,7 @@ final readonly class ShowStatisticsHandler
         $first = $today->modify(\sprintf('-%d days', self::DAYS - 1));
         $monday = $today->modify(\sprintf('-%d days', (int) $today->format('N') - 1));
         $recent = new RecentCompletions($this->tasks->completedBetween(Day::startOf($first, $zone), Day::startOf($today->modify('+1 day'), $zone)), $zone);
-        $streak = $this->players->of($user)->streak();
+        $player = $this->players->of($user);
 
         return new StatisticsView(
             (string) Day::format($today),
@@ -42,8 +42,8 @@ final readonly class ShowStatisticsHandler
                 $this->statistics->countOpen(),
                 $this->statistics->countOverdue($today),
             ),
-            $streak->asOf($today),
-            $streak->best,
+            $player->streakOn($today),
+            $player->streak()->best,
             $recent->perDay($first, $today),
             $recent->byQuadrant(),
             $recent->byProject(),

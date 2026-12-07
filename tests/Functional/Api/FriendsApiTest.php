@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Api;
 
+use App\Domain\Gamification\PlayerRepository;
+use App\Domain\Shared\Day;
+use App\Domain\Social\Friendship;
 use App\Infrastructure\Security\SecurityUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -19,6 +23,23 @@ final class FriendsApiTest extends WebTestCase
     protected function setUp(): void
     {
         self::freezeAt('2026-10-06 08:00 UTC');
+    }
+
+    public function testAFriendsStreakFollowsTheirOwnMode(): void
+    {
+        $client = self::signedInClient();
+        $louis = self::createUser();
+        $mira = self::createUser();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist(Friendship::between($louis, $mira, new \DateTimeImmutable()));
+        $mira->useAdhdMode(true);
+        self::getContainer()->get(PlayerRepository::class)->of($mira)->recordActivity(Day::of('2026-10-04'));
+        $entityManager->flush();
+        $client->loginUser(SecurityUser::fromUser($louis));
+
+        $client->jsonRequest('GET', '/api/friends');
+
+        self::assertSame(1, Json::int(self::body($client), 'friends', 0, 'streak'));
     }
 
     public function testAnInviteLinkMakesTwoPeopleFriends(): void

@@ -44,7 +44,7 @@ class Player
 
     public function recordActivity(\DateTimeImmutable $day): void
     {
-        $this->streak = $this->streak->record($day);
+        $this->streak = $this->streak->record($day, $this->owner->usesAdhdMode());
     }
 
     public function earn(Reward $reward): ?int
@@ -91,5 +91,10 @@ class Player
     public function streak(): Streak
     {
         return $this->streak;
+    }
+
+    public function streakOn(\DateTimeImmutable $today): int
+    {
+        return $this->streak->asOf($today, $this->owner->usesAdhdMode());
     }
 }
