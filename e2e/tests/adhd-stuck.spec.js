@@ -91,7 +91,7 @@ test.describe("I'm stuck", () => {
         await expect(bar(page)).toBeVisible();
 
         await page.goto(`/focus/${id}`);
-        await page.getByRole('button', { name: '15 min' }).click();
+        await page.locator('.focus-timer__length', { hasText: '15 min' }).click();
         await page.getByRole('button', { name: "I'm stuck" }).click();
         await page.getByRole('button', { name: "It's boring" }).click();
         await expect(bar(page)).toHaveAttribute('aria-valuetext', /5 min left/);
