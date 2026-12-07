@@ -69,6 +69,9 @@
             "hint": "Choisir un tout premier pas"
         },
         "stepNow": "Juste 5 minutes sur « {title} »",
+        "lost": {
+            "title": "Trop gros, ou je ne sais pas par où commencer"
+        },
         "boring": {
             "title": "C’est ennuyeux",
             "hint": "Juste 5 minutes, ensuite tu peux arrêter"
@@ -111,5 +114,7 @@
     },
     "retry": "Réessayer",
     "backToToday": "Retour à Aujourd’hui",
-    "estimate": "Combien de temps cela prendra ?"
+    "estimate": "Combien de temps cela prendra ?",
+    "estimateChange": "Modifier",
+    "estimateChangeLabel": "Modifier la durée"
 }

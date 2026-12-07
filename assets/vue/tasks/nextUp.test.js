@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shownEntry, swapTo } from './nextUp.js';
+import { reasonWords, shownEntry, swapTo } from './nextUp.js';
 
 const entry = (id) => ({ task: { id }, reason: 'unsorted', dueOn: null });
 const next = [entry('a'), entry('b'), entry('c')];
@@ -26,5 +26,21 @@ describe('swapTo', () => {
     it('moves to the next suggestion and wraps after the last', () => {
         expect(swapTo(next, 'a')).toBe('b');
         expect(swapTo(next, 'c')).toBe('a');
+    });
+});
+
+describe('reasonWords', () => {
+    const t = (key, params) => `${key}${params ? JSON.stringify(params) : ''}`;
+
+    it('names the reason', () => {
+        expect(reasonWords({ task: {}, reason: 'do_first' }, '2026-12-07', t, {})).toBe('today.next.reason.do_first');
+    });
+
+    it('reads a deadline in plain words', () => {
+        expect(reasonWords({ task: {}, reason: 'due', dueOn: '2026-12-07' }, '2026-12-07', t, {})).toMatch(/^focus\.due\.today/);
+    });
+
+    it('a small task names its duration', () => {
+        expect(reasonWords({ task: { estimateMinutes: null }, reason: 'small' }, '2026-12-07', t, {})).toBe('today.next.reason.smallStep');
     });
 });

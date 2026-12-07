@@ -264,7 +264,7 @@ test.describe('Make it smaller', () => {
         await page.getByRole('button', { name: 'Start 5 minutes' }).click();
         await page.clock.fastForward('05:01');
         await expect(page.locator('.focus-timer__over')).toBeVisible();
-        await page.getByRole('button', { name: 'Done', exact: true }).click();
+        await page.locator('.focus-timer__over').getByRole('button', { name: 'Step done' }).click();
         await expect(page.getByText('That was the last step.')).toBeVisible();
         await expect(page.locator('.focus-timer__over')).toHaveCount(0);
         expect(await page.evaluate(() => localStorage.getItem('mossydew.focus'))).toBeNull();

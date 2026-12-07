@@ -1,14 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { row, unique } from './support/session.js';
-import { freshAccount, MIN_TOUCH_REM, parisDay, seedCardFirst, switchAdhdOn, touchHeight } from './support/adhd.js';
+import { freshAccount, MIN_TOUCH_REM, parisDay, seedCardFirst, seedStep, seedTask as seed, switchAdhdOn, touchHeight } from './support/adhd.js';
 
-async function seed(page, title, data = {}) {
-    const response = await page.request.post('/api/tasks', { data: { title, ...data } });
-    expect(response.ok()).toBeTruthy();
-    return (await response.json()).id;
-}
-
-const seedStep = async (page, parentId, title) => (await (await page.request.post(`/api/tasks/${parentId}/subtasks`, { data: { title } })).json()).id;
 const bar = (page) => page.locator('.focus-timer__bar');
 const subtaskSaved = (page) => page.waitForResponse((response) => response.url().endsWith('/subtasks') && response.request().method() === 'POST' && response.ok());
 
@@ -68,16 +61,18 @@ test.describe("I'm stuck", () => {
         await expect(page.getByRole('dialog', { name: 'Make it smaller' })).toBeVisible();
     });
 
-    test('with a step on screen, options 1 and 2 start five minutes on it', async ({ page }) => {
+    test('one merged option when it cannot be split, on a Next step card and on a focused step', async ({ page }) => {
         const { id } = await setup(page);
         const step = unique('Outline');
-        await seedStep(page, id, step);
-        const stuck = await openStuck(page, id);
-        const big = stuck.getByRole('button', { name: "It's too big" });
-        await expect(big).toContainText(`Just 5 minutes on “${step}”`);
-        await expect(stuck.getByRole('button', { name: "I don't know where to start" })).toContainText(`Just 5 minutes on “${step}”`);
-        await big.click();
-        await expect(bar(page)).toHaveAttribute('aria-valuetext', /5 min left, until \d{1,2}:\d{2}/);
+        const stepId = await seedStep(page, id, step);
+        for (const target of [id, stepId]) {
+            const stuck = await openStuck(page, target);
+            await expect(stuck.locator('.stuck-sheet__option .option-card__title')).toHaveText(['Too big, or no idea where to start', "It's boring", 'It feels scary or uncomfortable', 'Not today']);
+            const lost = stuck.getByRole('button', { name: 'Too big, or no idea where to start' });
+            await expect(lost).toContainText(`Just 5 minutes on “${step}”`);
+            await lost.click();
+            await expect(bar(page)).toHaveAttribute('aria-valuetext', /5 min left, until \d{1,2}:\d{2}/);
+        }
     });
 
     test('boring always starts exactly five minutes and replaces another timer', async ({ page }) => {
