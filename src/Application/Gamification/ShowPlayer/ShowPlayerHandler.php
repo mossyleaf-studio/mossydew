@@ -41,7 +41,7 @@ final readonly class ShowPlayerHandler
             $level,
             LevelCurve::thresholdOf($level),
             LevelCurve::thresholdOf($level + 1),
-            $player->streak()->asOf($this->today->date()),
+            $player->streakOn($this->today->date()),
             $player->streak()->best,
             \count($this->specimens->of($user)),
             \count(SpeciesCatalog::all()),

@@ -22,6 +22,7 @@ const doneRecently = computed(() => statistics.value.perDay.reduce((sum, day) =>
 
 const tiles = computed(() => {
     const { totals, streak, bestStreak } = statistics.value;
+    const freshStart = streak === 0 && adhdMode.value;
     return [
         { key: 'completed', label: t('stats.totals.completed'), value: number.format(totals.completed), hint: t('stats.totals.allTime') },
         { key: 'recent', label: t('stats.totals.recent'), value: number.format(doneRecently.value) },
@@ -29,7 +30,7 @@ const tiles = computed(() => {
         { key: 'week', label: t('stats.totals.thisWeek'), value: number.format(totals.completedThisWeek) },
         { key: 'open', label: t('stats.totals.open'), value: number.format(totals.open) },
         { key: 'overdue', label: t(adhdMode.value ? 'stats.totals.pastDeadline' : 'stats.totals.overdue'), value: number.format(totals.overdue), tone: totals.overdue && !adhdMode.value ? 'alert' : null },
-        { key: 'streak', label: t('stats.totals.streak'), value: t('stats.days', streak) },
+        { key: 'streak', label: t('stats.totals.streak'), value: freshStart ? t('stats.freshStart') : t('stats.days', streak), text: freshStart },
         { key: 'best', label: t('stats.totals.bestStreak'), value: t('stats.days', bestStreak) },
     ];
 });
@@ -40,7 +41,7 @@ const tiles = computed(() => {
         <PageHeader :title="t('stats.title')" :subtitle="t('stats.subtitle')" />
         <template v-if="statistics">
             <dl class="stats__tiles">
-                <StatTile v-for="tile in tiles" :key="tile.key" :label="tile.label" :value="tile.value" :hint="tile.hint" :tone="tile.tone" />
+                <StatTile v-for="tile in tiles" :key="tile.key" :label="tile.label" :value="tile.value" :hint="tile.hint" :tone="tile.tone" :text="tile.text" />
             </dl>
             <PageSection :title="t('stats.perDay.title')">
                 <div class="stats__card"><DailyChart :days="statistics.perDay" :today="statistics.today" /></div>

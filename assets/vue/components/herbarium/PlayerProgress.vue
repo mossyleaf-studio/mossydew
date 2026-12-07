@@ -1,8 +1,10 @@
 <script setup>
+import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { Droplet, Droplets, Leaf } from '../../icons.js';
 import { useI18n } from 'vue-i18n';
 import XpBar from './XpBar.vue';
+import { adhdMode } from '../../composables/useAdhdMode.js';
 import { useCelebration } from '../../composables/useCelebration.js';
 import { useDew } from '../../composables/useDew.js';
 import { usePlayer } from '../../composables/usePlayer.js';
@@ -15,6 +17,7 @@ const { t } = useI18n();
 const { player, progress } = usePlayer();
 const { state } = useCelebration();
 const { number } = useDew();
+const freshStart = computed(() => adhdMode.value && player.value?.streak === 0);
 </script>
 
 <template>
@@ -40,9 +43,9 @@ const { number } = useDew();
                     <span class="visually-hidden">{{ t('greenhouse.rail.label') }}</span>
                     <span class="tabular">{{ number(player.dew) }}</span>
                 </RouterLink>
-                <span :class="['player-progress__streak', { 'player-progress__streak--cold': player.streak === 0 }]">
+                <span :class="['player-progress__streak', { 'player-progress__streak--cold': player.streak === 0 && !freshStart }]" data-test="streak">
                     <Droplets size="1rem" :stroke-width="1.75" aria-hidden="true" />
-                    <span class="visually-hidden">{{ t('herbarium.streak') }}</span>{{ t('herbarium.days', player.streak) }}
+                    <span class="visually-hidden">{{ t('herbarium.streak') }}</span>{{ freshStart ? t('herbarium.freshStart') : t('herbarium.days', player.streak) }}
                 </span>
             </span>
         </div>
@@ -65,7 +68,7 @@ const { number } = useDew();
 .player-progress__dew:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 .player-progress__dew.router-link-active { color: color-mix(in oklch, var(--color-dew) 65%, var(--color-ink)); }
 
-.player-progress__streak { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-muted); font-weight: 500; }
+.player-progress__streak { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-muted); font-weight: 500; white-space: nowrap; }
 .player-progress__streak svg { color: var(--color-dew); }
 .player-progress__streak--cold svg { color: var(--color-subtle); }
 

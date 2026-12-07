@@ -20,5 +20,6 @@
     "toNextLevel": "{xp} XP avant le niveau {level}",
     "streak": "Série",
     "days": "pas de série | 1 jour | {count} jours",
+    "freshStart": "Nouveau départ aujourd’hui",
     "burstXp": "+{xp} XP"
 }
