@@ -16,5 +16,8 @@
     "stats": "Statistiques",
     "settings": "Réglages",
     "noProjects": "Regroupez vos tâches par thème avec un projet.",
-    "menu": "Menu"
+    "menu": "Menu",
+    "garden": "Jardin",
+    "allProjects": "Tous les projets",
+    "taskViews": "Vues des tâches"
 }

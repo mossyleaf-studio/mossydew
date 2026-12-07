@@ -53,7 +53,7 @@ test('projects keep the order chosen with the keyboard on the projects page', as
     const rail = page.locator('.shell__rail .nav-menu__link--project');
     await expect(rail).toHaveText(['Garden', 'Attic']);
 
-    await page.locator('.shell__rail').getByRole('link', { name: 'Projects', exact: true }).click();
+    await page.locator('.shell__rail').getByRole('link', { name: 'All projects', exact: true }).click();
     await expect(page.getByText('Drag projects into the order you want')).toBeVisible();
     const attic = page.locator('.shell__main').getByRole('link', { name: /Attic/ });
     await attic.focus();
