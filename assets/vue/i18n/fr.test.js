@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const dir = new URL('./fr/', import.meta.url);
+const keys = (object, prefix = '') => Object.entries(object).flatMap(([key, value]) => (value && typeof value === 'object' ? keys(value, `${prefix}${key}.`) : [`${prefix}${key}`]));
 
 const INFORMAL = /(?<!\p{L})(?:tu|te|toi|ton|ta|tes)(?!\p{L})|(?<!\p{L})t’(?=\p{L})|(?:^|[.!?,]\s*|(?<!\p{L})(?:ou|puis)\s+)(?:vérifie|commence|écris|réessaie)(?!\p{L})/iu;
 const strings = (value) => (typeof value === 'string' ? [value] : Object.values(value).flatMap(strings));
@@ -38,5 +39,10 @@ describe('French translations', () => {
         'Vérifiez la connexion, puis réessayez.',
     ])('accepts %s', (text) => {
         expect(text).not.toMatch(INFORMAL);
+    });
+
+    it.each(readdirSync(dir))('%s has the same keys as English', (file) => {
+        const read = (base) => keys(JSON.parse(readFileSync(new URL(file, base), 'utf8'))).sort();
+        expect(read(dir)).toEqual(read(new URL('../en/', dir)));
     });
 });
