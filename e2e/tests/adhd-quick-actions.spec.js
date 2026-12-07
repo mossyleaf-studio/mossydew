@@ -160,7 +160,7 @@ for (const viewport of VIEWPORTS) {
             await expect(page.getByRole('checkbox', { name: /^Select “/ })).toHaveCount(0);
         });
 
-        test('new controls are touch-sized, labelled by width, Brain dump last', async ({ page }) => {
+        test('new controls are touch-sized, icon-only, Brain dump last', async ({ page }) => {
             await freshAccount(page);
             const [a, b] = [unique('Alpha'), unique('Bravo')];
             await seed(page, a, { quadrant: 'do_first' });
@@ -168,9 +168,9 @@ for (const viewport of VIEWPORTS) {
             await adhdOn(page);
 
             for (const control of [doNext(page, b), tomorrowOf(page, b), card(page).getByRole('button', { name: `Move “${a}” to tomorrow` }), selectToggle(page)]) await expectTouch(page, control);
-            const labelled = viewport.width >= 1024;
-            await expect(row(page, b).getByText('Do next', { exact: true })).toBeVisible({ visible: labelled });
-            await expect(row(page, b).getByText('Tomorrow', { exact: true })).toBeVisible({ visible: labelled });
+            await expect(row(page, b).getByText('Do next', { exact: true })).toHaveCount(0);
+            await expect(row(page, b).getByText('Tomorrow', { exact: true })).toHaveCount(0);
+            await expect(doNext(page, b)).toHaveAttribute('title', 'Do next');
 
             await selectToggle(page).tap();
             await expectTouch(page, selector(page, b));
