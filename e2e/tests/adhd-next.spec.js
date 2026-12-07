@@ -71,6 +71,22 @@ test.describe('Next up', () => {
         await expect(card(page)).toContainText(due);
     });
 
+    test('a refresh keeps the shown task while it is still suggested', async ({ page }) => {
+        await freshAccount(page);
+        const [plant, water] = [unique('Plan the beds'), unique('Water the ferns')];
+        await seed(page, plant, { quadrant: 'schedule' });
+        await page.reload();
+        await expect(card(page)).toContainText(plant);
+
+        await seed(page, water, { quadrant: 'do_first' });
+        const refreshed = page.waitForResponse((response) => response.url().endsWith('/api/tasks/today'));
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await refreshed;
+
+        await expect(row(page, water)).toBeVisible();
+        await expect(card(page)).toContainText(plant);
+    });
+
     test('Start opens the Focus screen of the card task', async ({ page }) => {
         await freshAccount(page);
         const due = unique('Pay the rent');

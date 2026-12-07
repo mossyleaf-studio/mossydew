@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import BaseButton from '../ui/BaseButton.vue';
@@ -21,6 +21,7 @@ const dates = useDates();
 const projects = useProjects();
 const actions = useTaskActions();
 const busy = ref(false);
+const doneButton = ref(null);
 const announcement = ref('');
 
 const task = computed(() => props.entry.task);
@@ -36,9 +37,13 @@ watch(() => task.value.id, (id, before) => {
 });
 
 async function done() {
+    const el = doneButton.value?.$el;
+    const hadFocus = document.activeElement === el;
     busy.value = true;
     await actions.complete(task.value);
     busy.value = false;
+    await nextTick();
+    if (hadFocus && el?.isConnected) el.focus({ preventScroll: true });
 }
 </script>
 
@@ -58,7 +63,7 @@ async function done() {
         </Transition>
         <div class="next-up__actions">
             <BaseButton class="next-up__start" :disabled="busy" @click="router.push({ name: 'focus', params: { id: task.id } })">{{ t('today.next.start') }}</BaseButton>
-            <BaseButton variant="secondary" :loading="busy" @click="done">{{ t(task.parentId ? 'focus.stepDone' : 'today.next.done') }}</BaseButton>
+            <BaseButton ref="doneButton" variant="secondary" :loading="busy" @click="done">{{ t(task.parentId ? 'focus.stepDone' : 'today.next.done') }}</BaseButton>
             <BaseButton v-if="swappable" variant="ghost" :disabled="busy" :aria-label="t('today.next.swapLabel')" @click="emit('swap')">{{ t('today.next.swap') }}</BaseButton>
         </div>
         <p class="visually-hidden" aria-live="polite">{{ announcement }}</p>

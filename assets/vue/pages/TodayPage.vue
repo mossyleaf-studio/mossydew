@@ -37,6 +37,8 @@ const entry = computed(() => (calm.value ? shownEntry(view.value.next, shownId.v
 const calmList = computed(() => calm.value && calmToday(view.value.today, entry.value?.task ?? null, view.value.date));
 const inboxButton = ref(null);
 
+watch(entry, (shown) => { shownId.value = shown?.task.id ?? null; }, { immediate: true });
+
 watch(entry, (now, before) => {
     if (before && !now && calm.value) inboxButton.value?.$el.focus();
 }, { flush: 'post' });
