@@ -89,6 +89,7 @@ test('Sort them now sorts only the new thoughts', async ({ page }) => {
 test('Today, Tomorrow, Next week and Someday plan the card and move on', async ({ page }) => {
     await signInFresh(page);
     for (const title of ['Q1', 'Q2', 'Q3', 'Q4']) await seed(page, title);
+    await seed(page, 'Card first', { plan: 'today', dueOn: parisDay(0) });
     await adhdOn(page, '/inbox');
 
     await button(page, 'Sort one at a time').click();

@@ -32,6 +32,7 @@ test('ADHD mode shows a fresh start instead of an empty streak', async ({ page }
     expect(box.width).toBeLessThan(160);
     await page.context().addCookies([{ name: 'locale', value: 'en', url: page.url() }]);
 
+    await page.request.post('/api/tasks', { data: { title: unique('Card first'), plan: 'today', quadrant: 'do_first' } });
     await page.goto('/');
     const task = unique('Water the moss');
     await page.getByLabel('New task').fill(task);
