@@ -51,12 +51,14 @@ export function useTaskActions() {
         return reopened;
     }
 
-    function offerUndo(tasks, release = null) {
+    function offerUndo(tasks, release = null, onUndo = null) {
         const entry = { id: null, tasks: [...tasks] };
         entry.id = toast.success(completedText(tasks), {
             label: t('ui.toast.undo'),
             run: async () => {
-                for (const task of undoOrder(entry.tasks)) await reopen(task);
+                let reopened = true;
+                for (const task of undoOrder(entry.tasks)) reopened = (await reopen(task)) !== null && reopened;
+                if (reopened) onUndo?.();
             },
             expire: () => {
                 entry.tasks.forEach((task) => {
@@ -83,7 +85,7 @@ export function useTaskActions() {
         return failed === 0;
     }
 
-    async function complete(task, { inPlace = false, undo = true } = {}) {
+    async function complete(task, { inPlace = false, undo = true, onUndo = null } = {}) {
         const held = inPlace && adhdMode.value;
         const release = held ? api.hold() : null;
         if (held) settling.add(task.id);
@@ -98,7 +100,7 @@ export function useTaskActions() {
         celebration.reward(completion);
         (completion.goalsReached ?? []).forEach((title) => toast.success(t('friends.goals.reachedToast', { title })));
         if (completion.cluesRevealed > 0) toast.info(t('mysteries.clueRevealed', completion.cluesRevealed));
-        if (adhdMode.value && undo) offerUndo([task], release);
+        if (adhdMode.value && undo) offerUndo([task], release, onUndo);
         else release?.();
         return completion;
     }

@@ -21,8 +21,51 @@ test.describe('Focus screen', () => {
 
         await page.goto(`/focus/${id}`);
         await expect(page).toHaveURL('/');
+        await expect(page.locator('.shell__rail')).toBeVisible();
         await page.goto('/focus/abc');
         await expect(page.getByText('Page not found')).toBeVisible();
+    });
+
+    for (const [label, size] of [['portrait', { width: 820, height: 1180 }], ['landscape', { width: 1180, height: 820 }]]) {
+        test(`iPad ${label}: Focus has no rail and a centred column, Leave brings the rail back`, async ({ page }) => {
+            await page.setViewportSize(size);
+            await freshAccount(page);
+            await switchAdhdOn(page);
+            const id = await seedTask(page, unique('Fox drawing'), { plan: 'today' });
+            await page.goto('/');
+            await page.goto(`/focus/${id}`);
+            await expect(page.locator('.focus__title')).toBeVisible();
+            await expect(page.locator('.shell__rail')).toBeHidden();
+
+            const box = await page.locator('.focus.page').boundingBox();
+            expect(Math.abs(box.x - (size.width - box.x - box.width))).toBeLessThan(16);
+
+            await page.locator('.focus__actions').getByRole('button', { name: 'Leave' }).click();
+            await expect(page).toHaveURL('/');
+            await expect(page.locator('.shell__rail')).toBeVisible();
+        });
+    }
+
+    test('phone width: Focus has no tab bar or strip and its bottom bar is reachable', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const id = await seedTask(page, unique('Fox drawing'), { plan: 'today' });
+        await page.goto('/');
+        await page.goto(`/focus/${id}`);
+        await expect(page.locator('.focus__title')).toBeVisible();
+        await expect(page.locator('.shell__tabs')).toBeHidden();
+        await expect(page.locator('.shell__strip')).toBeHidden();
+
+        const bar = page.locator('.focus__actions');
+        await bar.scrollIntoViewIfNeeded();
+        await expect(bar.getByRole('button', { name: 'Leave' })).toBeInViewport();
+        await expect(bar.getByRole('button', { name: 'Done', exact: true })).toBeInViewport();
+
+        await bar.getByRole('button', { name: 'Leave' }).click();
+        await expect(page).toHaveURL('/');
+        await expect(page.locator('.shell__tabs')).toBeVisible();
+        await expect(page.locator('.shell__strip')).toBeVisible();
     });
 
     test('Focus shows the next step, runs a 5-minute timer and completes the task', async ({ page }) => {

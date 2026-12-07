@@ -134,7 +134,8 @@ async function complete(source) {
     busy.value = source;
     const id = props.id;
     const whole = task.value;
-    const completion = await actions.complete(current.value);
+    const kept = focusTimer.timer.value?.taskId === id ? focusTimer.timer.value : null;
+    const completion = await actions.complete(current.value, { onUndo: () => focusTimer.resume(kept) });
     if (completion && (whole.done || timerEnded(id))) focusTimer.clear(id);
     busy.value = null;
     asking.value = false;
@@ -287,7 +288,7 @@ function moved(when) {
 </template>
 
 <style scoped>
-.focus.page { flex: 1; width: 100%; max-width: 36rem; gap: var(--space-4); }
+.focus.page { flex: 1; width: 100%; max-width: 36rem; gap: var(--space-4); margin-inline: auto; }
 .focus :deep(.button) { min-height: 2.75rem; }
 .focus__title { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 2rem; overflow-wrap: anywhere; }
 .focus__title:focus { outline: none; }

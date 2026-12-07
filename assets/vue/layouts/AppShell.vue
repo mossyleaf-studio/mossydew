@@ -68,7 +68,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
 <template>
     <ConfigProvider :locale="intlLocale()">
         <TooltipProvider :delay-duration="400">
-            <div class="shell">
+            <div class="shell" :class="{ 'shell--bare': route.name === 'focus' }">
                 <a class="shell__skip" href="#main">{{ t('nav.skip') }}</a>
                 <nav class="shell__rail" :aria-label="t('nav.label')">
                     <NavMenu @new-project="creatingProject = true"><PlayerProgress /></NavMenu>
@@ -171,4 +171,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
     .shell__tab--active { border-top-color: var(--color-accent); color: var(--color-ink); }
     .shell__tab--active svg { color: var(--color-accent); }
 }
+
+.shell--bare { grid-template-columns: minmax(0, 1fr); }
+.shell--bare .shell__rail, .shell--bare .shell__strip, .shell--bare .shell__tabs { display: none; }
+.shell--bare .shell__main { padding-bottom: calc(var(--space-7) + env(safe-area-inset-bottom)); }
 </style>

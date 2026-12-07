@@ -9,6 +9,7 @@ export const start = (taskId, minutes, now) => ({ taskId, minutes, endsAt: now +
 export const remaining = (timer, now) => Math.max(0, timer.endsAt - now);
 export const isOver = (timer, now) => remaining(timer, now) === 0;
 export const isStale = (timer, now) => now - timer.endsAt > STALE_AFTER;
+export const resumable = (snapshot, current, now) => snapshot !== null && current === null && snapshot.endsAt > now;
 export const justEnded = (timer, before, now) => timer.endsAt > before && timer.endsAt <= now && now - before < 2000;
 
 export function parse(raw, now) {
