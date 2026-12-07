@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { LENGTHS, isOver, justEnded, remaining } from '../../focus/timer.js';
+import { LENGTHS, isOver, justEnded, minutesLeft, remaining } from '../../focus/timer.js';
 import { durationWords } from '../../tasks/estimates.js';
 import { useDates } from '../../composables/useDates.js';
 import { useFocusTimer } from '../../composables/useFocusTimer.js';
@@ -41,7 +41,7 @@ const startLabel = computed(() => (custom(minutes.value) ? t('focus.timer.startF
 const mine = computed(() => (timer.value?.taskId === props.taskId ? timer.value : null));
 const over = computed(() => mine.value !== null && isOver(mine.value, now.value));
 const left = computed(() => (mine.value ? remaining(mine.value, now.value) : 0));
-const leftMinutes = computed(() => (left.value < 60_000 ? 0 : Math.ceil(left.value / 60_000)));
+const leftMinutes = computed(() => (mine.value ? minutesLeft(mine.value, now.value) : 0));
 const cheer = computed(() => (line.value ? t(line.value, { count: mine.value.minutes }) : custom(mine.value.minutes) ? t('focus.timer.startedFor', { duration: durationWords(mine.value.minutes, t) }) : t('focus.timer.started', { count: mine.value.minutes })));
 const leftText = computed(() => t('focus.timer.left', { count: leftMinutes.value, time: dates.time(mine.value.endsAt) }, leftMinutes.value));
 

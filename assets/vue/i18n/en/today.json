@@ -54,6 +54,9 @@
         "swap": "Swap",
         "swapLabel": "Show another task",
         "announce": "Next up: {title}",
+        "doneAround": "About {duration}, done around {time}",
+        "doneAroundOnly": "Done around {time}",
+        "backToIt": "Back to it",
         "doneToday": "1 done today | {count} done today",
         "more": "Everything else today ({count})",
         "empty": {
