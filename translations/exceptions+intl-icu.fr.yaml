@@ -27,6 +27,8 @@ task:
     open_subtasks: '« {title} » sera terminée d’elle-même une fois toutes ses sous-tâches faites.'
     cannot_nest_under_itself: '« {title} » ne peut pas être sa propre sous-tâche.'
     with_subtasks_cannot_be_nested: '« {title} » a ses propres sous-tâches : elle ne peut pas devenir une sous-tâche.'
+    empty_brain_dump: 'Écrivez au moins une idée.'
+    too_many_thoughts: '100 idées au plus à la fois. Enregistrez-les en deux fois.'
 game:
     unknown_species: 'Cette mousse n’est pas dans l’herbier.'
     not_enough_dew: 'Cela coûte {cost, plural, one {# goutte} other {# gouttes}} et vous en avez {dew, number}.'

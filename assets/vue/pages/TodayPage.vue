@@ -6,6 +6,7 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
 import DayBudget from '../components/tasks/DayBudget.vue';
+import BrainDumpButton from '../components/tasks/BrainDumpButton.vue';
 import FreshStartSheet from '../components/tasks/FreshStartSheet.vue';
 import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
@@ -59,6 +60,7 @@ const empty = computed(() => view.value && !view.value.today.length && !view.val
             </PageSection>
             <FreshStartSheet v-if="adhdMode" v-model:open="freshStart" :tasks="view.earlier" />
         </template>
+        <BrainDumpButton v-if="adhdMode" />
     </div>
 </template>
 

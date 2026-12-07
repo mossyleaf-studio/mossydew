@@ -27,6 +27,8 @@ task:
     open_subtasks: '“{title}” completes by itself once all its subtasks are done.'
     cannot_nest_under_itself: '“{title}” cannot be a subtask of itself.'
     with_subtasks_cannot_be_nested: '“{title}” has subtasks of its own: it cannot become a subtask.'
+    empty_brain_dump: 'Write at least one thought.'
+    too_many_thoughts: 'Up to 100 thoughts at a time. Save these in two goes.'
 game:
     unknown_species: 'This moss is not in the herbarium.'
     not_enough_dew: 'This costs {cost, number} dew and you have {dew, number}.'
