@@ -26,14 +26,14 @@ test('a completed task appears on done under today and can be reopened there', a
     await expect(row(page, task).getByRole('checkbox', { name: `Complete “${task}”` })).toBeVisible();
 });
 
-test('the phone tab bar leads to done and statistics', async ({ page }) => {
+test('the phone tab bar and menu lead to done and statistics', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page);
     const tabs = page.locator('.shell__tabs');
     await tabs.getByRole('link', { name: 'Tasks', exact: true }).click();
     await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Done', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Done' })).toBeVisible();
-    await tabs.getByRole('link', { name: 'Garden' }).click();
-    await page.getByRole('navigation', { name: 'Garden' }).getByRole('link', { name: 'Statistics', exact: true }).click();
+    await tabs.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Progress', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Statistics' })).toBeVisible();
 });

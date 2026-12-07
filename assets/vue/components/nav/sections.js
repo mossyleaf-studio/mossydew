@@ -9,17 +9,24 @@ const TASK_VIEWS = {
 };
 
 const GARDEN = [
-    { to: '/herbarium', label: 'nav.herbarium' },
     { to: '/greenhouse', label: 'nav.greenhouse' },
+    { to: '/herbarium', label: 'nav.herbarium' },
     { to: '/mysteries', label: 'nav.mysteries' },
-    { to: '/achievements', label: 'nav.achievements' },
-    { to: '/stats', label: 'nav.stats' },
 ];
+
+const PROGRESS = {
+    name: 'nav.progress',
+    tabs: [
+        { to: '/stats', label: 'nav.stats' },
+        { to: '/achievements', label: 'nav.achievements' },
+    ],
+};
 
 const ENTRIES = new Map([['inbox', '/inbox'], ['friends', '/friends'], ['settings', '/settings'], ['credits', '/settings']]);
 
 export function sectionOf(path, mysteries = false) {
     if (TASK_VIEWS.tabs.some((tab) => tab.to === path)) return TASK_VIEWS;
+    if (PROGRESS.tabs.some((tab) => tab.to === path)) return PROGRESS;
     if (!GARDEN.some((tab) => tab.to === path)) return null;
     return { name: 'nav.garden', tabs: mysteries ? GARDEN : GARDEN.filter((tab) => tab.to !== '/mysteries') };
 }

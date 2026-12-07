@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { entryOf, sectionOf } from './sections.js';
 
-const garden = ['/herbarium', '/greenhouse', '/achievements', '/stats'];
+const garden = ['/greenhouse', '/herbarium'];
 const paths = (section) => section.tabs.map((tab) => tab.to);
 
 describe('sectionOf', () => {
@@ -17,18 +17,29 @@ describe('sectionOf', () => {
         });
     });
 
-    it.each(['/herbarium', '/greenhouse', '/mysteries', '/achievements', '/stats'])('%s is in the garden', (path) => {
+    it.each(['/greenhouse', '/herbarium', '/mysteries'])('%s is in the garden', (path) => {
         expect(sectionOf(path).name).toBe('nav.garden');
+    });
+
+    it.each(['/stats', '/achievements'])('%s is in progress', (path) => {
+        expect(sectionOf(path)).toEqual({
+            name: 'nav.progress',
+            tabs: [
+                { to: '/stats', label: 'nav.stats' },
+                { to: '/achievements', label: 'nav.achievements' },
+            ],
+        });
+        expect(sectionOf(path, true)).toEqual(sectionOf(path, false));
     });
 
     it.each(['/', '/inbox', '/inbox/sort', '/projects', '/projects/01HX', '/friends', '/settings', '/credits', '/focus/01HX', '/nope'])('%s has no section', (path) => {
         expect(sectionOf(path)).toBeNull();
     });
 
-    it('lists Mysteries only when enabled, between Greenhouse and Achievements', () => {
-        expect(paths(sectionOf('/stats', true))).toEqual(['/herbarium', '/greenhouse', '/mysteries', '/achievements', '/stats']);
-        expect(paths(sectionOf('/stats', false))).toEqual(garden);
-        expect(paths(sectionOf('/stats'))).toEqual(garden);
+    it('lists Mysteries only when enabled, after Herbarium', () => {
+        expect(paths(sectionOf('/herbarium', true))).toEqual(['/greenhouse', '/herbarium', '/mysteries']);
+        expect(paths(sectionOf('/herbarium', false))).toEqual(garden);
+        expect(paths(sectionOf('/herbarium'))).toEqual(garden);
     });
 
     it('still gives the strip on /mysteries when it is off', () => {
@@ -45,9 +56,11 @@ describe('entryOf', () => {
         ['/all', '/matrix'],
         ['/matrix', '/matrix'],
         ['/done', '/matrix'],
-        ['/herbarium', '/herbarium'],
-        ['/stats', '/herbarium'],
-        ['/mysteries', '/herbarium'],
+        ['/greenhouse', '/greenhouse'],
+        ['/herbarium', '/greenhouse'],
+        ['/mysteries', '/greenhouse'],
+        ['/stats', '/stats'],
+        ['/achievements', '/stats'],
         ['/friends', '/friends'],
         ['/friends/join/abc', '/friends'],
         ['/settings', '/settings'],

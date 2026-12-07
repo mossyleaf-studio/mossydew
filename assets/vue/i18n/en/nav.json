@@ -19,6 +19,7 @@
     "noProjects": "Group tasks by theme with a project.",
     "menu": "Menu",
     "garden": "Garden",
+    "progress": "Progress",
     "allProjects": "All projects",
     "taskViews": "Task views"
 }
