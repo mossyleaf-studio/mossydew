@@ -18,7 +18,7 @@ import { useStepSheet } from '../composables/useStepSheet.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
 import { useToast } from '../composables/useToast.js';
 import { afterDone } from '../focus/afterDone.js';
-import { dueWords } from '../focus/due.js';
+import { dueText } from '../focus/due.js';
 import { isOver } from '../focus/timer.js';
 import { durationWords } from '../tasks/estimates.js';
 import { reasonWords } from '../tasks/nextUp.js';
@@ -81,8 +81,7 @@ const parent = computed(() => (task.value?.parentId ? { id: task.value.parentId,
 const parentSteps = computed(() => (task.value?.parentId ? siblings.value : subtasks.value) ?? []);
 const lastOpenStep = computed(() => parent.value !== null && parentSteps.value.filter((subtask) => !subtask.done).length === 1);
 const doneLabel = computed(() => t(step.value || task.value?.parentId ? 'focus.stepDone' : 'focus.done'));
-const due = computed(() => dueWords(task.value?.dueOn, dates.today.value));
-const dueText = computed(() => t(`focus.due.${due.value.key}`, { count: due.value.count, day: due.value.format && dates[due.value.format](task.value.dueOn) }));
+const dueLine = computed(() => task.value?.dueOn && dueText(task.value.dueOn, dates.today.value, t, dates));
 
 watch(heading, (element) => element?.focus({ preventScroll: true }));
 watch(yes, (button) => button?.$el.focus());
@@ -227,7 +226,7 @@ function moved(when) {
         <template v-else-if="task && subtasks && (!task.parentId || siblings)">
             <TaskContext class="focus__context" :task="task" />
             <h1 ref="heading" tabindex="-1" class="focus__title">{{ task.title }}</h1>
-            <p v-if="due" class="focus__due">{{ dueText }}</p>
+            <p v-if="dueLine" class="focus__due">{{ dueLine }}</p>
             <section v-if="step || asking" class="focus__step">
                 <template v-if="step">
                     <h2 class="focus__step-heading">{{ t('focus.next.title') }}</h2>
