@@ -121,6 +121,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
     gap: var(--space-6);
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
     padding: var(--space-6) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
     border-right: var(--border-width) solid var(--color-border);
     background: var(--color-sidebar);
@@ -137,7 +139,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
 
 @media (min-width: 48.0625rem) {
     .shell { grid-template-rows: minmax(0, 1fr); height: 100dvh; min-height: 0; overflow: hidden; }
-    .shell__main { overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(var(--space-7) + env(safe-area-inset-bottom)); }
+    .shell__main { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; padding-bottom: calc(var(--space-7) + env(safe-area-inset-bottom)); }
 }
 
 @media (max-width: 72rem) {
