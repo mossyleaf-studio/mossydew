@@ -37,6 +37,7 @@
         "edit": "Edit",
         "addSubtask": "Add a subtask",
         "promote": "Make it a standalone task",
+        "nest": "Make it a subtask of…",
         "select": "Select",
         "deselect": "Deselect"
     },
@@ -79,6 +80,10 @@
         "more": "Add a subtask",
         "close": "Close",
         "nested": "“{title}” is now a subtask of “{parent}”.",
+        "pick": {
+            "empty": "There's no other open task to put it under.",
+            "loading": "Loading your tasks…"
+        },
         "promoted": "“{title}” is a task again.",
         "hide": "Hide the subtasks of “{title}”",
         "show": "Show the subtasks of “{title}”",

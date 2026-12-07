@@ -296,8 +296,16 @@ button.task-row__folder:hover { background: var(--color-hover); }
 .task-row--dense .task-row__actions { margin-block: calc(-1 * var(--space-1)); }
 
 @media (hover: hover) {
-    .task-row--dense:not(:hover, :focus-within, :has([data-state="open"])) .task-row__actions > :deep(:not(.task-row__sun[aria-pressed="true"])) { display: none; }
+    html:not([data-adhd="on"]) .task-row--dense:not(:hover, :focus-within, :has([data-state="open"])) .task-row__actions > :deep(:not(.task-row__sun[aria-pressed="true"])) { display: none; }
 }
+
+html[data-adhd="on"] .task-row { min-height: 3.75rem; }
+html[data-adhd="on"] .task-row--nested, html[data-adhd="on"] .task-row--dense { min-height: 3.25rem; }
+html[data-adhd="on"] .task-row__actions :deep(.icon-button) { width: 2.75rem; height: 2.75rem; }
+html[data-adhd="on"] button.task-row__folder { justify-content: center; min-width: 2.75rem; min-height: 2.75rem; }
+html[data-adhd="on"] .task-row--dense .task-row__main { flex-direction: column; align-items: stretch; gap: 0; }
+html[data-adhd="on"] .task-row--dense .task-row__title { flex: none; }
+html[data-adhd="on"] .task-row--dense .task-row__meta { flex-wrap: wrap; white-space: normal; }
 
 @media (max-width: 30rem) {
     .task-row { gap: var(--space-2); padding-left: var(--space-3); }

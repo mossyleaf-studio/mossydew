@@ -1,5 +1,5 @@
 import { sortTasks } from './compareTasks.js';
-import { nestSubtasks } from './subtasks.js';
+import { canNest, nestSubtasks } from './subtasks.js';
 
 export const PEEK = 5;
 
@@ -37,6 +37,13 @@ export function overview(tasks, projects) {
         tasks: groups.reduce((sum, group) => sum + group.tasks, 0),
         subtasks: groups.reduce((sum, group) => sum + group.subtasks, 0),
     };
+}
+
+export function parentChoices(task, tasks, projects) {
+    const own = task.projectId ?? null;
+    const { groups } = overview(tasks.filter((candidate) => canNest(task, candidate)), projects);
+
+    return [...groups.filter((group) => group.id === own), ...groups.filter((group) => group.id !== own)];
 }
 
 export function peek(subtasks, all) {
