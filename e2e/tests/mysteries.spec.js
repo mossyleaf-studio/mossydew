@@ -1,11 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { row, signInWithAccount, unique } from './support/session.js';
+import { row, signInFast, unique } from './support/session.js';
 
 async function signInAsSleuth(page) {
     const account = unique('mystery').replace(' ', '-');
-    await page.goto('/login');
-    await signInWithAccount(page, account, { email: `${account}@mossyleaf.test`, name: 'Sleuth' });
-    await page.waitForURL('/');
+    await signInFast(page, account, { email: `${account}@mossyleaf.test`, name: 'Sleuth' });
 }
 
 function boardOf(id, size) {

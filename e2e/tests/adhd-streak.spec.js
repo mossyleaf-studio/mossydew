@@ -1,14 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { row, signInWithAccount, unique } from './support/session.js';
+import { row, signInFast, unique } from './support/session.js';
 import { seedCardFirst } from './support/adhd.js';
 
 test.use({ viewport: { width: 820, height: 1180 } });
 
 test('ADHD mode shows a fresh start instead of an empty streak', async ({ page }) => {
     const account = unique('rest').replace(' ', '-');
-    await page.goto('/login');
-    await signInWithAccount(page, account, { email: `${account}@mossyleaf.test`, name: 'Ada' });
-    await page.waitForURL('/');
+    await signInFast(page, account, { email: `${account}@mossyleaf.test`, name: 'Ada' });
     const streak = page.locator('.shell__rail [data-test=streak]');
     await expect(streak).toContainText('no streak');
     await expect(streak).toHaveClass(/player-progress__streak--cold/);

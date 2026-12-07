@@ -1,11 +1,9 @@
 import { expect } from '@playwright/test';
-import { row, signInWithAccount, unique } from './session.js';
+import { row, signInFast, unique } from './session.js';
 
 export async function freshAccount(page) {
     const account = unique('focus').replace(' ', '-');
-    await page.goto('/login');
-    await signInWithAccount(page, account, { email: `${account}@mossyleaf.test`, name: 'Ada' });
-    await page.waitForURL('/');
+    await signInFast(page, account, { email: `${account}@mossyleaf.test`, name: 'Ada' });
 }
 
 export async function switchAdhdOn(page) {

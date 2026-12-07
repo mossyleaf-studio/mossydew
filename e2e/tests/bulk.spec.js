@@ -1,11 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { row, signInWithAccount, unique } from './support/session.js';
+import { row, signInFast, unique } from './support/session.js';
 
 test.beforeEach(async ({ page }) => {
     const account = unique('moss').replace(' ', '-');
-    await page.goto('/login');
-    await signInWithAccount(page, account, { email: `${account}@mossyleaf.test`, name: 'Moss' });
-    await page.waitForURL('/');
+    await signInFast(page, account, { email: `${account}@mossyleaf.test`, name: 'Moss' });
 });
 
 test('selected tasks are sorted, planned and completed together', async ({ page }) => {

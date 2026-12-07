@@ -1,13 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { signInWithAccount, unique } from './support/session.js';
+import { signInFast, unique } from './support/session.js';
 
 async function newGardener(browser, name) {
     const context = await browser.newContext();
     const page = await context.newPage();
     const account = unique(name.toLowerCase()).replace(' ', '-');
-    await page.goto('/login');
-    await signInWithAccount(page, account, { email: `${account}@mossyleaf.test`, name });
-    await page.waitForURL('/');
+    await signInFast(page, account, { email: `${account}@mossyleaf.test`, name });
     return page;
 }
 
