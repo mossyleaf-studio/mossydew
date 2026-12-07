@@ -130,7 +130,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
 
 .shell__main { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; padding: var(--space-6) var(--space-7) var(--space-7); }
 .shell__main:focus { outline: none; }
-.shell__main :deep(.page) { display: flex; flex-direction: column; gap: var(--space-5); width: 100%; max-width: 46rem; }
+.shell__main :deep(.page) { display: flex; flex-direction: column; gap: var(--space-5); width: 100%; max-width: 60rem; }
 .shell__main :deep(.page--wide) { max-width: none; }
 
 .shell__strip { display: none; }
