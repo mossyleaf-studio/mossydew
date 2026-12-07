@@ -22,6 +22,7 @@ const { timer, restore, start, clear } = useFocusTimer();
 const titleId = useId();
 const minutes = ref(5);
 const fresh = ref(false);
+const cheer = ref('focus.timer.started');
 const now = ref(Date.now());
 let ticker = null;
 
@@ -37,7 +38,8 @@ function tick() {
     if (mine.value && justEnded(mine.value, before, now.value)) sound.drip();
 }
 
-function begin(length) {
+function begin(length, line = 'focus.timer.started') {
+    cheer.value = line;
     start(props.taskId, length);
     now.value = Date.now();
     fresh.value = true;
@@ -47,6 +49,8 @@ function stop() {
     clear(props.taskId);
     fresh.value = false;
 }
+
+defineExpose({ begin });
 
 onMounted(() => {
     restore();
@@ -78,7 +82,7 @@ onBeforeUnmount(() => {
                 <p class="focus-timer__left">{{ leftText }}</p>
                 <BaseButton variant="ghost" @click="stop">{{ t('focus.timer.stop') }}</BaseButton>
             </div>
-            <p v-if="fresh" class="focus-timer__cheer">{{ t('focus.timer.started', { count: mine.minutes }) }}</p>
+            <p v-if="fresh" class="focus-timer__cheer" role="status">{{ t(cheer, { count: mine.minutes }) }}</p>
         </template>
         <div v-else role="status" class="focus-timer__over">
             <p class="focus-timer__left">{{ t('focus.timer.over') }}</p>

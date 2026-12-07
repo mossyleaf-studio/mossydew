@@ -55,6 +55,46 @@
         "tomorrow": "Planned for tomorrow.",
         "next_week": "Planned for next week."
     },
+    "stuck": {
+        "open": "I'm stuck",
+        "intro": "What's in the way?",
+        "big": {
+            "title": "It's too big",
+            "hint": "Break it into small steps"
+        },
+        "start": {
+            "title": "I don't know where to start",
+            "hint": "Pick a very first step"
+        },
+        "stepNow": "Just 5 minutes on “{title}”",
+        "boring": {
+            "title": "It's boring",
+            "hint": "Just 5 minutes, then you can stop"
+        },
+        "scary": {
+            "title": "It feels scary or uncomfortable",
+            "hint": "One thought, then a tiny step"
+        },
+        "notToday": {
+            "title": "Not today",
+            "hint": "Plan it for later. Nothing lost"
+        },
+        "cheer": "Just 5 minutes, then you can stop.",
+        "reframe": "You don't need to feel comfortable to start. A clumsy first step still counts.",
+        "fine": "Done for now is fine.",
+        "smallest": "Find the smallest step",
+        "fiveMinutes": "Just 5 minutes",
+        "stop": "Stop for now",
+        "back": "Back",
+        "when": "When should “{title}” come back?",
+        "withSteps": "Its open steps move with it.",
+        "none": "No day for now",
+        "moved": {
+            "tomorrow": "Moved to tomorrow. Nothing lost.",
+            "next_week": "Moved to next week. Nothing lost.",
+            "none": "No day for it now. Nothing lost."
+        }
+    },
     "leave": "Leave",
     "finished": {
         "title": "“{title}” is done"

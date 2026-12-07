@@ -5,6 +5,7 @@ import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger, DropdownMenuCo
 import { useI18n } from 'vue-i18n';
 import { ChevronDown, ChevronRight } from '../icons.js';
 import FocusTimer from '../components/focus/FocusTimer.vue';
+import StuckSheet from '../components/focus/StuckSheet.vue';
 import DropCheck from '../components/tasks/DropCheck.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
@@ -39,6 +40,9 @@ const asking = ref(false);
 const yes = ref(null);
 const heading = ref(null);
 const announcement = ref('');
+const stuckOpen = ref(false);
+const stuckButton = ref(null);
+const timerPanel = ref(null);
 
 function fetchTask() {
     failure.value = null;
@@ -104,6 +108,26 @@ async function later(when) {
     toast.success(t(`focus.planned.${when}`));
     leave();
 }
+
+function smaller() {
+    stuckButton.value.$el.focus();
+    stepSheet.open(task.value);
+}
+
+function fiveMinutes() {
+    timerPanel.value.begin(5, 'focus.stuck.cheer');
+}
+
+function stopForNow() {
+    focusTimer.clear(props.id);
+    leave();
+}
+
+function moved(when) {
+    focusTimer.clear(props.id);
+    toast.success(t(`focus.stuck.moved.${when}`));
+    router.push('/');
+}
 </script>
 
 <template>
@@ -145,8 +169,12 @@ async function later(when) {
                 <p v-else class="focus__progress">{{ t('focus.next.progress', progress) }}</p>
                 <p class="visually-hidden" aria-live="polite">{{ announcement }}</p>
             </section>
-            <BaseButton v-if="canMakeSmaller(task)" variant="secondary" class="focus__smaller" @click="stepSheet.open(task)">{{ t('focus.steps.title') }}</BaseButton>
-            <FocusTimer :task-id="id" :busy="busy !== null" :loading="busy === 'timer'" @done="complete('timer')" />
+            <div class="focus__helpers">
+                <BaseButton v-if="canMakeSmaller(task)" variant="secondary" @click="stepSheet.open(task)">{{ t('focus.steps.title') }}</BaseButton>
+                <BaseButton ref="stuckButton" variant="secondary" :disabled="busy !== null" @click="stuckOpen = true">{{ t('focus.stuck.open') }}</BaseButton>
+            </div>
+            <FocusTimer ref="timerPanel" :task-id="id" :busy="busy !== null" :loading="busy === 'timer'" @done="complete('timer')" />
+            <StuckSheet v-model:open="stuckOpen" :task="task" :step="step" @steps="smaller" @five="fiveMinutes" @stop="stopForNow" @moved="moved" />
             <div class="focus__actions">
                 <BaseButton variant="ghost" @click="leave">{{ t('focus.leave') }}</BaseButton>
                 <DropdownMenuRoot :modal="false">
@@ -187,12 +215,16 @@ async function later(when) {
 .focus__last-question { margin: 0; overflow-wrap: anywhere; }
 .focus__last-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .focus__last-actions :deep(.button) { flex: 1; }
-.focus__smaller { width: 100%; }
+.focus__helpers { display: flex; gap: var(--space-3); }
+.focus__helpers :deep(.button) { flex: 1; }
 .focus-step-enter-active, .focus-step-leave-active { transition: opacity 150ms ease-out; }
 .focus-step-enter-from, .focus-step-leave-to { opacity: 0; }
 .focus__actions { display: flex; gap: var(--space-3); margin-top: auto; padding-top: var(--space-5); }
 .focus__actions :deep(.button) { min-height: 3rem; }
 .focus__done { flex: 1; }
+@media (max-width: 30rem) {
+    .focus__helpers { flex-direction: column; }
+}
 </style>
 
 <style>

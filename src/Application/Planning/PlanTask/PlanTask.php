@@ -13,6 +13,7 @@ final readonly class PlanTask
         public Ulid $id,
         public PlanShortcut $when,
         public ?\DateTimeImmutable $date = null,
+        public bool $withSubtasks = false,
     ) {
     }
 }

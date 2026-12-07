@@ -120,6 +120,16 @@ final class SubtaskTest extends TestCase
         self::assertNull($sketch->project());
     }
 
+    public function testOpenSubtasksLeaveTheDoneOnesOut(): void
+    {
+        $drawing = $this->task('Fox drawing');
+        $sketch = $drawing->addSubtask('Sketch', $this->now());
+        $drawing->addSubtask('Ink', $this->now())->complete($this->now());
+
+        self::assertSame([$sketch], $drawing->openSubtasks());
+        self::assertSame([], $sketch->openSubtasks());
+    }
+
     public function testASubtaskStaysInTheProjectOfItsParent(): void
     {
         $drawing = $this->task('Fox drawing');

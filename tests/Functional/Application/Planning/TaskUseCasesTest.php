@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Application\Planning;
 
+use App\Application\Gamification\ShowPlayer\ShowPlayerHandler;
 use App\Application\Planning\CreateTask\CreateTask;
 use App\Application\Planning\CreateTask\CreateTaskHandler;
 use App\Application\Planning\DeleteTask\DeleteTaskHandler;
 use App\Application\Planning\EditTask\EditTask;
 use App\Application\Planning\EditTask\EditTaskHandler;
+use App\Application\Planning\ListSubtasks\ListSubtasksHandler;
 use App\Application\Planning\PlanTask\PlanTask;
 use App\Application\Planning\PlanTask\PlanTaskHandler;
 use App\Application\Planning\ReopenTask\ReopenTaskHandler;
@@ -115,6 +117,29 @@ final class TaskUseCasesTest extends KernelTestCase
         $this->plan($task, PlanShortcut::Date);
     }
 
+    public function testPlanningWithSubtasksMovesTheOpenOnesAndEarnsNothing(): void
+    {
+        $parent = self::createTask('Fox drawing', PlanShortcut::Today);
+        self::addSubtask($parent, 'Sketch');
+        self::completeTask(self::addSubtask($parent, 'Ink'));
+        $before = self::getContainer()->get(ShowPlayerHandler::class)();
+
+        self::assertNull($this->plan($parent, PlanShortcut::None, withSubtasks: true)->plannedOn);
+        self::assertSame(['Sketch' => null, 'Ink' => '2026-10-06'], $this->subtaskDays($parent));
+
+        $after = self::getContainer()->get(ShowPlayerHandler::class)();
+        self::assertSame([$before->xp, $before->dew, $before->streak], [$after->xp, $after->dew, $after->streak]);
+    }
+
+    public function testPlanningWithoutSubtasksLeavesThemWhereTheyAre(): void
+    {
+        $parent = self::createTask('Fox drawing', PlanShortcut::Today);
+        self::addSubtask($parent, 'Sketch');
+
+        self::assertSame('2026-10-07', $this->plan($parent, PlanShortcut::Tomorrow)->plannedOn);
+        self::assertSame(['Sketch' => '2026-10-06'], $this->subtaskDays($parent));
+    }
+
     public function testEditTask(): void
     {
         $home = self::createProject('Home');
@@ -183,9 +208,15 @@ final class TaskUseCasesTest extends KernelTestCase
         self::getContainer()->get(ReopenTaskHandler::class)(Ulid::fromString($task->id));
     }
 
-    private function plan(TaskView $task, PlanShortcut $when, ?string $date = null): TaskView
+    private function plan(TaskView $task, PlanShortcut $when, ?string $date = null, bool $withSubtasks = false): TaskView
     {
-        return self::getContainer()->get(PlanTaskHandler::class)(new PlanTask(Ulid::fromString($task->id), $when, null === $date ? null : Day::of($date)));
+        return self::getContainer()->get(PlanTaskHandler::class)(new PlanTask(Ulid::fromString($task->id), $when, null === $date ? null : Day::of($date), $withSubtasks));
+    }
+
+    /** @return array<mixed> */
+    private function subtaskDays(TaskView $parent): array
+    {
+        return array_column(self::getContainer()->get(ListSubtasksHandler::class)(Ulid::fromString($parent->id)), 'plannedOn', 'title');
     }
 
     private function edit(TaskView $task, string $title, ?string $notes, ?string $projectId, ?string $dueOn, ?Recurrence $recurrence = null): TaskView

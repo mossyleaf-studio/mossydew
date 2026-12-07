@@ -13,6 +13,7 @@ final readonly class PlanPayload
         public PlanShortcut $when = PlanShortcut::Today,
         #[Assert\Date(message: 'date.invalid')]
         public ?string $date = null,
+        public bool $withSubtasks = false,
     ) {
     }
 }

@@ -105,6 +105,29 @@ final class TaskApiTest extends WebTestCase
         self::assertSame([true, 1, 1], [Json::at(self::body($client), 'parent', 'done'), Json::at(self::body($client), 'parent', 'subtaskCount'), Json::at(self::body($client), 'parent', 'subtasksDone')]);
     }
 
+    public function testPlanCanCarryTheOpenSubtasks(): void
+    {
+        $client = self::signedInClient();
+        $parent = self::create($client, 'Fox drawing', ['plan' => 'today']);
+        $ink = '';
+        foreach (['Sketch', 'Ink', 'Wash'] as $title) {
+            $client->jsonRequest('POST', "/api/tasks/$parent/subtasks", ['title' => $title]);
+            $ink = 'Ink' === $title ? Json::string(self::body($client), 'id') : $ink;
+        }
+        $client->jsonRequest('POST', "/api/tasks/$ink/complete");
+        self::assertResponseIsSuccessful();
+
+        $client->jsonRequest('POST', "/api/tasks/$parent/plan", ['when' => 'tomorrow', 'withSubtasks' => true]);
+        self::assertResponseIsSuccessful();
+        self::assertSame('2026-10-07', Json::string(self::body($client), 'plannedOn'));
+
+        $client->jsonRequest('GET', "/api/tasks/$parent/subtasks");
+        self::assertSame(['Sketch' => '2026-10-07', 'Ink' => '2026-10-06', 'Wash' => '2026-10-07'], array_column(self::body($client), 'plannedOn', 'title'));
+
+        $client->jsonRequest('POST', "/api/tasks/$parent/plan", ['when' => 'tomorrow', 'withSubtasks' => 'yes']);
+        self::assertResponseStatusCodeSame(422);
+    }
+
     public function testInvalidPayloadsAre422(): void
     {
         $client = self::signedInClient();
@@ -199,7 +222,7 @@ final class TaskApiTest extends WebTestCase
         $id = self::create($client, 'Secret');
         $client->loginUser(SecurityUser::fromUser(self::createUser()));
 
-        foreach ([['GET', "/api/tasks/$id", []], ['PATCH', "/api/tasks/$id", ['title' => 'Mine']], ['POST', "/api/tasks/$id/complete", []], ['POST', "/api/tasks/$id/plan", ['when' => 'today']], ['DELETE', "/api/tasks/$id", []], ['GET', "/api/tasks/$id/subtasks", []], ['POST', "/api/tasks/$id/subtasks", ['title' => 'Mine']], ['POST', "/api/tasks/$id/parent", ['parentId' => null]]] as [$method, $url, $payload]) {
+        foreach ([['GET', "/api/tasks/$id", []], ['PATCH', "/api/tasks/$id", ['title' => 'Mine']], ['POST', "/api/tasks/$id/complete", []], ['POST', "/api/tasks/$id/plan", ['when' => 'today']], ['POST', "/api/tasks/$id/plan", ['when' => 'today', 'withSubtasks' => true]], ['DELETE', "/api/tasks/$id", []], ['GET', "/api/tasks/$id/subtasks", []], ['POST', "/api/tasks/$id/subtasks", ['title' => 'Mine']], ['POST', "/api/tasks/$id/parent", ['parentId' => null]]] as [$method, $url, $payload]) {
             $client->jsonRequest($method, $url, $payload);
             self::assertResponseStatusCodeSame(404, "$method $url");
         }

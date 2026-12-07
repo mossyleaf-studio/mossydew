@@ -23,7 +23,7 @@ export function useTaskActions() {
     return {
         create: (payload) => attempt(() => api.post('/api/tasks', payload)),
         edit: (task, payload) => attempt(() => api.patch(`/api/tasks/${task.id}`, payload)),
-        plan: (task, when, date = null) => attempt(() => api.post(`/api/tasks/${task.id}/plan`, { when, date })),
+        plan: (task, when, date = null, withSubtasks = false) => attempt(() => api.post(`/api/tasks/${task.id}/plan`, { when, date, withSubtasks })),
         async classify(task, quadrant) {
             const withSubtasks = await question.ask([task], quadrant);
             if (withSubtasks === null) return null;
