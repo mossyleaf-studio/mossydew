@@ -245,7 +245,7 @@ for (const viewport of VIEWPORTS) {
     test.describe(`sort on iPad ${viewport.width}x${viewport.height}`, () => {
         test.use({ viewport, hasTouch: true });
 
-        test('every choice shows without a menu, When stays in the first viewport, targets are 44px', async ({ page }) => {
+        test('every choice shows without a menu, optional rows come before When, targets are 44px', async ({ page }) => {
             await signInFresh(page);
             await projects(page, 8);
             await seed(page, 'Long card', { dueOn: parisDay(2), notes: 'Line one\nLine two\nLine three' });
@@ -253,9 +253,11 @@ for (const viewport of VIEWPORTS) {
             await adhdOn(page, '/inbox/sort');
             await expect(card(page)).toHaveText('Long card');
 
+            const inboxBox = await chip(page, 'Project', 'Inbox').boundingBox();
+            expect(inboxBox.y + inboxBox.height).toBeLessThanOrEqual(viewport.height);
             for (const name of [/^Today/, /^Tomorrow/, /^Next week/, /^Someday/]) {
-                const box = await button(page, name).boundingBox();
-                expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+                await button(page, name).scrollIntoViewIfNeeded();
+                await expect(button(page, name)).toBeInViewport();
             }
             for (const name of ['Inbox', ...NAMES]) await expect(chip(page, 'Project', name)).toBeVisible();
             for (const name of QUADRANT_NAMES) await expect(chip(page, 'Important?', name)).toBeVisible();
@@ -272,11 +274,17 @@ for (const viewport of VIEWPORTS) {
             expect(await radius(button(page, /^Today/))).not.toBe(await radius(chip(page, 'Important?', 'Neither')));
 
             await expect(page.getByRole('heading', { name: 'Optional', exact: true })).toBeVisible();
-            await expect(page.getByText('The card stays until you choose when.')).toBeVisible();
+            await expect(page.getByText('Set any of these first. Nothing moves on until you choose a day.')).toBeVisible();
+            await expect(page.getByText('Choosing a day files the task and shows the next one.')).toBeVisible();
             const follows = (first, second) => first.evaluate((element, other) => Boolean(element.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING), second);
             const inbox = await chip(page, 'Project', 'Inbox').elementHandle();
-            expect(await follows(button(page, /^Someday/), inbox)).toBe(true);
+            const today = await button(page, /^Today/).elementHandle();
+            const estimate = await estimateChip(page, '15 min').elementHandle();
             expect(await follows(page.getByRole('heading', { name: 'Optional', exact: true }), inbox)).toBe(true);
+            expect(await follows(chip(page, 'Project', 'Inbox'), today)).toBe(true);
+            expect(await follows(estimateChip(page, '15 min'), today)).toBe(true);
+            expect(await follows(page.getByRole('heading', { name: 'When will you do it?' }), today)).toBe(true);
+            expect(await follows(chip(page, 'Important?', 'Neither'), estimate)).toBe(true);
         });
     });
 }

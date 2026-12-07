@@ -44,7 +44,8 @@
         },
         "backToInbox": "Back to the inbox",
         "seeToday": "See today",
-        "optionalHint": "The card stays until you choose when.",
+        "optionalHint": "Set any of these first. Nothing moves on until you choose a day.",
+        "whenHint": "Choosing a day files the task and shows the next one.",
         "project": "Project",
         "inbox": "Inbox",
         "movedToInbox": "Back in the inbox."
