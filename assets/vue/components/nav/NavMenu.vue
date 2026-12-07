@@ -1,7 +1,7 @@
 <script setup>
 import { computed, useId } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
-import { CalendarDays, ChevronDown, ChevronRight, Inbox, Plus, Settings, Sprout, Sun, Users } from '../../icons.js';
+import { ChevronDown, ChevronRight, Grid2x2, Inbox, Plus, Settings, Sprout, Sun, Users } from '../../icons.js';
 import { useI18n } from 'vue-i18n';
 import IconButton from '../ui/IconButton.vue';
 import { projectsFolded } from '../../composables/useProjectsFolded.js';
@@ -18,7 +18,7 @@ const listId = useId();
 const TOP = [
     { to: '/', icon: Sun, label: 'nav.today' },
     { to: '/inbox', icon: Inbox, label: 'nav.inbox' },
-    { to: '/upcoming', icon: CalendarDays, label: 'nav.upcoming' },
+    { to: '/matrix', icon: Grid2x2, label: 'nav.tasks' },
 ];
 
 const BOTTOM = [

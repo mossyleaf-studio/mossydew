@@ -68,7 +68,8 @@ test('planning a task for tomorrow moves it from today to upcoming', async ({ pa
     await page.getByRole('button', { name: 'Tomorrow' }).click();
     await expect(row(page, task)).toHaveCount(0);
 
-    await page.locator('.shell__rail').getByRole('link', { name: 'Upcoming' }).click();
+    await page.locator('.shell__rail').getByRole('link', { name: 'Tasks', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Upcoming', exact: true }).click();
     await expect(page.locator('.upcoming__day', { hasText: 'Tomorrow' }).locator('.task-row', { hasText: task })).toBeVisible();
 });
 
@@ -85,7 +86,8 @@ test('a task with a deadline and no planned day waits on its deadline in upcomin
     await editor.getByRole('button', { name: 'Save' }).click();
     await expect(editor).toBeHidden();
 
-    await page.locator('.shell__rail').getByRole('link', { name: 'Upcoming' }).click();
+    await page.locator('.shell__rail').getByRole('link', { name: 'Tasks', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Upcoming', exact: true }).click();
     const shown = page.locator('.upcoming .task-row', { hasText: task });
     const day = page.locator('.upcoming__day', { has: page.locator('.task-row', { hasText: task }) });
     await expect(shown).toHaveCount(1);

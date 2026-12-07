@@ -4,11 +4,13 @@ import { row, signIn, unique } from './support/session.js';
 test('the tab bar navigates on a phone', async ({ page }) => {
     await signIn(page);
     await expect(page.locator('.shell__strip .player-progress')).toBeVisible();
-    await expect(page.locator('.shell__tabs .shell__tab')).toHaveText(['Today', 'Inbox', 'Upcoming', 'Garden', 'Menu']);
-    await page.locator('.shell__tabs').getByRole('link', { name: 'Upcoming' }).click();
-    await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Matrix' }).click();
+    await expect(page.locator('.shell__tabs .shell__tab')).toHaveText(['Today', 'Inbox', 'Tasks', 'Garden', 'Menu']);
+    await page.locator('.shell__tabs').getByRole('link', { name: 'Tasks', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Matrix' })).toBeVisible();
-    await expect(page.locator('.shell__tabs').getByRole('link', { name: 'Upcoming' })).toHaveClass(/shell__tab--active/);
+    await expect(page.locator('.shell__tabs').getByRole('link', { name: 'Tasks', exact: true })).toHaveClass(/shell__tab--active/);
+    await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Upcoming', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Upcoming' })).toBeVisible();
+    await expect(page.locator('.shell__tabs').getByRole('link', { name: 'Tasks', exact: true })).toHaveClass(/shell__tab--active/);
     await page.locator('.shell__tabs').getByRole('link', { name: 'Inbox' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Inbox' })).toBeVisible();
     await page.locator('.shell__tabs').getByRole('button', { name: 'Menu' }).click();

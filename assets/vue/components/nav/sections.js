@@ -1,9 +1,9 @@
 const TASK_VIEWS = {
     name: 'nav.taskViews',
     tabs: [
+        { to: '/matrix', label: 'nav.matrix' },
         { to: '/upcoming', label: 'nav.upcoming' },
         { to: '/all', label: 'nav.all' },
-        { to: '/matrix', label: 'nav.matrix' },
         { to: '/done', label: 'nav.done' },
     ],
 };
