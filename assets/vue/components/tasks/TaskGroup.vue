@@ -59,7 +59,7 @@ const caption = computed(() => [t('allTasks.tasks', props.group.tasks), ...(prop
 .task-group__more:hover { background: var(--color-hover); }
 .task-group__more:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 html[data-adhd="on"] .task-group__list { gap: var(--space-2); }
-html[data-adhd="on"] .task-group__name { min-height: 2.75rem; }
+html[data-adhd="on"] .task-group__name { min-height: 2.75rem; min-width: 2.75rem; }
 html[data-adhd="on"] .task-group__more { min-height: 2.75rem; }
 
 @media (max-width: 30rem) {

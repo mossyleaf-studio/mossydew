@@ -35,9 +35,6 @@ const emit = defineEmits(['toggle']);
 .drop-check__drop { color: var(--color-accent); transform: scale(0.4); opacity: 0; transition: transform var(--transition), opacity var(--transition); }
 .drop-check__tick { color: var(--color-on-accent); transform: scale(0.4); opacity: 0; }
 
-html[data-adhd="on"] .drop-check { position: relative; width: 2.75rem; height: 2.75rem; padding: 0.375rem; border-width: 0; background-clip: content-box; }
-html[data-adhd="on"] .drop-check::before { content: ""; position: absolute; inset: 0.375rem; border: 0.09375rem solid; border-color: inherit; border-style: inherit; border-radius: 50%; pointer-events: none; }
-
 .drop-check:hover { border-color: var(--color-accent); }
 .drop-check:hover .drop-check__drop { opacity: 1; transform: scale(1); }
 

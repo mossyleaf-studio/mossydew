@@ -1,5 +1,5 @@
 <script setup>
-import { computed, effectScope, ref, watch } from 'vue';
+import { computed, effectScope, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseModal from '../ui/BaseModal.vue';
 import { useApi } from '../../composables/useApi.js';
@@ -39,6 +39,13 @@ watch(() => sheet.state.task, (task) => {
     scope.run(() => api.load('/api/matrix', tasks)).catch((failure) => {
         error.value = failure.message || t('common.error');
     });
+});
+
+watch(tasks, async (loaded) => {
+    if (!loaded) return;
+    await nextTick();
+    const active = document.activeElement;
+    if (active?.matches('.modal__close, [role="dialog"], body')) document.querySelector('.parent-sheet__choice')?.focus();
 });
 
 async function pick(parent) {

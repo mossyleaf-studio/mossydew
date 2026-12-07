@@ -301,6 +301,8 @@ button.task-row__folder:hover { background: var(--color-hover); }
 
 html[data-adhd="on"] .task-row { min-height: 3.75rem; }
 html[data-adhd="on"] .task-row--nested, html[data-adhd="on"] .task-row--dense { min-height: 3.25rem; }
+html[data-adhd="on"] .task-row :deep(.drop-check) { position: relative; width: 2.75rem; height: 2.75rem; padding: 0.375rem; border-width: 0; background-clip: content-box; }
+html[data-adhd="on"] .task-row :deep(.drop-check::before) { content: ""; position: absolute; inset: 0.375rem; border: 0.09375rem solid; border-color: inherit; border-style: inherit; border-radius: 50%; pointer-events: none; }
 html[data-adhd="on"] .task-row__actions :deep(.icon-button) { width: 2.75rem; height: 2.75rem; }
 html[data-adhd="on"] button.task-row__folder { justify-content: center; min-width: 2.75rem; min-height: 2.75rem; }
 html[data-adhd="on"] .task-row--dense .task-row__main { flex-direction: column; align-items: stretch; gap: 0; }

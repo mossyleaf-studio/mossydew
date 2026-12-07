@@ -181,6 +181,7 @@ for (const viewport of VIEWPORTS) {
             await page.getByRole('menuitem', { name: 'Make it a subtask of…' }).tap();
             const dialog = page.getByRole('dialog', { name: 'Make it a subtask of…' });
             await expect(dialog.getByRole('button', { name: holder })).toBeVisible();
+            await expect(dialog.locator('.parent-sheet__choice').first()).toBeFocused();
 
             await expect(dialog.locator('h3')).toHaveText(['Home', 'Inbox', 'Work']);
             for (const title of [holder, host, loop, loose, desk]) await expect(dialog.getByRole('button', { name: title })).toBeVisible();
