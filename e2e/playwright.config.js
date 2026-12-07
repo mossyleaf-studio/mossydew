@@ -2,10 +2,10 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
     testDir: './tests',
-    workers: 1,
+    workers: Number(process.env.E2E_LANES ?? 1),
     reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
     use: {
-        baseURL: process.env.BASE_URL ?? 'http://php-e2e',
+        baseURL: `${process.env.BASE_URL ?? 'http://php-e2e'}:${8001 + Number(process.env.TEST_PARALLEL_INDEX ?? 0)}`,
         testIdAttribute: 'data-test',
         locale: 'en-GB',
         timezoneId: 'Europe/Paris',

@@ -30,7 +30,7 @@ make migration       # doctrine:migrations:diff after mapping changes
 make test            # PHPUnit; make test-unit / test-functional
 make test-js         # Vitest
 make deptrac / make cs / make cs-fix / make phpstan   # keep all at 0
-make e2e             # Playwright against php-e2e (APP_ENV=test)
+make e2e             # Playwright against php-e2e (APP_ENV=test), 4 lanes: one FrankenPHP worker and one database per lane (E2E_LANES=1 for one, 4 at most)
 make audit           # composer audit + npm audit (high and above)
 make qa              # the gate: the checks and e2e at the same time
 ```
