@@ -15,6 +15,16 @@ export async function switchAdhdOn(page) {
     await saved;
 }
 
+export const parisDay = (offset) => {
+    const [year, month, date] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()).split('-').map(Number);
+    return new Date(Date.UTC(year, month - 1, date + offset)).toISOString().slice(0, 10);
+};
+
+export async function seedCardFirst(page) {
+    const response = await page.request.post('/api/tasks', { data: { title: unique('Card first'), plan: 'today', quadrant: 'do_first', dueOn: parisDay(0) } });
+    expect(response.ok()).toBeTruthy();
+}
+
 export async function newProject(page, name) {
     await page.locator('.shell__rail').getByRole('button', { name: 'New project' }).click();
     await page.getByRole('dialog').getByLabel('Name').fill(name);

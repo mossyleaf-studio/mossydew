@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { row, signInWithAccount, unique } from './support/session.js';
+import { seedCardFirst } from './support/adhd.js';
 
 test.use({ viewport: { width: 820, height: 1180 } });
 
@@ -32,6 +33,7 @@ test('ADHD mode shows a fresh start instead of an empty streak', async ({ page }
     expect(box.width).toBeLessThan(160);
     await page.context().addCookies([{ name: 'locale', value: 'en', url: page.url() }]);
 
+    await seedCardFirst(page);
     await page.goto('/');
     const task = unique('Water the moss');
     await page.getByLabel('New task').fill(task);
