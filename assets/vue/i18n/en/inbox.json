@@ -37,6 +37,9 @@
         "back": "Back",
         "move": "Move to a project",
         "delete": "Delete",
+        "moved": "Moved to {project}.",
+        "estimate": "How long will it take?",
+        "optional": "Optional",
         "subtasks": "1 subtask goes with it | {count} subtasks go with it",
         "empty": {
             "title": "Nothing to sort",

@@ -77,8 +77,8 @@ watch(() => props.id, () => {
 const step = computed(() => nextStep(subtasks.value ?? []));
 const current = computed(() => step.value ?? task.value);
 const progress = computed(() => ({ done: (subtasks.value ?? []).filter((subtask) => subtask.done).length, total: (subtasks.value ?? []).length }));
-const parent = computed(() => (step.value ? task.value : task.value?.parentId ? { id: task.value.parentId, title: task.value.parentTitle } : null));
-const parentSteps = computed(() => (step.value ? subtasks.value : siblings.value) ?? []);
+const parent = computed(() => (task.value?.parentId ? { id: task.value.parentId, title: task.value.parentTitle } : task.value));
+const parentSteps = computed(() => (task.value?.parentId ? siblings.value : subtasks.value) ?? []);
 const lastOpenStep = computed(() => parent.value !== null && parentSteps.value.filter((subtask) => !subtask.done).length === 1);
 const doneLabel = computed(() => t(step.value || task.value?.parentId ? 'focus.stepDone' : 'focus.done'));
 const due = computed(() => dueWords(task.value?.dueOn, dates.today.value));

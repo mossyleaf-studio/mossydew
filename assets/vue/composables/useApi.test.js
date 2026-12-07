@@ -133,3 +133,33 @@ describe('useApi hold', () => {
         expect(reads).toBe(2);
     });
 });
+
+describe('useApi pending deletes', () => {
+    let useApi;
+    let pendingDeletes;
+
+    beforeEach(async () => {
+        vi.resetModules();
+        vi.stubGlobal('fetch', vi.fn(async () => ({
+            status: 200,
+            ok: true,
+            headers: new Headers(),
+            json: async () => [{ id: 'a', parentId: null }, { id: 's', parentId: 'a' }, { id: 'b', parentId: null }],
+        })));
+        vi.stubGlobal('document', { getElementById: () => null });
+        ({ useApi } = await import('./useApi.js'));
+        ({ pendingDeletes } = await import('../tasks/pendingDeletes.js'));
+    });
+
+    it('a followed list loses a pending task and gets it back without a new request', async () => {
+        const inbox = { value: null };
+        await useApi().load('/api/tasks/inbox', inbox);
+
+        pendingDeletes.add('a');
+        expect(inbox.value.map((task) => task.id)).toEqual(['b']);
+
+        pendingDeletes.delete('a');
+        expect(inbox.value.map((task) => task.id)).toEqual(['a', 's', 'b']);
+        expect(fetch).toHaveBeenCalledTimes(1);
+    });
+});

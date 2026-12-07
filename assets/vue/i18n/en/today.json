@@ -67,8 +67,9 @@
     "budget": {
         "total": "About {duration} planned.",
         "unestimated": "1 task has no duration. | {count} tasks have no duration.",
-        "full": "That's a full day. Want to move something to tomorrow?",
-        "lowEnergy": "That's a lot for a low-energy day. Want to move something to tomorrow?",
+        "full": "A full day.",
+        "lowEnergy": "A lot for a low-energy day.",
+        "more": "Move something?",
         "suggest": "Maybe “{title}” ({duration})?",
         "move": "Move to tomorrow",
         "moveLabel": "Move “{title}” to tomorrow",

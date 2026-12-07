@@ -328,6 +328,39 @@ test.describe('Focus screen', () => {
         await expect(page.getByRole('button', { name: 'Back to Today' })).toBeVisible();
     });
 
+    test('the parent question stays on screen while the last step of a top-level task is being completed', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const title = unique('Fox drawing');
+        const step = unique('Sketch');
+        const parent = await seedTask(page, title, { plan: 'today' });
+        await seedStep(page, parent, step);
+        await page.goto(`/focus/${parent}`);
+
+        let release;
+        const gate = new Promise((resolve) => { release = resolve; });
+        await page.route('**/api/tasks/*/complete', async (route) => {
+            await gate;
+            await route.continue();
+        });
+        const errors = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+
+        await page.getByRole('checkbox', { name: `Complete “${step}”` }).click();
+        const question = page.getByText(`That was the last step. Is “${title}” done?`);
+        await expect(question).toBeVisible();
+        const done = completed(page);
+        await page.getByRole('button', { name: "Yes, it's done" }).click();
+        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+        await expect(question).toBeVisible();
+        expect(errors).toEqual([]);
+
+        release();
+        await done;
+        await dismissCelebration(page);
+        await expect(page.getByRole('button', { name: 'Back to Today' })).toBeVisible();
+    });
+
     test('Not yet on a focused last step adds the next one and offers it', async ({ page }) => {
         await freshAccount(page);
         await switchAdhdOn(page);

@@ -34,7 +34,8 @@ const touchHeight = async (page, locator) => {
     return (await locator.evaluate((element) => element.offsetHeight)) / rem;
 };
 const total = (page) => page.locator('.day-budget__total');
-const note = (page) => page.getByText("That's a full day. Want to move something to tomorrow?");
+const more = (page) => page.getByRole('button', { name: 'Move something?' });
+const box = (page) => page.locator('.day-budget__note');
 
 test.describe('Duration and day budget', () => {
     test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true });
@@ -72,20 +73,27 @@ test.describe('Duration and day budget', () => {
         await dayOf(page, [120, 120, 30, null]);
 
         await expect(total(page)).toHaveText('About 4 h 30 min planned. 1 task has no duration.');
-        await expect(note(page)).toHaveCount(0);
+        await expect(more(page)).toHaveCount(0);
     });
 
-    test('over 5 hours the note suggests the last task and moves it to tomorrow', async ({ page }) => {
+    test('over 5 hours a collapsed line offers the largest task and moves it to tomorrow', async ({ page }) => {
         await freshAccount(page);
         await switchAdhdOn(page);
-        await dayOf(page, [120, 120, 30, null]);
-        const last = unique('Last one');
-        await todayTask(page, last, 60);
+        await seedCardFirst(page);
+        for (const minutes of [60, 60, 60, 5]) await todayTask(page, unique('Small'), minutes);
+        const big = unique('Big one');
+        await todayTask(page, big, 120);
         await page.goto('/');
 
-        await expect(note(page)).toBeVisible();
-        await expect(page.getByText(`Maybe “${last}” (1 h)?`)).toBeVisible();
-        const move = page.getByRole('button', { name: `Move “${last}” to tomorrow` });
+        await expect(total(page)).toHaveText('About 5 h 5 min planned. 1 task has no duration. A full day.');
+        await expect(more(page)).toHaveAttribute('aria-expanded', 'false');
+        expect(await touchHeight(page, more(page))).toBeGreaterThanOrEqual(2.74);
+        await expect(box(page)).toBeHidden();
+
+        await more(page).click();
+        await expect(more(page)).toHaveAttribute('aria-expanded', 'true');
+        await expect(page.getByText(`Maybe “${big}” (2 h)?`)).toBeVisible();
+        const move = page.getByRole('button', { name: `Move “${big}” to tomorrow` });
         expect(await touchHeight(page, move)).toBeGreaterThanOrEqual(2.74);
         const planned = page.waitForResponse((response) => response.url().endsWith('/plan') && response.ok());
         await move.focus();
@@ -93,9 +101,9 @@ test.describe('Duration and day budget', () => {
         await planned;
         await expect(total(page)).toBeFocused();
 
-        await expect(row(page, last)).toHaveCount(0);
-        await expect(total(page)).toHaveText('About 4 h 30 min planned. 1 task has no duration.');
-        await expect(note(page)).toHaveCount(0);
+        await expect(row(page, big)).toHaveCount(0);
+        await expect(total(page)).toHaveText('About 3 h 5 min planned. 1 task has no duration.');
+        await expect(more(page)).toHaveCount(0);
     });
 
     test('No, keep my day hides the note for the rest of the day', async ({ page }) => {
@@ -103,13 +111,29 @@ test.describe('Duration and day budget', () => {
         await switchAdhdOn(page);
         await dayOf(page, [240, 120]);
 
+        await expect(total(page)).toHaveText('About 6 h planned. A full day.');
+        await more(page).click();
         await page.getByRole('button', { name: 'No, keep my day' }).click();
-        await expect(note(page)).toHaveCount(0);
+        await expect(more(page)).toHaveCount(0);
         await expect(total(page)).toBeFocused();
+        await expect(total(page)).toHaveText('About 6 h planned.');
 
         await page.reload();
         await expect(total(page)).toHaveText('About 6 h planned.');
-        await expect(note(page)).toHaveCount(0);
+        await expect(more(page)).toHaveCount(0);
+    });
+
+    test('the note is collapsed again after coming back to Today', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        await dayOf(page, [240, 120]);
+
+        await more(page).click();
+        await expect(more(page)).toHaveAttribute('aria-expanded', 'true');
+        await page.locator('.shell__rail').getByRole('link', { name: 'Inbox' }).click();
+        await page.locator('.shell__rail').getByRole('link', { name: 'Today' }).click();
+        await expect(more(page)).toHaveAttribute('aria-expanded', 'false');
+        await expect(box(page)).toBeHidden();
     });
 
     test('Focus: an estimate gives the timer a matching chip', async ({ page }) => {
