@@ -1,12 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { row, signInWithAccount, unique } from './support/session.js';
+import { row, signInFast, unique } from './support/session.js';
 import { parisDay, seedCardFirst } from './support/adhd.js';
 
 async function signInFresh(page) {
     const account = unique('fresh').replace(' ', '-');
-    await page.goto('/login');
-    await signInWithAccount(page, account, { email: `${account}@mossyleaf.test`, name: 'Ada' });
-    await page.waitForURL('/');
+    await signInFast(page, account, { email: `${account}@mossyleaf.test`, name: 'Ada' });
 }
 
 async function seed(page, title, data = {}) {

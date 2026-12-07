@@ -34,3 +34,7 @@ when@test:
         App\Tests\Support\FakeAccounts:
             decorates: http_client
             arguments: ['@.inner']
+
+        App\Tests\Support\EndToEndSignInController:
+            autowire: true
+            tags: [controller.service_arguments]

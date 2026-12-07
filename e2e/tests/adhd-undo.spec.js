@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { row, signInWithAccount, unique } from './support/session.js';
+import { row, signInFast, unique } from './support/session.js';
 import { seedCardFirst } from './support/adhd.js';
 
 test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true });
@@ -8,9 +8,7 @@ const MIN_TOUCH_REM = 2.75;
 
 async function signInFresh(page) {
     const account = unique('undo').replace(' ', '-');
-    await page.goto('/login');
-    await signInWithAccount(page, account, { email: `${account}@mossyleaf.test`, name: 'Ada' });
-    await page.waitForURL('/');
+    await signInFast(page, account, { email: `${account}@mossyleaf.test`, name: 'Ada' });
 }
 
 async function seed(page, title, data = {}) {

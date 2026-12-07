@@ -11,14 +11,24 @@ CHECKS_AFTER = test-timing
 E2E_ENV = -e TEST_TOKEN=1
 E2E_RESET = $(EXEC) php-e2e curl -sf -X POST http://localhost:2019/frankenphp/workers/restart
 E2E_LANES ?= 4
+PHPUNIT_PROCESSES ?= 4
 
 include common.mk
 include android.mk
 
+crap: PHPUNIT = php -d pcov.enabled=1 vendor/bin/paratest --processes=$(PHPUNIT_PROCESSES) --passthru-php="'-d' 'pcov.enabled=1'"
+test: db-test-lanes
+
 IOS_SDK = $(shell xcrun --show-sdk-path)
 IOS_TYPECHECK = swiftc -typecheck -swift-version 6 -parse-as-library -target arm64-apple-ios17.0-macabi -sdk $(IOS_SDK) -F $(IOS_SDK)/System/iOSSupport/System/Library/Frameworks -I $(IOS_SDK)/System/iOSSupport/usr/lib/swift
 
-.PHONY: ios ios-typecheck test-timing
+.PHONY: ios ios-typecheck test-timing db-test-lanes
+
+db-test-lanes: db-test ## Copy the migrated test database for each paratest process (app_test1 … app_test$(PHPUNIT_PROCESSES))
+	token=1; while [ $$token -le $(PHPUNIT_PROCESSES) ]; do \
+		$(EXEC) database psql -U $(POSTGRES_USER) -d postgres -q -c "DROP DATABASE IF EXISTS app_test$$token WITH (FORCE)" -c "CREATE DATABASE app_test$$token TEMPLATE app_test" || exit 1; \
+		token=$$((token + 1)); \
+	done
 
 test-timing: ## Wall-clock budgets (#[Group('timing')]), without coverage
 	$(PHP) php bin/phpunit --group timing

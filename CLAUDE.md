@@ -27,7 +27,8 @@ make up              # php + database + node (Vite dev server :5174) + mock moss
 make db              # create + migrate dev DB
 make fixtures        # demo data (fixtures/Story)
 make migration       # doctrine:migrations:diff after mapping changes
-make test            # PHPUnit; make test-unit / test-functional
+make test            # PHPUnit (serial, app_test); make test-unit / test-functional
+make crap            # PHPUnit with pcov through paratest in PHPUNIT_PROCESSES processes (default 4), each on its own app_testN database (make db-test-lanes), then bin/crap
 make test-js         # Vitest
 make deptrac / make cs / make cs-fix / make phpstan   # keep all at 0
 make e2e             # Playwright against php-e2e (APP_ENV=test), 4 lanes: one FrankenPHP worker and one database per lane (E2E_LANES=1 for one, 4 at most)
@@ -60,6 +61,7 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
 - **Sign-in = mossyleaf accounts** (Authentik at `accounts.mossyleaf.studio`, project `~/Sites/mossyleaf-studio/accounts`, shared with MossyTrunk): no password, sign-up or invitation code here. Accounts are invited in Authentik and need its `mossydew` group. `/login` redirects there (OIDC code flow + PKCE, `OidcSingleSignOn`), `/login/check` (`AccountsAuthenticator`) exchanges the code, reads userinfo and runs `SignInHandler`: user found by `accountId` (OIDC `sub`), else an existing user with the same email is linked, else a new user + player is created. Config: `ACCOUNTS_URL`, `OIDC_*` env vars.
 - Dev and e2e use a mock OIDC server (`oidc` service, http://localhost:8091): type `demo` (fixture account) or any name plus claims `{"email": "…", "name": "…"}` for a new account. PHPUnit uses `Tests\Support\FakeAccounts` (`https://accounts.test`).
 - Session firewall with the `AccountsAuthenticator`, sessions in PostgreSQL (`PdoSessionHandler`), remember-me always on (so phones stay signed in), CSRF logout that also ends the mossyleaf session. The JSON API uses the session cookie; `SameOriginGuard` rejects cross-site writes.
+- Playwright signs in through the test-only `POST /login/e2e` (`Tests\Support\EndToEndSignInController`, routed under `when@test` only, so 404 in dev and prod); `auth.spec.js` keeps the real OIDC flow.
 - Sync between devices = same account; the server is the source of truth, the SPA refetches on focus and every minute while visible.
 
 ## Frontend — `assets/`
@@ -81,7 +83,7 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
 
 ## Testing expectations
 
-- Every `src` method keeps a CRAP score ≤ 10, checked by `make crap` (PHPUnit with pcov coverage, then `bin/crap` on the Crap4J report; part of `make qa` and the CI checks job): a method above complexity 10 is split, a lower one gets tests. Wall-clock budgets carry `#[Group('timing')]` and run outside coverage (`make test-timing`).
+- Every `src` method keeps a CRAP score ≤ 10, checked by `make crap` (paratest in `PHPUNIT_PROCESSES` processes, default 4, each on its own `app_testN` database, with pcov coverage, then `bin/crap` on the Crap4J report; part of `make qa` and the CI checks job): a method above complexity 10 is split, a lower one gets tests. Wall-clock budgets carry `#[Group('timing')]` and run outside coverage (`make test-timing`).
 - PHPStan level 10 on `src`, `tests`, `fixtures`; ignores only in `phpstan.dist.neon`.
 - Unit test every business rule; functional test every handler (KernelTestCase, real DB) and endpoint (WebTestCase); Playwright for user journeys.
 

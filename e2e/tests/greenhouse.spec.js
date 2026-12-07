@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { row, signInWithAccount, unique } from './support/session.js';
+import { row, signInFast, unique } from './support/session.js';
 
 const railDew = (page) => page.locator('.shell__rail [data-test=dew] .tabular');
 
@@ -11,9 +11,7 @@ async function createPlantTask(page, title) {
 
 test('completed tasks feed a greenhouse whose mosses raise every task reward', async ({ page }) => {
     const account = unique('greenhouse').replace(' ', '-');
-    await page.goto('/login');
-    await signInWithAccount(page, account, { email: `${account}@mossyleaf.test`, name: 'Gardener' });
-    await page.waitForURL('/');
+    await signInFast(page, account, { email: `${account}@mossyleaf.test`, name: 'Gardener' });
     await expect(railDew(page)).toHaveText('0');
 
     for (const title of ['Sow the basil', 'Prune the ferns', 'Repot the cactus', 'Mulch the beds', 'Water the moss', 'Rake the leaves'].map(unique)) {

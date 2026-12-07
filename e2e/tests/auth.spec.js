@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signIn, signInWithAccount, unique } from './support/session.js';
+import { signInWithAccount, unique } from './support/session.js';
 
 test('signed-out visitors sign in with their mossyleaf account', async ({ page }) => {
     await page.goto('/');
@@ -21,7 +21,9 @@ test('a new mossyleaf account starts with an empty herbarium', async ({ page }) 
 });
 
 test('signing out also signs out of the mossyleaf account', async ({ page }) => {
-    await signIn(page);
+    await page.goto('/login');
+    await signInWithAccount(page, 'demo');
+    await page.waitForURL('/');
     await page.goto('/settings');
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page.locator('input[name="username"]')).toBeVisible();

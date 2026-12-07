@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { row, signIn, signInWithAccount, unique } from './support/session.js';
+import { row, signIn, signInFast, unique } from './support/session.js';
 
 test('pointing at a task in all tasks shows its actions without resizing its line', async ({ page }) => {
     await signIn(page);
@@ -23,9 +23,7 @@ test('pointing at a task in all tasks shows its actions without resizing its lin
 
 test('all tasks folds the subtasks of a task until it is opened', async ({ page }) => {
     const account = unique('bryum').replace(' ', '-');
-    await page.goto('/login');
-    await signInWithAccount(page, account, { email: `${account}@mossyleaf.test`, name: 'Moss' });
-    await page.waitForURL('/');
+    await signInFast(page, account, { email: `${account}@mossyleaf.test`, name: 'Moss' });
 
     await page.locator('.shell__rail').getByRole('button', { name: 'New project' }).click();
     await page.getByRole('dialog').getByLabel('Name').fill('Album');
