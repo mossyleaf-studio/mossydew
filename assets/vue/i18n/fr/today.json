@@ -36,6 +36,9 @@
     },
     "next": {
         "title": "À faire maintenant",
+        "pick": "Faire maintenant",
+        "pickLabel": "Faire « {title} » maintenant",
+        "moved": "Reportée à demain : « {title} »",
         "reason": {
             "started": "Vous l’avez déjà commencée",
             "do_first": "Important et urgent",

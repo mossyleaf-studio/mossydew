@@ -35,7 +35,7 @@ final readonly class ListTodayTasksHandler
             TaskView::list(array_values(array_filter($open, static fn (Task $task): bool => !$task->waitsFromEarlier($today)))),
             TaskView::list(array_values(array_filter($open, static fn (Task $task): bool => $task->waitsFromEarlier($today)))),
             TaskView::list($this->tasks->completedBetween(Day::startOf($today, $zone), Day::startOf($today->modify('+1 day'), $zone))),
-            null === $lowEnergy ? null : array_map(NextView::of(...), \array_slice($this->policy->suggest($open, $today, $lowEnergy), 0, 5)),
+            null === $lowEnergy ? null : array_map(NextView::of(...), $this->policy->suggest($open, $today, $lowEnergy)),
             $lowEnergy,
         );
     }
