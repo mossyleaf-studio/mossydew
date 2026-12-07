@@ -7,6 +7,7 @@ namespace App\Application\Planning\ListWidgetTasks;
 use App\Application\Identity\CurrentUser;
 use App\Application\Planning\TaskQueries;
 use App\Application\Planning\Today;
+use App\Domain\Planning\NextTaskPolicy;
 use App\Domain\Planning\Task;
 use App\Domain\Shared\Day;
 
@@ -16,6 +17,7 @@ final readonly class ListWidgetTasksHandler
         private TaskQueries $tasks,
         private Today $today,
         private CurrentUser $currentUser,
+        private NextTaskPolicy $policy,
     ) {
     }
 
@@ -24,14 +26,16 @@ final readonly class ListWidgetTasksHandler
         $today = $this->today->date();
         $user = $this->currentUser->get();
         $theme = $user->theme();
+        $open = $this->tasks->openForDay($today);
 
         return new WidgetView(
             (string) Day::format($today),
             null === $theme ? null : ['background' => $theme->background, 'accent' => $theme->accent, 'dark' => $theme->isDark()],
             [
-                ...self::nested($this->tasks->openForDay($today)),
+                ...self::nested($open),
                 ...self::nested($this->tasks->completedBetween(Day::startOf($today, $user->zone()), Day::startOf($today->modify('+1 day'), $user->zone()))),
             ],
+            $user->usesAdhdMode() ? array_map(WidgetNextView::of(...), \array_slice($this->policy->suggest($open, $today), 0, 3)) : null,
         );
     }
 

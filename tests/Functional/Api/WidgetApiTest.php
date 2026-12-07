@@ -108,6 +108,25 @@ final class WidgetApiTest extends WebTestCase
         self::assertSame(['background' => '#1d201b', 'accent' => '#93bb6c', 'dark' => true], Json::at(self::body($client), 'theme'));
     }
 
+    public function testAdhdModeAddsTheNextTasksOfTheTokensOwnerOnly(): void
+    {
+        $client = self::signedInClient();
+        self::task($client, ['title' => 'Not mine', 'plan' => 'today', 'dueOn' => '2026-10-06']);
+        $client->loginUser(SecurityUser::fromUser(self::createUser()));
+        $vet = self::task($client, ['title' => 'Vet', 'plan' => 'today', 'dueOn' => '2026-10-06']);
+        $token = self::deviceToken($client);
+
+        self::asDevice($client, $token, 'GET', '/widget/today');
+        self::assertSame(['date', 'theme', 'tasks'], array_keys(self::body($client)));
+
+        $client->jsonRequest('PUT', '/api/me/adhd-mode', ['enabled' => true]);
+        self::assertResponseIsSuccessful();
+        self::asDevice($client, $token, 'GET', '/widget/today');
+
+        self::assertSame(['date', 'theme', 'tasks', 'next'], array_keys(self::body($client)));
+        self::assertSame([['id' => $vet, 'title' => 'Vet', 'parentTitle' => null, 'reason' => 'due', 'dueOn' => '2026-10-06']], Json::array(self::body($client), 'next'));
+    }
+
     public function testTickingInTheWidgetCompletesTheTaskLikeTheApp(): void
     {
         $client = self::signedInClient();

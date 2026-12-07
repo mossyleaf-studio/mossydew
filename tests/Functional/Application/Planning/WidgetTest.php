@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Application\Planning;
 
+use App\Application\Identity\ChooseAdhdMode\ChooseAdhdModeHandler;
 use App\Application\Identity\ChooseTheme\ChooseThemeHandler;
 use App\Application\Planning\ClassifyTask\ClassifyTask;
 use App\Application\Planning\ClassifyTask\ClassifyTaskHandler;
+use App\Application\Planning\ListTodayTasks\ListTodayTasksHandler;
 use App\Application\Planning\ListWidgetTasks\ListWidgetTasksHandler;
+use App\Application\Planning\ListWidgetTasks\WidgetNextView;
 use App\Application\Planning\ListWidgetTasks\WidgetTaskView;
 use App\Application\Planning\ListWidgetTasks\WidgetView;
 use App\Domain\Identity\Theme;
@@ -101,6 +104,52 @@ final class WidgetTest extends KernelTestCase
         self::getContainer()->get(ChooseThemeHandler::class)(Theme::of('#1D201B', '#93bb6c'));
 
         self::assertSame(['background' => '#1d201b', 'accent' => '#93bb6c', 'dark' => true], $this->widget()->theme);
+    }
+
+    public function testNextIsOnlyForAdhdMode(): void
+    {
+        self::actAsNewUser();
+        self::createTask('Vet', PlanShortcut::Today);
+
+        $before = $this->widget();
+        self::getContainer()->get(ChooseAdhdModeHandler::class)(true);
+        $after = $this->widget();
+
+        self::assertNull($before->next);
+        self::assertEquals($before->tasks, $after->tasks);
+        self::assertSame(['Vet'], array_map(static fn (WidgetNextView $next): string => $next->title, $after->next ?? []));
+    }
+
+    public function testNextIsEmptyWhenNothingIsOpen(): void
+    {
+        self::actAsNewUser();
+        self::getContainer()->get(ChooseAdhdModeHandler::class)(true);
+
+        self::assertSame([], $this->widget()->next);
+    }
+
+    public function testNextSuggestsTheFirstThreeOfTheNextUpCard(): void
+    {
+        self::actAsNewUser();
+        self::getContainer()->get(ChooseAdhdModeHandler::class)(true);
+        self::createTask('Water', PlanShortcut::Today, quadrant: Quadrant::DoFirst);
+        self::createTask('Plant', PlanShortcut::Today, quadrant: Quadrant::Schedule);
+        self::createTask('Compost', PlanShortcut::Today, quadrant: Quadrant::Eliminate);
+        $drawing = self::createTask('Drawing', PlanShortcut::Today, quadrant: Quadrant::Schedule);
+        $sketch = self::addSubtask($drawing, 'Sketch');
+        self::addSubtask($drawing, 'Colour');
+        self::completeTask($sketch);
+        self::createTask('Missed deadline', dueOn: '2026-10-01', quadrant: Quadrant::Delegate);
+
+        $next = $this->widget()->next ?? [];
+
+        self::assertSame([
+            ['Missed deadline', null, 'due', '2026-10-01'],
+            ['Colour', 'Drawing', 'started', null],
+            ['Water', null, 'do_first', null],
+        ], array_map(static fn (WidgetNextView $view): array => [$view->title, $view->parentTitle, $view->reason, $view->dueOn], $next));
+        $todayNext = self::getContainer()->get(ListTodayTasksHandler::class)()->next ?? [];
+        self::assertSame($todayNext[0]->task->id, $next[0]->id);
     }
 
     private function widget(): WidgetView
