@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { row, signInFast, unique } from './support/session.js';
-import { seedCardFirst } from './support/adhd.js';
+import { seedCardFirst, seedStep } from './support/adhd.js';
 
 test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true });
 
@@ -45,6 +45,13 @@ const touchHeight = async (page, locator) => {
     const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
     return (await locator.evaluate((element) => element.offsetHeight)) / rem;
 };
+
+const centreHit = (locator) => locator.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+});
+const timerValue = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('mossydew.focus')));
+const focusDone = (page) => page.locator('.focus__actions').getByRole('button', { name: 'Done', exact: true });
 
 const toast = (page) => page.getByTestId('toast');
 const undo = (page) => toast(page).getByRole('button', { name: 'Undo' });
@@ -163,9 +170,99 @@ test('ADHD on: Done on the Focus screen can be undone', async ({ page }) => {
     await page.goto(`/focus/${id}`);
     await page.getByRole('button', { name: 'Done', exact: true }).click();
     await expect(page.locator('.empty-state__title', { hasText: `“${title}” is done` })).toBeVisible();
+    expect(await centreHit(page.getByRole('button', { name: 'Back to Today' }))).toBe(true);
     await undo(page).click();
 
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    expect(await timerValue(page)).toBeNull();
+});
+
+for (const [label, size] of [['portrait', { width: 820, height: 1180 }], ['landscape', { width: 1180, height: 820 }]]) {
+    test(`ADHD on, iPad ${label}: after Step done on Focus the toast leaves the next Step done and the step check free`, async ({ page }) => {
+        await page.setViewportSize(size);
+        await signInFresh(page);
+        await warmUp(page);
+        const parent = await seed(page, unique('Fox drawing'));
+        for (const name of ['Step 1', 'Step 2', 'Step 3']) await seedStep(page, parent, unique(name));
+        await adhdOn(page);
+        await page.goto(`/focus/${parent}`);
+        const stepDone = page.locator('.focus__actions').getByRole('button', { name: 'Step done' });
+
+        await stepDone.click();
+
+        await expect(undo(page)).toBeVisible();
+        await expect(page.getByText('1 / 3 steps done')).toBeVisible();
+        expect(await centreHit(page.locator('.focus__step').getByRole('checkbox'))).toBe(true);
+        await stepDone.scrollIntoViewIfNeeded();
+        expect(await centreHit(stepDone)).toBe(true);
+        await stepDone.click();
+        await expect(page.getByText('2 / 3 steps done')).toBeVisible();
+    });
+}
+
+test('ADHD on: on Focus the toast sits at the top centre, on Today at the bottom right', async ({ page }) => {
+    await signInFresh(page);
+    await warmUp(page);
+    await seedCardFirst(page);
+    const focused = await seed(page, unique('Focused'));
+    await seed(page, unique('Other'));
+    const bTitle = unique('Listed');
+    await seed(page, bTitle);
+    await adhdOn(page);
+    const viewport = page.viewportSize();
+
+    await page.goto(`/focus/${focused}`);
+    await focusDone(page).click();
+    const high = await toast(page).first().boundingBox();
+    expect(high.y).toBeLessThan(viewport.height * 0.25);
+    expect(Math.abs(high.x + high.width / 2 - viewport.width / 2)).toBeLessThan(16);
+    expect(await touchHeight(page, toast(page).first().getByRole('button', { name: 'Close' }))).toBeGreaterThanOrEqual(MIN_TOUCH_REM - 0.01);
+
+    await page.goto('/');
+    await check(page, bTitle, 'Complete').click();
+    const low = await toast(page).filter({ hasText: bTitle }).boundingBox();
+    expect(low.y + low.height).toBeGreaterThan(viewport.height / 2);
+    expect(low.x + low.width).toBeGreaterThan(viewport.width / 2);
+    expect(await touchHeight(page, toast(page).filter({ hasText: bTitle }).getByRole('button', { name: 'Close' }))).toBeGreaterThanOrEqual(MIN_TOUCH_REM - 0.01);
+});
+
+test('ADHD on: Undo of a Focus Done brings the running timer back with its end time', async ({ page }) => {
+    await signInFresh(page);
+    await warmUp(page);
+    const title = unique('Timed');
+    const id = await seed(page, title);
+    await adhdOn(page);
+    await page.goto(`/focus/${id}`);
+    await page.getByRole('button', { name: 'Start 5 minutes' }).click();
+    const before = await timerValue(page);
+
+    await focusDone(page).click();
+    await expect(page.locator('.empty-state__title', { hasText: `“${title}” is done` })).toBeVisible();
+    await expect.poll(() => timerValue(page)).toBeNull();
+    await undo(page).click();
+
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await expect(page.locator('.focus-timer__bar')).toHaveAttribute('aria-valuetext', /min left/);
+    await expect(page.getByRole('button', { name: 'Start 5 minutes' })).toHaveCount(0);
+    expect((await timerValue(page)).endsAt).toBe(before.endsAt);
+});
+
+test('ADHD on: the rail XP is up to date after a completion on Focus', async ({ page }) => {
+    await signInFresh(page);
+    await warmUp(page);
+    const title = unique('Xp');
+    const id = await seed(page, title);
+    await adhdOn(page);
+    const before = await xp(page).getAttribute('aria-valuenow');
+
+    await page.goto(`/focus/${id}`);
+    await focusDone(page).click();
+    await expect(page.locator('.empty-state__title', { hasText: `“${title}” is done` })).toBeVisible();
+    await page.getByRole('button', { name: 'Back to Today' }).click();
+
+    await expect(page).toHaveURL('/');
+    await expect(page.locator('.shell__rail')).toBeVisible();
+    await expect(xp(page)).not.toHaveAttribute('aria-valuenow', before);
 });
 
 test('ADHD on: undoing the last subtask reopens it and its parent (S3, S4)', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STALE_AFTER, isOver, isStale, justEnded, minutesLeft, parse, remaining, start } from './timer.js';
+import { STALE_AFTER, isOver, isStale, justEnded, minutesLeft, parse, remaining, resumable, start } from './timer.js';
 
 const MIN = 60_000;
 const NOW = Date.UTC(2026, 11, 6, 14, 30);
@@ -55,6 +55,24 @@ describe('parse', () => {
     it('returns a valid timer', () => {
         const fifteen = start('t1', 15, NOW);
         expect(parse(JSON.stringify(fifteen), NOW)).toEqual(fifteen);
+    });
+});
+
+describe('resumable', () => {
+    it('restores a snapshot that has not ended when no timer runs', () => {
+        expect(resumable(timer, null, NOW + 2 * MIN)).toBe(true);
+    });
+
+    it('never restores an ended snapshot', () => {
+        expect([resumable(timer, null, timer.endsAt), resumable(timer, null, timer.endsAt + 1)]).toEqual([false, false]);
+    });
+
+    it('keeps a timer that runs meanwhile, on another task or this one', () => {
+        expect([resumable(timer, start('t2', 15, NOW + MIN), NOW + MIN), resumable(timer, timer, NOW + MIN)]).toEqual([false, false]);
+    });
+
+    it('does nothing without a snapshot', () => {
+        expect(resumable(null, null, NOW)).toBe(false);
     });
 });
 

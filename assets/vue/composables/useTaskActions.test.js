@@ -140,6 +140,32 @@ describe('useTaskActions', () => {
             expect(mocks.toast.dismiss).toHaveBeenCalledWith(7);
         });
 
+        it('runs onUndo once after a successful Undo', async () => {
+            mocks.api.post.mockResolvedValue({});
+            const onUndo = vi.fn();
+            await actions.complete(task, { onUndo });
+            expect(onUndo).not.toHaveBeenCalled();
+            await mocks.toast.success.mock.calls[0][1].run();
+            expect(onUndo).toHaveBeenCalledOnce();
+        });
+
+        it('does not run onUndo when the reopen fails', async () => {
+            mocks.api.post.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('gone'));
+            const onUndo = vi.fn();
+            await actions.complete(task, { onUndo });
+            await mocks.toast.success.mock.calls[0][1].run();
+            expect(onUndo).not.toHaveBeenCalled();
+            expect(mocks.toast.error).toHaveBeenCalledWith('gone');
+        });
+
+        it('does not run onUndo when the toast expires', async () => {
+            mocks.api.post.mockResolvedValue({});
+            const onUndo = vi.fn();
+            await actions.complete(task, { onUndo });
+            mocks.toast.success.mock.calls[0][1].expire();
+            expect(onUndo).not.toHaveBeenCalled();
+        });
+
         it('forgets the toast once it expires', async () => {
             mocks.api.post.mockResolvedValue({});
             mocks.toast.success.mockReturnValue(3);

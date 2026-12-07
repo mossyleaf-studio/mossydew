@@ -2,9 +2,11 @@
 import { X } from '../../icons.js';
 import { ToastAction, ToastClose, ToastDescription, ToastProvider, ToastRoot, ToastViewport } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { useToast } from '../../composables/useToast.js';
 
 const { t } = useI18n();
+const route = useRoute();
 const { toasts, dismiss, act } = useToast();
 </script>
 
@@ -23,7 +25,7 @@ const { toasts, dismiss, act } = useToast();
             <ToastAction v-if="toast.action" class="toast__action" :alt-text="toast.action.label" @click="act(toast)">{{ toast.action.label }}</ToastAction>
             <ToastClose class="toast__close" :aria-label="t('common.close')"><X size="1rem" aria-hidden="true" /></ToastClose>
         </ToastRoot>
-        <ToastViewport class="toast-host" />
+        <ToastViewport :class="['toast-host', { 'toast-host--top': route.name === 'focus' }]" />
     </ToastProvider>
 </template>
 
@@ -48,4 +50,9 @@ const { toasts, dismiss, act } = useToast();
 @keyframes toast-in { from { opacity: 0; transform: translateY(0.5rem); } }
 @keyframes toast-out { to { opacity: 0; transform: translateY(0.5rem); } }
 @media (max-width: 48rem) { .toast-host { bottom: calc(5.5rem + env(safe-area-inset-bottom)); } }
+.toast-host.toast-host--top { top: calc(var(--space-4) + env(safe-area-inset-top)); right: 0; bottom: auto; left: 0; margin-inline: auto; }
+.toast-host--top .toast[data-state="open"] { animation-name: toast-in-top; }
+.toast-host--top .toast[data-state="closed"] { animation-name: toast-out-top; }
+@keyframes toast-in-top { from { opacity: 0; transform: translateY(-0.5rem); } }
+@keyframes toast-out-top { to { opacity: 0; transform: translateY(-0.5rem); } }
 </style>

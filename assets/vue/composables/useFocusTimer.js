@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { isStale, parse, start } from '../focus/timer.js';
+import { isStale, parse, resumable, start } from '../focus/timer.js';
 import { useSound } from './useSound.js';
 
 const KEY = 'mossydew.focus';
@@ -38,6 +38,9 @@ export function useFocusTimer() {
         },
         clear(taskId) {
             if (timer.value?.taskId === taskId) save(null);
+        },
+        resume(snapshot) {
+            if (resumable(snapshot, timer.value, Date.now())) save(snapshot);
         },
     };
 }
