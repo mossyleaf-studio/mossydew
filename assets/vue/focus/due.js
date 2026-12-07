@@ -1,8 +1,13 @@
-import { daysBetween } from '../tasks/days.js';
+import { daysBetween, pastDay } from '../tasks/days.js';
 
-export function dueWords(dueOn, today) {
-    if (!dueOn) return null;
-    const count = daysBetween(today, dueOn);
-    if (count === 0 || count === 1) return { key: count ? 'tomorrow' : 'today', count, format: null };
-    return { key: count > 0 ? 'soon' : 'past', count, format: Math.abs(count) < 7 ? 'weekday' : 'short' };
+export function wasDueText(day, today, t, dates) {
+    const when = pastDay(day, today);
+    return t(`tasks.wasDue.${when}`, { weekday: dates.weekday(day), date: when === 'past' ? dates.short(day) : dates.dayMonth(day) });
+}
+
+export function dueText(day, today, t, dates) {
+    const count = daysBetween(today, day);
+    if (count < 0) return wasDueText(day, today, t, dates);
+    if (count < 2) return t(count ? 'focus.due.tomorrow' : 'focus.due.today');
+    return t('focus.due.soon', { count, day: count < 7 ? dates.weekday(day) : dates.short(day) });
 }

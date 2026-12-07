@@ -37,6 +37,9 @@ test('Moss Mysteries is opt-in, its first case shows every clue, and it remember
     await signInAsSleuth(page);
 
     const rail = page.locator('.shell__rail');
+    const garden = page.getByRole('navigation', { name: 'Garden' });
+    await rail.getByRole('link', { name: 'Garden', exact: true }).click();
+    await expect(garden.getByRole('link', { name: 'Mysteries' })).toHaveCount(0);
     await expect(rail.getByRole('link', { name: 'Mysteries' })).toHaveCount(0);
 
     await page.goto('/settings');
@@ -46,8 +49,10 @@ test('Moss Mysteries is opt-in, its first case shows every clue, and it remember
     await toggle.click();
     await expect(toggle).toBeChecked();
     await saved;
-    await rail.getByRole('link', { name: 'Mysteries' }).click();
+    await rail.getByRole('link', { name: 'Garden', exact: true }).click();
+    await garden.getByRole('link', { name: 'Mysteries' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Moss Mysteries' })).toBeVisible();
+    await expect(rail.getByRole('link', { name: 'Mysteries' })).toHaveCount(0);
 
     await page.getByTestId('open-case').click();
     await expect(page.getByTestId('board')).toBeVisible({ timeout: 20_000 });

@@ -4,8 +4,7 @@
     "due": {
         "today": "Due today",
         "tomorrow": "Due tomorrow",
-        "soon": "Due {day}, in {count} days",
-        "past": "Was due {day}"
+        "soon": "Due {day}, in {count} days"
     },
     "next": {
         "title": "Next step",

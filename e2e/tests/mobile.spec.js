@@ -4,13 +4,16 @@ import { row, signIn, unique } from './support/session.js';
 test('the tab bar navigates on a phone', async ({ page }) => {
     await signIn(page);
     await expect(page.locator('.shell__strip .player-progress')).toBeVisible();
-    await page.locator('.shell__tabs').getByRole('link', { name: 'Matrix' }).click();
+    await expect(page.locator('.shell__tabs .shell__tab')).toHaveText(['Today', 'Inbox', 'Upcoming', 'Garden', 'Menu']);
+    await page.locator('.shell__tabs').getByRole('link', { name: 'Upcoming' }).click();
+    await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Matrix' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Matrix' })).toBeVisible();
+    await expect(page.locator('.shell__tabs').getByRole('link', { name: 'Upcoming' })).toHaveClass(/shell__tab--active/);
     await page.locator('.shell__tabs').getByRole('link', { name: 'Inbox' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Inbox' })).toBeVisible();
     await page.locator('.shell__tabs').getByRole('button', { name: 'Menu' }).click();
     const menu = page.getByRole('dialog', { name: 'Menu' });
-    await menu.getByRole('link', { name: 'Projects' }).click();
+    await menu.getByRole('link', { name: 'All projects' }).click();
     await expect(menu).toBeHidden();
     await expect(page.getByRole('heading', { level: 1, name: 'Projects' })).toBeVisible();
 });
@@ -27,12 +30,10 @@ test('the completion burst stays on screen above the phone strip', async ({ page
     expect((await burst.boundingBox()).y).toBeGreaterThanOrEqual(0);
 });
 
-test('the greenhouse opens from the menu and fits a phone', async ({ page }) => {
+test('the greenhouse opens from the Garden tab and fits a phone', async ({ page }) => {
     await signIn(page);
-    await page.locator('.shell__tabs').getByRole('button', { name: 'Menu' }).click();
-    const menu = page.getByRole('dialog', { name: 'Menu' });
-    await menu.getByRole('link', { name: 'Greenhouse' }).click();
-    await expect(menu).toBeHidden();
+    await page.locator('.shell__tabs').getByRole('link', { name: 'Garden' }).click();
+    await page.getByRole('navigation', { name: 'Garden' }).getByRole('link', { name: 'Greenhouse' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Greenhouse' })).toBeVisible();
     await expect(page.locator('.pots')).toBeVisible();
     await expect(page.locator('.facilities')).toBeVisible();

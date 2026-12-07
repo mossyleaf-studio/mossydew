@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { parisDay } from './support/adhd.js';
 import { row, signInWithAccount, unique } from './support/session.js';
 
 async function freshAccount(page, adhd = true) {
@@ -40,6 +41,34 @@ const card = (page) => page.getByRole('region', { name: 'Next up' });
 
 test.describe('Next up', () => {
     test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true });
+
+    for (const [language, prefix] of [['en', 'Was due yesterday, '], ['fr', 'C’était pour hier, ']]) {
+        test(`a past deadline reads the same on the card and on its row (${language})`, async ({ page }) => {
+            await freshAccount(page);
+            const late = unique('Late vet');
+            await seed(page, late, { dueOn: parisDay(-1) });
+            expect((await page.request.put('/api/me/language', { data: { language } })).ok()).toBeTruthy();
+            await page.goto('/');
+            await expect(page.locator('.next-up')).toContainText(late);
+            const reason = page.locator('.next-up').locator('.next-up__reason');
+            await expect(reason).toHaveText(new RegExp(`^${prefix}`));
+            const words = (await reason.textContent()).trim();
+            await page.goto('/all');
+            await expect(row(page, late).locator('.task-row__due')).toHaveText(words);
+        });
+    }
+
+    test('French: the card and the Focus screen say Échéance', async ({ page }) => {
+        await freshAccount(page);
+        const title = unique('Loyer');
+        const id = await seed(page, title, { dueOn: await todayDate(page) });
+        expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
+        await page.goto('/');
+        await expect(page.locator('.next-up')).toContainText('Échéance aujourd’hui');
+        await expect(page.locator('.next-up')).not.toContainText('À rendre');
+        await page.goto(`/focus/${id}`);
+        await expect(page.locator('.focus__due')).toHaveText('Échéance aujourd’hui');
+    });
 
     test('the card shows the due task with its reason and Swap cycles through the suggestions', async ({ page }) => {
         await freshAccount(page);

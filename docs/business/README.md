@@ -20,4 +20,5 @@
 | Injust Release link, token, journal | `Domain\Planning\Injust\*`, `Domain\Identity\AccessToken` | [integrations.md](integrations.md) |
 | Friends, invitation link, shared goal | `Domain\Social\{FriendInvite, Friendship, SharedGoal}` | [social.md](social.md) |
 | Android and iPad apps, home-screen widget, device token | `Domain\Identity\DeviceToken`, `Application\Planning\ListWidgetTasks\*` | [apps.md](apps.md) |
+| Navigation: rail, Projects group, section tabs, phone tab bar | `assets/vue/components/nav/sections.js`, `NavMenu.vue`, `SectionTabs.vue` | [navigation.md](navigation.md) |
 | Content column, page width | `assets/vue/layouts/AppShell.vue` (`.page`, `.page--wide`) | [layout.md](layout.md) |

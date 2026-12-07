@@ -8,6 +8,9 @@ APK_ALIAS = mossydew
 APK_CN = MossyDew
 # The case generator's time budget runs without coverage (crap skips the timing group), after the other checks.
 CHECKS_AFTER = test-timing
+E2E_ENV = -e TEST_TOKEN=1
+E2E_RESET = $(EXEC) php-e2e curl -sf -X POST http://localhost:2019/frankenphp/workers/restart
+E2E_LANES ?= 4
 
 include common.mk
 include android.mk

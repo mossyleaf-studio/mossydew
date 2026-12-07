@@ -164,7 +164,7 @@ test('ADHD on: Done on the Focus screen can be undone', async ({ page }) => {
 
     await page.goto(`/focus/${id}`);
     await page.getByRole('button', { name: 'Done', exact: true }).click();
-    await expect(page.getByText(`“${title}” is done`)).toBeVisible();
+    await expect(page.locator('.empty-state__title', { hasText: `“${title}” is done` })).toBeVisible();
     await undo(page).click();
 
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
