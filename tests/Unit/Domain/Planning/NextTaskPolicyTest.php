@@ -97,6 +97,47 @@ final class NextTaskPolicyTest extends TestCase
         self::assertSame([['Lone step', 'due', '2026-10-06']], self::shape($this->suggest([$loner])));
     }
 
+    public function testOnALowEnergyDayDueStaysFirstThenSmallThenTheUsualOrder(): void
+    {
+        self::assertSame([
+            ['Due big', 'due', '2026-10-06'],
+            ['Water small', 'small', null],
+            ['Compost small', 'small', null],
+            ['Water big', 'do_first', null],
+            ['Plant', 'schedule', null],
+            ['Unsorted', 'unsorted', null],
+        ], self::shape($this->suggest($this->mixedDay(), true)));
+    }
+
+    public function testOnALowEnergyDayAStepIsSmall(): void
+    {
+        $drawing = $this->task('Drawing', quadrant: Quadrant::Schedule);
+        $drawing->addSubtask('Sketch', $this->now());
+        $loner = $this->task('Other')->addSubtask('Lone step', $this->now());
+        $water = $this->task('Water', quadrant: Quadrant::DoFirst, minutes: 60);
+
+        self::assertSame([
+            ['Sketch', 'small', null],
+            ['Lone step', 'small', null],
+            ['Water', 'do_first', null],
+        ], self::shape($this->suggest([$water, $drawing, $loner], true)));
+    }
+
+    public function testWithoutTheFlagSmallTasksKeepTheUsualOrder(): void
+    {
+        $expected = [
+            ['Due big', 'due', '2026-10-06'],
+            ['Water big', 'do_first', null],
+            ['Water small', 'do_first', null],
+            ['Plant', 'schedule', null],
+            ['Unsorted', 'unsorted', null],
+            ['Compost small', 'eliminate', null],
+        ];
+
+        self::assertSame($expected, self::shape($this->suggest($this->mixedDay())));
+        self::assertSame($expected, self::shape($this->suggest($this->mixedDay(), false)));
+    }
+
     public function testNoTasksNoSuggestions(): void
     {
         self::assertSame([], $this->suggest([]));
@@ -107,9 +148,24 @@ final class NextTaskPolicyTest extends TestCase
      *
      * @return list<NextSuggestion>
      */
-    private function suggest(array $open): array
+    private function suggest(array $open, bool $lowEnergy = false): array
     {
-        return (new NextTaskPolicy())->suggest($open, Day::of('2026-10-06'));
+        return (new NextTaskPolicy())->suggest($open, Day::of('2026-10-06'), $lowEnergy);
+    }
+
+    /**
+     * @return list<Task>
+     */
+    private function mixedDay(): array
+    {
+        return [
+            $this->task('Compost small', quadrant: Quadrant::Eliminate, minutes: 15),
+            $this->task('Water big', quadrant: Quadrant::DoFirst, minutes: 60),
+            $this->task('Due big', '2026-10-06', minutes: 120),
+            $this->task('Water small', quadrant: Quadrant::DoFirst, minutes: 5),
+            $this->task('Plant', quadrant: Quadrant::Schedule, minutes: 30),
+            $this->task('Unsorted'),
+        ];
     }
 
     /**
@@ -122,7 +178,7 @@ final class NextTaskPolicyTest extends TestCase
         return array_map(static fn (NextSuggestion $suggestion): array => [$suggestion->task->title(), $suggestion->reason->value, Day::format($suggestion->dueOn)], $suggestions);
     }
 
-    private function task(string $title, ?string $due = null, ?Quadrant $quadrant = null): Task
+    private function task(string $title, ?string $due = null, ?Quadrant $quadrant = null, ?int $minutes = null): Task
     {
         $task = Task::create($this->owner, $title, $this->now());
         if (null !== $due) {
@@ -130,6 +186,9 @@ final class NextTaskPolicyTest extends TestCase
         }
         if (null !== $quadrant) {
             $task->classify($quadrant, 0);
+        }
+        if (null !== $minutes) {
+            $task->estimate($minutes);
         }
 
         return $task;

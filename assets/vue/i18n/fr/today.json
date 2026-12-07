@@ -30,6 +30,10 @@
         "undone": "Tout est revenu comme avant."
     },
     "done": "Faites aujourd’hui",
+    "lowEnergy": {
+        "chip": "Peu d’énergie aujourd’hui",
+        "line": "Journée à faible énergie : chaque petit pas compte."
+    },
     "next": {
         "title": "À faire maintenant",
         "reason": {
@@ -38,6 +42,8 @@
             "schedule": "Important, pas encore urgent",
             "unsorted": "La suivante sur la liste du jour",
             "delegate": "Urgent, moins important",
+            "small": "Courte, environ {duration}",
+            "smallStep": "Juste l’étape suivante",
             "eliminate": "Rien de plus pressant aujourd’hui"
         },
         "start": "Commencer",
@@ -62,6 +68,7 @@
         "total": "Environ {duration} de prévu.",
         "unestimated": "1 tâche sans durée. | {count} tâches sans durée.",
         "full": "C’est une journée bien remplie. Vous voulez reporter quelque chose à demain ?",
+        "lowEnergy": "C’est beaucoup pour une journée à faible énergie. Vous voulez reporter quelque chose à demain ?",
         "suggest": "Peut-être « {title} » ({duration}) ?",
         "move": "Reporter à demain",
         "moveLabel": "Reporter « {title} » à demain",

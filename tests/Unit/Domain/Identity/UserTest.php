@@ -101,6 +101,40 @@ final class UserTest extends TestCase
         self::assertFalse($user->usesAdhdMode());
     }
 
+    public function testLowEnergyLastsUntilMidnightInTheUsersTimezone(): void
+    {
+        $user = $this->user();
+        self::assertFalse($user->hasLowEnergy(new \DateTimeImmutable('2026-10-06 09:00 UTC')));
+
+        $user->feelLowEnergy(true, new \DateTimeImmutable('2026-10-06 09:00 UTC'));
+
+        self::assertTrue($user->hasLowEnergy(new \DateTimeImmutable('2026-10-06 21:59 UTC')));
+        self::assertFalse($user->hasLowEnergy(new \DateTimeImmutable('2026-10-06 22:00 UTC')));
+    }
+
+    public function testSwitchingLowEnergyOffClearsTheDay(): void
+    {
+        $user = $this->user();
+        $now = new \DateTimeImmutable('2026-10-06 09:00 UTC');
+        $user->feelLowEnergy(true, $now);
+
+        $user->feelLowEnergy(false, $now);
+
+        self::assertFalse($user->hasLowEnergy($now));
+    }
+
+    public function testLowEnergyComparesWithTheTodayOfTheNewTimezone(): void
+    {
+        $user = $this->user();
+        $now = new \DateTimeImmutable('2026-10-06 20:00 UTC');
+        $user->feelLowEnergy(true, $now);
+        self::assertTrue($user->hasLowEnergy($now));
+
+        $user->moveTo('Asia/Tokyo');
+
+        self::assertFalse($user->hasLowEnergy($now));
+    }
+
     public function testFollowsItsMossyleafAccount(): void
     {
         $user = $this->user();

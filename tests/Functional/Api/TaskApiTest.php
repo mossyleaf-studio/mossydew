@@ -293,6 +293,49 @@ final class TaskApiTest extends WebTestCase
         self::assertSame(['date', 'today', 'earlier', 'done'], array_keys(self::body($client)));
     }
 
+    public function testTodayHasNoLowEnergyWithoutAdhdMode(): void
+    {
+        $client = self::signedInClient();
+        self::create($client, 'Vet', ['plan' => 'today']);
+        $client->jsonRequest('PUT', '/api/me/low-energy', ['on' => true]);
+        self::assertResponseStatusCodeSame(204);
+
+        $client->jsonRequest('GET', '/api/tasks/today');
+
+        self::assertSame(['date', 'today', 'earlier', 'done'], array_keys(self::body($client)));
+    }
+
+    public function testTodayCarriesLowEnergyInAdhdModeUntilMidnight(): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('PUT', '/api/me/adhd-mode', ['enabled' => true]);
+        $water = self::create($client, 'Water', ['plan' => 'today', 'quadrant' => 'do_first']);
+        $seed = self::create($client, 'Seed', ['plan' => 'today']);
+        $client->jsonRequest('POST', "/api/tasks/$seed/estimate", ['minutes' => 5]);
+        self::assertResponseIsSuccessful();
+
+        $client->jsonRequest('GET', '/api/tasks/today');
+        self::assertFalse(self::body($client)['lowEnergy']);
+        self::assertSame($water, Json::string(self::body($client), 'next', 0, 'task', 'id'));
+
+        $client->jsonRequest('PUT', '/api/me/low-energy', ['on' => true]);
+        $client->jsonRequest('GET', '/api/tasks/today');
+        self::assertTrue(self::body($client)['lowEnergy']);
+        self::assertSame([$seed, $water], array_column(array_column(Json::array(self::body($client), 'next'), 'task'), 'id'));
+        self::assertSame(['small', 'do_first'], array_column(Json::array(self::body($client), 'next'), 'reason'));
+
+        $client->jsonRequest('PUT', '/api/me/low-energy', ['on' => false]);
+        $client->jsonRequest('GET', '/api/tasks/today');
+        self::assertFalse(self::body($client)['lowEnergy']);
+        self::assertSame($water, Json::string(self::body($client), 'next', 0, 'task', 'id'));
+
+        $client->jsonRequest('PUT', '/api/me/low-energy', ['on' => true]);
+        self::freezeAt('2026-10-06 22:00 UTC');
+        $client->jsonRequest('GET', '/api/tasks/today');
+        self::assertFalse(self::body($client)['lowEnergy']);
+        self::assertSame('do_first', Json::string(self::body($client), 'next', 0, 'reason'));
+    }
+
     public function testTodaySuggestsNextUpInAdhdMode(): void
     {
         $client = self::signedInClient();

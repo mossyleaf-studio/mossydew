@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Application\Planning;
 
 use App\Application\Identity\ChooseAdhdMode\ChooseAdhdModeHandler;
+use App\Application\Identity\ChooseLowEnergy\ChooseLowEnergyHandler;
 use App\Application\Planning\ListTodayTasks\ListTodayTasksHandler;
 use App\Application\Planning\ListTodayTasks\NextView;
 use App\Application\Planning\ListTodayTasks\TodayView;
@@ -98,6 +99,20 @@ final class TodayTest extends KernelTestCase
 
         self::assertNull($before->next);
         self::assertSame(['Vet'], array_map(static fn (NextView $next): string => $next->task->title, $after->next ?? []));
+    }
+
+    public function testLowEnergyIsOnlyReadInAdhdMode(): void
+    {
+        self::actAsNewUser();
+        self::createTask('Vet', PlanShortcut::Today);
+
+        self::getContainer()->get(ChooseLowEnergyHandler::class)(true);
+        $before = $this->listToday();
+        self::getContainer()->get(ChooseAdhdModeHandler::class)(true);
+        $after = $this->listToday();
+
+        self::assertNull($before->lowEnergy);
+        self::assertTrue($after->lowEnergy);
     }
 
     public function testNextUpSuggestsAtMostFiveInPolicyOrderInTheUsersTimezone(): void

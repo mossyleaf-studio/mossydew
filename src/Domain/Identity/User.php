@@ -56,6 +56,9 @@ class User
     #[ORM\Column(options: ['default' => false])]
     private bool $adhdMode = false;
 
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $lowEnergyOn = null;
+
     private function __construct(string $email, string $displayName, string $timezone, \DateTimeImmutable $now)
     {
         $this->id = new Ulid();
@@ -161,6 +164,16 @@ class User
     public function usesAdhdMode(): bool
     {
         return $this->adhdMode;
+    }
+
+    public function feelLowEnergy(bool $on, \DateTimeImmutable $now): void
+    {
+        $this->lowEnergyOn = $on ? $this->today($now) : null;
+    }
+
+    public function hasLowEnergy(\DateTimeImmutable $now): bool
+    {
+        return null !== $this->lowEnergyOn && Day::format($this->lowEnergyOn) === Day::format($this->today($now));
     }
 
     public function today(\DateTimeImmutable $now): \DateTimeImmutable

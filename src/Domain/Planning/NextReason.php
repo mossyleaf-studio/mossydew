@@ -13,6 +13,7 @@ enum NextReason: string
     case Unsorted = 'unsorted';
     case Delegate = 'delegate';
     case Eliminate = 'eliminate';
+    case Small = 'small';
 
     public static function of(Task $item, \DateTimeImmutable $today): self
     {
