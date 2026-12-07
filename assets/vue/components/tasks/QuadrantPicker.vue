@@ -50,4 +50,5 @@ const UNSORTED = 'unsorted';
 .quadrant-picker__name { color: var(--color-ink); font-weight: 600; }
 .quadrant-picker__option[data-state="checked"] .quadrant-picker__name { color: var(--tone); }
 .quadrant-picker__plain { color: var(--color-muted); font-size: var(--font-size-xs); }
+html[data-adhd="on"] .quadrant-picker__option { justify-content: center; min-height: 2.75rem; }
 </style>

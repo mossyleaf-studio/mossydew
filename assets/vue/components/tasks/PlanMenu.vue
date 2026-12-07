@@ -86,6 +86,7 @@ const SHORTCUTS = [
 <style scoped>
 .plan-menu__trigger { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border: none; border-radius: var(--radius-pill); background: none; color: var(--color-muted); cursor: pointer; }
 .plan-menu__trigger:hover, .plan-menu__trigger[data-state="open"] { color: var(--color-text); background: var(--color-hover); }
+html[data-adhd="on"] .plan-menu__trigger { width: 2.75rem; height: 2.75rem; }
 </style>
 
 <style>

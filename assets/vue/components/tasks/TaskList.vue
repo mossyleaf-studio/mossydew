@@ -51,6 +51,8 @@ const items = computed(() => nested.value.flatMap(({ task, subtasks }) => [
 .task-list__more { display: inline-flex; align-items: center; align-self: flex-start; gap: var(--space-2); padding: var(--space-1) var(--space-2); border: none; border-radius: var(--radius); background: none; color: var(--color-muted); font-size: var(--font-size-sm); cursor: pointer; }
 .task-list__more:hover { background: var(--color-hover); color: var(--color-accent-strong); }
 .task-list__more:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+html[data-adhd="on"] .task-list { gap: var(--space-3); }
+html[data-adhd="on"] .task-list__more { min-height: 2.75rem; padding-inline: var(--space-3); }
 .task-list-move { transition: transform 260ms ease; }
 .task-list-enter-from { opacity: 0; transform: translateY(-0.25rem); }
 .task-list-enter-active { transition: opacity 200ms ease, transform 200ms ease; }

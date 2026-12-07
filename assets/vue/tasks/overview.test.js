@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PEEK, overview, peek, splitColumns } from './overview.js';
+import { PEEK, overview, parentChoices, peek, splitColumns } from './overview.js';
 
 const task = (overrides) => ({
     id: overrides.id,
@@ -157,5 +157,46 @@ describe('splitColumns', () => {
     it('leaves a single group alone on the left', () => {
         expect(splitColumns([group('a', 3)]).map(ids)).toEqual([['a'], []]);
         expect(splitColumns([]).map(ids)).toEqual([[], []]);
+    });
+});
+
+describe('parentChoices', () => {
+    const choiceGroups = (list) => list.map((group) => group.id);
+    const entryIds = (list) => list.flatMap((group) => group.entries.map((each) => each.task.id));
+
+    it('puts the task\'s own group first, then the inbox and the projects in their order', () => {
+        const mover = task({ id: 'm', projectId: 'attic' });
+        const list = [mover, task({ id: 'a' }), task({ id: 'g', projectId: 'garden' }), task({ id: 't', projectId: 'attic' })];
+
+        expect(choiceGroups(parentChoices(mover, list, [garden, attic]))).toEqual(['attic', null, 'garden']);
+    });
+
+    it('puts the inbox first for an inbox task', () => {
+        const mover = task({ id: 'm' });
+        const list = [mover, task({ id: 'g', projectId: 'garden' }), task({ id: 'a' })];
+
+        expect(choiceGroups(parentChoices(mover, list, [garden]))).toEqual([null, 'garden']);
+    });
+
+    it('never offers the task itself or a subtask', () => {
+        const mover = task({ id: 'm' });
+        const list = [mover, task({ id: 'g' }), task({ id: 's', parentId: 'g' })];
+
+        expect(entryIds(parentChoices(mover, list, []))).toEqual(['g']);
+    });
+
+    it('offers nothing to a task with subtasks or a repeating task', () => {
+        const others = [task({ id: 'g' })];
+
+        expect(parentChoices(task({ id: 'm', subtaskCount: 1 }), others, [])).toEqual([]);
+        expect(parentChoices(task({ id: 'm', subtasksDone: 1, subtaskCount: 1 }), others, [])).toEqual([]);
+        expect(parentChoices(task({ id: 'm', recurrence: { interval: 1, unit: 'week' } }), others, [])).toEqual([]);
+    });
+
+    it('keeps the M3 order inside a group', () => {
+        const mover = task({ id: 'm' });
+        const list = [mover, task({ id: 'late', quadrant: 'eliminate' }), task({ id: 'first', quadrant: 'do_first' })];
+
+        expect(entryIds(parentChoices(mover, list, []))).toEqual(['first', 'late']);
     });
 });

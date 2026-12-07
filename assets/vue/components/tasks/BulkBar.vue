@@ -121,7 +121,20 @@ const remove = () => run((task) => api.del(`/api/tasks/${task.id}`));
 .bulk-bar-enter-from, .bulk-bar-leave-to { opacity: 0; transform: translate(-50%, 0.5rem); }
 .bulk-bar-enter-active, .bulk-bar-leave-active { transition: opacity 160ms ease, transform 160ms ease; }
 
+html[data-adhd="on"] .bulk-bar :deep(.button) { min-height: 2.75rem; }
+html[data-adhd="on"] .bulk-bar :deep(.icon-button) { width: 2.75rem; height: 2.75rem; }
+html[data-adhd="on"] .bulk-bar__clear { width: 2.75rem; height: 2.75rem; }
+@media (min-width: 48.0625rem) {
+    html[data-adhd="on"] .bulk-bar { left: calc(50% + var(--rail-width) / 2); max-width: calc(100vw - var(--rail-width) - 2rem); }
+}
+
 @media (max-width: 48rem) {
     .bulk-bar { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+}
+</style>
+
+<style>
+@media (min-width: 48.0625rem) {
+    html[data-adhd="on"]:has(.bulk-bar) .shell__main { padding-bottom: calc(11rem + env(safe-area-inset-bottom)); }
 }
 </style>
