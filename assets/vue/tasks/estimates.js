@@ -14,7 +14,7 @@ export function durationWords(minutes, t) {
 
 export const durationLabel = (minutes, t) => (minutes === HALF_DAY ? t('tasks.estimate.halfDay') : durationWords(minutes, t));
 
-export function dayBudget(tasks, today, lowEnergy = false) {
+export function dayBudget(tasks, today, lowEnergy = false, exclude = null) {
     const open = sortTasks(tasks.filter((task) => !task.done));
     const listed = new Set(open.map((task) => task.id));
     const items = open
@@ -26,6 +26,7 @@ export function dayBudget(tasks, today, lowEnergy = false) {
         });
     const total = items.reduce((sum, item) => sum + item.minutes, 0);
     const over = total > (lowEnergy ? DAY_BUDGET / 2 : DAY_BUDGET);
-    const movable = (item) => item.task.estimateMinutes && !item.subtasks && !(item.task.dueOn && item.task.dueOn <= today);
-    return { total, over, unestimated: items.filter((item) => !item.minutes).length, suggestion: over ? (items.findLast(movable)?.task ?? null) : null };
+    const movable = (item) => item.task.id !== exclude && item.task.estimateMinutes && !item.subtasks && !(item.task.dueOn && item.task.dueOn <= today);
+    const largest = items.filter(movable).reduce((best, item) => (best && best.task.estimateMinutes > item.task.estimateMinutes ? best : item), null);
+    return { total, over, unestimated: items.filter((item) => !item.minutes).length, suggestion: over ? (largest?.task ?? null) : null };
 }

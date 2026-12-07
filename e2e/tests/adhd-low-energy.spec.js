@@ -13,8 +13,8 @@ async function todayTask(page, title, data = {}, minutes = null) {
 const chip = (page) => page.getByRole('button', { name: 'Low energy today' });
 const card = (page) => page.getByRole('region', { name: 'Next up' });
 const line = (page) => page.getByText('Low-energy day: small steps count.');
-const lowEnergyNote = (page) => page.getByText("That's a lot for a low-energy day. Want to move something to tomorrow?");
-const fullDayNote = (page) => page.getByText("That's a full day. Want to move something to tomorrow?");
+const lowEnergyNote = (page) => page.getByText('A lot for a low-energy day.');
+const fullDayNote = (page) => page.getByText('A full day.');
 
 test.describe('Low-energy day', () => {
     test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true });
@@ -64,6 +64,8 @@ test.describe('Low-energy day', () => {
         await chip(page).click();
         await expect(lowEnergyNote(page)).toBeVisible();
         await expect(fullDayNote(page)).toBeHidden();
+        await expect(page.locator('.day-budget__total')).toHaveText('About 3 h planned. A lot for a low-energy day.');
+        await expect(page.getByRole('button', { name: 'Move something?' })).toHaveAttribute('aria-expanded', 'false');
     });
 
     test('the chip is touch-sized and toggles with Space', async ({ page }) => {
