@@ -1,11 +1,12 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { ChevronDown, ChevronRight } from '../icons.js';
 import FocusTimer from '../components/focus/FocusTimer.vue';
 import StuckSheet from '../components/focus/StuckSheet.vue';
+import TaskContext from '../components/tasks/TaskContext.vue';
 import DurationChips from '../components/tasks/DurationChips.vue';
 import DropCheck from '../components/tasks/DropCheck.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -13,12 +14,14 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import { useApi } from '../composables/useApi.js';
 import { useDates } from '../composables/useDates.js';
 import { useFocusTimer } from '../composables/useFocusTimer.js';
-import { useProjects } from '../composables/useProjects.js';
 import { useStepSheet } from '../composables/useStepSheet.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
 import { useToast } from '../composables/useToast.js';
+import { afterDone } from '../focus/afterDone.js';
 import { dueWords } from '../focus/due.js';
 import { isOver } from '../focus/timer.js';
+import { durationWords } from '../tasks/estimates.js';
+import { reasonWords } from '../tasks/nextUp.js';
 import { canMakeSmaller, nextStep } from '../tasks/subtasks.js';
 
 const props = defineProps({
@@ -33,9 +36,13 @@ const toast = useToast();
 const actions = useTaskActions();
 const focusTimer = useFocusTimer();
 const stepSheet = useStepSheet();
-const projects = useProjects();
 const task = ref(null);
 const subtasks = ref(null);
+const siblings = ref(null);
+const after = ref(undefined);
+const doneState = ref(null);
+const estimateBox = ref(null);
+const estimateOpen = ref(false);
 const failure = ref(null);
 const busy = ref(null);
 const asking = ref(false);
@@ -47,24 +54,33 @@ const stuckButton = ref(null);
 const timerPanel = ref(null);
 const picked = ref(undefined);
 let estimating = false;
+let lookup = 0;
 
 function fetchTask() {
     failure.value = null;
-    Promise.all([api.load(`/api/tasks/${props.id}`, task), api.load(`/api/tasks/${props.id}/subtasks`, subtasks)])
+    Promise.all([
+        api.load(`/api/tasks/${props.id}`, task).then((loaded) => loaded?.parentId && api.load(`/api/tasks/${loaded.parentId}/subtasks`, siblings)),
+        api.load(`/api/tasks/${props.id}/subtasks`, subtasks),
+    ])
         .catch((error) => { failure.value = error.status === 404 ? 'missing' : 'error'; });
 }
 
 watch(() => props.id, () => {
     task.value = null;
     subtasks.value = null;
+    siblings.value = null;
+    estimateOpen.value = false;
+    announcement.value = '';
     fetchTask();
 }, { immediate: true });
 
 const step = computed(() => nextStep(subtasks.value ?? []));
 const current = computed(() => step.value ?? task.value);
 const progress = computed(() => ({ done: (subtasks.value ?? []).filter((subtask) => subtask.done).length, total: (subtasks.value ?? []).length }));
-const lastOpenStep = computed(() => step.value !== null && progress.value.total - progress.value.done === 1);
-const project = computed(() => projects.byId.value.get(task.value?.projectId));
+const parent = computed(() => (task.value?.parentId ? { id: task.value.parentId, title: task.value.parentTitle } : task.value));
+const parentSteps = computed(() => (task.value?.parentId ? siblings.value : subtasks.value) ?? []);
+const lastOpenStep = computed(() => parent.value !== null && parentSteps.value.filter((subtask) => !subtask.done).length === 1);
+const doneLabel = computed(() => t(step.value || task.value?.parentId ? 'focus.stepDone' : 'focus.done'));
 const due = computed(() => dueWords(task.value?.dueOn, dates.today.value));
 const dueText = computed(() => t(`focus.due.${due.value.key}`, { count: due.value.count, day: due.value.format && dates[due.value.format](task.value.dueOn) }));
 
@@ -73,12 +89,40 @@ watch(yes, (button) => button?.$el.focus());
 watch(() => step.value?.id, (id, previous) => {
     if (id && previous) announcement.value = t('focus.next.announce', { title: step.value.title });
 });
-watch(() => task.value?.done, (done) => {
-    if (done && busy.value === null) focusTimer.clear(props.id);
-});
+watch(() => Boolean(task.value?.done) && busy.value === null, (settled) => {
+    lookup += 1;
+    after.value = undefined;
+    if (!settled) return;
+    focusTimer.clear(props.id);
+    lookUp();
+}, { immediate: true });
 
-const timerEnded = () => focusTimer.timer.value?.taskId === props.id && isOver(focusTimer.timer.value, Date.now());
+const timerEnded = (id = props.id) => focusTimer.timer.value?.taskId === id && isOver(focusTimer.timer.value, Date.now());
 const shownEstimate = computed(() => (picked.value === undefined ? task.value.estimateMinutes ?? null : picked.value));
+const estimateCollapsed = computed(() => !estimateOpen.value && shownEstimate.value !== null);
+
+async function lookUp() {
+    const mine = lookup;
+    const item = task.value;
+    let found = null;
+    let today = null;
+    try {
+        const steps = item.parentId ? await api.get(`/api/tasks/${item.parentId}/subtasks`) : [];
+        found = afterDone(item, steps, []);
+        if (!found) {
+            const view = await api.get('/api/tasks/today');
+            found = afterDone(item, steps, view.next);
+            today = view.date;
+        }
+    } catch {
+        found = null;
+    }
+    if (mine !== lookup) return;
+    after.value = found && { ...found, today };
+    announcement.value = [t('focus.finished.title', { title: item.title }), found && t(found.reason ? 'today.next.announce' : 'focus.next.announce', { title: found.task.title })].filter(Boolean).join('. ');
+    await nextTick();
+    if (!document.activeElement || document.activeElement === document.body) doneState.value?.$el.querySelector('button')?.focus({ preventScroll: true });
+}
 
 async function complete(source) {
     if (source !== 'last' && lastOpenStep.value) {
@@ -88,21 +132,30 @@ async function complete(source) {
         return;
     }
     busy.value = source;
+    const id = props.id;
+    const whole = task.value;
     const completion = await actions.complete(current.value);
-    if (completion && (task.value.done || timerEnded())) focusTimer.clear(props.id);
+    if (completion && (whole.done || timerEnded(id))) focusTimer.clear(id);
     busy.value = null;
     asking.value = false;
 }
 
 function notYet() {
     heading.value?.focus({ preventScroll: true });
-    const pending = step.value;
+    const pending = current.value;
     asking.value = false;
     busy.value = null;
-    stepSheet.open(task.value, { prompt: 'next', onFirstAdd: () => actions.complete(pending) });
+    stepSheet.open(parent.value, { prompt: 'next', onFirstAdd: () => actions.complete(pending) });
+}
+
+async function changeEstimate() {
+    estimateOpen.value = true;
+    await nextTick();
+    estimateBox.value?.querySelector('[aria-pressed="true"]')?.focus();
 }
 
 async function estimate(minutes) {
+    estimateOpen.value = true;
     picked.value = minutes;
     if (estimating) return;
     estimating = true;
@@ -153,52 +206,66 @@ function moved(when) {
 
 <template>
     <div class="page focus">
+        <p class="visually-hidden" aria-live="polite">{{ announcement }}</p>
         <EmptyState v-if="failure" :title="t(`focus.${failure}.title`)" :hint="t(`focus.${failure}.hint`)">
             <BaseButton v-if="failure === 'error'" variant="secondary" @click="fetchTask">{{ t('focus.retry') }}</BaseButton>
             <BaseButton @click="router.push('/')">{{ t('focus.backToToday') }}</BaseButton>
         </EmptyState>
-        <EmptyState v-else-if="task?.done" :title="t('focus.finished.title', { title: task.title })">
-            <BaseButton @click="router.push('/')">{{ t('focus.backToToday') }}</BaseButton>
+        <EmptyState v-else-if="task?.done" ref="doneState" :title="t('focus.finished.title', { title: task.title })">
+            <template v-if="after !== undefined">
+                <div v-if="after" class="focus__after">
+                    <p class="focus__after-label">{{ t(after.reason ? 'today.next.title' : 'focus.next.title') }}</p>
+                    <TaskContext v-if="after.reason" :task="after.task" />
+                    <p class="focus__after-title">{{ after.task.title }}</p>
+                    <p v-if="after.reason" class="focus__after-reason">{{ reasonWords(after, after.today, t, dates) }}</p>
+                    <BaseButton @click="router.replace({ name: 'focus', params: { id: after.task.id } })">{{ t('today.next.start') }}</BaseButton>
+                    <BaseButton variant="secondary" @click="router.push('/')">{{ t('focus.backToToday') }}</BaseButton>
+                </div>
+                <BaseButton v-else @click="router.push('/')">{{ t('focus.backToToday') }}</BaseButton>
+            </template>
         </EmptyState>
-        <template v-else-if="task && subtasks">
-            <p v-if="task.parentId" class="focus__context">{{ t('focus.stepOf', { title: task.parentTitle }) }}</p>
-            <p v-else class="focus__context">
-                <span class="focus__dot" :style="{ '--tone': project ? `var(--project-${project.color})` : 'var(--color-subtle)' }" aria-hidden="true" />
-                {{ project?.name ?? t('nav.inbox') }}
-            </p>
+        <template v-else-if="task && subtasks && (!task.parentId || siblings)">
+            <TaskContext class="focus__context" :task="task" />
             <h1 ref="heading" tabindex="-1" class="focus__title">{{ task.title }}</h1>
             <p v-if="due" class="focus__due">{{ dueText }}</p>
-            <CollapsibleRoot v-if="task.notes" class="focus__notes">
-                <CollapsibleTrigger class="focus__notes-toggle"><ChevronRight size="1rem" aria-hidden="true" />{{ t('focus.notes') }}</CollapsibleTrigger>
-                <CollapsibleContent><p class="focus__notes-text">{{ task.notes }}</p></CollapsibleContent>
-            </CollapsibleRoot>
-            <div class="focus__estimate">
-                <p class="focus__estimate-label">{{ t('focus.estimate') }}</p>
-                <DurationChips :model-value="shownEstimate" :label="t('focus.estimate')" @update:model-value="estimate" />
-            </div>
-            <section v-if="step" class="focus__step">
-                <h2 class="focus__step-heading">{{ t('focus.next.title') }}</h2>
-                <div class="focus__step-row">
-                    <DropCheck :done="false" :disabled="busy !== null" :label="t('tasks.complete', { title: step.title })" @toggle="complete('check')" />
-                    <Transition name="focus-step" mode="out-in">
-                        <span :key="step.id" class="focus__step-title">{{ step.title }}</span>
-                    </Transition>
-                </div>
+            <section v-if="step || asking" class="focus__step">
+                <template v-if="step">
+                    <h2 class="focus__step-heading">{{ t('focus.next.title') }}</h2>
+                    <div class="focus__step-row">
+                        <DropCheck :done="false" :disabled="busy !== null" :label="t('tasks.complete', { title: step.title })" @toggle="complete('check')" />
+                        <Transition name="focus-step" mode="out-in">
+                            <span :key="step.id" class="focus__step-title">{{ step.title }}</span>
+                        </Transition>
+                    </div>
+                </template>
                 <div v-if="asking" class="focus__last">
-                    <p class="focus__last-question" role="status">{{ t('focus.last.question', { title: task.title }) }}</p>
+                    <p class="focus__last-question" role="status">{{ t('focus.last.question', { title: parent.title }) }}</p>
                     <div class="focus__last-actions">
                         <BaseButton variant="secondary" :disabled="busy === 'last'" @click="notYet">{{ t('focus.last.notYet') }}</BaseButton>
                         <BaseButton ref="yes" :loading="busy === 'last'" @click="complete('last')">{{ t('focus.last.yes') }}</BaseButton>
                     </div>
                 </div>
                 <p v-else class="focus__progress">{{ t('focus.next.progress', progress) }}</p>
-                <p class="visually-hidden" aria-live="polite">{{ announcement }}</p>
             </section>
+            <FocusTimer ref="timerPanel" :task-id="id" :estimate="shownEstimate" :busy="busy !== null" :loading="busy === 'timer'" :done-label="doneLabel" @done="complete('timer')" />
+            <CollapsibleRoot v-if="task.notes" class="focus__notes">
+                <CollapsibleTrigger class="focus__notes-toggle"><ChevronRight size="1rem" aria-hidden="true" />{{ t('focus.notes') }}</CollapsibleTrigger>
+                <CollapsibleContent><p class="focus__notes-text">{{ task.notes }}</p></CollapsibleContent>
+            </CollapsibleRoot>
             <div class="focus__helpers">
-                <BaseButton v-if="canMakeSmaller(task)" variant="secondary" @click="stepSheet.open(task)">{{ t('focus.steps.title') }}</BaseButton>
                 <BaseButton ref="stuckButton" variant="secondary" :disabled="busy !== null" @click="stuckOpen = true">{{ t('focus.stuck.open') }}</BaseButton>
+                <BaseButton v-if="canMakeSmaller(task)" variant="secondary" @click="stepSheet.open(task)">{{ t('focus.steps.title') }}</BaseButton>
             </div>
-            <FocusTimer ref="timerPanel" :task-id="id" :estimate="shownEstimate" :busy="busy !== null" :loading="busy === 'timer'" @done="complete('timer')" />
+            <div ref="estimateBox" class="focus__estimate">
+                <div v-if="estimateCollapsed" class="focus__estimate-line">
+                    <p class="focus__estimate-label">{{ t('tasks.estimate.takes', { duration: durationWords(shownEstimate, t) }) }}</p>
+                    <BaseButton variant="ghost" :aria-label="t('focus.estimateChangeLabel')" @click="changeEstimate">{{ t('focus.estimateChange') }}</BaseButton>
+                </div>
+                <template v-else>
+                    <p class="focus__estimate-label">{{ t('focus.estimate') }}</p>
+                    <DurationChips :model-value="shownEstimate" :label="t('focus.estimate')" @update:model-value="estimate" />
+                </template>
+            </div>
             <StuckSheet v-model:open="stuckOpen" :task="task" :step="step" @steps="smaller" @five="fiveMinutes" @stop="stopForNow" @moved="moved" />
             <div class="focus__actions">
                 <BaseButton variant="ghost" @click="leave">{{ t('focus.leave') }}</BaseButton>
@@ -213,7 +280,7 @@ function moved(when) {
                         </DropdownMenuContent>
                     </DropdownMenuPortal>
                 </DropdownMenuRoot>
-                <BaseButton class="focus__done" :loading="busy === 'bar'" :disabled="busy !== null" @click="complete('bar')">{{ t(step ? 'focus.stepDone' : 'focus.done') }}</BaseButton>
+                <BaseButton class="focus__done" :loading="busy === 'bar'" :disabled="busy !== null" @click="complete('bar')">{{ doneLabel }}</BaseButton>
             </div>
         </template>
     </div>
@@ -222,8 +289,6 @@ function moved(when) {
 <style scoped>
 .focus.page { flex: 1; width: 100%; max-width: 36rem; gap: var(--space-4); }
 .focus :deep(.button) { min-height: 2.75rem; }
-.focus__context { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-muted); overflow-wrap: anywhere; }
-.focus__dot { flex-shrink: 0; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--tone); }
 .focus__title { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 2rem; overflow-wrap: anywhere; }
 .focus__title:focus { outline: none; }
 .focus__due { margin: 0; color: var(--color-muted); }
@@ -232,6 +297,12 @@ function moved(when) {
 .focus__notes-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .focus__estimate { display: flex; flex-direction: column; gap: var(--space-2); }
 .focus__estimate-label { margin: 0; color: var(--color-muted); }
+.focus__estimate-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.focus__after { align-self: stretch; display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-4); text-align: start; }
+.focus__after :deep(.button) { min-height: 3rem; }
+.focus__after-label { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
+.focus__after-title { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 1.75rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.focus__after-reason { margin: 0 0 var(--space-2); color: var(--color-muted); }
 .focus__step { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
 .focus__step-heading { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
 .focus__step-row { display: flex; align-items: center; gap: var(--space-3); }
