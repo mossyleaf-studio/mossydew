@@ -1,0 +1,113 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../i18n/index.js', () => ({ t: (key) => key }));
+
+const TODAY = '/api/tasks/today';
+const PLAYER = '/api/player';
+const COMPLETE = 'POST /api/tasks/a/complete';
+const PLAN = 'POST /api/tasks/b/plan';
+
+describe('useApi hold', () => {
+    let api;
+    let answers;
+    let today;
+    let player;
+
+    function answer(key, body, refreshed = null) {
+        answers[key] = refreshed === null ? { body } : { body: { data: body, refreshed }, refreshed: true };
+    }
+
+    beforeEach(async () => {
+        vi.resetModules();
+        answers = {};
+        vi.stubGlobal('fetch', vi.fn(async (url, init) => {
+            const { body, refreshed = false } = answers[`${init.method} ${url}`];
+            return { status: 200, ok: true, headers: new Headers(refreshed ? { 'X-Refreshed': '1' } : {}), json: async () => body };
+        }));
+        ({ useApi: api } = await import('./useApi.js'));
+        vi.stubGlobal('document', { getElementById: () => null });
+        api = api();
+        today = { value: null };
+        player = { value: null };
+        answer(`GET ${TODAY}`, 'v1');
+        answer(`GET ${PLAYER}`, 'p1');
+        await api.load(TODAY, today);
+        await api.load(PLAYER, player);
+    });
+
+    it('holds refreshed task views but not the player while a completion is held', async () => {
+        answer(COMPLETE, { id: 'a' }, { [TODAY]: 'v2', [PLAYER]: 'p2' });
+        const release = api.hold();
+
+        await api.post('/api/tasks/a/complete', {}, { held: true });
+
+        expect(today.value).toBe('v1');
+        expect(player.value).toBe('p2');
+        expect(api.holding.value).toBe(true);
+        release();
+        expect(today.value).toBe('v2');
+        expect(api.holding.value).toBe(false);
+    });
+
+    it('defers background refreshes and pushes the latest payload at release', async () => {
+        const release = api.hold();
+        answer(`GET ${TODAY}`, 'v3');
+
+        await api.refreshAll();
+
+        expect(today.value).toBe('v1');
+        release();
+        expect(today.value).toBe('v3');
+    });
+
+    it('waits for the last release', async () => {
+        answer(COMPLETE, { id: 'a' }, { [TODAY]: 'v2' });
+        const first = api.hold();
+        const second = api.hold();
+        await api.post('/api/tasks/a/complete', {}, { held: true });
+
+        first();
+        expect(today.value).toBe('v1');
+        second();
+        expect(today.value).toBe('v2');
+    });
+
+    it('a write other than the held completion publishes at once and drops the held payloads', async () => {
+        answer(COMPLETE, { id: 'a' }, { [TODAY]: 'v2' });
+        answer(PLAN, { id: 'b' }, { [TODAY]: 'v4' });
+        const release = api.hold();
+        await api.post('/api/tasks/a/complete', {}, { held: true });
+
+        await api.post('/api/tasks/b/plan', { when: 'today' });
+
+        expect(today.value).toBe('v4');
+        expect(api.holding.value).toBe(false);
+        release();
+        expect(today.value).toBe('v4');
+    });
+
+    it('a URL first loaded during the hold publishes normally', async () => {
+        const other = { value: null };
+        answer('GET /api/tasks/c', 'c1');
+        answer(COMPLETE, { id: 'a' }, { '/api/tasks/c': 'c2' });
+        api.hold();
+
+        await api.load('/api/tasks/c', other);
+        expect(other.value).toBe('c1');
+        await api.post('/api/tasks/a/complete', {}, { held: true });
+
+        expect(other.value).toBe('c2');
+    });
+
+    it('settle releases every hold', async () => {
+        answer(COMPLETE, { id: 'a' }, { [TODAY]: 'v2' });
+        api.hold();
+        api.hold();
+        await api.post('/api/tasks/a/complete', {}, { held: true });
+
+        api.settle();
+
+        expect(today.value).toBe('v2');
+        expect(api.holding.value).toBe(false);
+    });
+});

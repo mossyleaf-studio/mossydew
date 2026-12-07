@@ -1,0 +1,108 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ref } from 'vue';
+
+const mocks = vi.hoisted(() => ({
+    api: { post: vi.fn(), hold: vi.fn(), settle: vi.fn(), holding: null },
+    toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() },
+    celebration: { reward: vi.fn() },
+    adhd: { adhdMode: { value: true } },
+}));
+
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key) => key }) }));
+vi.mock('./useApi.js', () => ({ useApi: () => mocks.api }));
+vi.mock('./useToast.js', () => ({ useToast: () => mocks.toast }));
+vi.mock('./useCelebration.js', () => ({ useCelebration: () => mocks.celebration }));
+vi.mock('./useSubtaskQuestion.js', () => ({ useSubtaskQuestion: () => ({ ask: vi.fn() }) }));
+vi.mock('./useAdhdMode.js', () => ({ adhdMode: mocks.adhd.adhdMode }));
+
+describe('useTaskActions', () => {
+    let actions;
+    let settling;
+    let release;
+    let task;
+
+    beforeEach(async () => {
+        vi.resetModules();
+        vi.clearAllMocks();
+        mocks.api.holding = ref(false);
+        mocks.adhd.adhdMode.value = true;
+        release = vi.fn();
+        mocks.api.hold.mockReturnValue(release);
+        task = { id: 'a', title: 'Write', done: false };
+        const module = await import('./useTaskActions.js');
+        settling = module.settling;
+        actions = module.useTaskActions();
+    });
+
+    describe('complete', () => {
+        it('clears the hold and shows no Undo when a held completion fails', async () => {
+            mocks.api.post.mockRejectedValue(new Error('offline'));
+
+            const result = await actions.complete(task, { inPlace: true });
+
+            expect(result).toBeNull();
+            expect(settling.has('a')).toBe(false);
+            expect(task.done).toBe(false);
+            expect(release).toHaveBeenCalledOnce();
+            expect(mocks.toast.success).not.toHaveBeenCalled();
+            expect(mocks.toast.error).toHaveBeenCalledWith('offline');
+        });
+
+        it('keeps the row settling and releases the hold when the Undo toast expires', async () => {
+            mocks.api.post.mockResolvedValue({});
+
+            await actions.complete(task, { inPlace: true });
+
+            expect(settling.has('a')).toBe(true);
+            expect(task.done).toBe(false);
+            expect(release).not.toHaveBeenCalled();
+            expect(mocks.toast.success.mock.calls[0][1].expire).toBe(release);
+        });
+
+        it('releases its own hold and offers no Undo when undo is false', async () => {
+            mocks.api.post.mockResolvedValue({});
+
+            await actions.complete(task, { inPlace: true, undo: false });
+
+            expect(mocks.api.hold).toHaveBeenCalledOnce();
+            expect(release).toHaveBeenCalledOnce();
+            expect(mocks.api.settle).not.toHaveBeenCalled();
+            expect(mocks.toast.success).not.toHaveBeenCalled();
+        });
+
+        it('completes at once without hold or Undo when ADHD mode is off', async () => {
+            mocks.adhd.adhdMode.value = false;
+            mocks.api.post.mockResolvedValue({});
+
+            await actions.complete(task, { inPlace: true });
+
+            expect(mocks.api.hold).not.toHaveBeenCalled();
+            expect(task.done).toBe(true);
+            expect(mocks.toast.success).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('reopen', () => {
+        it('settles the lists instead of forcing done when reopening a held task fails', async () => {
+            settling.add('a');
+            mocks.api.post.mockRejectedValue(new Error('gone'));
+
+            await actions.reopen(task);
+
+            expect(mocks.api.settle).toHaveBeenCalledOnce();
+            expect(task.done).toBe(false);
+            expect(settling.has('a')).toBe(false);
+        });
+
+        it('puts a non-held task back to done when reopening fails', async () => {
+            task.done = true;
+            mocks.api.post.mockRejectedValue(new Error('gone'));
+
+            await actions.reopen(task);
+
+            expect(mocks.api.settle).not.toHaveBeenCalled();
+            expect(task.done).toBe(true);
+            expect(mocks.toast.error).toHaveBeenCalledWith('gone');
+        });
+    });
+});

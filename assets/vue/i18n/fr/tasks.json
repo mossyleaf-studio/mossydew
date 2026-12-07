@@ -90,6 +90,10 @@
             "only": "Les laisser"
         }
     },
+    "adhd": {
+        "completed": "Terminée : « {title} »",
+        "completedMany": "Terminées : {count} tâches"
+    },
     "bulk": {
         "label": "Tâches sélectionnées",
         "selected": "{count} sélectionnée | {count} sélectionnées",
