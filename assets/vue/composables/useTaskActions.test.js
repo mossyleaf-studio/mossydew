@@ -3,7 +3,7 @@ import { ref } from 'vue';
 
 const mocks = vi.hoisted(() => ({
     api: { post: vi.fn(), hold: vi.fn(), settle: vi.fn(), holding: null },
-    toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() },
+    toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn(), update: vi.fn() },
     celebration: { reward: vi.fn() },
     adhd: { adhdMode: { value: true } },
 }));
@@ -56,7 +56,8 @@ describe('useTaskActions', () => {
             expect(settling.has('a')).toBe(true);
             expect(task.done).toBe(false);
             expect(release).not.toHaveBeenCalled();
-            expect(mocks.toast.success.mock.calls[0][1].expire).toBe(release);
+            mocks.toast.success.mock.calls[0][1].expire();
+            expect(release).toHaveBeenCalledOnce();
         });
 
         it('releases its own hold and offers no Undo when undo is false', async () => {
@@ -103,6 +104,53 @@ describe('useTaskActions', () => {
             expect(mocks.api.settle).not.toHaveBeenCalled();
             expect(task.done).toBe(true);
             expect(mocks.toast.error).toHaveBeenCalledWith('gone');
+        });
+    });
+
+    describe('offerUndo', () => {
+        const three = () => ['a', 'b', 'c'].map((id) => ({ id, title: id, done: true }));
+
+        it('keeps a bulk toast for the other tasks when one is reopened', async () => {
+            mocks.toast.success.mockReturnValue(7);
+            mocks.api.post.mockResolvedValue({});
+            const tasks = three();
+            actions.offerUndo(tasks);
+
+            await actions.reopen(tasks[0]);
+
+            expect(mocks.toast.dismiss).not.toHaveBeenCalled();
+            expect(mocks.toast.update).toHaveBeenCalledWith(7, 'tasks.adhd.completedMany');
+            mocks.api.post.mockClear();
+            await mocks.toast.success.mock.calls[0][1].run();
+            expect(mocks.api.post.mock.calls.map(([url]) => url)).toEqual(['/api/tasks/c/reopen', '/api/tasks/b/reopen']);
+        });
+
+        it('updates to the single text, then dismisses when the last covered task is reopened', async () => {
+            mocks.toast.success.mockReturnValue(7);
+            mocks.api.post.mockResolvedValue({});
+            const [a, b] = three();
+            actions.offerUndo([a, b]);
+
+            await actions.reopen(a);
+            expect(mocks.toast.update).toHaveBeenCalledWith(7, 'tasks.adhd.completed');
+            expect(mocks.toast.dismiss).not.toHaveBeenCalled();
+
+            await actions.reopen(b);
+            expect(mocks.toast.dismiss).toHaveBeenCalledOnce();
+            expect(mocks.toast.dismiss).toHaveBeenCalledWith(7);
+        });
+
+        it('forgets the toast once it expires', async () => {
+            mocks.api.post.mockResolvedValue({});
+            mocks.toast.success.mockReturnValue(3);
+
+            await actions.complete(task, { inPlace: true });
+            mocks.toast.success.mock.calls[0][1].expire();
+            await actions.reopen(task);
+
+            expect(release).toHaveBeenCalledOnce();
+            expect(mocks.toast.dismiss).not.toHaveBeenCalled();
+            expect(mocks.toast.update).not.toHaveBeenCalled();
         });
     });
 });

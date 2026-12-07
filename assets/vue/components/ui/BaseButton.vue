@@ -11,7 +11,7 @@ defineProps({
 <template>
     <a v-if="href" :href="href" :class="['button', `button--${variant}`]"><slot /></a>
     <button v-else :type="type" :class="['button', `button--${variant}`]" :disabled="disabled || loading" :aria-busy="loading || undefined">
-        <span v-if="loading" class="button__spinner" aria-hidden="true" />
+        <span v-if="loading" class="spinner" aria-hidden="true" />
         <slot />
     </button>
 </template>
@@ -52,7 +52,4 @@ defineProps({
 .button--ghost:active:not(:disabled) { transform: none; }
 .button--ghost:hover:not(:disabled) { color: var(--color-ink); text-decoration: underline; text-underline-offset: 0.1875rem; }
 
-.button__spinner { width: 0.85rem; height: 0.85rem; border: 0.125rem solid currentColor; border-right-color: transparent; border-radius: 50%; animation: button-spin 0.7s linear infinite; }
-
-@keyframes button-spin { to { transform: rotate(360deg); } }
 </style>

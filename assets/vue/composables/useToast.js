@@ -22,6 +22,11 @@ function dismiss(id) {
     }
 }
 
+function update(id, message) {
+    const toast = state.toasts.find((item) => item.id === id);
+    if (toast) toast.message = message;
+}
+
 function act(toast) {
     toast.acted = true;
     toast.action.run();
@@ -46,6 +51,7 @@ export function useToast() {
         info: (message) => push('info', message),
         attempt,
         dismiss,
+        update,
         act,
     };
 }

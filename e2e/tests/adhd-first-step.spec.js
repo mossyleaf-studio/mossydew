@@ -236,6 +236,14 @@ test.describe('Make it smaller', () => {
 
         await page.getByRole('button', { name: 'Step done' }).click();
         await page.getByRole('button', { name: 'Not yet' }).click();
+        await expect(dialog).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(page.getByRole('heading', { level: 1, name: title })).toBeFocused();
+        await expect(page.locator('.focus__step-title')).toHaveText('Open the file');
+
+        await page.getByRole('button', { name: 'Step done' }).click();
+        await page.getByRole('button', { name: 'Not yet' }).click();
         const saved = subtaskSaved(page);
         const done = completed(page);
         await dialog.getByRole('button', { name: 'Write one rough sentence' }).click();
@@ -255,10 +263,10 @@ test.describe('Make it smaller', () => {
 
         await page.getByRole('button', { name: 'Start 5 minutes' }).click();
         await page.clock.fastForward('05:01');
-        await expect(page.getByText("Time's up.")).toBeVisible();
+        await expect(page.locator('.focus-timer__over')).toBeVisible();
         await page.getByRole('button', { name: 'Done', exact: true }).click();
         await expect(page.getByText('That was the last step.')).toBeVisible();
-        await expect(page.getByText("Time's up.")).toHaveCount(0);
+        await expect(page.locator('.focus-timer__over')).toHaveCount(0);
         expect(await page.evaluate(() => localStorage.getItem('mossydew.focus'))).toBeNull();
 
         await page.getByRole('button', { name: 'Not yet' }).click();
@@ -271,7 +279,7 @@ test.describe('Make it smaller', () => {
         await dismissCelebration(page);
         await dialog.getByRole('button', { name: 'Done' }).click();
         await expect(page.locator('.focus__step-title')).toHaveText('Write one rough sentence');
-        await expect(page.getByText("Time's up.")).toHaveCount(0);
+        await expect(page.locator('.focus-timer__over')).toHaveCount(0);
         await expect(page.getByRole('button', { name: 'Keep going' })).toHaveCount(0);
     });
 

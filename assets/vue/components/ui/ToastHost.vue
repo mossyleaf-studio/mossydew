@@ -39,6 +39,9 @@ const { toasts, dismiss, act } = useToast();
 .toast:has(.toast__action) { align-items: center; }
 .toast__close { display: inline-flex; border: none; background: none; color: var(--color-muted); cursor: pointer; }
 .toast__close:hover { color: var(--color-ink); }
+[data-adhd="on"] .toast__close { flex-shrink: 0; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; margin: -0.625rem -0.75rem -0.625rem 0; border-radius: var(--radius); }
+[data-adhd="on"] .toast__close:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+@media (hover: hover) { [data-adhd="on"] .toast__close:hover { background: var(--color-hover); } }
 .toast[data-state="open"] { animation: toast-in var(--transition); }
 .toast[data-state="closed"] { animation: toast-out var(--transition); }
 .toast[data-swipe="move"] { transform: translateX(var(--reka-toast-swipe-move-x)); }

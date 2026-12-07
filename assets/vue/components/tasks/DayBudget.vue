@@ -27,6 +27,7 @@ function read() {
 const dismissedOn = ref(read());
 const moving = ref(false);
 const line = ref(null);
+const moveButton = ref(null);
 const budget = computed(() => dayBudget(props.tasks, props.date));
 const suggestion = computed(() => budget.value.suggestion);
 const totalText = computed(() => [
@@ -36,8 +37,10 @@ const totalText = computed(() => [
 
 async function move() {
     moving.value = true;
-    await actions.plan(suggestion.value, 'tomorrow');
+    const planned = await actions.plan(suggestion.value, 'tomorrow');
     moving.value = false;
+    await nextTick();
+    (planned === null ? moveButton.value?.$el : line.value)?.focus();
 }
 
 function dismiss() {
@@ -60,7 +63,7 @@ function dismiss() {
             <p>{{ t('today.budget.full') }}</p>
             <p v-if="suggestion" class="day-budget__suggestion">{{ t('today.budget.suggest', { title: suggestion.title, duration: durationWords(suggestion.estimateMinutes, t) }) }}</p>
             <div class="day-budget__buttons">
-                <BaseButton v-if="suggestion" variant="secondary" :loading="moving" :aria-label="t('today.budget.moveLabel', { title: suggestion.title })" @click="move">{{ t('today.budget.move') }}</BaseButton>
+                <BaseButton v-if="suggestion" ref="moveButton" variant="secondary" :loading="moving" :aria-label="t('today.budget.moveLabel', { title: suggestion.title })" @click="move">{{ t('today.budget.move') }}</BaseButton>
                 <BaseButton variant="ghost" @click="dismiss">{{ t('today.budget.keep') }}</BaseButton>
             </div>
         </div>
