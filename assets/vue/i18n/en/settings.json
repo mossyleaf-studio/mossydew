@@ -9,7 +9,35 @@
     "mysteries": "Moss Mysteries",
     "mysteriesHint": "A logic puzzle: each task you complete reveals one clue. Turning it off stops new clues and keeps your open case.",
     "adhdMode": "ADHD mode",
-    "adhdModeHint": "One task at a time, a clear next step and no guilt for what slipped.",
+    "adhdModeHint": "Next up, a Focus screen, Brain dump, a lighter day and no guilt for what slipped.",
+    "adhdIntro": {
+        "open": "What ADHD mode changes",
+        "title": "ADHD mode is on",
+        "lines": {
+            "next": {
+                "lead": "Next up",
+                "text": "Today and the home-screen widget start with one task to do now."
+            },
+            "focus": {
+                "lead": "Focus",
+                "text": "One task alone on screen, a timer from 5 minutes, and I'm stuck or Make it smaller when it feels too big."
+            },
+            "dump": {
+                "lead": "Brain dump",
+                "text": "On Today and the Inbox, type everything on your mind, then sort it one task at a time."
+            },
+            "day": {
+                "lead": "A lighter day",
+                "text": "Durations add up, Low energy today favours small tasks, Wrap up the day moves what can wait to tomorrow."
+            },
+            "guilt": {
+                "lead": "No guilt",
+                "text": "Late tasks are never red, Fresh start re-plans them, rest days keep your streak, and every Done can be undone."
+            }
+        },
+        "footer": "Rows and buttons are bigger for touch. Switch it off here and everything goes back to how it was.",
+        "done": "Got it"
+    },
     "import": {
         "title": "Import from Super Productivity",
         "intro": "Export a backup from Super Productivity’s settings, then choose the file here. Open tasks come over with their project, their urgent and important tags (as matrix quadrants), their planned day, deadline, notes and subtasks. Done tasks stay behind, and importing the same file again adds nothing new.",

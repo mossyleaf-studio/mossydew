@@ -1,15 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { parisDay } from './support/adhd.js';
+import { parisDay, switchAdhdOn } from './support/adhd.js';
 import { row, signInFast, unique } from './support/session.js';
 
 async function freshAccount(page, adhd = true) {
     const account = unique('next').replace(' ', '-');
     await signInFast(page, account, { email: `${account}@mossyleaf.test`, name: 'Ada' });
     if (!adhd) return;
-    await page.goto('/settings');
-    const saved = page.waitForResponse((response) => response.url().endsWith('/api/me/adhd-mode'));
-    await page.getByRole('switch', { name: 'ADHD mode' }).click();
-    await saved;
+    await switchAdhdOn(page);
     await page.goto('/');
 }
 

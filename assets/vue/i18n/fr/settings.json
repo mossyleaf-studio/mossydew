@@ -9,7 +9,35 @@
     "mysteries": "Mystères moussus",
     "mysteriesHint": "Une énigme de logique : chaque tâche terminée révèle un indice. La désactiver arrête les nouveaux indices et garde votre affaire en cours.",
     "adhdMode": "Mode TDAH",
-    "adhdModeHint": "Une tâche à la fois, une prochaine étape claire et pas de culpabilité pour ce qui a glissé.",
+    "adhdModeHint": "À faire maintenant, un écran pour se concentrer, Vider ma tête, une journée plus légère et pas de culpabilité pour ce qui a glissé.",
+    "adhdIntro": {
+        "open": "Ce que change le mode TDAH",
+        "title": "Le mode TDAH est activé",
+        "lines": {
+            "next": {
+                "lead": "À faire maintenant",
+                "text": "Aujourd’hui et le widget de l’écran d’accueil commencent par une seule tâche à faire."
+            },
+            "focus": {
+                "lead": "Se concentrer",
+                "text": "Une seule tâche à l’écran, un minuteur dès 5 minutes, et Je bloque ou Découper en petits pas quand c’est trop gros."
+            },
+            "dump": {
+                "lead": "Vider ma tête",
+                "text": "Depuis Aujourd’hui ou la Boîte de réception, notez tout ce qui vous passe par la tête, puis triez une tâche à la fois."
+            },
+            "day": {
+                "lead": "Une journée plus légère",
+                "text": "Les durées s’additionnent, Peu d’énergie aujourd’hui privilégie les petites tâches, Boucler la journée reporte à demain ce qui peut attendre."
+            },
+            "guilt": {
+                "lead": "Sans culpabilité",
+                "text": "Les retards ne sont jamais en rouge, Nouveau départ les replanifie, des jours de repos gardent votre série, et chaque tâche faite peut être annulée."
+            }
+        },
+        "footer": "Lignes et boutons sont plus grands pour le tactile. Désactivez-le ici et tout redevient comme avant.",
+        "done": "Compris"
+    },
     "import": {
         "title": "Importer depuis Super Productivity",
         "intro": "Exportez une sauvegarde depuis les réglages de Super Productivity, puis choisissez le fichier ici. Les tâches ouvertes arrivent avec leur projet, leurs étiquettes urgent et important (en quadrants de la matrice), leur jour prévu, leur échéance, leurs notes et leurs sous-tâches. Les tâches faites restent là-bas, et réimporter le même fichier n’ajoute rien de nouveau.",

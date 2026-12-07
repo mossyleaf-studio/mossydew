@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { row, signInFast, unique } from './support/session.js';
-import { seedCardFirst } from './support/adhd.js';
+import { seedCardFirst, switchAdhdOn } from './support/adhd.js';
 
 test.use({ viewport: { width: 820, height: 1180 } });
 
@@ -11,10 +11,7 @@ test('ADHD mode shows a fresh start instead of an empty streak', async ({ page }
     await expect(streak).toContainText('no streak');
     await expect(streak).toHaveClass(/player-progress__streak--cold/);
 
-    await page.goto('/settings');
-    const saved = page.waitForResponse((response) => response.url().endsWith('/api/me/adhd-mode'));
-    await page.getByRole('switch', { name: 'ADHD mode' }).click();
-    await saved;
+    await switchAdhdOn(page);
     await page.goto('/');
     await expect(streak).toContainText('Fresh start today');
     await expect(streak).not.toHaveClass(/player-progress__streak--cold/);
