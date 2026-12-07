@@ -79,7 +79,7 @@ test('Sort them now sorts only the new thoughts', async ({ page }) => {
     await button(page, /^Someday/).click();
     await expect(card(page)).toHaveText('Second thought');
     await button(page, /^Someday/).click();
-    await expect(page.getByText('All sorted')).toBeVisible();
+    await expect(page.getByText('All sorted', { exact: true })).toBeVisible();
     await expect(page.getByText('Old one')).toHaveCount(0);
 });
 
@@ -98,7 +98,7 @@ test('Today, Tomorrow, Next week and Someday plan the card and move on', async (
     await button(page, /^Next week/).click();
     await expect(progress(page)).toHaveText('4 of 4');
     await button(page, /^Someday/).click();
-    await expect(page.getByText('All sorted')).toBeVisible();
+    await expect(page.getByText('All sorted', { exact: true })).toBeVisible();
 
     expect((await inboxTask(page, 'Q1')).plannedOn).toBe(parisDay(0));
     expect((await inboxTask(page, 'Q2')).plannedOn).toBe(parisDay(1));
@@ -138,7 +138,7 @@ test('Move to a project files the task', async ({ page }) => {
 
     await button(page, 'Move to a project').click();
     await page.getByRole('menuitem', { name: 'Home' }).click();
-    await expect(page.getByText('All sorted')).toBeVisible();
+    await expect(page.getByText('All sorted', { exact: true })).toBeVisible();
 
     expect(await inboxTask(page, 'Fix the tap')).toBeUndefined();
     await page.goto(`/projects/${project.id}`);
@@ -183,9 +183,55 @@ test('Stop here keeps what was decided and finishing shows All sorted', async ({
     await expect(progress(page)).toHaveText('1 of 1');
     await expect(card(page)).toHaveText('S2');
     await button(page, /^Someday/).click();
-    await expect(page.getByText('All sorted')).toBeVisible();
+    await expect(page.getByText('All sorted', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('sort-status')).toContainText('All sorted');
+    await expect(page.getByTestId('sort-status')).toHaveAttribute('role', 'status');
+    await expect(button(page, 'Back to the inbox')).toBeFocused();
     await button(page, 'Back to the inbox').click();
     await expect(page).toHaveURL(/\/inbox$/);
+});
+
+test('B1: the brain dump locks while it saves', async ({ page }) => {
+    await signInFresh(page);
+    await adhdOn(page);
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    await page.route('**/api/tasks/brain-dump', async (route) => {
+        await gate;
+        await route.continue();
+    });
+
+    const dialog = page.getByRole('dialog', { name: 'Brain dump' });
+    await button(page, 'Brain dump').click();
+    await dialog.getByRole('textbox', { name: 'Your thoughts' }).fill('One\nTwo\nThree');
+    await dialog.getByRole('button', { name: 'Save 3 thoughts' }).click();
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('textbox', { name: 'Your thoughts' })).not.toBeEditable();
+    await expect(dialog.getByRole('button', { name: 'Close' })).toBeDisabled();
+    release();
+    await expect(dialog).toContainText('3 thoughts saved to the inbox.');
+});
+
+test('B21: sort options keep their look while a decision saves', async ({ page }) => {
+    await signInFresh(page);
+    await seed(page, 'S1');
+    await seed(page, 'S2');
+    await adhdOn(page, '/inbox/sort');
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    await page.route('**/api/tasks/*/plan', async (route) => {
+        await gate;
+        await route.continue();
+    });
+
+    await button(page, /^Today/).click();
+    const tomorrow = button(page, /^Tomorrow/);
+    await expect(tomorrow).toBeDisabled();
+    expect(await tomorrow.evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
+    await expect(button(page, 'Stop here')).toBeEnabled();
+    release();
 });
 
 test('Nothing to sort when every inbox task has a day', async ({ page }) => {

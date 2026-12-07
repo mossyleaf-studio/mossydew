@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -30,6 +30,9 @@ const router = useRouter();
 
 const earlierOpen = ref(false);
 const freshStart = ref(false);
+const freshRunning = ref(false);
+const header = ref(null);
+const freshButton = ref(null);
 const view = ref(null);
 api.load('/api/tasks/today', view);
 
@@ -54,11 +57,27 @@ const subtitle = computed(() => {
     return `${dates.long(view.value.date)} · ${t('today.left', open.value.length)}`;
 });
 const empty = computed(() => view.value && !view.value.today.length && !view.value.earlier.length && !view.value.done.length);
+
+watch(() => view.value?.earlier.length, (count) => {
+    if (!count) earlierOpen.value = false;
+});
+
+async function placeFocus(event = null) {
+    const back = !freshRunning.value && view.value?.earlier.length > 0;
+    if (event && back) return;
+    event?.preventDefault();
+    await nextTick();
+    (back ? freshButton.value.$el : header.value.title).focus();
+}
+
+watch(freshRunning, (running) => {
+    if (!running && [document.body, header.value?.title].includes(document.activeElement)) placeFocus();
+});
 </script>
 
 <template>
     <div class="page">
-        <PageHeader :title="t('today.title')" :subtitle="subtitle"><template v-if="calm" #default><LowEnergyChip v-model="lowEnergy" /></template></PageHeader>
+        <PageHeader ref="header" :title="t('today.title')" :subtitle="subtitle"><template v-if="calm" #default><LowEnergyChip v-model="lowEnergy" /></template></PageHeader>
         <p v-if="calm" aria-live="polite" :class="['today__low-energy', { 'visually-hidden': !lowEnergy }]">{{ lowEnergy ? t('today.lowEnergy.line') : '' }}</p>
         <template v-if="entry">
             <NextUpCard :entry="entry" :today="view.date" :swappable="view.next.length > 1" @swap="shownId = swapTo(view.next, entry.task.id)" />
@@ -82,7 +101,7 @@ const empty = computed(() => view.value && !view.value.today.length && !view.val
             <template v-if="view.earlier.length">
                 <PageSection v-if="adhdMode" v-model:open="earlierOpen" :title="t('today.adhd.waiting')" :count="view.earlier.length">
                     <template #actions>
-                        <BaseButton variant="secondary" class="today__fresh-start" @click="freshStart = true">{{ t('today.adhd.freshStart') }}</BaseButton>
+                        <BaseButton ref="freshButton" variant="secondary" class="today__fresh-start" :loading="freshRunning" @click="freshStart = true">{{ t('today.adhd.freshStart') }}</BaseButton>
                     </template>
                     <TaskList :tasks="view.earlier" />
                 </PageSection>
@@ -96,7 +115,7 @@ const empty = computed(() => view.value && !view.value.today.length && !view.val
             <PageSection v-if="view.done.length" :title="t('today.done')" :count="view.done.length">
                 <TaskList :tasks="view.done" :sorted="false" :show-planned="false" />
             </PageSection>
-            <FreshStartSheet v-if="adhdMode" v-model:open="freshStart" :tasks="view.earlier" />
+            <FreshStartSheet v-if="adhdMode" v-model:open="freshStart" v-model:running="freshRunning" :tasks="view.earlier" @close-auto-focus="placeFocus" />
         </template>
         <BrainDumpButton v-if="adhdMode" />
     </div>

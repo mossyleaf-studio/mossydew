@@ -5,11 +5,16 @@ import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
 
-defineProps({
+const props = defineProps({
     title: { type: String, required: true },
+    locked: { type: Boolean, default: false },
 });
 const open = defineModel('open', { type: Boolean, required: true });
 const emit = defineEmits(['closeAutoFocus']);
+
+function guard(event) {
+    if (props.locked) event.preventDefault();
+}
 
 function focusFirstField(event) {
     const field = event.target.querySelector('.modal__body :is(input, textarea, button, [role="combobox"]):not(:disabled)');
@@ -24,10 +29,10 @@ function focusFirstField(event) {
     <DialogRoot v-model:open="open">
         <DialogPortal>
             <DialogOverlay class="modal">
-                <DialogContent class="modal__panel" :aria-describedby="undefined" @open-auto-focus="focusFirstField" @close-auto-focus="emit('closeAutoFocus', $event)">
+                <DialogContent class="modal__panel" :aria-describedby="undefined" @open-auto-focus="focusFirstField" @escape-key-down="guard" @interact-outside="guard" @close-auto-focus="emit('closeAutoFocus', $event)">
                     <header class="modal__header">
                         <DialogTitle class="modal__title">{{ title }}</DialogTitle>
-                        <DialogClose class="modal__close" :aria-label="t('common.close')"><X size="1.125rem" aria-hidden="true" /></DialogClose>
+                        <DialogClose class="modal__close" :disabled="locked" :aria-label="t('common.close')"><X size="1.125rem" aria-hidden="true" /></DialogClose>
                     </header>
                     <div class="modal__body"><slot /></div>
                 </DialogContent>

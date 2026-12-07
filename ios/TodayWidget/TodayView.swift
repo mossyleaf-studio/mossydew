@@ -14,6 +14,7 @@ struct TodayView: View {
     var body: some View {
         let palette = Palette(today?.theme ?? .moss)
         let open = today?.tasks.filter { !$0.done }.count ?? 0
+        let done = today?.tasks.filter(\.done).count ?? 0
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
                 Text("widget.today")
@@ -21,7 +22,14 @@ struct TodayView: View {
                     .foregroundStyle(palette.accent)
                     .widgetAccentable()
                 Spacer(minLength: 8)
-                if open > 0 {
+                if today?.next != nil {
+                    if done > 0 {
+                        Text("widget.doneToday \(done)")
+                            .font(.caption)
+                            .foregroundStyle(palette.muted)
+                            .lineLimit(1)
+                    }
+                } else if open > 0 {
                     Text("widget.left \(open)")
                         .font(.caption)
                         .foregroundStyle(palette.muted)
@@ -29,7 +37,11 @@ struct TodayView: View {
             }
             switch entry.content {
             case .today(let today, let staleSince):
-                tasks(today, open: open, staleSince: staleSince, palette: palette)
+                if let next = today.next {
+                    NextUp(today: today, next: next, staleSince: staleSince, palette: palette, family: family)
+                } else {
+                    tasks(today, open: open, staleSince: staleSince, palette: palette)
+                }
             case .signedOut:
                 message("widget.signedOut", palette)
             case .offline:

@@ -21,7 +21,7 @@ defineProps({
 .stat-tile dd { margin: 0; }
 .stat-tile__label { color: var(--color-muted); font-size: var(--font-size-sm); }
 .stat-tile__value { color: var(--color-ink); font-size: 1.75rem; font-weight: 600; line-height: 1.1; }
-.stat-tile--text .stat-tile__value { font-size: 1.125rem; overflow-wrap: anywhere; }
+.stat-tile--text .stat-tile__value { font-size: 1.125rem; overflow-wrap: break-word; }
 .stat-tile__hint { color: var(--color-subtle); font-size: var(--font-size-xs); }
 .stat-tile--alert { border-color: color-mix(in oklch, var(--color-danger) 35%, var(--color-border)); }
 .stat-tile--alert .stat-tile__label { color: var(--color-danger); }

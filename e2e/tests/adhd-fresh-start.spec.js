@@ -76,6 +76,7 @@ test('Waiting from earlier days is folded below today and brings them all to tod
 
     const toggle = waiting(page, 2);
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).not.toHaveAttribute('aria-controls');
     await expect(row(page, 'Old 1')).toHaveCount(0);
     const todayBox = await row(page, 'Today task').boundingBox();
     const toggleBox = await toggle.boundingBox();
@@ -83,6 +84,8 @@ test('Waiting from earlier days is folded below today and brings them all to tod
 
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const controls = await toggle.getAttribute('aria-controls');
+    await expect(page.locator(`[id="${controls}"]`)).toHaveCount(1);
     await expect(row(page, 'Old 1')).toBeVisible();
 
     const fresh = page.getByRole('button', { name: 'Fresh start' });
@@ -98,12 +101,14 @@ test('Waiting from earlier days is folded below today and brings them all to tod
     await expect(fresh).toBeFocused();
 
     await fresh.click();
+    for (const option of await dialog.getByRole('button', { name: /^(Bring|Spread|Unplan)/ }).all()) await expect(option).toHaveClass(/option-card/);
     for (const box of [toggleBox, freshBox, ...(await Promise.all((await dialog.getByRole('button', { name: /^(Bring|Spread|Unplan)/ }).all()).map((option) => option.boundingBox())))]) {
         expect(box.height).toBeGreaterThanOrEqual(44);
     }
 
-    await dialog.getByRole('button', { name: /^Bring them all to today/ }).click();
+    await page.keyboard.press('Enter');
     await expect(dialog).toBeHidden();
+    await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeFocused();
     const toast = page.getByTestId('toast');
     await expect(toast).toContainText('2 tasks brought to today.');
     await expect(toggle).toHaveCount(0);
@@ -113,6 +118,7 @@ test('Waiting from earlier days is folded below today and brings them all to tod
     await toast.getByRole('button', { name: 'Undo' }).click();
     await expect(page.getByTestId('toast').filter({ hasText: 'Back as before.' })).toBeVisible();
     await expect(waiting(page, 2)).toBeVisible();
+    await expect(waiting(page, 2)).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('Spread plans three a day from tomorrow, with undo', async ({ page }) => {
@@ -158,4 +164,48 @@ test('Unplan removes their day, keeps them in the inbox, with undo', async ({ pa
     await expect(page.getByTestId('toast').filter({ hasText: 'Back as before.' })).toBeVisible();
     await page.getByRole('link', { name: /^Today/ }).first().click();
     await expect(waiting(page, 2)).toBeVisible();
+});
+
+test('B2: Fresh start runs one at a time', async ({ page }) => {
+    await signInFresh(page);
+    await seed(page, 'U1', earlier);
+    await seed(page, 'U2', earlier);
+    await adhdOn(page);
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    await page.route('**/api/tasks/*/plan', async (route) => {
+        await gate;
+        await route.continue();
+    });
+
+    await freshStart(page, /^Unplan them/);
+    const fresh = page.getByRole('button', { name: 'Fresh start' });
+    await expect(fresh).toBeDisabled();
+    await expect(fresh).toHaveAttribute('aria-busy', 'true');
+
+    release();
+    const toast = page.getByTestId('toast').filter({ hasText: '2 tasks now have no day.' });
+    await expect(toast).toBeVisible();
+    await toast.getByRole('button', { name: 'Undo' }).click();
+    await expect(waiting(page, 2)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Fresh start' })).toBeEnabled();
+});
+
+test('B3: a partial Unplan keeps its Undo for the tasks that went through', async ({ page }) => {
+    await signInFresh(page);
+    await seed(page, 'P1', earlier);
+    await seed(page, 'P2', earlier);
+    await seed(page, 'P3', earlier);
+    await adhdOn(page);
+    let calls = 0;
+    await page.route('**/api/tasks/*/plan', (route) => (++calls === 2 ? route.fulfill({ status: 500 }) : route.continue()));
+
+    await freshStart(page, /^Unplan them/);
+    await expect(page.getByTestId('toast').filter({ hasText: 'Applied to 2, failed for 1' })).toBeVisible();
+    const toast = page.getByTestId('toast').filter({ hasText: '2 tasks now have no day.' });
+    await expect(toast).toBeVisible();
+
+    await toast.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByTestId('toast').filter({ hasText: 'Back as before.' })).toBeVisible();
+    await expect(waiting(page, 3)).toBeVisible();
 });

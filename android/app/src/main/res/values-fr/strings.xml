@@ -15,4 +15,21 @@
         <item quantity="many">%d tâches restantes</item>
         <item quantity="other">%d tâches restantes</item>
     </plurals>
+    <string name="widget_step_of">Étape de « %1$s »</string>
+    <string name="widget_then">Ensuite</string>
+    <string name="widget_clear">La liste du jour est vide</string>
+    <string name="widget_nothing_planned">Rien de prévu aujourd’hui</string>
+    <string name="reason_due_today">À rendre aujourd’hui</string>
+    <string name="reason_was_due">C’était pour le %1$s</string>
+    <string name="reason_started">Vous l’avez déjà commencée</string>
+    <string name="reason_do_first">Important et urgent</string>
+    <string name="reason_schedule">Important, pas encore urgent</string>
+    <string name="reason_unsorted">La suivante sur la liste du jour</string>
+    <string name="reason_delegate">Urgent, moins important</string>
+    <string name="reason_eliminate">Rien de plus pressant aujourd’hui</string>
+    <plurals name="widget_done_today">
+        <item quantity="one">%d faite aujourd’hui</item>
+        <item quantity="many">%d faites aujourd’hui</item>
+        <item quantity="other">%d faites aujourd’hui</item>
+    </plurals>
 </resources>

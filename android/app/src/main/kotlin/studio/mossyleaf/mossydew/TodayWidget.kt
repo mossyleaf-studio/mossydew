@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.SystemClock
+import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -47,6 +48,8 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import java.io.IOException
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -108,6 +111,7 @@ private fun Today(context: Context, snapshot: Snapshot) {
     val hint = when {
         snapshot.token == null -> null
         snapshot.offline -> context.getString(R.string.widget_offline)
+        list.next != null -> list.doneToday.takeIf { it > 0 }?.let { context.resources.getQuantityString(R.plurals.widget_done_today, it, it) }
         list.left > 0 -> context.resources.getQuantityString(R.plurals.widget_left, list.left, list.left)
         else -> null
     }
@@ -127,6 +131,7 @@ private fun Today(context: Context, snapshot: Snapshot) {
         }
         when {
             snapshot.token == null -> Text(context.getString(R.string.widget_signed_out), style = muted)
+            today != null && list.next != null -> NextUp(context, list, list.next, palette, muted, openToday)
             today != null -> {
                 if (list.left == 0) Text(context.getString(R.string.widget_nothing_left), style = muted)
                 LazyColumn(GlanceModifier.fillMaxWidth()) {
@@ -180,6 +185,49 @@ private fun Task(context: Context, row: TaskRow, palette: Palette, openToday: Ac
                 GlanceModifier.size(8.dp),
                 colorFilter = ColorFilter.tint(ColorProvider(it)),
             )
+        }
+    }
+}
+
+@Composable
+private fun NextUp(context: Context, list: TodayList, next: List<NextTask>, palette: Palette, muted: TextStyle, openToday: Action) {
+    if (next.isEmpty()) {
+        Text(context.getString(if (list.doneToday > 0) R.string.widget_clear else R.string.widget_nothing_planned), style = muted)
+        return
+    }
+    LazyColumn(GlanceModifier.fillMaxWidth()) {
+        item(itemId = next[0].id.hashCode().toLong()) { Focal(context, next[0], list.date, palette, muted, openToday) }
+        if (next.size > 1) {
+            item { Text(context.getString(R.string.widget_then), GlanceModifier.padding(top = 10.dp), muted.copy(fontSize = 12.sp), maxLines = 1) }
+        }
+        items(next.drop(1).take(2), itemId = { it.id.hashCode().toLong() }) {
+            Task(context, TaskRow(it.id, it.title, it.done, nested = false, locked = false, quadrant = null, dot = null), palette, openToday)
+        }
+    }
+}
+
+@Composable
+private fun Focal(context: Context, task: NextTask, date: String, palette: Palette, muted: TextStyle, openToday: Action) {
+    val tick = actionRunCallback<TickAction>(actionParametersOf(TickAction.TASK to task.id))
+    val style = TextStyle(
+        color = ColorProvider(if (task.done) palette.muted else palette.text),
+        fontSize = 18.sp,
+        fontWeight = FontWeight.Bold,
+        textDecoration = if (task.done) TextDecoration.LineThrough else TextDecoration.None,
+    )
+    val colors = CheckboxDefaults.colors(checkedColor = palette.accent, uncheckedColor = palette.muted)
+    Column(GlanceModifier.fillMaxWidth().clickable(openToday)) {
+        task.parentTitle?.let { Text(context.getString(R.string.widget_step_of, it), style = muted, maxLines = 1) }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            CheckBox(task.done, tick, GlanceModifier.fillMaxWidth(), task.title, style, colors, maxLines = 3)
+        } else {
+            CheckBox(task.done, tick, GlanceModifier.semantics { contentDescription = task.title }, colors = colors)
+            Text(task.title, style = style, maxLines = 3)
+        }
+        reason(task.reason, task.dueOn, date)?.let { reason ->
+            val text = reason.day?.let { context.getString(reason.text, it.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), "dMMM")))) }
+                ?: context.getString(reason.text)
+            Text(text, style = muted, maxLines = 1)
         }
     }
 }
