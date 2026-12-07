@@ -6,6 +6,7 @@ import {
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
+import { adhdMode } from '../../composables/useAdhdMode.js';
 import { useApi } from '../../composables/useApi.js';
 import { useProjects } from '../../composables/useProjects.js';
 import { useSelection } from '../../composables/useSelection.js';
@@ -32,9 +33,20 @@ async function run(action, tasks = selection.tasks.value) {
     else toast.success(t('tasks.bulk.done', { count: done }, done));
 }
 
-const complete = () => run(async (task) => {
-    if (await actions.complete(task) === null) throw new Error(t('tasks.bulk.refused'));
-}, subtasksFirst(selection.tasks.value));
+async function completeOne(task, options) {
+    if (await actions.complete(task, options) === null) throw new Error(t('tasks.bulk.refused'));
+}
+
+async function completeHeld() {
+    const release = api.hold();
+    const { done, failed, error, passed } = await runEach(subtasksFirst(selection.tasks.value), (task) => completeOne(task, { inPlace: true, undo: false }));
+    selection.clear();
+    if (failed) toast.error(t('tasks.bulk.partial', { done, failed, error }));
+    if (passed.length) actions.offerUndo(passed, release);
+    else release();
+}
+
+const complete = () => (adhdMode.value ? completeHeld() : run(completeOne, subtasksFirst(selection.tasks.value)));
 const plan = (when) => run((task) => api.post(`/api/tasks/${task.id}/plan`, { when, date: null }));
 async function classify(quadrant) {
     const withSubtasks = await question.ask(selection.tasks.value, quadrant);

@@ -25,6 +25,14 @@ describe('useToast', () => {
         expect(run).toHaveBeenCalledOnce();
     });
 
+    it('returns the id of the toast it shows so it can be closed', () => {
+        const id = toast.success('Done', { label: 'Undo', run: vi.fn() });
+
+        expect(toast.toasts.at(-1).id).toBe(id);
+        toast.dismiss(id);
+        expect(toast.toasts.some((entry) => entry.id === id)).toBe(false);
+    });
+
     it('runs expire once when the toast closes without its action', async () => {
         const run = vi.fn();
         const expire = vi.fn();

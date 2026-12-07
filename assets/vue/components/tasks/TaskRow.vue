@@ -14,7 +14,7 @@ import { useDueLabel } from '../../composables/useDueLabel.js';
 import { useProjects } from '../../composables/useProjects.js';
 import { useSelection } from '../../composables/useSelection.js';
 import { useSubtaskComposer } from '../../composables/useSubtaskComposer.js';
-import { useTaskActions } from '../../composables/useTaskActions.js';
+import { settling, useTaskActions } from '../../composables/useTaskActions.js';
 import { useTaskDrag } from '../../composables/useTaskDrag.js';
 import { useTaskEditor } from '../../composables/useTaskEditor.js';
 import { useToast } from '../../composables/useToast.js';
@@ -54,14 +54,15 @@ const unfolded = computed(() => (controlled.value ? props.expanded : !collapse.i
 const planOpen = ref(false);
 const dropping = ref(false);
 
+const done = computed(() => props.task.done || settling.has(props.task.id));
 const project = computed(() => (props.task.projectId ? byId.value.get(props.task.projectId) : null));
 const inToday = computed(() => isPlannedFor(props.task, dates.today.value));
 const due = computed(() => props.task.dueOn ?? props.nextDue);
-const overdue = computed(() => isOverdue({ done: props.task.done, dueOn: due.value }, dates.today.value));
+const overdue = computed(() => isOverdue({ done: done.value, dueOn: due.value }, dates.today.value));
 const calm = computed(() => adhdMode.value && overdue.value);
 
 const plannedLabel = computed(() => {
-    if (!props.showPlanned || !props.task.plannedOn || props.task.done) return null;
+    if (!props.showPlanned || !props.task.plannedOn || done.value) return null;
     return dayLabel(props.task.plannedOn);
 });
 
@@ -69,7 +70,7 @@ const locked = computed(() => hasOpenSubtasks(props.task));
 const selected = computed(() => selection.has(props.task));
 
 function select() {
-    if (!props.task.done) selection.toggle(props.task);
+    if (!done.value) selection.toggle(props.task);
 }
 
 function onClick(event) {
@@ -77,7 +78,7 @@ function onClick(event) {
     const onTitle = event.target.closest('.task-row__title') !== null;
     if (!onTitle && event.target.closest('button, a, input')) return;
     const selecting = event.metaKey || event.ctrlKey || event.shiftKey || selection.count.value > 0;
-    if (selecting && !props.task.done) {
+    if (selecting && !done.value) {
         if (event.shiftKey) selection.extend(props.task);
         else select();
     } else if (onTitle) {
@@ -90,12 +91,12 @@ onBeforeUnmount(() => selection.hide(props.task.id));
 const parentLabel = computed(() => (props.nested ? null : props.task.parentTitle));
 const checkLabel = computed(() => {
     if (locked.value) return t('tasks.subtasks.locked', { title: props.task.title });
-    return t(props.task.done ? 'tasks.reopen' : 'tasks.complete', { title: props.task.title });
+    return t(done.value ? 'tasks.reopen' : 'tasks.complete', { title: props.task.title });
 });
 
 const repeatLabel = computed(() => recurrenceLabel(props.task.recurrence, t));
 
-const showQuadrant = computed(() => !props.compact && !props.task.done && props.task.quadrant !== null);
+const showQuadrant = computed(() => !props.compact && !done.value && props.task.quadrant !== null);
 
 const dueLabel = computed(() => (due.value ? labelForDue(due.value, calm.value) : null));
 
@@ -106,7 +107,7 @@ function fold(open) {
 
 function toggle() {
     if (locked.value) return null;
-    return props.task.done ? actions.reopen(props.task) : actions.complete(props.task);
+    return done.value ? actions.reopen(props.task) : actions.complete(props.task, { inPlace: true });
 }
 
 function addSubtask() {
@@ -119,7 +120,7 @@ async function promote() {
     if (await actions.promote(props.task)) toast.success(t('tasks.subtasks.promoted', { title: props.task.title }));
 }
 
-const draggable = computed(() => props.nestable && !props.task.done && !selection.count.value);
+const draggable = computed(() => props.nestable && !done.value && !selection.count.value);
 const dragged = computed(() => drag.state.task?.id === props.task.id);
 
 function onDragStart(event) {
@@ -176,7 +177,7 @@ function onKeydown(event) {
 
 <template>
     <li
-        :class="['task-row', `task-row--${task.quadrant ?? 'unsorted'}`, { 'task-row--done': task.done, 'task-row--compact': compact, 'task-row--nested': nested, 'task-row--dense': dense, 'task-row--drop': dropping, 'task-row--dragged': dragged, 'task-row--selected': selected, 'task-row--selectable': selection.count.value > 0 && !task.done }]"
+        :class="['task-row', `task-row--${task.quadrant ?? 'unsorted'}`, { 'task-row--done': done, 'task-row--compact': compact, 'task-row--nested': nested, 'task-row--dense': dense, 'task-row--drop': dropping, 'task-row--dragged': dragged, 'task-row--selected': selected, 'task-row--selectable': selection.count.value > 0 && !done }]"
         tabindex="0"
         :draggable="draggable ? 'true' : undefined"
         @dragstart="onDragStart"
@@ -188,7 +189,7 @@ function onKeydown(event) {
         @keydown="onKeydown"
         @click="onClick"
     >
-        <DropCheck :done="task.done" :disabled="locked" :label="checkLabel" @toggle="toggle" />
+        <DropCheck :done="done" :disabled="locked" :label="checkLabel" @toggle="toggle" />
         <div class="task-row__main">
             <button type="button" class="task-row__title" :title="dense ? task.title : undefined">{{ task.title }}</button>
             <p v-if="showQuadrant || parentLabel || (showProject && project) || task.subtaskCount || plannedLabel || dueLabel || repeatLabel || task.notes" class="task-row__meta">
@@ -207,7 +208,7 @@ function onKeydown(event) {
                 </span>
             </p>
         </div>
-        <div v-if="!task.done" class="task-row__actions">
+        <div v-if="!done" class="task-row__actions">
             <IconButton
                 :icon="Sun"
                 :label="inToday ? t('tasks.removeFromToday') : t('tasks.addToToday')"

@@ -1,8 +1,18 @@
+import { reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { undoOrder } from '../tasks/bulk.js';
+import { adhdMode } from './useAdhdMode.js';
 import { useApi } from './useApi.js';
 import { useCelebration } from './useCelebration.js';
 import { useSubtaskQuestion } from './useSubtaskQuestion.js';
 import { useToast } from './useToast.js';
+
+export const settling = reactive(new Set());
+const undoToasts = new Map();
+
+watch(useApi().holding, (on) => {
+    if (!on) settling.clear();
+}, { flush: 'sync' });
 
 export function useTaskActions() {
     const api = useApi();
@@ -20,6 +30,51 @@ export function useTaskActions() {
         }
     }
 
+    async function reopen(task) {
+        const held = settling.delete(task.id);
+        task.done = false;
+        const reopened = await attempt(() => api.post(`/api/tasks/${task.id}/reopen`));
+        if (reopened === null && held) api.settle();
+        else if (reopened === null) task.done = true;
+        toast.dismiss(undoToasts.get(task.id));
+        undoToasts.delete(task.id);
+        return reopened;
+    }
+
+    function offerUndo(tasks, release = null) {
+        const message = tasks.length === 1
+            ? t('tasks.adhd.completed', { title: tasks[0].title })
+            : t('tasks.adhd.completedMany', { count: tasks.length });
+        const id = toast.success(message, {
+            label: t('ui.toast.undo'),
+            run: async () => {
+                for (const task of undoOrder(tasks)) await reopen(task);
+            },
+            expire: release,
+        });
+        tasks.forEach((task) => undoToasts.set(task.id, id));
+    }
+
+    async function complete(task, { inPlace = false, undo = true } = {}) {
+        const held = inPlace && adhdMode.value;
+        const release = held ? api.hold() : null;
+        if (held) settling.add(task.id);
+        else task.done = true;
+        const completion = await attempt(() => api.post(`/api/tasks/${task.id}/complete`, {}, { held }));
+        if (completion === null) {
+            settling.delete(task.id);
+            task.done = false;
+            release?.();
+            return null;
+        }
+        celebration.reward(completion);
+        (completion.goalsReached ?? []).forEach((title) => toast.success(t('friends.goals.reachedToast', { title })));
+        if (completion.cluesRevealed > 0) toast.info(t('mysteries.clueRevealed', completion.cluesRevealed));
+        if (adhdMode.value && undo) offerUndo([task], release);
+        else release?.();
+        return completion;
+    }
+
     return {
         create: (payload) => attempt(() => api.post('/api/tasks', payload)),
         edit: (task, payload) => attempt(() => api.patch(`/api/tasks/${task.id}`, payload)),
@@ -35,24 +90,9 @@ export function useTaskActions() {
         promote: (task) => attempt(() => api.post(`/api/tasks/${task.id}/parent`, { parentId: null })),
         moveOverdueToToday: () => attempt(() => api.post('/api/tasks/overdue/plan-today')),
         spreadEarlier: () => attempt(() => api.post('/api/tasks/earlier/spread')),
-        async complete(task) {
-            task.done = true;
-            const completion = await attempt(() => api.post(`/api/tasks/${task.id}/complete`));
-            if (completion === null) {
-                task.done = false;
-                return null;
-            }
-            celebration.reward(completion);
-            (completion.goalsReached ?? []).forEach((title) => toast.success(t('friends.goals.reachedToast', { title })));
-            if (completion.cluesRevealed > 0) toast.info(t('mysteries.clueRevealed', completion.cluesRevealed));
-            return completion;
-        },
-        async reopen(task) {
-            task.done = false;
-            const reopened = await attempt(() => api.post(`/api/tasks/${task.id}/reopen`));
-            if (reopened === null) task.done = true;
-            return reopened;
-        },
+        complete,
+        reopen,
+        offerUndo,
         async remove(task) {
             try {
                 await api.del(`/api/tasks/${task.id}`);
