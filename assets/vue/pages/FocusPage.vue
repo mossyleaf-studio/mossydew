@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { ChevronDown, ChevronRight } from '../icons.js';
 import FocusTimer from '../components/focus/FocusTimer.vue';
 import StuckSheet from '../components/focus/StuckSheet.vue';
+import DurationChips from '../components/tasks/DurationChips.vue';
 import DropCheck from '../components/tasks/DropCheck.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
@@ -94,6 +95,12 @@ function notYet() {
     stepSheet.open(task.value, { prompt: 'next', onFirstAdd: () => actions.complete(pending) });
 }
 
+async function estimate(minutes) {
+    const previous = task.value.estimateMinutes ?? null;
+    task.value.estimateMinutes = minutes;
+    if ((await actions.estimate(task.value, minutes)) === null && task.value.estimateMinutes === minutes) task.value.estimateMinutes = previous;
+}
+
 function leave() {
     if (window.history.state?.back) router.back();
     else router.push('/');
@@ -151,6 +158,10 @@ function moved(when) {
                 <CollapsibleTrigger class="focus__notes-toggle"><ChevronRight size="1rem" aria-hidden="true" />{{ t('focus.notes') }}</CollapsibleTrigger>
                 <CollapsibleContent><p class="focus__notes-text">{{ task.notes }}</p></CollapsibleContent>
             </CollapsibleRoot>
+            <div class="focus__estimate">
+                <p class="focus__estimate-label">{{ t('focus.estimate') }}</p>
+                <DurationChips :model-value="task.estimateMinutes ?? null" :label="t('focus.estimate')" @update:model-value="estimate" />
+            </div>
             <section v-if="step" class="focus__step">
                 <h2 class="focus__step-heading">{{ t('focus.next.title') }}</h2>
                 <div class="focus__step-row">
@@ -173,7 +184,7 @@ function moved(when) {
                 <BaseButton v-if="canMakeSmaller(task)" variant="secondary" @click="stepSheet.open(task)">{{ t('focus.steps.title') }}</BaseButton>
                 <BaseButton ref="stuckButton" variant="secondary" :disabled="busy !== null" @click="stuckOpen = true">{{ t('focus.stuck.open') }}</BaseButton>
             </div>
-            <FocusTimer ref="timerPanel" :task-id="id" :busy="busy !== null" :loading="busy === 'timer'" @done="complete('timer')" />
+            <FocusTimer ref="timerPanel" :task-id="id" :estimate="task.estimateMinutes ?? null" :busy="busy !== null" :loading="busy === 'timer'" @done="complete('timer')" />
             <StuckSheet v-model:open="stuckOpen" :task="task" :step="step" @steps="smaller" @five="fiveMinutes" @stop="stopForNow" @moved="moved" />
             <div class="focus__actions">
                 <BaseButton variant="ghost" @click="leave">{{ t('focus.leave') }}</BaseButton>
@@ -205,6 +216,8 @@ function moved(when) {
 .focus__notes-toggle { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 2.75rem; padding: 0; border: none; background: none; color: var(--color-muted); cursor: pointer; }
 .focus__notes-toggle[data-state="open"] svg { transform: rotate(90deg); }
 .focus__notes-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.focus__estimate { display: flex; flex-direction: column; gap: var(--space-2); }
+.focus__estimate-label { margin: 0; color: var(--color-muted); }
 .focus__step { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
 .focus__step-heading { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
 .focus__step-row { display: flex; align-items: center; gap: var(--space-3); }

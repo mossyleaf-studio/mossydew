@@ -216,13 +216,43 @@ final class TaskApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testEstimate(): void
+    {
+        $client = self::signedInClient();
+        $id = self::create($client, 'Vet', ['plan' => 'today']);
+        $client->jsonRequest('GET', '/api/tasks/today');
+        self::assertNull(Json::at(self::body($client), 'today', 0, 'estimateMinutes'));
+
+        $client->jsonRequest('POST', "/api/tasks/$id/estimate", ['minutes' => 60]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(60, Json::int(self::body($client), 'estimateMinutes'));
+        $client->jsonRequest('GET', '/api/tasks/today');
+        self::assertSame(60, Json::at(self::body($client), 'today', 0, 'estimateMinutes'));
+
+        $client->jsonRequest('POST', "/api/tasks/$id/estimate", ['minutes' => 45]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertResponseHeaderSame('Content-Type', 'application/problem+json');
+        self::assertSame('A duration is 5, 15 or 30 minutes, 1 or 2 hours, or half a day, not 45 minutes.', Json::string(self::body($client), 'detail'));
+
+        $client->jsonRequest('POST', "/api/tasks/$id/estimate", ['minutes' => 45], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Une durée vaut 5, 15 ou 30 minutes, 1 ou 2 heures, ou une demi-journée, pas 45 minutes.', Json::string(self::body($client), 'detail'));
+
+        $client->jsonRequest('POST', "/api/tasks/$id/estimate", ['minutes' => 'x']);
+        self::assertResponseStatusCodeSame(422);
+
+        $client->jsonRequest('POST', "/api/tasks/$id/estimate", ['minutes' => null]);
+        self::assertResponseIsSuccessful();
+        self::assertNull(Json::at(self::body($client), 'estimateMinutes'));
+    }
+
     public function testAnotherUsersTaskIs404(): void
     {
         $client = self::signedInClient();
         $id = self::create($client, 'Secret');
         $client->loginUser(SecurityUser::fromUser(self::createUser()));
 
-        foreach ([['GET', "/api/tasks/$id", []], ['PATCH', "/api/tasks/$id", ['title' => 'Mine']], ['POST', "/api/tasks/$id/complete", []], ['POST', "/api/tasks/$id/plan", ['when' => 'today']], ['POST', "/api/tasks/$id/plan", ['when' => 'today', 'withSubtasks' => true]], ['DELETE', "/api/tasks/$id", []], ['GET', "/api/tasks/$id/subtasks", []], ['POST', "/api/tasks/$id/subtasks", ['title' => 'Mine']], ['POST', "/api/tasks/$id/parent", ['parentId' => null]]] as [$method, $url, $payload]) {
+        foreach ([['GET', "/api/tasks/$id", []], ['PATCH', "/api/tasks/$id", ['title' => 'Mine']], ['POST', "/api/tasks/$id/complete", []], ['POST', "/api/tasks/$id/plan", ['when' => 'today']], ['POST', "/api/tasks/$id/plan", ['when' => 'today', 'withSubtasks' => true]], ['DELETE', "/api/tasks/$id", []], ['GET', "/api/tasks/$id/subtasks", []], ['POST', "/api/tasks/$id/subtasks", ['title' => 'Mine']], ['POST', "/api/tasks/$id/parent", ['parentId' => null]], ['POST', "/api/tasks/$id/estimate", ['minutes' => 60]]] as [$method, $url, $payload]) {
             $client->jsonRequest($method, $url, $payload);
             self::assertResponseStatusCodeSame(404, "$method $url");
         }

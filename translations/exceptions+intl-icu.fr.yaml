@@ -19,6 +19,7 @@ task:
     foreign_project: 'Ce projet appartient à quelqu’un d’autre.'
     missing_plan_date: 'Choisissez une date dans le calendrier.'
     invalid_recurrence: 'Une tâche se répète tous les 1 à 365 jours, semaines, mois ou années, pas tous les {interval}.'
+    unknown_estimate: 'Une durée vaut 5, 15 ou 30 minutes, 1 ou 2 heures, ou une demi-journée, pas {minutes} minutes.'
     done_cannot_repeat: '« {title} » est faite : rouvrez-la avant de la faire se répéter.'
     subtask_cannot_have_subtasks: '« {title} » est une sous-tâche : elle ne peut pas avoir ses propres sous-tâches.'
     subtask_cannot_repeat: '« {title} » est une sous-tâche : faites plutôt se répéter sa tâche parente.'

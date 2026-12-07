@@ -13,6 +13,8 @@ use App\Application\Planning\EditProject\EditProject;
 use App\Application\Planning\EditProject\EditProjectHandler;
 use App\Application\Planning\EditTask\EditTask;
 use App\Application\Planning\EditTask\EditTaskHandler;
+use App\Application\Planning\EstimateTask\EstimateTask;
+use App\Application\Planning\EstimateTask\EstimateTaskHandler;
 use App\Application\Planning\ListInboxTasks\ListInboxTasksHandler;
 use App\Application\Planning\ListProjects\ListProjectsHandler;
 use App\Application\Planning\ListProjectTasks\ListProjectTasksHandler;
@@ -83,6 +85,7 @@ final class OwnerIsolationTest extends KernelTestCase
         yield 'edit task' => [static fn (Ulid $task): mixed => self::getContainer()->get(EditTaskHandler::class)(new EditTask($task, 'Mine now', null, null, null, null)), 'task'];
         yield 'plan task' => [static fn (Ulid $task): mixed => self::getContainer()->get(PlanTaskHandler::class)(new PlanTask($task, PlanShortcut::Today)), 'task'];
         yield 'classify task' => [static fn (Ulid $task): mixed => self::getContainer()->get(ClassifyTaskHandler::class)(new ClassifyTask($task, Quadrant::Eliminate)), 'task'];
+        yield 'estimate task' => [static fn (Ulid $task): mixed => self::getContainer()->get(EstimateTaskHandler::class)(new EstimateTask($task, 60)), 'task'];
         yield 'reorder task' => [static function (Ulid $task): void {
             self::getContainer()->get(ReorderQuadrantHandler::class)(new ReorderQuadrant(Quadrant::Eliminate, [$task]));
         }, 'task'];
