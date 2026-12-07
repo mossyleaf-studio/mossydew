@@ -15,7 +15,15 @@ async function swipeUp(page, locator) {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - step * 40 }] });
         await page.waitForTimeout(16);
     }
+    await page.waitForTimeout(200);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    let last = -1;
+    await expect.poll(async () => {
+        const now = await scrollTop(locator);
+        const settled = now === last;
+        last = now;
+        return settled;
+    }).toBe(true);
 }
 
 for (const viewport of VIEWPORTS) {
