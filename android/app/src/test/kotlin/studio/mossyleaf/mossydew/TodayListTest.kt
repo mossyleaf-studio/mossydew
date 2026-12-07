@@ -1,7 +1,9 @@
 package studio.mossyleaf.mossydew
 
 import androidx.compose.ui.graphics.Color
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TodayListTest {
@@ -13,6 +15,14 @@ class TodayListTest {
             {"id": "B", "title": "Call the bank", "quadrant": null, "done": true, "nested": false, "locked": false}
         ]}
     """
+
+    private val adhd = today.replace(
+        "]}",
+        "], \"next\": [" +
+            "{\"id\": \"C\", \"title\": \"Colour\", \"parentTitle\": \"Drawing\", \"reason\": \"started\", \"dueOn\": null}, " +
+            "{\"id\": \"W\", \"title\": \"Water\", \"parentTitle\": null, \"reason\": \"due\", \"dueOn\": \"2026-10-01\"}, " +
+            "{\"id\": \"S\", \"title\": \"Sketch\", \"parentTitle\": null, \"reason\": \"do_first\", \"dueOn\": null}]}",
+    )
 
     @Test
     fun theRowsKeepTheServerOrderInTheDefaultMossTheme() {
@@ -66,5 +76,52 @@ class TodayListTest {
     fun nothingCachedOrAnUnreadableAnswerListsNoTask() {
         assertEquals(emptyList<TaskRow>(), todayList(null, emptyMap()).rows)
         assertEquals(emptyList<TaskRow>(), todayList("<html>", emptyMap()).rows)
+    }
+
+    @Test
+    fun theNextTasksAreAbsentOutsideAdhdMode() {
+        assertNull(todayList(today, emptyMap()).next)
+    }
+
+    @Test
+    fun adhdModeKeepsTheNextTasksInServerOrder() {
+        val list = todayList(adhd, emptyMap())
+
+        assertEquals(
+            listOf(
+                NextTask("C", "Colour", "Drawing", "started", null, false),
+                NextTask("W", "Water", null, "due", "2026-10-01", false),
+                NextTask("S", "Sketch", null, "do_first", null, false),
+            ),
+            list.next,
+        )
+        assertEquals("2026-10-06", list.date)
+    }
+
+    @Test
+    fun anEmptyNextMeansNothingToSuggest() {
+        assertEquals(emptyList<NextTask>(), todayList(today.replace("]}", "], \"next\": []}"), emptyMap()).next)
+    }
+
+    @Test
+    fun aTickWaitingForTheServerShowsTheNextTaskDoneAndCountsIt() {
+        val list = todayList(adhd, mapOf("C" to true, "W" to true))
+
+        assertEquals(true, list.next?.first()?.done)
+        assertEquals(2, list.doneToday)
+        assertEquals(1, todayList(adhd, emptyMap()).doneToday)
+    }
+
+    @Test
+    fun theReasonReadsTheDeadlineAgainstTheServersDay() {
+        assertEquals(Reason(R.string.reason_due_today), reason("due", "2026-10-06", "2026-10-06"))
+        assertEquals(Reason(R.string.reason_was_due, LocalDate.of(2026, 10, 1)), reason("due", "2026-10-01", "2026-10-06"))
+        assertEquals(Reason(R.string.reason_started), reason("started", null, "2026-10-06"))
+        assertEquals(Reason(R.string.reason_do_first), reason("do_first", null, "2026-10-06"))
+        assertEquals(Reason(R.string.reason_schedule), reason("schedule", null, "2026-10-06"))
+        assertEquals(Reason(R.string.reason_unsorted), reason("unsorted", null, "2026-10-06"))
+        assertEquals(Reason(R.string.reason_delegate), reason("delegate", null, "2026-10-06"))
+        assertEquals(Reason(R.string.reason_eliminate), reason("eliminate", null, "2026-10-06"))
+        assertNull(reason("later", null, "2026-10-06"))
     }
 }

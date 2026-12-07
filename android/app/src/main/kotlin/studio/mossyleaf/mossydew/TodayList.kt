@@ -1,6 +1,8 @@
 package studio.mossyleaf.mossydew
 
+import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
+import java.time.LocalDate
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -22,8 +24,13 @@ data class TaskRow(
     val dot: Color?,
 )
 
-data class TodayList(val palette: Palette, val rows: List<TaskRow>) {
+data class NextTask(val id: String, val title: String, val parentTitle: String?, val reason: String, val dueOn: String?, val done: Boolean)
+
+data class Reason(@StringRes val text: Int, val day: LocalDate? = null)
+
+data class TodayList(val palette: Palette, val rows: List<TaskRow>, val date: String = "", val next: List<NextTask>? = null) {
     val left: Int get() = rows.count { !it.done }
+    val doneToday: Int get() = rows.count { it.done }
 }
 
 fun todayList(json: String?, pending: Map<String, Boolean>): TodayList {
@@ -47,7 +54,24 @@ fun todayList(json: String?, pending: Map<String, Boolean>): TodayList {
             dot = quadrant?.let { palette.quadrants[it] },
         )
     }
-    return TodayList(palette, rows)
+    val next = root?.optJSONArray("next")?.let { array ->
+        (0 until array.length()).mapNotNull { array.optJSONObject(it) }.map { task ->
+            val id = task.optString("id")
+            NextTask(id, task.optString("title"), task.opt("parentTitle") as? String, task.optString("reason"), task.opt("dueOn") as? String, pending[id] ?: false)
+        }
+    }
+    return TodayList(palette, rows, root?.optString("date").orEmpty(), next)
+}
+
+fun reason(code: String, dueOn: String?, today: String): Reason? = when (code) {
+    "due" -> dueOn?.takeIf { it < today }?.let { Reason(R.string.reason_was_due, LocalDate.parse(it)) } ?: Reason(R.string.reason_due_today)
+    "started" -> Reason(R.string.reason_started)
+    "do_first" -> Reason(R.string.reason_do_first)
+    "schedule" -> Reason(R.string.reason_schedule)
+    "unsorted" -> Reason(R.string.reason_unsorted)
+    "delegate" -> Reason(R.string.reason_delegate)
+    "eliminate" -> Reason(R.string.reason_eliminate)
+    else -> null
 }
 
 fun palette(theme: JSONObject?): Palette {
