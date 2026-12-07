@@ -11,8 +11,8 @@ async function mysteriesOn(page) {
     await page.reload();
 }
 
-async function expectSixEntries(page) {
-    await expect(rail(page).getByTestId('nav-entry')).toHaveText(['Today', 'Inbox', 'Tasks', 'Garden', 'Friends', 'Settings']);
+async function expectSevenEntries(page) {
+    await expect(rail(page).getByTestId('nav-entry')).toHaveText(['Today', 'Inbox', 'Tasks', 'Garden', 'Progress', 'Friends', 'Settings']);
     for (const name of FORMER) {
         await expect(rail(page).getByRole('link', { name, exact: true })).toHaveCount(0);
     }
@@ -23,11 +23,11 @@ const REACH = [
     ['Upcoming', ['Tasks', 'Upcoming']],
     ['All tasks', ['Tasks', 'All tasks']],
     ['Done', ['Tasks', 'Done']],
-    ['Herbarium', ['Garden']],
-    ['Greenhouse', ['Garden', 'Greenhouse']],
+    ['Herbarium', ['Garden', 'Herbarium']],
+    ['Greenhouse', ['Garden']],
     ['Moss Mysteries', ['Garden', 'Mysteries']],
-    ['Achievements', ['Garden', 'Achievements']],
-    ['Statistics', ['Garden', 'Statistics']],
+    ['Achievements', ['Progress', 'Achievements']],
+    ['Statistics', ['Progress']],
     ['Projects', ['All projects']],
     ['Friends', ['Friends']],
     ['Settings', ['Settings']],
@@ -45,11 +45,32 @@ async function reachAll(page, act) {
     }
 }
 
-test('the rail has six entries, with Moss Mysteries off and on', async ({ page }) => {
+test('the rail has seven entries, with Moss Mysteries off and on', async ({ page }) => {
     await freshAccount(page);
-    await expectSixEntries(page);
+    await expectSevenEntries(page);
     await mysteriesOn(page);
-    await expectSixEntries(page);
+    await expectSevenEntries(page);
+});
+
+test('Garden opens the greenhouse and Progress opens statistics', async ({ page }) => {
+    await freshAccount(page);
+    await page.goto('/');
+    await rail(page).getByRole('link', { name: 'Garden', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Greenhouse', exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Garden' }).locator('[aria-current="page"]')).toHaveText('Greenhouse');
+    await rail(page).getByRole('link', { name: 'Progress', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Statistics', exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Progress' }).locator('[aria-current="page"]')).toHaveText('Statistics');
+    await expect(strip(page).getByRole('link')).toHaveText(['Statistics', 'Achievements']);
+});
+
+test('Garden and Progress sit apart from Friends and Settings', async ({ page }) => {
+    await freshAccount(page);
+    const [garden, progress, friends] = await Promise.all(['Garden', 'Progress', 'Friends'].map((name) => rail(page).getByRole('link', { name, exact: true }).boundingBox()));
+    const inner = progress.y - (garden.y + garden.height);
+    const outer = friends.y - (progress.y + progress.height);
+    expect(inner).toBeGreaterThan(0);
+    expect(outer).toBeGreaterThanOrEqual(4 * inner);
 });
 
 test('every old URL opens its page with the right entry and tab', async ({ page }) => {
@@ -69,8 +90,8 @@ test('every old URL opens its page with the right entry and tab', async ({ page 
         ['/herbarium', 'Herbarium', 'Garden', 'Herbarium'],
         ['/greenhouse', 'Greenhouse', 'Garden', 'Greenhouse'],
         ['/mysteries', 'Moss Mysteries', 'Garden', 'Mysteries'],
-        ['/achievements', 'Achievements', 'Garden', 'Achievements'],
-        ['/stats', 'Statistics', 'Garden', 'Statistics'],
+        ['/achievements', 'Achievements', 'Progress', 'Achievements'],
+        ['/stats', 'Statistics', 'Progress', 'Statistics'],
         ['/projects', 'Projects', 'All projects', null],
         [`/projects/${id}`, name, name, null],
         ['/friends', 'Friends', 'Friends', null],
@@ -120,10 +141,12 @@ test('the rail and the strip speak French', async ({ page }) => {
     await freshAccount(page);
     expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
     await page.reload();
-    await expect(rail(page).getByTestId('nav-entry')).toHaveText(['Aujourd’hui', 'Boîte de réception', 'Tâches', 'Jardin', 'Amis', 'Réglages']);
+    await expect(rail(page).getByTestId('nav-entry')).toHaveText(['Aujourd’hui', 'Boîte de réception', 'Tâches', 'Jardin', 'Progression', 'Amis', 'Réglages']);
     await expect(rail(page).getByRole('link', { name: 'Tous les projets' })).toBeVisible();
     await page.goto('/matrix');
     await expect(page.getByRole('navigation', { name: 'Vues des tâches' }).locator('[aria-current="page"]')).toHaveText('Matrice');
+    await page.goto('/stats');
+    await expect(page.getByRole('navigation', { name: 'Progression' }).locator('[aria-current="page"]')).toHaveText('Statistiques');
 });
 
 test.describe('on an iPad', () => {
@@ -149,9 +172,11 @@ test.describe('on an iPad', () => {
                 expect((await element.boundingBox()).height).toBeGreaterThanOrEqual(44);
             }
         }
-        await page.goto('/stats');
-        for (const element of await strip(page).getByRole('link').all()) {
-            expect((await element.boundingBox()).height).toBeGreaterThanOrEqual(44);
+        for (const path of ['/greenhouse', '/stats']) {
+            await page.goto(path);
+            for (const element of await strip(page).getByRole('link').all()) {
+                expect((await element.boundingBox()).height).toBeGreaterThanOrEqual(44);
+            }
         }
     });
 });

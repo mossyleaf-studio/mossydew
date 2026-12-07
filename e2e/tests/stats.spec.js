@@ -17,8 +17,7 @@ test('statistics count a newly completed task', async ({ page }) => {
     await completion;
     await expect(row(page, task).getByRole('checkbox', { name: `Reopen “${task}”` })).toBeVisible();
 
-    await page.locator('.shell__rail').getByRole('link', { name: 'Garden', exact: true }).click();
-    await page.getByRole('navigation', { name: 'Garden' }).getByRole('link', { name: 'Statistics', exact: true }).click();
+    await page.locator('.shell__rail').getByRole('link', { name: 'Progress', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Statistics' })).toBeVisible();
     await expect(completed).toHaveText(new Intl.NumberFormat('en').format(before + 1));
     await expect(page.getByRole('img', { name: /completed over the last 30 days/ })).toBeVisible();

@@ -43,7 +43,7 @@ const TABS = [
     { to: '/', icon: Sun, label: 'nav.today' },
     { to: '/inbox', icon: Inbox, label: 'nav.inbox' },
     { to: '/matrix', icon: Grid2x2, label: 'nav.tasks' },
-    { to: '/herbarium', icon: Sprout, label: 'nav.garden' },
+    { to: '/greenhouse', icon: Sprout, label: 'nav.garden' },
 ];
 
 const tabActive = (tab) => entryOf(route.path) === tab.to;

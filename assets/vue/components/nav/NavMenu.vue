@@ -1,7 +1,7 @@
 <script setup>
 import { computed, useId } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
-import { ChevronDown, ChevronRight, Grid2x2, Inbox, Plus, Settings, Sprout, Sun, Users } from '../../icons.js';
+import { ChevronDown, ChevronRight, Grid2x2, Inbox, Plus, Settings, Sprout, Sun, Trophy, Users } from '../../icons.js';
 import { useI18n } from 'vue-i18n';
 import IconButton from '../ui/IconButton.vue';
 import { projectsFolded } from '../../composables/useProjectsFolded.js';
@@ -22,9 +22,14 @@ const TOP = [
 ];
 
 const BOTTOM = [
-    { to: '/herbarium', icon: Sprout, label: 'nav.garden' },
-    { to: '/friends', icon: Users, label: 'nav.friends' },
-    { to: '/settings', icon: Settings, label: 'nav.settings' },
+    [
+        { to: '/greenhouse', icon: Sprout, label: 'nav.garden' },
+        { to: '/stats', icon: Trophy, label: 'nav.progress' },
+    ],
+    [
+        { to: '/friends', icon: Users, label: 'nav.friends' },
+        { to: '/settings', icon: Settings, label: 'nav.settings' },
+    ],
 ];
 
 const active = computed(() => entryOf(route.path));
@@ -66,8 +71,8 @@ function toggle() {
                 </li>
             </ul>
         </div>
-        <ul class="nav-menu__links nav-menu__links--secondary">
-            <li v-for="link in BOTTOM" :key="link.to">
+        <ul v-for="(group, index) in BOTTOM" :key="group[0].to" :class="['nav-menu__links', { 'nav-menu__links--secondary': index === 0 }]">
+            <li v-for="link in group" :key="link.to">
                 <RouterLink :to="link.to" :class="['nav-menu__link', { 'nav-menu__link--active': active === link.to }]" data-test="nav-entry">
                     <component :is="link.icon" class="nav-menu__icon" size="1.125rem" :stroke-width="1.75" aria-hidden="true" />{{ t(link.label) }}
                 </RouterLink>
