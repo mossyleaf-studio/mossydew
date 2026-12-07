@@ -45,14 +45,24 @@ describe('estimates', () => {
         expect(dayBudget([task(1, 120), task(2, 30)], TODAY, true).over).toBe(false);
         expect(dayBudget([task(1, 120), task(2, 30), task(3, 5)], TODAY, true).over).toBe(true);
         expect(dayBudget([task(1, 240), task(2, 60)], TODAY, false).over).toBe(false);
-        expect(dayBudget([task(1, 240), task(2, 30), task(3, 5)], TODAY, true).suggestion.id).toBe('3');
+        expect(dayBudget([task(1, 240), task(2, 30), task(3, 5)], TODAY, true).suggestion.id).toBe('1');
     });
 
-    it('suggests the last eligible task', () => {
-        expect(budget([task(1, 240), task(2, 60), task(3, 30, { dueOn: TODAY })]).suggestion.id).toBe('2');
+    it('suggests the largest movable task, ties going to the later one', () => {
+        expect(budget([task(1, 240), task(2, 60), task(3, 30, { dueOn: TODAY })]).suggestion.id).toBe('1');
+        expect(budget([task(1, 5), task(2, 120), task(3, 60), task(4, 240, { dueOn: TODAY })]).suggestion.id).toBe('2');
+        expect(budget([task(1, 120), task(2, 120), task(3, 120)]).suggestion.id).toBe('3');
+        expect(budget([task(1, 240), task(2, 15, { parentId: '1' }), task(3, 120)]).suggestion.id).toBe('3');
+        expect(budget([task(1, 60), task(2, 240, { dueOn: '2026-12-07' }), task(3, 5), task(4, null)]).suggestion.id).toBe('2');
         expect(budget([task(1, 240, { dueOn: '2026-12-01' }), task(2, 120, { dueOn: '2026-12-05' })]).suggestion).toBeNull();
         expect(budget([task(1, 240, { dueOn: TODAY }), task(2, 60, { dueOn: '2026-12-05' }), task(3, 30, { dueOn: '2026-12-09' })]).suggestion.id).toBe('3');
         expect(budget([task(1, 240), task(2, 60, { dueOn: TODAY }), task(3, null, { parentId: '1' }), task(4, 15, { parentId: '1' }), task(5, 5, { dueOn: TODAY })]).suggestion).toBeNull();
+    });
+
+    it('never suggests the Next up card task', () => {
+        expect(dayBudget([task(1, 240), task(2, 120), task(3, 5)], TODAY, false, '1').suggestion.id).toBe('2');
+        expect(dayBudget([task(1, 240), task(2, 120, { dueOn: TODAY })], TODAY, false, '1')).toMatchObject({ over: true, suggestion: null });
+        expect(dayBudget([task(1, 240), task(2, 120)], TODAY, true, '2').suggestion.id).toBe('1');
     });
 
     it('suggests nothing when nothing qualifies or when under budget', () => {

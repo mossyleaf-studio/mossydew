@@ -24,8 +24,9 @@ const sortable = computed(() => adhdMode.value && tasks.value !== null && sortQu
 <template>
     <div class="page">
         <PageHeader :title="t('inbox.title')" :subtitle="t('inbox.subtitle')">
-            <template v-if="sortable" #default>
-                <BaseButton variant="secondary" class="inbox__sort" @click="router.push({ name: 'inbox-sort' })"><ListChecks size="1rem" aria-hidden="true" />{{ t('inbox.sort.open') }}</BaseButton>
+            <template v-if="adhdMode" #default>
+                <BaseButton v-if="sortable" variant="secondary" class="inbox__sort" @click="router.push({ name: 'inbox-sort' })"><ListChecks size="1rem" aria-hidden="true" />{{ t('inbox.sort.open') }}</BaseButton>
+                <BrainDumpButton header />
             </template>
         </PageHeader>
         <TaskComposer />
