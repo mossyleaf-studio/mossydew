@@ -53,6 +53,7 @@ services:
     build:
       context: .
       target: dev
+    command: [frankenphp, run, --config, /app/docker/frankenphp/Caddyfile.e2e, --adapter, caddyfile]
     healthcheck: *php-healthcheck
     profiles: [e2e]
     depends_on:
