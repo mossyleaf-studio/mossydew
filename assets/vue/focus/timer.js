@@ -1,3 +1,5 @@
+import { ESTIMATES } from '../tasks/estimates.js';
+
 const MINUTE = 60_000;
 
 export const LENGTHS = [5, 15, 25];
@@ -12,7 +14,7 @@ export const justEnded = (timer, before, now) => timer.endsAt > before && timer.
 export function parse(raw, now) {
     try {
         const timer = JSON.parse(raw);
-        const valid = typeof timer?.taskId === 'string' && LENGTHS.includes(timer.minutes) && Number.isFinite(timer.endsAt);
+        const valid = typeof timer?.taskId === 'string' && [...LENGTHS, ...ESTIMATES].includes(timer.minutes) && Number.isFinite(timer.endsAt);
         return valid && remaining(timer, now) <= timer.minutes * MINUTE ? { taskId: timer.taskId, minutes: timer.minutes, endsAt: timer.endsAt } : null;
     } catch {
         return null;

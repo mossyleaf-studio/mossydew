@@ -47,6 +47,11 @@ describe('parse', () => {
         expect(parse(raw, NOW)).toBeNull();
     });
 
+    it.each([30, 60, 120, 240])('keeps a stored %i-minute timer', (minutes) => {
+        const stored = start('t1', minutes, NOW);
+        expect(parse(JSON.stringify(stored), NOW)).toEqual(stored);
+    });
+
     it('returns a valid timer', () => {
         const fifteen = start('t1', 15, NOW);
         expect(parse(JSON.stringify(fifteen), NOW)).toEqual(fifteen);

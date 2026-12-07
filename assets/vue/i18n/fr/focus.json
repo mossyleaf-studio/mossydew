@@ -46,7 +46,9 @@
         "stop": "Arrêter",
         "over": "C’est l’heure.",
         "keepGoing": "Continuer",
-        "stopHere": "M’arrêter là"
+        "stopHere": "M’arrêter là",
+        "startFor": "Lancer {duration}",
+        "startedFor": "C'est parti. {duration} au compteur."
     },
     "done": "Fait",
     "stepDone": "Étape faite",
@@ -68,5 +70,6 @@
         "hint": "Vérifie la connexion, puis réessaie."
     },
     "retry": "Réessayer",
-    "backToToday": "Retour à Aujourd’hui"
+    "backToToday": "Retour à Aujourd’hui",
+    "estimate": "Combien de temps cela prendra ?"
 }

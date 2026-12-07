@@ -105,5 +105,14 @@
         "done": "Applied to 1 task. | Applied to {count} tasks.",
         "partial": "Applied to {done}, failed for {failed}: {error}",
         "refused": "Not completed."
+    },
+    "estimate": {
+        "label": "Duration",
+        "hint": "Tap the selected one again to clear it.",
+        "minutes": "{count} min",
+        "hours": "{count} h",
+        "hoursMinutes": "{hours} h {minutes} min",
+        "halfDay": "Half a day",
+        "takes": "Takes about {duration}"
     }
 }

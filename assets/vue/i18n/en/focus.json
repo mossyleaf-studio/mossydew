@@ -46,7 +46,9 @@
         "stop": "Stop",
         "over": "Time's up.",
         "keepGoing": "Keep going",
-        "stopHere": "Stop here"
+        "stopHere": "Stop here",
+        "startFor": "Start {duration}",
+        "startedFor": "You started. {duration} on the clock."
     },
     "done": "Done",
     "stepDone": "Step done",
@@ -68,5 +70,6 @@
         "hint": "Check the connection, then try again."
     },
     "retry": "Try again",
-    "backToToday": "Back to Today"
+    "backToToday": "Back to Today",
+    "estimate": "How long will it take?"
 }
