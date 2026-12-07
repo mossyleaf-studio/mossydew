@@ -9,6 +9,7 @@ import FriendsPage from './vue/pages/FriendsPage.vue';
 import GreenhousePage from './vue/pages/GreenhousePage.vue';
 import HerbariumPage from './vue/pages/HerbariumPage.vue';
 import InboxPage from './vue/pages/InboxPage.vue';
+import InboxSortPage from './vue/pages/InboxSortPage.vue';
 import JoinFriendPage from './vue/pages/JoinFriendPage.vue';
 import MatrixPage from './vue/pages/MatrixPage.vue';
 import MysteriesPage from './vue/pages/MysteriesPage.vue';
@@ -28,6 +29,7 @@ export const router = createRouter({
         { path: '/upcoming', name: 'upcoming', component: UpcomingPage },
         { path: '/all', name: 'all', component: AllTasksPage },
         { path: '/inbox', name: 'inbox', component: InboxPage },
+        { path: '/inbox/sort', name: 'inbox-sort', component: InboxSortPage, beforeEnter: () => adhdMode.value || '/inbox' },
         { path: '/matrix', name: 'matrix', component: MatrixPage },
         { path: '/done', name: 'done', component: DonePage },
         { path: '/projects', name: 'projects', component: ProjectsPage },

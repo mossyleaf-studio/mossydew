@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, daysBetween, isOverdue, pastDay, relativeDay } from './days.js';
+import { addDays, daysBetween, isOverdue, nextMonday, pastDay, relativeDay } from './days.js';
 
 describe('days', () => {
     it('adds days across months and years', () => {
         expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
         expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+    });
+
+    it('finds next Monday like the next week shortcut', () => {
+        expect(nextMonday('2026-12-07')).toBe('2026-12-14');
+        expect(nextMonday('2026-12-06')).toBe('2026-12-07');
+        expect(nextMonday('2026-12-05')).toBe('2026-12-07');
+        expect(nextMonday('2026-12-09')).toBe('2026-12-14');
     });
 
     it('counts days across daylight saving time changes', () => {

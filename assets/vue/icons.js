@@ -1,7 +1,7 @@
 import { h, ref } from 'vue';
 import * as Lucide from '@lucide/vue';
 import {
-    PhArmchair, PhArrowElbowDownRight, PhArrowRight, PhArrowUp, PhBathtub, PhBed, PhBooks, PhCalendarDots, PhCaretDown, PhCaretLeft,
+    PhArmchair, PhArrowElbowDownRight, PhArrowRight, PhArrowUp, PhBathtub, PhBed, PhBooks, PhBrain, PhCalendarDots, PhCaretDown, PhCaretLeft,
     PhCaretRight, PhChartBar, PhCheck, PhCheckCircle, PhCloudFog, PhCloudRain, PhCompass, PhCookingPot, PhCouch, PhDotsThree, PhDrop,
     PhDropHalfBottom, PhFire, PhFolderSimplePlus, PhGear, PhGenderFemale, PhGenderMale, PhGridFour, PhLamp, PhLeaf, PhList, PhListChecks, PhLock, PhMagnifyingGlass,
     PhPencilSimple, PhPianoKeys, PhPlant, PhPlus, PhPottedPlant, PhRecycle, PhRepeat, PhScissors, PhShovel, PhSignOut, PhStack, PhSun,
@@ -26,6 +26,7 @@ export const ArrowRight = icon(Lucide.ArrowRight, PhArrowRight);
 export const ArrowUp = icon(Lucide.ArrowUp, PhArrowUp);
 export const Bath = icon(Lucide.Bath, PhBathtub, 'duotone');
 export const Bed = icon(Lucide.Bed, PhBed, 'duotone');
+export const Brain = icon(Lucide.Brain, PhBrain);
 export const CalendarDays = icon(Lucide.CalendarDays, PhCalendarDots, 'duotone');
 export const ChartColumn = icon(Lucide.ChartColumn, PhChartBar, 'duotone');
 export const Check = icon(Lucide.Check, PhCheck);
