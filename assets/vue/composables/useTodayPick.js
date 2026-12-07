@@ -15,12 +15,12 @@ export function useTodayPick(clear, date) {
         scope = null;
     };
     watch(clear, (on) => {
-        stop();
-        if (!on) return;
+        if (!on || scope) return;
         failed.value = false;
         scope = effectScope();
         scope.run(() => api.load('/api/matrix', tasks)).catch(() => {
             failed.value = true;
+            stop();
         });
     }, { immediate: true });
     onScopeDispose(stop);

@@ -132,6 +132,19 @@ test.describe('tablet', () => {
         await expect(page.getByText('1 done today', { exact: true })).toBeVisible();
     });
 
+    test('focus follows to the pick when the last Next up task moves', async ({ page }) => {
+        await freshAccount(page);
+        const [last, waiting] = [unique('Last'), unique('Waiting')];
+        await seed(page, last, { plan: 'today' });
+        await seed(page, waiting, { projectId: await project(page, 'Home') });
+        await adhdOn(page);
+
+        await nextUp(page).getByRole('button', { name: 'Tomorrow' }).tap();
+
+        await expect(pickCard(page)).toContainText(waiting);
+        await expect(todayOf(page, waiting)).toBeFocused();
+    });
+
     test('controls are touch-sized', async ({ page }) => {
         await freshAccount(page);
         const title = unique('Alpha');

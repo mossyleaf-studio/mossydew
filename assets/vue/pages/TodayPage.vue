@@ -104,8 +104,21 @@ const quick = computed(() => (calm.value ? { pickable, pick, postpone } : null))
 
 watch(entry, (shown) => { shownId.value = shown?.task.id ?? null; }, { immediate: true });
 
+async function focusClear() {
+    await nextTick();
+    (pickCard.value?.today ?? inboxButton.value)?.$el.focus();
+}
+
 watch(entry, (now, before) => {
-    if (before && !now && calm.value) (pickCard.value?.today ?? inboxButton.value)?.$el.focus();
+    if (!before || now || !calm.value) return;
+    if (ready.value) focusClear();
+    else {
+        const off = watch(ready, (on) => {
+            if (!on) return;
+            off();
+            focusClear();
+        });
+    }
 }, { flush: 'post' });
 
 const subtitle = computed(() => {
