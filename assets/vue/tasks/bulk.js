@@ -13,15 +13,17 @@ export function subtasksFirst(tasks) {
 }
 
 export async function runEach(tasks, action) {
-    let done = 0;
+    const passed = [];
     const errors = [];
     for (const task of tasks) {
         try {
             await action(task);
-            done += 1;
+            passed.push(task);
         } catch (error) {
             errors.push(error.message);
         }
     }
-    return { done, failed: errors.length, error: errors[0] ?? null };
+    return { done: passed.length, failed: errors.length, error: errors[0] ?? null, passed };
 }
+
+export const undoOrder = (tasks) => [...tasks].reverse();

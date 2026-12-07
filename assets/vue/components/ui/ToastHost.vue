@@ -31,7 +31,8 @@ const { toasts, dismiss, act } = useToast();
 .toast-host { position: fixed; right: var(--space-4); bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); z-index: 100; display: flex; flex-direction: column; gap: var(--space-2); width: min(24rem, calc(100vw - 2 * var(--space-4))); margin: 0; padding: 0; list-style: none; outline: none; }
 .toast { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-left: 0.25rem solid var(--color-accent); border-radius: var(--radius); background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow); }
 .toast--error { border-left-color: var(--color-danger); }
-.toast__message { flex: 1; }
+.toast__message { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.toast:has(.toast__action) .toast__message { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 .toast__action { min-height: 2.75rem; padding: 0 var(--space-3); border: none; border-radius: var(--radius); background: none; color: var(--color-accent-strong); font: inherit; font-weight: 600; cursor: pointer; }
 .toast__action:hover { background: var(--color-hover); }
 .toast__action:focus-visible { outline: none; box-shadow: var(--focus-ring); }

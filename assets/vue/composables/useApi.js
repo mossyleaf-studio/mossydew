@@ -20,6 +20,11 @@ const cache = new Map();
 const targets = new Map();
 const fetching = new Map();
 const pending = ref(0);
+const PLAYER_URL = '/api/player';
+const heldUrls = new Set();
+const deferredUrls = new Set();
+const holders = new Set();
+const holding = ref(false);
 let generation = 0;
 let preloaded = null;
 
@@ -37,7 +42,26 @@ function takePreloaded(url) {
 
 function publish(url, data) {
     cache.set(url, data);
-    targets.get(url)?.forEach((target) => { target.value = data; });
+    if (heldUrls.has(url)) deferredUrls.add(url);
+    else targets.get(url)?.forEach((target) => { target.value = data; });
+}
+
+function settle() {
+    holders.clear();
+    heldUrls.clear();
+    holding.value = false;
+    deferredUrls.forEach((url) => publish(url, cache.get(url)));
+    deferredUrls.clear();
+}
+
+function hold() {
+    const holder = {};
+    holders.add(holder);
+    holding.value = true;
+    [...targets.keys()].filter((url) => url !== PLAYER_URL).forEach((url) => heldUrls.add(url));
+    return () => {
+        if (holders.delete(holder) && holders.size === 0) settle();
+    };
 }
 
 function unfollow(url, target) {
@@ -117,9 +141,10 @@ async function load(url, target) {
     return fresh(url);
 }
 
-async function change(method, url, body) {
+async function change(method, url, body, { held = false } = {}) {
     const { data, refreshed = {} } = await send(method, url, body, [...targets.keys()]);
     generation += 1;
+    if (!held) settle();
     Object.entries(refreshed).forEach(([refreshedUrl, value]) => publish(refreshedUrl, value));
     return data;
 }
@@ -132,9 +157,12 @@ export function useApi() {
     return {
         load,
         refreshAll,
+        hold,
+        settle,
+        holding,
         pending,
         get: (url) => send('GET', url),
-        post: (url, body = {}) => change('POST', url, body),
+        post: (url, body = {}, options = {}) => change('POST', url, body, options),
         put: (url, body = {}) => change('PUT', url, body),
         patch: (url, body = {}) => change('PATCH', url, body),
         del: (url) => change('DELETE', url),
