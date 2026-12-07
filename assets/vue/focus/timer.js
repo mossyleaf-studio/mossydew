@@ -21,3 +21,5 @@ export function parse(raw, now) {
         return null;
     }
 }
+
+export const minutesLeft = (timer, now) => (remaining(timer, now) < MINUTE ? 0 : Math.ceil(remaining(timer, now) / MINUTE));

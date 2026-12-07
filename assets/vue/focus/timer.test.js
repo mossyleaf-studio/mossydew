@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STALE_AFTER, isOver, isStale, justEnded, parse, remaining, resumable, start } from './timer.js';
+import { STALE_AFTER, isOver, isStale, justEnded, minutesLeft, parse, remaining, resumable, start } from './timer.js';
 
 const MIN = 60_000;
 const NOW = Date.UTC(2026, 11, 6, 14, 30);
@@ -73,5 +73,12 @@ describe('resumable', () => {
 
     it('does nothing without a snapshot', () => {
         expect(resumable(null, null, NOW)).toBe(false);
+    });
+});
+
+describe('minutesLeft', () => {
+    it('is 0 under a minute, then whole minutes rounded up', () => {
+        const left = (before) => minutesLeft(timer, timer.endsAt - before);
+        expect([left(59_999), left(MIN), left(4 * MIN + 1000), left(4 * MIN), minutesLeft(timer, timer.endsAt + MIN)]).toEqual([0, 1, 5, 4, 0]);
     });
 });

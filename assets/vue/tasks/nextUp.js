@@ -27,3 +27,5 @@ export function reasonWords(entry, today, t, dates) {
     if (entry.reason !== 'due') return t(`today.next.reason.${entry.reason}`);
     return dueText(entry.dueOn, today, t, dates);
 }
+
+export const runningTask = (view, taskId) => [...view.next.map((entry) => entry.task), ...view.today, ...view.earlier, ...view.done].find((task) => task.id === taskId);
