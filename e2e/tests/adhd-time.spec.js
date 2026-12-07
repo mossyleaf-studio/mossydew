@@ -86,8 +86,10 @@ test.describe('Duration and day budget', () => {
         const move = page.getByRole('button', { name: `Move “${last}” to tomorrow` });
         expect(await touchHeight(page, move)).toBeGreaterThanOrEqual(2.74);
         const planned = page.waitForResponse((response) => response.url().endsWith('/plan') && response.ok());
-        await move.click();
+        await move.focus();
+        await page.keyboard.press('Enter');
         await planned;
+        await expect(total(page)).toBeFocused();
 
         await expect(row(page, last)).toHaveCount(0);
         await expect(total(page)).toHaveText('About 4 h 30 min planned. 1 task has no duration.');
@@ -123,6 +125,55 @@ test.describe('Duration and day budget', () => {
 
         await page.goto('/');
         await expect(row(page, title).getByRole('img', { name: 'Takes about 2 h' })).toBeVisible();
+    });
+
+    test('B13: estimate taps are sent in series and the last tap wins', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const id = await todayTask(page, unique('Draft'));
+        await page.goto(`/focus/${id}`);
+        const sent = [];
+        let release;
+        const gate = new Promise((resolve) => { release = resolve; });
+        await page.route('**/api/tasks/*/estimate', async (route) => {
+            sent.push(route.request().postDataJSON().minutes);
+            if (sent.length === 1) await gate;
+            await route.continue();
+        });
+        const chips = page.getByRole('group', { name: 'How long will it take?' });
+        expect(await touchHeight(page, chips.getByRole('button').first())).toBeGreaterThanOrEqual(2.74);
+        await expect(chips.getByRole('button').first()).toHaveClass(/chip/);
+
+        await chips.getByRole('button', { name: '1 h' }).click();
+        await chips.getByRole('button', { name: '30 min' }).click();
+        await chips.getByRole('button', { name: '2 h' }).click();
+        await expect(chips.getByRole('button', { name: '2 h' })).toHaveAttribute('aria-pressed', 'true');
+        const last = page.waitForResponse((response) => response.url().endsWith('/estimate') && response.request().postDataJSON().minutes === 120);
+        release();
+        await last;
+
+        expect(sent).toEqual([60, 120]);
+        await expect(chips.getByRole('button', { name: '2 h' })).toHaveAttribute('aria-pressed', 'true');
+        await page.reload();
+        await expect(chips.getByRole('button', { name: '2 h' })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    test('B13: a failed last tap shows the stored value', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const id = await todayTask(page, unique('Draft'));
+        await page.goto(`/focus/${id}`);
+        const chips = page.getByRole('group', { name: 'How long will it take?' });
+        const stored = page.waitForResponse((response) => response.url().endsWith('/estimate') && response.ok());
+        await chips.getByRole('button', { name: '1 h' }).click();
+        await stored;
+
+        await page.route('**/api/tasks/*/estimate', (route) => route.fulfill({ status: 500 }));
+        await chips.getByRole('button', { name: '2 h' }).click();
+
+        await expect(page.getByTestId('toast').first()).toBeVisible();
+        await expect(chips.getByRole('button', { name: '1 h' })).toHaveAttribute('aria-pressed', 'true');
+        await expect(chips.getByRole('button', { name: '2 h' })).toHaveAttribute('aria-pressed', 'false');
     });
 
     test('ADHD mode off: no duration anywhere', async ({ page }) => {

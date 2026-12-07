@@ -62,6 +62,9 @@ test('ADHD on: a completed row stays in place, shown done, while the XP rises, t
 
     await expect(toast(page).filter({ hasText: `Done: “${b}”` })).toBeVisible();
     expect(await touchHeight(page, undo(page))).toBeGreaterThanOrEqual(MIN_TOUCH_REM - 0.01);
+    const close = toast(page).getByRole('button', { name: 'Close' });
+    expect(await touchHeight(page, close)).toBeGreaterThanOrEqual(MIN_TOUCH_REM - 0.01);
+    expect(await close.evaluate((element) => element.offsetWidth / parseFloat(getComputedStyle(document.documentElement).fontSize))).toBeGreaterThanOrEqual(MIN_TOUCH_REM - 0.01);
     await expect(rows(page).nth(1)).toContainText(b);
     await expect(check(page, b, 'Reopen')).toHaveAttribute('aria-checked', 'true');
     await expect(doneToday(page).locator('.task-row', { hasText: b })).toHaveCount(0);
@@ -117,6 +120,37 @@ test('ADHD on: bulk complete shows one toast and Undo reopens both', async ({ pa
 
     await expect(check(page, a, 'Complete')).toHaveAttribute('aria-checked', 'false');
     await expect(check(page, b, 'Complete')).toHaveAttribute('aria-checked', 'false');
+});
+
+test('B15: reopening one task of a bulk toast keeps the toast for the other', async ({ page }) => {
+    const [a, b] = await start(page, 2);
+
+    await row(page, a).getByRole('button', { name: `More actions for “${a}”` }).click();
+    await page.getByRole('menuitem', { name: 'Select' }).click();
+    await row(page, b).locator('.task-row__title').click();
+    await page.getByRole('toolbar', { name: 'Selected tasks' }).getByRole('button', { name: 'Complete' }).click();
+    await expect(toast(page).filter({ hasText: 'Done: 2 tasks' })).toHaveCount(1);
+
+    await check(page, a, 'Reopen').click();
+
+    await expect(toast(page).filter({ hasText: 'Done:' })).toHaveCount(1);
+    await expect(toast(page).filter({ hasText: 'Done:' })).toContainText(`Done: “${b}”`);
+    await undo(page).click();
+    await expect(check(page, b, 'Complete')).toHaveAttribute('aria-checked', 'false');
+});
+
+test('ADHD off: the toast close button keeps its size', async ({ page }) => {
+    await signInFresh(page);
+    const title = unique('Plain');
+    await seed(page, title);
+    await page.goto('/');
+    await page.route('**/api/tasks/*/complete', (route) => route.fulfill({ status: 500 }));
+
+    await check(page, title, 'Complete').click();
+
+    const close = toast(page).getByRole('button', { name: 'Close' });
+    await expect(close).toBeVisible();
+    expect(await touchHeight(page, close)).toBeLessThan(MIN_TOUCH_REM);
 });
 
 test('ADHD on: Done on the Focus screen can be undone', async ({ page }) => {

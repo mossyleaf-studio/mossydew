@@ -30,29 +30,41 @@ export function useTaskActions() {
         }
     }
 
+    const completedText = (tasks) => (tasks.length === 1
+        ? t('tasks.adhd.completed', { title: tasks[0].title })
+        : t('tasks.adhd.completedMany', { count: tasks.length }));
+
     async function reopen(task) {
         const held = settling.delete(task.id);
         task.done = false;
         const reopened = await attempt(() => api.post(`/api/tasks/${task.id}/reopen`));
         if (reopened === null && held) api.settle();
         else if (reopened === null) task.done = true;
-        toast.dismiss(undoToasts.get(task.id));
-        undoToasts.delete(task.id);
+        const entry = undoToasts.get(task.id);
+        if (entry) {
+            undoToasts.delete(task.id);
+            entry.tasks = entry.tasks.filter((covered) => covered.id !== task.id);
+            if (entry.tasks.length) toast.update(entry.id, completedText(entry.tasks));
+            else toast.dismiss(entry.id);
+        }
         return reopened;
     }
 
     function offerUndo(tasks, release = null) {
-        const message = tasks.length === 1
-            ? t('tasks.adhd.completed', { title: tasks[0].title })
-            : t('tasks.adhd.completedMany', { count: tasks.length });
-        const id = toast.success(message, {
+        const entry = { id: null, tasks: [...tasks] };
+        entry.id = toast.success(completedText(tasks), {
             label: t('ui.toast.undo'),
             run: async () => {
-                for (const task of undoOrder(tasks)) await reopen(task);
+                for (const task of undoOrder(entry.tasks)) await reopen(task);
             },
-            expire: release,
+            expire: () => {
+                entry.tasks.forEach((task) => {
+                    if (undoToasts.get(task.id) === entry) undoToasts.delete(task.id);
+                });
+                release?.();
+            },
         });
-        tasks.forEach((task) => undoToasts.set(task.id, id));
+        tasks.forEach((task) => undoToasts.set(task.id, entry));
     }
 
     async function complete(task, { inPlace = false, undo = true } = {}) {

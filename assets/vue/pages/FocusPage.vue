@@ -18,6 +18,7 @@ import { useStepSheet } from '../composables/useStepSheet.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
 import { useToast } from '../composables/useToast.js';
 import { dueWords } from '../focus/due.js';
+import { isOver } from '../focus/timer.js';
 import { canMakeSmaller, nextStep } from '../tasks/subtasks.js';
 
 const props = defineProps({
@@ -44,6 +45,8 @@ const announcement = ref('');
 const stuckOpen = ref(false);
 const stuckButton = ref(null);
 const timerPanel = ref(null);
+const picked = ref(undefined);
+let estimating = false;
 
 function fetchTask() {
     failure.value = null;
@@ -74,21 +77,25 @@ watch(() => task.value?.done, (done) => {
     if (done && busy.value === null) focusTimer.clear(props.id);
 });
 
+const timerEnded = () => focusTimer.timer.value?.taskId === props.id && isOver(focusTimer.timer.value, Date.now());
+const shownEstimate = computed(() => (picked.value === undefined ? task.value.estimateMinutes ?? null : picked.value));
+
 async function complete(source) {
     if (source !== 'last' && lastOpenStep.value) {
-        if (source === 'timer') focusTimer.clear(props.id);
+        if (timerEnded()) focusTimer.clear(props.id);
         asking.value = true;
         busy.value = 'asking';
         return;
     }
     busy.value = source;
     const completion = await actions.complete(current.value);
-    if (completion && (source === 'timer' || task.value.done)) focusTimer.clear(props.id);
+    if (completion && (task.value.done || timerEnded())) focusTimer.clear(props.id);
     busy.value = null;
     asking.value = false;
 }
 
 function notYet() {
+    heading.value?.focus({ preventScroll: true });
     const pending = step.value;
     asking.value = false;
     busy.value = null;
@@ -96,9 +103,16 @@ function notYet() {
 }
 
 async function estimate(minutes) {
-    const previous = task.value.estimateMinutes ?? null;
-    task.value.estimateMinutes = minutes;
-    if ((await actions.estimate(task.value, minutes)) === null && task.value.estimateMinutes === minutes) task.value.estimateMinutes = previous;
+    picked.value = minutes;
+    if (estimating) return;
+    estimating = true;
+    let sent;
+    do {
+        sent = picked.value;
+        if ((await actions.estimate(task.value, sent)) === null && sent === picked.value) break;
+    } while (sent !== picked.value);
+    estimating = false;
+    picked.value = undefined;
 }
 
 function leave() {
@@ -160,7 +174,7 @@ function moved(when) {
             </CollapsibleRoot>
             <div class="focus__estimate">
                 <p class="focus__estimate-label">{{ t('focus.estimate') }}</p>
-                <DurationChips :model-value="task.estimateMinutes ?? null" :label="t('focus.estimate')" @update:model-value="estimate" />
+                <DurationChips :model-value="shownEstimate" :label="t('focus.estimate')" @update:model-value="estimate" />
             </div>
             <section v-if="step" class="focus__step">
                 <h2 class="focus__step-heading">{{ t('focus.next.title') }}</h2>
@@ -184,7 +198,7 @@ function moved(when) {
                 <BaseButton v-if="canMakeSmaller(task)" variant="secondary" @click="stepSheet.open(task)">{{ t('focus.steps.title') }}</BaseButton>
                 <BaseButton ref="stuckButton" variant="secondary" :disabled="busy !== null" @click="stuckOpen = true">{{ t('focus.stuck.open') }}</BaseButton>
             </div>
-            <FocusTimer ref="timerPanel" :task-id="id" :estimate="task.estimateMinutes ?? null" :busy="busy !== null" :loading="busy === 'timer'" @done="complete('timer')" />
+            <FocusTimer ref="timerPanel" :task-id="id" :estimate="shownEstimate" :busy="busy !== null" :loading="busy === 'timer'" @done="complete('timer')" />
             <StuckSheet v-model:open="stuckOpen" :task="task" :step="step" @steps="smaller" @five="fiveMinutes" @stop="stopForNow" @moved="moved" />
             <div class="focus__actions">
                 <BaseButton variant="ghost" @click="leave">{{ t('focus.leave') }}</BaseButton>

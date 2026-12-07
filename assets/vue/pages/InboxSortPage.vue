@@ -46,6 +46,7 @@ const days = computed(() => [
     ['tomorrow', 'tomorrow', addDays(dates.today.value, 1)],
     ['next_week', 'nextWeek', nextMonday(dates.today.value)],
 ]);
+const finished = computed(() => (queue.value?.length && !current.value ? `${t('inbox.sort.done.title')}. ${t('inbox.sort.done.text')}` : ''));
 const deadline = computed(() => (current.value?.dueOn ? dueLabel(current.value.dueOn, isOverdue(current.value, dates.today.value)) : null));
 
 watch(() => current.value?.id, () => {
@@ -100,8 +101,9 @@ function remove() {
 
 <template>
     <div class="page">
+        <p class="visually-hidden" role="status" data-test="sort-status">{{ finished }}</p>
         <PageHeader :title="t('inbox.sort.title')" :subtitle="t('inbox.sort.subtitle')">
-            <BaseButton variant="secondary" class="sort__stop" data-test="sort-stop" :disabled="busy" @click="router.push('/inbox')">{{ t('inbox.sort.stop') }}</BaseButton>
+            <BaseButton variant="secondary" class="sort__stop" data-test="sort-stop" @click="router.push('/inbox')">{{ t('inbox.sort.stop') }}</BaseButton>
         </PageHeader>
         <template v-if="queue">
             <EmptyState v-if="!queue.length" :title="t('inbox.sort.empty.title')" :hint="t('inbox.sort.empty.hint')">
@@ -190,7 +192,7 @@ function remove() {
 .sort__option { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--space-1); width: 100%; min-height: 3.5rem; padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); font: inherit; text-align: left; cursor: pointer; transition: transform 120ms ease-out; }
 .sort__option:active:not(:disabled) { transform: scale(0.97); }
 .sort__option:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.sort__option:disabled { opacity: 0.6; cursor: default; }
+.sort__option:disabled { cursor: default; }
 .sort__option-title { color: var(--color-ink); font-weight: 600; }
 .sort__option-hint { color: var(--color-muted); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
 .sort__option--danger { border-color: transparent; background: none; }

@@ -30,6 +30,11 @@ test('ADHD mode shows a fresh start instead of an empty streak', async ({ page }
     const [box, value] = await Promise.all([tile.boundingBox(), tile.locator('.stat-tile__value').evaluate((node) => node.scrollWidth - node.clientWidth)]);
     expect(value).toBeLessThanOrEqual(0);
     expect(box.width).toBeLessThan(160);
+    await page.goto('/');
+    await expect(streak).toContainText('Nouveau départ aujourd’hui');
+    const [railBox, streakBox] = await Promise.all([page.locator('.shell__rail').boundingBox(), streak.boundingBox()]);
+    expect(streakBox.x + streakBox.width).toBeLessThanOrEqual(railBox.x + railBox.width);
+    expect(await streak.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
     await page.context().addCookies([{ name: 'locale', value: 'en', url: page.url() }]);
 
     await page.goto('/');
