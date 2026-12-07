@@ -47,6 +47,14 @@ final class SecurityUserTest extends TestCase
         $old->__unserialize(['id' => (string) new Ulid(), 'email' => 'louis@example.com', 'displayName' => 'Louis', 'mysteries' => true]);
 
         self::assertFalse($old->adhdMode);
+        self::assertSame('Europe/Paris', $old->timezone);
+    }
+
+    public function testTheTimezoneSurvivesTheSession(): void
+    {
+        $user = User::join('account', 'louis@example.com', 'Louis', 'Pacific/Auckland', new \DateTimeImmutable());
+
+        self::assertSame('Pacific/Auckland', self::throughTheSession(SecurityUser::fromUser($user))->timezone);
     }
 
     private static function throughTheSession(SecurityUser $user): SecurityUser
