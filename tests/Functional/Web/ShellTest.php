@@ -97,6 +97,6 @@ final class ShellTest extends WebTestCase
         self::assertSame(['/api/projects', '/api/player', '/api/tasks/today'], array_keys($preloaded));
         self::assertSame(1, Json::int($preloaded, '/api/player', 'level'));
         $session = Json::decode($crawler->filter('#app-session')->text());
-        self::assertSame(['louis@mossydew.test', 'https://accounts.test'], [Json::string($session, 'email'), Json::string($session, 'accountsUrl')]);
+        self::assertSame(['louis@mossydew.test', 'https://accounts.test', 'Europe/Paris'], [Json::string($session, 'email'), Json::string($session, 'accountsUrl'), Json::string($session, 'timezone')]);
     }
 }

@@ -14,6 +14,7 @@ import BrainDumpButton from '../components/tasks/BrainDumpButton.vue';
 import FreshStartSheet from '../components/tasks/FreshStartSheet.vue';
 import SelectToggle from '../components/tasks/SelectToggle.vue';
 import NextUpCard from '../components/tasks/NextUpCard.vue';
+import WrapUpDay from '../components/tasks/WrapUpDay.vue';
 import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
 import { adhdMode } from '../composables/useAdhdMode.js';
@@ -105,6 +106,11 @@ async function placeFocus(event = null) {
     (back ? freshButton.value.$el : header.value.title).focus();
 }
 
+async function titleAfterWrapUp() {
+    await nextTick();
+    if ([document.body, null].includes(document.activeElement)) header.value.title.focus();
+}
+
 watch(freshRunning, (running) => {
     if (!running && [document.body, header.value?.title].includes(document.activeElement)) placeFocus();
 });
@@ -131,6 +137,7 @@ watch(freshRunning, (running) => {
                     <CollapsibleTrigger class="today__more"><ChevronRight size="1rem" aria-hidden="true" />{{ t('today.next.more', { count: calmList.foldedCount }) }}</CollapsibleTrigger>
                     <CollapsibleContent><TaskList :tasks="calmList.folded" :show-planned="false" :quick="quick" /></CollapsibleContent>
                 </CollapsibleRoot>
+                <WrapUpDay :tasks="view.today" :date="view.date" @done="titleAfterWrapUp" />
             </template>
             <TaskList v-else-if="view.today.length" :tasks="view.today" :show-planned="false" />
             <template v-if="view.earlier.length">

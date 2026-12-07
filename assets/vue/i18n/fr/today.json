@@ -77,5 +77,13 @@
         "move": "Reporter à demain",
         "moveLabel": "Reporter « {title} » à demain",
         "keep": "Non, je garde ma journée"
+    },
+    "wrapUp": {
+        "button": "Boucler la journée",
+        "hint": "1 tâche passe à demain. | {count} tâches passent à demain.",
+        "dueStay": "Les tâches à échéance restent pour aujourd’hui.",
+        "done": "Journée bouclée : 1 tâche passée à demain. | Journée bouclée : {count} tâches passées à demain.",
+        "stayed": "1 tâche à échéance reste pour aujourd’hui. | {count} tâches à échéance restent pour aujourd’hui.",
+        "nothing": "Plus rien à déplacer."
     }
 }
