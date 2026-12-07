@@ -75,6 +75,11 @@ describe('reasonWords', () => {
         expect(reasonWords({ task: {}, reason: 'due', dueOn: '2026-12-07' }, '2026-12-07', t, {})).toMatch(/^focus\.due\.today/);
     });
 
+    it('a past deadline reads like its row', () => {
+        const dates = { weekday: () => 'Sunday', dayMonth: () => '6 Dec', short: () => 'Sun 6 Dec' };
+        expect(reasonWords({ task: {}, reason: 'due', dueOn: '2026-12-06' }, '2026-12-07', t, dates)).toBe('tasks.wasDue.yesterday{"weekday":"Sunday","date":"6 Dec"}');
+    });
+
     it('a small task names its duration', () => {
         expect(reasonWords({ task: { estimateMinutes: null }, reason: 'small' }, '2026-12-07', t, {})).toBe('today.next.reason.smallStep');
     });

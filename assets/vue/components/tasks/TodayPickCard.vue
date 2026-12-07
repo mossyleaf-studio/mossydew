@@ -5,7 +5,7 @@ import { Sun } from '../../icons.js';
 import BaseButton from '../ui/BaseButton.vue';
 import { useDates } from '../../composables/useDates.js';
 import { useProjects } from '../../composables/useProjects.js';
-import { dueWords } from '../../focus/due.js';
+import { dueText } from '../../focus/due.js';
 import { pickReason } from '../../tasks/todayPick.js';
 
 const props = defineProps({
@@ -28,8 +28,7 @@ const project = computed(() => projects.byId.value.get(props.task.projectId));
 const reason = computed(() => {
     const kind = pickReason(props.task, props.today);
     if (kind !== 'due') return t(OWN[kind] ?? `today.next.reason.${kind}`);
-    const due = dueWords(props.task.dueOn, props.today);
-    return t(`focus.due.${due.key}`, { count: due.count, day: due.format && dates[due.format](props.task.dueOn) });
+    return dueText(props.task.dueOn, props.today, t, dates);
 });
 
 watch(() => props.task.id, (id, before) => {
