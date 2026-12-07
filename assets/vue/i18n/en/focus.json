@@ -69,6 +69,9 @@
             "hint": "Pick a very first step"
         },
         "stepNow": "Just 5 minutes on “{title}”",
+        "lost": {
+            "title": "Too big, or no idea where to start"
+        },
         "boring": {
             "title": "It's boring",
             "hint": "Just 5 minutes, then you can stop"
@@ -111,5 +114,7 @@
     },
     "retry": "Try again",
     "backToToday": "Back to Today",
-    "estimate": "How long will it take?"
+    "estimate": "How long will it take?",
+    "estimateChange": "Change",
+    "estimateChangeLabel": "Change the duration"
 }

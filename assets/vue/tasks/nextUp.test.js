@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { entryFor, pickedOn, shownEntry, swapTo } from './nextUp.js';
+import { entryFor, pickedOn, reasonWords, shownEntry, swapTo } from './nextUp.js';
 
 const entry = (id) => ({ task: { id }, reason: 'unsorted', dueOn: null });
 const step = (id, parentId) => ({ task: { id, parentId }, reason: 'unsorted', dueOn: null });
@@ -61,5 +61,21 @@ describe('pickedOn', () => {
     it('ignores a missing or broken value', () => {
         expect(pickedOn(null, '2026-12-07')).toBeNull();
         expect(pickedOn('nope', '2026-12-07')).toBeNull();
+    });
+});
+
+describe('reasonWords', () => {
+    const t = (key, params) => `${key}${params ? JSON.stringify(params) : ''}`;
+
+    it('names the reason', () => {
+        expect(reasonWords({ task: {}, reason: 'do_first' }, '2026-12-07', t, {})).toBe('today.next.reason.do_first');
+    });
+
+    it('reads a deadline in plain words', () => {
+        expect(reasonWords({ task: {}, reason: 'due', dueOn: '2026-12-07' }, '2026-12-07', t, {})).toMatch(/^focus\.due\.today/);
+    });
+
+    it('a small task names its duration', () => {
+        expect(reasonWords({ task: { estimateMinutes: null }, reason: 'small' }, '2026-12-07', t, {})).toBe('today.next.reason.smallStep');
     });
 });
