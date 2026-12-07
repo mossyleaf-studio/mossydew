@@ -29,13 +29,6 @@
         "someday": "Someday",
         "somedayHint": "No day, stays here",
         "important": "Important?",
-        "importantHint": "Two quick questions",
-        "isImportant": "Is it important?",
-        "isUrgent": "Is it urgent?",
-        "yes": "Yes",
-        "no": "No",
-        "back": "Back",
-        "move": "Move to a project",
         "delete": "Delete",
         "moved": "Moved to {project}.",
         "estimate": "How long will it take?",
@@ -50,6 +43,10 @@
             "text": "Nothing left to sort for now. Tasks you left for someday stay in the inbox."
         },
         "backToInbox": "Back to the inbox",
-        "seeToday": "See today"
+        "seeToday": "See today",
+        "optionalHint": "The card stays until you choose when.",
+        "project": "Project",
+        "inbox": "Inbox",
+        "movedToInbox": "Back in the inbox."
     }
 }

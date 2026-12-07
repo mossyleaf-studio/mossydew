@@ -25,7 +25,27 @@ async function adhdOn(page, path = '/') {
 const inboxTasks = async (page) => (await page.request.get('/api/tasks/inbox')).json();
 const inboxTask = async (page, title) => (await inboxTasks(page)).find((task) => task.title === title);
 const projectTasks = async (page, id) => (await page.request.get(`/api/projects/${id}/tasks`)).json();
-const estimateChip = (page, name) => page.getByTestId('sort-card').getByRole('group', { name: 'How long will it take?' }).getByRole('button', { name });
+const group = (page, name) => page.getByRole('group', { name, exact: true });
+const chip = (page, row, name) => group(page, row).getByRole('button', { name, exact: true });
+const estimateChip = (page, name) => chip(page, 'How long will it take?', name);
+const VIEWPORTS = [{ width: 820, height: 1180 }, { width: 1180, height: 820 }];
+const COLORS = ['berry', 'honey', 'moss', 'fjord', 'heather', 'blossom', 'lichen', 'rust'];
+const NAMES = ['Home', 'Work', 'Garden', 'Kids', 'Health', 'Money', 'Studio', 'Admin'];
+const QUADRANT_NAMES = ['Urgent and important', 'Important, not urgent', 'Urgent, not important', 'Neither'];
+
+async function projects(page, count) {
+    const made = [];
+    for (let index = 0; index < count; index += 1) made.push(await (await page.request.post('/api/projects', { data: { name: NAMES[index], color: COLORS[index] } })).json());
+    return made;
+}
+
+const patches = (page) => {
+    const sent = [];
+    page.on('request', (request) => {
+        if (request.method() === 'PATCH') sent.push(request.url());
+    });
+    return sent;
+};
 const button = (page, name) => page.getByRole('button', { name });
 const progress = (page) => page.getByTestId('sort-progress');
 const card = (page) => page.getByTestId('sort-card').getByRole('heading');
@@ -113,77 +133,153 @@ test('Today, Tomorrow, Next week and Someday plan the card and move on', async (
     await expect(row(page, 'Q1')).toBeVisible();
 });
 
-test('Important? sets the quadrant and keeps the card', async ({ page }) => {
+test('Important? chips set the quadrant in one tap and keep the card', async ({ page }) => {
     await signInFresh(page);
     await seed(page, 'Plan the trip');
     await adhdOn(page, '/inbox/sort');
+    const classified = () => page.waitForResponse((response) => response.url().endsWith('/classify') && response.ok());
+    const schedule = chip(page, 'Important?', 'Important, not urgent');
 
-    await button(page, /^Important\?/).click();
-    await expect(page.getByRole('heading', { name: 'Is it important?' })).toBeVisible();
-    await button(page, 'Back').click();
-    await expect(page.getByRole('heading', { name: 'When will you do it?' })).toBeVisible();
-    expect((await inboxTask(page, 'Plan the trip')).quadrant).toBeNull();
-
-    await button(page, /^Important\?/).click();
-    await button(page, 'Yes').click();
-    await expect(page.getByRole('heading', { name: 'Is it urgent?' })).toBeVisible();
-    await button(page, 'No').click();
-    await expect(page.getByTestId('sort-card').locator('.quadrant-tag')).toContainText('Plant');
-    await expect(page.getByRole('heading', { name: 'When will you do it?' })).toBeVisible();
-    await expect(progress(page)).toHaveText('1 of 1');
+    let response = classified();
+    await schedule.click();
+    await response;
     expect((await inboxTask(page, 'Plan the trip')).quadrant).toBe('schedule');
+    await expect(schedule).toHaveAttribute('aria-pressed', 'true');
+    await expect(progress(page)).toHaveText('1 of 1');
+    await expect(card(page)).toHaveText('Plan the trip');
+
+    response = classified();
+    await schedule.click();
+    await response;
+    expect((await inboxTask(page, 'Plan the trip')).quadrant).toBeNull();
+    await expect(schedule).toHaveAttribute('aria-pressed', 'false');
+
+    await expect(page.getByRole('heading', { name: 'Is it important?' })).toHaveCount(0);
+    await expect(button(page, /^Yes$/)).toHaveCount(0);
+    await expect(button(page, /^No$/)).toHaveCount(0);
+    for (const name of QUADRANT_NAMES) await expect(chip(page, 'Important?', name)).toBeVisible();
 });
 
-test('Move to a project keeps the card with its tag until a day is chosen', async ({ page }) => {
+test('a Project chip moves the card, Inbox moves it back, and a day plans it in its project', async ({ page }) => {
     await signInFresh(page);
     await seed(page, 'Fix the tap');
     await seed(page, 'Call mum');
-    const project = await (await page.request.post('/api/projects', { data: { name: 'Home', color: 'berry' } })).json();
+    const [home] = await projects(page, 1);
     await adhdOn(page, '/inbox/sort');
+    const sent = patches(page);
+    const homeChip = chip(page, 'Project', 'Home');
+    const inboxChip = chip(page, 'Project', 'Inbox');
     await expect(progress(page)).toHaveText('1 of 2');
-    await expect(card(page)).toHaveText('Fix the tap');
+    await expect(inboxChip).toHaveAttribute('aria-pressed', 'true');
 
-    await button(page, 'Move to a project').click();
-    await page.getByRole('menuitem', { name: 'Home' }).click();
-    await expect(page.getByTestId('sort-project')).toHaveText('Home');
+    await homeChip.click();
+    await expect(homeChip).toHaveAttribute('aria-pressed', 'true');
+    await expect(homeChip).toBeFocused();
     await expect(progress(page)).toHaveText('1 of 2');
     await expect(card(page)).toHaveText('Fix the tap');
     await expect(page.getByTestId('sort-status')).toContainText('Moved to Home.');
-    await expect(button(page, 'Move to a project')).toBeFocused();
+    expect((await projectTasks(page, home.id)).find((task) => task.title === 'Fix the tap').projectId).toBe(home.id);
+    expect(sent).toHaveLength(1);
 
+    await homeChip.click();
+    await expect(homeChip).toHaveAttribute('aria-pressed', 'true');
+    expect(sent).toHaveLength(1);
+
+    await inboxChip.click();
+    await expect(inboxChip).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('sort-status')).toContainText('Back in the inbox.');
+    expect((await inboxTask(page, 'Fix the tap')).projectId).toBeNull();
+    expect(sent).toHaveLength(2);
+
+    await homeChip.click();
+    await expect(homeChip).toHaveAttribute('aria-pressed', 'true');
+    expect(sent).toHaveLength(3);
     await button(page, /^Today/).click();
     await expect(progress(page)).toHaveText('2 of 2');
     await expect(card(page)).toHaveText('Call mum');
 
-    const moved = (await projectTasks(page, project.id)).find((task) => task.title === 'Fix the tap');
-    expect(moved.projectId).toBe(project.id);
+    const moved = (await projectTasks(page, home.id)).find((task) => task.title === 'Fix the tap');
     expect(moved.plannedOn).toBe(parisDay(0));
     expect(await inboxTask(page, 'Fix the tap')).toBeUndefined();
 });
 
-test('after a move Someday moves on, and the same project sends nothing', async ({ page }) => {
+test('after a move Someday leaves it in the project with no day', async ({ page }) => {
     await signInFresh(page);
     await seed(page, 'Paint the door');
-    const project = await (await page.request.post('/api/projects', { data: { name: 'Home', color: 'berry' } })).json();
+    const [home] = await projects(page, 1);
     await adhdOn(page, '/inbox/sort');
-    const patches = [];
-    page.on('request', (request) => {
-        if (request.method() === 'PATCH') patches.push(request.url());
-    });
 
-    await button(page, 'Move to a project').click();
-    await page.getByRole('menuitem', { name: 'Home' }).click();
-    await expect(page.getByTestId('sort-project')).toHaveText('Home');
-    await button(page, 'Move to a project').click();
-    await page.getByRole('menuitem', { name: 'Home' }).click();
-    await expect(page.getByRole('menu')).toHaveCount(0);
-    expect(patches).toHaveLength(1);
-
+    await chip(page, 'Project', 'Home').click();
+    await expect(chip(page, 'Project', 'Home')).toHaveAttribute('aria-pressed', 'true');
     await button(page, /^Someday/).click();
     await expect(page.getByText('All sorted', { exact: true })).toBeVisible();
-    const filed = (await projectTasks(page, project.id)).find((task) => task.title === 'Paint the door');
+    const filed = (await projectTasks(page, home.id)).find((task) => task.title === 'Paint the door');
     expect(filed.plannedOn).toBeNull();
 });
+
+test('a user without projects sees no Project row', async ({ page }) => {
+    await signInFresh(page);
+    await seed(page, 'Lonely');
+    await adhdOn(page, '/inbox/sort');
+
+    await expect(group(page, 'Important?')).toBeVisible();
+    await expect(group(page, 'How long will it take?')).toBeVisible();
+    await expect(group(page, 'Project')).toHaveCount(0);
+});
+
+test('a refused project move shows the error toast and keeps Inbox pressed', async ({ page }) => {
+    await signInFresh(page);
+    await seed(page, 'Refused');
+    await projects(page, 1);
+    await adhdOn(page, '/inbox/sort');
+    await page.route('**/api/tasks/*', (route) => (route.request().method() === 'PATCH' ? route.fulfill({ status: 422, json: { detail: 'Refused' } }) : route.continue()));
+
+    await chip(page, 'Project', 'Home').click();
+    await expect(page.getByTestId('toast').filter({ hasText: 'Refused' })).toBeVisible();
+    await expect(chip(page, 'Project', 'Inbox')).toHaveAttribute('aria-pressed', 'true');
+    await expect(chip(page, 'Project', 'Home')).toHaveAttribute('aria-pressed', 'false');
+    await expect(progress(page)).toHaveText('1 of 1');
+});
+
+for (const viewport of VIEWPORTS) {
+    test.describe(`sort on iPad ${viewport.width}x${viewport.height}`, () => {
+        test.use({ viewport, hasTouch: true });
+
+        test('every choice shows without a menu, When stays in the first viewport, targets are 44px', async ({ page }) => {
+            await signInFresh(page);
+            await projects(page, 8);
+            await seed(page, 'Long card', { dueOn: parisDay(2), notes: 'Line one\nLine two\nLine three' });
+            await seed(page, 'Second');
+            await adhdOn(page, '/inbox/sort');
+            await expect(card(page)).toHaveText('Long card');
+
+            for (const name of [/^Today/, /^Tomorrow/, /^Next week/, /^Someday/]) {
+                const box = await button(page, name).boundingBox();
+                expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+            }
+            for (const name of ['Inbox', ...NAMES]) await expect(chip(page, 'Project', name)).toBeVisible();
+            for (const name of QUADRANT_NAMES) await expect(chip(page, 'Important?', name)).toBeVisible();
+            await expect(page.getByRole('menu')).toHaveCount(0);
+            await expect(page.getByRole('menuitem')).toHaveCount(0);
+
+            for (const target of [...await page.locator('.sort__more button').all(), ...await page.locator('.sort__option').all()]) {
+                const box = await target.boundingBox();
+                expect(box.height).toBeGreaterThanOrEqual(44);
+                expect(box.width).toBeGreaterThanOrEqual(44);
+            }
+
+            const radius = (locator) => locator.evaluate((element) => getComputedStyle(element).borderTopLeftRadius);
+            expect(await radius(button(page, /^Today/))).not.toBe(await radius(chip(page, 'Important?', 'Neither')));
+
+            await expect(page.getByRole('heading', { name: 'Optional', exact: true })).toBeVisible();
+            await expect(page.getByText('The card stays until you choose when.')).toBeVisible();
+            const follows = (first, second) => first.evaluate((element, other) => Boolean(element.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING), second);
+            const inbox = await chip(page, 'Project', 'Inbox').elementHandle();
+            expect(await follows(button(page, /^Someday/), inbox)).toBe(true);
+            expect(await follows(page.getByRole('heading', { name: 'Optional', exact: true }), inbox)).toBe(true);
+        });
+    });
+}
 
 test('Delete waits for its toast and can be undone', async ({ page }) => {
     await signInFresh(page);
@@ -337,6 +433,10 @@ test('B21: sort options keep their look while a decision saves', async ({ page }
     const tomorrow = button(page, /^Tomorrow/);
     await expect(tomorrow).toBeDisabled();
     expect(await tomorrow.evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
+    for (const disabled of [chip(page, 'Important?', 'Neither'), estimateChip(page, '15 min')]) {
+        await expect(disabled).toBeDisabled();
+        expect(await disabled.evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
+    }
     await expect(button(page, 'Stop here')).toBeEnabled();
     release();
 });
@@ -366,6 +466,18 @@ test.describe('on a phone', () => {
         await last.locator('.task-menu__trigger').click({ trial: true });
         const box = await button(page, 'Brain dump').boundingBox();
         expect(box.height).toBeGreaterThanOrEqual(56);
+    });
+
+    test('the sort rows put labels above wrapping chips', async ({ page }) => {
+        await signInFresh(page);
+        await projects(page, 8);
+        await seed(page, 'Phone card');
+        await adhdOn(page, '/inbox/sort');
+
+        const label = await page.locator('.sort__label', { hasText: 'Project' }).boundingBox();
+        const first = await chip(page, 'Project', 'Inbox').boundingBox();
+        expect(label.y + label.height).toBeLessThanOrEqual(first.y);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });
 
     test('the pill stays on phones and hides during a bulk selection', async ({ page }) => {
