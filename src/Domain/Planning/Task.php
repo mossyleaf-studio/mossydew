@@ -237,6 +237,14 @@ class Task
         ));
     }
 
+    /**
+     * @return list<Task>
+     */
+    public function openSubtasks(): array
+    {
+        return array_values(array_filter($this->subtasks(), static fn (self $subtask): bool => !$subtask->isDone()));
+    }
+
     public function repeat(?Recurrence $recurrence): void
     {
         if (null !== $recurrence && $this->isDone()) {

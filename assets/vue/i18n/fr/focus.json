@@ -57,6 +57,46 @@
         "tomorrow": "Prévue pour demain.",
         "next_week": "Prévue pour la semaine prochaine."
     },
+    "stuck": {
+        "open": "Je bloque",
+        "intro": "Qu’est-ce qui coince ?",
+        "big": {
+            "title": "C’est trop gros",
+            "hint": "Le découper en petits pas"
+        },
+        "start": {
+            "title": "Je ne sais pas par où commencer",
+            "hint": "Choisir un tout premier pas"
+        },
+        "stepNow": "Juste 5 minutes sur « {title} »",
+        "boring": {
+            "title": "C’est ennuyeux",
+            "hint": "Juste 5 minutes, ensuite tu peux arrêter"
+        },
+        "scary": {
+            "title": "Ça m’angoisse ou ça me gêne",
+            "hint": "Une pensée, puis un tout petit pas"
+        },
+        "notToday": {
+            "title": "Pas aujourd’hui",
+            "hint": "La prévoir pour plus tard. Rien de perdu"
+        },
+        "cheer": "Juste 5 minutes, ensuite tu peux arrêter.",
+        "reframe": "Pas besoin de te sentir à l’aise pour commencer. Un premier pas maladroit compte quand même.",
+        "fine": "S’arrêter là pour l’instant, c’est bien aussi.",
+        "smallest": "Trouver le plus petit pas",
+        "fiveMinutes": "Juste 5 minutes",
+        "stop": "M’arrêter pour l’instant",
+        "back": "Retour",
+        "when": "Quand reprendre « {title} » ?",
+        "withSteps": "Ses étapes restantes suivent.",
+        "none": "Pas de jour pour l’instant",
+        "moved": {
+            "tomorrow": "Déplacée à demain. Rien de perdu.",
+            "next_week": "Déplacée à la semaine prochaine. Rien de perdu.",
+            "none": "Plus de jour prévu pour l’instant. Rien de perdu."
+        }
+    },
     "leave": "Quitter",
     "finished": {
         "title": "« {title} » est faite"
