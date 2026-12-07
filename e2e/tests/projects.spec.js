@@ -1,11 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { signInWithAccount, unique } from './support/session.js';
+import { signInFast, unique } from './support/session.js';
 
 test('a project row is dragged with the mouse straight away without opening it', async ({ page }) => {
     const account = unique('hypnum').replace(' ', '-');
-    await page.goto('/login');
-    await signInWithAccount(page, account, { email: `${account}@mossyleaf.test`, name: 'Moss' });
-    await page.waitForURL('/');
+    await signInFast(page, account, { email: `${account}@mossyleaf.test`, name: 'Moss' });
 
     for (const project of ['Garden', 'Attic']) {
         await page.locator('.shell__rail').getByRole('button', { name: 'New project' }).click();
@@ -39,9 +37,7 @@ test('a project row is dragged with the mouse straight away without opening it',
 
 test('projects keep the order chosen with the keyboard on the projects page', async ({ page }) => {
     const account = unique('sphagnum').replace(' ', '-');
-    await page.goto('/login');
-    await signInWithAccount(page, account, { email: `${account}@mossyleaf.test`, name: 'Moss' });
-    await page.waitForURL('/');
+    await signInFast(page, account, { email: `${account}@mossyleaf.test`, name: 'Moss' });
 
     for (const project of ['Garden', 'Attic']) {
         await page.locator('.shell__rail').getByRole('button', { name: 'New project' }).click();

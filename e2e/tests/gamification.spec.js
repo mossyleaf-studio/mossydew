@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { row, signIn, signInWithAccount, unique } from './support/session.js';
+import { row, signIn, signInFast, unique } from './support/session.js';
 
 test('completing a task earns xp once', async ({ page }) => {
     await signIn(page);
@@ -20,9 +20,7 @@ test('completing a task earns xp once', async ({ page }) => {
 
 test('crossing a level reveals a new moss for the herbarium', async ({ page }) => {
     const account = unique('moss').replace(' ', '-');
-    await page.goto('/login');
-    await signInWithAccount(page, account, { email: `${account}@mossyleaf.test`, name: 'Moss' });
-    await page.waitForURL('/');
+    await signInFast(page, account, { email: `${account}@mossyleaf.test`, name: 'Moss' });
     await expect(page.locator('.shell__rail [data-test=species]')).toHaveText('0 of 48 mosses');
 
     const titles = ['Prune the ferns', 'Repot the cactus', 'Sow the basil', 'Mulch the beds', 'Water the moss', 'Rake the leaves'].map(unique);

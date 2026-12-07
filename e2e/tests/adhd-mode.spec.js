@@ -1,11 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { signInWithAccount, unique } from './support/session.js';
+import { signInFast, unique } from './support/session.js';
 
 test('ADHD mode is off until switched on in Settings and stays as chosen after a reload', async ({ page }) => {
     const account = unique('adhd').replace(' ', '-');
-    await page.goto('/login');
-    await signInWithAccount(page, account, { email: `${account}@mossyleaf.test`, name: 'Ada' });
-    await page.waitForURL('/');
+    await signInFast(page, account, { email: `${account}@mossyleaf.test`, name: 'Ada' });
 
     const html = page.locator('html');
     await expect(html).not.toHaveAttribute('data-adhd');

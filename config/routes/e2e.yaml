@@ -1,0 +1,5 @@
+when@test:
+    e2e_sign_in:
+        path: /login/e2e
+        controller: App\Tests\Support\EndToEndSignInController
+        methods: [POST]
