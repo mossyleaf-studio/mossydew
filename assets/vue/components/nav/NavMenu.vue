@@ -111,7 +111,7 @@ function toggle() {
 .nav-menu__projects-header { display: flex; align-items: center; justify-content: space-between; padding-left: var(--space-3); }
 .nav-menu__toggle { display: flex; flex: 1; align-items: center; gap: var(--space-2); min-height: 2.75rem; padding: 0; border: none; background: none; color: var(--color-subtle); font: inherit; font-size: var(--font-size-xs); font-weight: 600; text-align: left; cursor: pointer; }
 @media (hover: hover) { .nav-menu__toggle:hover { color: var(--color-ink); } }
-.nav-menu__toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.nav-menu__toggle:focus-visible { outline-offset: -0.125rem; }
 .nav-menu__projects-header :deep(.icon-button) { width: 2.75rem; height: 2.75rem; }
 .nav-menu__link--all::before { content: ""; flex-shrink: 0; width: 1.125rem; }
 .nav-menu__hint { padding: 0 var(--space-3); color: var(--color-subtle); font-size: var(--font-size-sm); }

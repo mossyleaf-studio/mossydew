@@ -28,5 +28,5 @@ watch(() => route.path, async () => {
 .section-tabs__link { display: inline-flex; flex-shrink: 0; align-items: center; min-height: 2.75rem; padding: 0 var(--space-3); border-radius: var(--radius); color: var(--color-muted); font-weight: 500; text-decoration: none; white-space: nowrap; }
 @media (hover: hover) { .section-tabs__link:hover { color: var(--color-ink); background: var(--color-hover); } }
 .section-tabs__link[aria-current="page"] { color: var(--color-ink); background: var(--color-accent-soft); }
-.section-tabs__link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.section-tabs__link:focus-visible { outline-offset: -0.125rem; }
 </style>
