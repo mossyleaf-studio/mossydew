@@ -4,8 +4,8 @@ import { MIN_TOUCH_REM, freshAccount, parisDay, seedCardFirst, touchHeight } fro
 
 const VIEWPORTS = [{ width: 820, height: 1180 }, { width: 1180, height: 820 }];
 const LOCALES = [
-    { language: 'en', brain: 'Brain dump', fresh: 'Fresh start', sort: 'Sort one at a time' },
-    { language: 'fr', brain: 'Vider ma tête', fresh: 'Nouveau départ', sort: 'Trier une par une' },
+    { language: 'en', brain: 'Brain dump', fresh: 'Fresh start', sort: 'Sort one at a time', select: 'Select' },
+    { language: 'fr', brain: 'Vider ma tête', fresh: 'Nouveau départ', sort: 'Trier une par une', select: 'Sélectionner' },
 ];
 
 async function create(page, title, data = {}, minutes = null) {
@@ -41,7 +41,7 @@ for (const viewport of VIEWPORTS) {
     test.describe(`${viewport.width}x${viewport.height}`, () => {
         test.use({ viewport, hasTouch: true });
 
-        for (const { language, brain, fresh, sort } of LOCALES) {
+        for (const { language, brain, fresh, sort, select } of LOCALES) {
             test(`Brain dump sits in the header and covers nothing (${language})`, async ({ page }) => {
                 await freshAccount(page);
                 await seedDay(page, [120, 60, 60, 60, 30]);
@@ -54,6 +54,10 @@ for (const viewport of VIEWPORTS) {
                     expect(await overlaps(control)).toEqual([]);
                     await expect(page.getByTestId('brain-dump')).toBeHidden();
                     expect(await touchHeight(page, control)).toBeGreaterThanOrEqual(MIN_TOUCH_REM - 0.01);
+                    const toggle = page.locator('.page-header').getByRole('button', { name: select, exact: true });
+                    await expect(toggle).toBeVisible();
+                    expect(await overlaps(toggle)).toEqual([]);
+                    await expect(page.locator('.page-header__actions').getByRole('button').last()).toContainText(brain);
                     if (path === '/') await page.getByRole('button', { name: fresh }).click({ trial: true });
                     else await expect(page.getByRole('button', { name: sort })).toBeVisible();
                 }

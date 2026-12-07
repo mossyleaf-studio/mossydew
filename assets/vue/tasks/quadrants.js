@@ -10,5 +10,3 @@ export const UNSORTED_PRIORITY = 4;
 export function quadrantPriority(quadrant) {
     return QUADRANTS.find((known) => known.value === quadrant)?.priority ?? UNSORTED_PRIORITY;
 }
-
-export const quadrantFor = (important, urgent) => QUADRANTS.find((known) => known.important === important && known.urgent === urgent).value;

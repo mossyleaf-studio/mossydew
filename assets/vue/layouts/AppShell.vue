@@ -49,7 +49,7 @@ const elsewhere = computed(() => !TABS.some(tabActive));
 
 function focusComposer(event) {
     const typing = event.target.closest?.('input, textarea, [contenteditable], [role="dialog"], [role="menu"]');
-    if (!typing && event.key === 'Escape' && selection.count.value) {
+    if (!typing && event.key === 'Escape' && selection.selecting.value) {
         selection.clear();
         return;
     }

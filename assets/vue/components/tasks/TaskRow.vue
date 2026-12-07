@@ -1,7 +1,8 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { AlignLeft, ChevronRight, Clock, CornerDownRight, ListChecks, Repeat, Sun } from '../../icons.js';
+import { AlignLeft, Check, ChevronRight, Clock, CornerDownRight, ListChecks, Repeat, Sun, Sunrise, Target } from '../../icons.js';
 import { useI18n } from 'vue-i18n';
+import BaseButton from '../ui/BaseButton.vue';
 import IconButton from '../ui/IconButton.vue';
 import DropCheck from './DropCheck.vue';
 import PlanMenu from './PlanMenu.vue';
@@ -34,6 +35,7 @@ const props = defineProps({
     dense: { type: Boolean, default: false },
     expanded: { type: Boolean, default: null },
     nextDue: { type: String, default: null },
+    quick: { type: Object, default: null },
 });
 
 const emit = defineEmits(['fold']);
@@ -69,6 +71,14 @@ const plannedLabel = computed(() => {
 
 const locked = computed(() => hasOpenSubtasks(props.task));
 const selected = computed(() => selection.has(props.task));
+const selectMode = computed(() => adhdMode.value && selection.selecting.value && !done.value);
+const postponing = ref(false);
+
+async function postpone() {
+    postponing.value = true;
+    await props.quick.postpone(props.task);
+    postponing.value = false;
+}
 
 function select() {
     if (!done.value) selection.toggle(props.task);
@@ -78,7 +88,7 @@ function onClick(event) {
     if (event.target.closest('.task-row') !== event.currentTarget) return;
     const onTitle = event.target.closest('.task-row__title') !== null;
     if (!onTitle && event.target.closest('button, a, input')) return;
-    const selecting = event.metaKey || event.ctrlKey || event.shiftKey || selection.count.value > 0;
+    const selecting = event.metaKey || event.ctrlKey || event.shiftKey || selection.count.value > 0 || selectMode.value;
     if (selecting && !done.value) {
         if (event.shiftKey) selection.extend(props.task);
         else select();
@@ -122,7 +132,7 @@ async function promote() {
     if (await actions.promote(props.task)) toast.success(t('tasks.subtasks.promoted', { title: props.task.title }));
 }
 
-const draggable = computed(() => props.nestable && !done.value && !selection.count.value);
+const draggable = computed(() => props.nestable && !done.value && !selection.count.value && !selectMode.value);
 const dragged = computed(() => drag.state.task?.id === props.task.id);
 
 function onDragStart(event) {
@@ -156,8 +166,18 @@ function plan(when, date = null) {
     actions.plan(props.task, when, date);
 }
 
+function selectKey(event) {
+    if (![' ', 'Enter', 'x'].includes(event.key)) return;
+    event.preventDefault();
+    select();
+}
+
 function onKeydown(event) {
     if (event.target !== event.currentTarget || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (selectMode.value) {
+        selectKey(event);
+        return;
+    }
     const shortcuts = {
         t: () => plan('today'),
         m: () => plan('tomorrow'),
@@ -179,7 +199,7 @@ function onKeydown(event) {
 
 <template>
     <li
-        :class="['task-row', `task-row--${task.quadrant ?? 'unsorted'}`, { 'task-row--done': done, 'task-row--compact': compact, 'task-row--nested': nested, 'task-row--dense': dense, 'task-row--drop': dropping, 'task-row--dragged': dragged, 'task-row--selected': selected, 'task-row--selectable': selection.count.value > 0 && !done }]"
+        :class="['task-row', `task-row--${task.quadrant ?? 'unsorted'}`, { 'task-row--done': done, 'task-row--compact': compact, 'task-row--nested': nested, 'task-row--dense': dense, 'task-row--drop': dropping, 'task-row--dragged': dragged, 'task-row--selected': selected, 'task-row--selectable': (selection.count.value > 0 || selectMode) && !done, 'task-row--quick': quick && !selectMode }]"
         tabindex="0"
         :draggable="draggable ? 'true' : undefined"
         @dragstart="onDragStart"
@@ -191,7 +211,8 @@ function onKeydown(event) {
         @keydown="onKeydown"
         @click="onClick"
     >
-        <DropCheck :done="done" :disabled="locked" :label="checkLabel" @toggle="toggle" />
+        <button v-if="selectMode" type="button" role="checkbox" class="task-row__selector" :aria-checked="selected" :aria-label="t('tasks.bulk.selectLabel', { title: task.title })" @click="select"><span class="task-row__box"><Check v-if="selected" size="0.875rem" :stroke-width="3" aria-hidden="true" /></span></button>
+        <DropCheck v-else :done="done" :disabled="locked" :label="checkLabel" @toggle="toggle" />
         <div class="task-row__main">
             <button type="button" class="task-row__title" :title="dense ? task.title : undefined">{{ task.title }}</button>
             <p v-if="showQuadrant || parentLabel || (showProject && project) || task.subtaskCount || plannedLabel || dueLabel || repeatLabel || estimateLabel || task.notes" class="task-row__meta">
@@ -211,7 +232,11 @@ function onKeydown(event) {
                 </span>
             </p>
         </div>
-        <div v-if="!done" class="task-row__actions">
+        <div v-if="!done && !selectMode" class="task-row__actions">
+            <template v-if="quick">
+                <BaseButton v-if="quick.pickable(task)" variant="ghost" class="task-row__quick" :aria-label="t('today.next.pickLabel', { title: task.title })" :title="t('today.next.pick')" @click="quick.pick(task)"><Target size="1.125rem" aria-hidden="true" /></BaseButton>
+                <BaseButton variant="ghost" class="task-row__quick" :loading="postponing" :aria-label="t('today.budget.moveLabel', { title: task.title })" :title="t('tasks.plan.tomorrow')" @click="postpone"><Sunrise size="1.125rem" aria-hidden="true" /></BaseButton>
+            </template>
             <IconButton
                 :icon="Sun"
                 :label="inToday ? t('tasks.removeFromToday') : t('tasks.addToToday')"
@@ -304,6 +329,12 @@ html[data-adhd="on"] .task-row--nested, html[data-adhd="on"] .task-row--dense { 
 html[data-adhd="on"] .task-row :deep(.drop-check) { position: relative; width: 2.75rem; height: 2.75rem; padding: 0.375rem; border-width: 0; background-clip: content-box; }
 html[data-adhd="on"] .task-row :deep(.drop-check::before) { content: ""; position: absolute; inset: 0.375rem; border: 0.09375rem solid; border-color: inherit; border-style: inherit; border-radius: 50%; pointer-events: none; }
 html[data-adhd="on"] .task-row__actions :deep(.icon-button) { width: 2.75rem; height: 2.75rem; }
+html[data-adhd="on"] .task-row__quick.button { flex-shrink: 0; min-width: 2.75rem; min-height: 2.75rem; padding-inline: var(--space-2); }
+html[data-adhd="on"] .task-row__quick.button:active:not(:disabled) { color: var(--color-ink); }
+html[data-adhd="on"] .task-row__selector { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; padding: 0; border: none; border-radius: var(--radius); background: none; cursor: pointer; }
+html[data-adhd="on"] .task-row__selector:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+html[data-adhd="on"] .task-row__box { display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border: 0.09375rem solid var(--color-border-strong); border-radius: var(--radius-inner); background: var(--color-surface); color: var(--color-on-accent); }
+html[data-adhd="on"] .task-row__selector[aria-checked="true"] .task-row__box { border-color: var(--color-accent); background: var(--color-accent); }
 html[data-adhd="on"] button.task-row__folder { justify-content: center; min-width: 2.75rem; min-height: 2.75rem; }
 html[data-adhd="on"] .task-row--dense .task-row__main { flex-direction: column; align-items: stretch; gap: 0; }
 html[data-adhd="on"] .task-row--dense .task-row__title { flex: none; }
@@ -312,6 +343,8 @@ html[data-adhd="on"] .task-row--dense .task-row__meta { flex-wrap: wrap; white-s
 @media (max-width: 30rem) {
     .task-row { gap: var(--space-2); padding-left: var(--space-3); }
     .task-row__sun { display: none; }
+    html[data-adhd="on"] .task-row--quick { flex-wrap: wrap; }
+    html[data-adhd="on"] .task-row--quick .task-row__actions { flex-basis: 100%; justify-content: flex-end; }
     .task-row--dense .task-row__main { flex-wrap: wrap; gap: 0 var(--space-3); }
     .task-row--dense .task-row__title { display: -webkit-box; flex-basis: 9rem; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 }

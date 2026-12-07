@@ -1,13 +1,12 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue';
-import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui';
+import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import DurationChips from '../components/tasks/DurationChips.vue';
-import QuadrantTag from '../components/tasks/QuadrantTag.vue';
 import { useApi } from '../composables/useApi.js';
 import { useDates } from '../composables/useDates.js';
 import { useDueLabel } from '../composables/useDueLabel.js';
@@ -17,7 +16,7 @@ import { useToast } from '../composables/useToast.js';
 import { movePayload } from '../tasks/bulk.js';
 import { addDays, isOverdue, nextMonday } from '../tasks/days.js';
 import { pendingDeletes } from '../tasks/pendingDeletes.js';
-import { quadrantFor } from '../tasks/quadrants.js';
+import { QUADRANTS } from '../tasks/quadrants.js';
 import { putBack, sortQueue } from '../tasks/sortQueue.js';
 
 const { t } = useI18n();
@@ -32,13 +31,9 @@ const { projects, byId } = useProjects();
 const queue = ref(null);
 const position = ref(0);
 const busy = ref(false);
-const step = ref('choose');
-const important = ref(null);
 const title = ref(null);
-const question = ref(null);
 const end = ref(null);
 const moved = ref('');
-const moveTrigger = ref(null);
 
 api.get('/api/tasks/inbox')
     .then((tasks) => { queue.value = sortQueue(tasks, window.history.state?.ids ?? null); })
@@ -51,16 +46,13 @@ const days = computed(() => [
     ['next_week', 'nextWeek', nextMonday(dates.today.value)],
 ]);
 const finished = computed(() => (queue.value?.length && !current.value ? `${t('inbox.sort.done.title')}. ${t('inbox.sort.done.text')}` : ''));
-const project = computed(() => byId.value.get(current.value?.projectId) ?? null);
+const place = computed(() => current.value?.projectId ?? 'inbox');
 const deadline = computed(() => (current.value?.dueOn ? dueLabel(current.value.dueOn, isOverdue(current.value, dates.today.value)) : null));
 
 watch(() => current.value?.id, () => {
     moved.value = '';
-    step.value = 'choose';
     nextTick(() => title.value?.focus());
 });
-
-watch(step, (value) => nextTick(() => (value === 'choose' ? title : question).value?.focus()));
 
 watch(current, (value) => {
     if (!value && queue.value?.length) nextTick(() => end.value?.querySelector('button')?.focus());
@@ -75,31 +67,29 @@ async function decide(request) {
 
 const plan = (when) => decide(() => actions.plan(current.value, when));
 
-async function move(projectId) {
-    if (projectId === current.value.projectId) return;
+let tapped = null;
+const remember = (event) => { tapped = event.target.closest('button'); };
+
+async function save(request) {
+    const chip = tapped;
     busy.value = true;
-    const updated = await actions.edit(current.value, movePayload(current.value, projectId));
+    const updated = await request();
     busy.value = false;
-    nextTick(() => moveTrigger.value?.focus());
-    if (!updated) return;
-    queue.value[position.value] = updated;
-    moved.value = t('inbox.sort.moved', { project: byId.value.get(projectId)?.name ?? '' });
+    nextTick(() => chip?.focus({ preventScroll: true }));
+    if (updated) queue.value[position.value] = updated;
+    return updated;
 }
+
+async function move(value) {
+    if (!value || value === place.value) return;
+    const projectId = value === 'inbox' ? null : value;
+    if (!await save(() => actions.edit(current.value, movePayload(current.value, projectId)))) return;
+    moved.value = projectId ? t('inbox.sort.moved', { project: byId.value.get(projectId)?.name ?? '' }) : t('inbox.sort.movedToInbox');
+}
+
+const classify = (quadrant) => save(() => actions.classify(current.value, quadrant || null));
 
 const someday = () => { position.value += 1; };
-
-function ask(answer) {
-    important.value = answer;
-    step.value = 'urgent';
-}
-
-async function classify(urgent) {
-    busy.value = true;
-    const updated = await actions.classify(current.value, quadrantFor(important.value, urgent));
-    busy.value = false;
-    if (updated) queue.value[position.value] = updated;
-    step.value = 'choose';
-}
 
 function remove() {
     const task = current.value;
@@ -168,55 +158,47 @@ async function saveEstimate(task, minutes) {
                         <span v-if="current.subtaskCount">{{ t('inbox.sort.subtasks', current.subtaskCount) }}</span>
                     </p>
                     <p v-if="current.notes" class="sort__notes">{{ current.notes }}</p>
-                    <div v-if="project || current.quadrant" class="sort__tags">
-                        <span v-if="project" class="sort__project" data-test="sort-project" :style="{ '--project': `var(--project-${project.color})` }">{{ project.name }}</span>
-                        <QuadrantTag v-if="current.quadrant" :quadrant="current.quadrant" />
+                </article>
+                <div class="sort__more">
+                    <div class="sort__more-head">
+                        <h3 class="sort__heading sort__heading--muted">{{ t('inbox.sort.optional') }}</h3>
+                        <p class="sort__hint">{{ t('inbox.sort.optionalHint') }}</p>
                     </div>
-                    <div class="sort__estimate">
-                        <p class="sort__estimate-label"><span>{{ t('inbox.sort.estimate') }}</span><span class="sort__optional">{{ t('inbox.sort.optional') }}</span></p>
+                    <div v-if="projects.length" class="sort__row">
+                        <p class="sort__label">{{ t('inbox.sort.project') }}</p>
+                        <ToggleGroupRoot type="single" :model-value="place" :aria-label="t('inbox.sort.project')" :disabled="busy" class="sort__chips" data-test="sort-project" @click.capture="remember" @update:model-value="move">
+                            <ToggleGroupItem value="inbox" class="chip sort__chip"><span class="sort__chip-name">{{ t('inbox.sort.inbox') }}</span></ToggleGroupItem>
+                            <ToggleGroupItem v-for="project in projects" :key="project.id" :value="project.id" class="chip sort__chip sort__chip--dot" :style="{ '--dot': `var(--project-${project.color})` }"><span class="sort__chip-name">{{ project.name }}</span></ToggleGroupItem>
+                        </ToggleGroupRoot>
+                    </div>
+                    <div class="sort__row">
+                        <p class="sort__label">{{ t('inbox.sort.important') }}</p>
+                        <ToggleGroupRoot type="single" :model-value="current.quadrant ?? ''" :aria-label="t('inbox.sort.important')" :disabled="busy" class="sort__chips" @click.capture="remember" @update:model-value="classify">
+                            <ToggleGroupItem v-for="{ value } in QUADRANTS" :key="value" :value="value" class="chip sort__chip sort__chip--dot" :style="{ '--dot': `var(--quadrant-${value.replace('_', '-')})` }"><span class="sort__chip-name">{{ t(`matrix.quadrants.${value}.plain`) }}</span></ToggleGroupItem>
+                        </ToggleGroupRoot>
+                    </div>
+                    <div class="sort__row">
+                        <p class="sort__label">{{ t('inbox.sort.estimate') }}</p>
                         <DurationChips :model-value="estimateShown" :label="t('inbox.sort.estimate')" :disabled="busy" @update:model-value="estimate" />
                     </div>
-                </article>
-                <template v-if="step === 'choose'">
+                </div>
+                <div class="sort__when-head">
                     <h3 class="sort__heading">{{ t('inbox.sort.when') }}</h3>
-                    <div class="sort__grid">
-                        <button v-for="[when, key, day] in days" :key="when" type="button" class="sort__option" :disabled="busy" @click="plan(when)">
-                            <span class="sort__option-title">{{ t(`inbox.sort.${key}`) }}</span>
-                            <span class="sort__option-hint">{{ dates.short(day) }}</span>
-                        </button>
-                        <button type="button" class="sort__option" :disabled="busy" @click="someday">
-                            <span class="sort__option-title">{{ t('inbox.sort.someday') }}</span>
-                            <span class="sort__option-hint">{{ t('inbox.sort.somedayHint') }}</span>
-                        </button>
-                    </div>
-                    <div class="sort__grid">
-                        <button type="button" class="sort__option" :disabled="busy" @click="step = 'important'">
-                            <span class="sort__option-title">{{ t('inbox.sort.important') }}</span>
-                            <span class="sort__option-hint">{{ t('inbox.sort.importantHint') }}</span>
-                        </button>
-                        <DropdownMenuRoot v-if="projects.length" :modal="false">
-                            <DropdownMenuTrigger as-child>
-                                <button ref="moveTrigger" type="button" class="sort__option" :disabled="busy"><span class="sort__option-title">{{ t('inbox.sort.move') }}</span></button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuPortal>
-                                <DropdownMenuContent class="popover" :side-offset="6">
-                                    <DropdownMenuItem v-for="project in projects" :key="project.id" class="popover__item" @select="move(project.id)">{{ project.name }}</DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenuPortal>
-                        </DropdownMenuRoot>
-                        <button type="button" class="sort__option sort__option--danger" :disabled="busy" @click="remove">
-                            <span class="sort__option-title">{{ t('inbox.sort.delete') }}</span>
-                        </button>
-                    </div>
-                </template>
-                <template v-else>
-                    <h3 ref="question" tabindex="-1" class="sort__question">{{ t(step === 'important' ? 'inbox.sort.isImportant' : 'inbox.sort.isUrgent') }}</h3>
-                    <div class="sort__yes-no">
-                        <button type="button" class="sort__option" :disabled="busy" @click="step === 'important' ? ask(true) : classify(true)"><span class="sort__option-title">{{ t('inbox.sort.yes') }}</span></button>
-                        <button type="button" class="sort__option" :disabled="busy" @click="step === 'important' ? ask(false) : classify(false)"><span class="sort__option-title">{{ t('inbox.sort.no') }}</span></button>
-                    </div>
-                    <BaseButton variant="ghost" class="sort__back-step" :disabled="busy" @click="step = 'choose'">{{ t('inbox.sort.back') }}</BaseButton>
-                </template>
+                    <p class="sort__hint">{{ t('inbox.sort.whenHint') }}</p>
+                </div>
+                <div class="sort__grid">
+                    <button v-for="[when, key, day] in days" :key="when" type="button" class="sort__option" :disabled="busy" @click="plan(when)">
+                        <span class="sort__option-title">{{ t(`inbox.sort.${key}`) }}</span>
+                        <span class="sort__option-hint">{{ dates.short(day) }}</span>
+                    </button>
+                    <button type="button" class="sort__option" :disabled="busy" @click="someday">
+                        <span class="sort__option-title">{{ t('inbox.sort.someday') }}</span>
+                        <span class="sort__option-hint">{{ t('inbox.sort.somedayHint') }}</span>
+                    </button>
+                </div>
+                <button type="button" class="sort__option sort__option--danger sort__delete" :disabled="busy" @click="remove">
+                    <span class="sort__option-title">{{ t('inbox.sort.delete') }}</span>
+                </button>
             </template>
         </template>
     </div>
@@ -224,7 +206,6 @@ async function saveEstimate(task, minutes) {
 
 <style scoped>
 .sort__stop.button, .sort__back.button { min-height: 2.75rem; }
-.sort__back-step.button { align-self: flex-start; min-height: 2.75rem; }
 .sort__end { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-3); }
 .sort__progress { display: flex; flex-direction: column; gap: var(--space-2); max-width: 40rem; color: var(--color-muted); }
 .sort__bar { height: 0.375rem; border-radius: var(--radius-pill); background: var(--color-border); }
@@ -233,16 +214,8 @@ async function saveEstimate(task, minutes) {
 .sort__title { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 1.75rem; overflow-wrap: anywhere; outline: none; }
 .sort__meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); color: var(--color-muted); font-size: var(--font-size-sm); }
 .sort__notes { display: -webkit-box; overflow: hidden; color: var(--color-muted); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-.sort__tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
-.sort__project { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-muted); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
-.sort__project::before { content: ""; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--project); }
-.sort__estimate { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; margin-top: var(--space-2); }
-.sort__estimate-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
-.sort__optional { color: var(--color-muted); font-size: var(--font-size-sm); }
-.sort__heading, .sort__question { font-size: 1.25rem; }
-.sort__question { outline: none; }
+.sort__heading { font-size: 1.25rem; }
 .sort__grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-2); max-width: 40rem; }
-.sort__yes-no { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-2); max-width: 40rem; }
 .sort__option { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--space-1); width: 100%; min-height: 3.5rem; padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); font: inherit; text-align: left; cursor: pointer; transition: transform 120ms ease-out; }
 .sort__option:active:not(:disabled) { transform: scale(0.97); }
 .sort__option:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -251,9 +224,24 @@ async function saveEstimate(task, minutes) {
 .sort__option-hint { color: var(--color-muted); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
 .sort__option--danger { border-color: transparent; background: none; }
 .sort__option--danger .sort__option-title { color: var(--color-danger); }
+.sort__more { display: flex; flex-direction: column; gap: var(--space-4); max-width: 40rem; }
+.sort__when-head { display: flex; flex-direction: column; gap: var(--space-1); max-width: 40rem; margin-top: calc(var(--space-6) - var(--space-5)); }
+.sort__more-head { display: flex; flex-direction: column; gap: var(--space-1); }
+.sort__heading--muted { color: var(--color-muted); }
+.sort__hint { color: var(--color-muted); font-size: var(--font-size-sm); }
+.sort__row { display: grid; gap: var(--space-2); }
+.sort__label { color: var(--color-ink); font-weight: 600; font-size: var(--font-size-sm); }
+.sort__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.sort__chip { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 16rem; }
+.sort__chip:disabled { cursor: default; }
+.sort__chip--dot::before { content: ""; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--dot); }
+.sort__chip-name { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
+.sort__delete { align-self: flex-start; width: auto; }
 
 @media (min-width: 40rem) {
     .sort__grid { grid-template-columns: repeat(4, 1fr); }
+    .sort__row { grid-template-columns: 9rem 1fr; align-items: start; }
+    .sort__label { display: flex; align-items: center; min-height: 2.75rem; }
 }
 
 @media (hover: hover) {
