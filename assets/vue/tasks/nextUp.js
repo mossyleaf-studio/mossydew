@@ -28,3 +28,5 @@ export function reasonWords(entry, today, t, dates) {
     const due = dueWords(entry.dueOn, today);
     return t(`focus.due.${due.key}`, { count: due.count, day: due.format && dates[due.format](entry.dueOn) });
 }
+
+export const runningTask = (view, taskId) => [...view.next.map((entry) => entry.task), ...view.today, ...view.earlier, ...view.done].find((task) => task.id === taskId);

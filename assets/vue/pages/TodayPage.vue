@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -22,10 +22,12 @@ import { adhdMode } from '../composables/useAdhdMode.js';
 import { useApi } from '../composables/useApi.js';
 import { readPick, savePick } from '../composables/useNextPick.js';
 import { useDates } from '../composables/useDates.js';
+import { useFocusTimer } from '../composables/useFocusTimer.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
 import { useTodayPick } from '../composables/useTodayPick.js';
 import { calmToday } from '../tasks/calmToday.js';
-import { entryFor, shownEntry, swapTo } from '../tasks/nextUp.js';
+import { isOver } from '../focus/timer.js';
+import { entryFor, runningTask, shownEntry, swapTo } from '../tasks/nextUp.js';
 
 const { t } = useI18n();
 const api = useApi();
@@ -51,7 +53,28 @@ watch(() => view.value?.lowEnergy, (on, before) => {
     shownId.value = before === undefined ? readPick(view.value?.date) : null;
 }, { immediate: true });
 const entry = computed(() => (calm.value ? shownEntry(view.value.next, shownId.value) : null));
-const calmList = computed(() => calm.value && calmToday(view.value.today, entry.value?.task ?? null, view.value.date));
+const focusTimer = useFocusTimer();
+focusTimer.restore();
+const now = ref(Date.now());
+const tick = () => { now.value = Date.now(); };
+const ticker = window.setInterval(tick, 1000);
+document.addEventListener('visibilitychange', tick);
+onBeforeUnmount(() => {
+    window.clearInterval(ticker);
+    document.removeEventListener('visibilitychange', tick);
+});
+const live = computed(() => (calm.value && focusTimer.timer.value && !isOver(focusTimer.timer.value, now.value) ? focusTimer.timer.value : null));
+const fetched = ref(null);
+watch(() => live.value?.taskId, async (id) => {
+    if (!id || runningTask(view.value, id) || fetched.value?.id === id) return;
+    fetched.value = await api.get(`/api/tasks/${id}`).catch(() => null);
+}, { immediate: true });
+const running = computed(() => {
+    const found = live.value && (runningTask(view.value, live.value.taskId) ?? (fetched.value?.id === live.value.taskId ? fetched.value : null));
+    return found && !found.done ? { task: found, timer: live.value } : null;
+});
+const card = computed(() => (running.value ? { task: running.value.task } : entry.value));
+const calmList = computed(() => calm.value && calmToday(view.value.today, card.value?.task ?? null, view.value.date));
 const clear = computed(() => calm.value && !entry.value);
 const { ready, candidate, sortable, skip } = useTodayPick(clear, computed(() => view.value?.date));
 const inbox = computed(() => (sortable.value ? { path: '/inbox/sort', label: t('inbox.sort.title') } : { path: '/inbox', label: t('today.next.empty.inbox') }));
@@ -69,7 +92,7 @@ function choose(id) {
 
 function pickable(task) {
     const found = entryFor(view.value.next, task);
-    return found !== null && found.task.id !== entry.value?.task.id;
+    return !running.value && found !== null && found.task.id !== entry.value?.task.id;
 }
 
 async function pick(task) {
@@ -154,8 +177,8 @@ watch(freshRunning, (running) => {
     <div class="page">
         <PageHeader ref="header" :title="t('today.title')" :subtitle="subtitle"><template v-if="adhdMode" #default><SelectToggle :available="selectable" /><LowEnergyChip v-if="calm" v-model="lowEnergy" /><BrainDumpButton header /></template></PageHeader>
         <p v-if="calm" aria-live="polite" :class="['today__low-energy', { 'visually-hidden': !lowEnergy }]">{{ lowEnergy ? t('today.lowEnergy.line') : '' }}</p>
-        <template v-if="entry">
-            <NextUpCard ref="nextUp" :entry="entry" :today="view.date" :listed="listed" :swappable="view.next.length > 1" @swap="choose(swapTo(view.next, entry.task.id))" />
+        <template v-if="card">
+            <NextUpCard ref="nextUp" :entry="card" :timer="running?.timer ?? null" :now="now" :today="view.date" :listed="listed" :swappable="view.next.length > 1" @swap="choose(swapTo(view.next, entry.task.id))" />
             <p v-if="view.done.length" class="today__done-line">{{ t('today.next.doneToday', view.done.length) }}</p>
         </template>
         <template v-else-if="candidate">
@@ -168,9 +191,9 @@ watch(freshRunning, (running) => {
         </template>
         <TaskComposer :defaults="{ plan: 'today' }" :placeholder="t('today.composer')" />
         <template v-if="view">
-            <DayBudget :tasks="view.today" :date="view.date" :low-energy="lowEnergy" :next-id="entry?.task.id ?? null" />
+            <DayBudget :tasks="view.today" :date="view.date" :low-energy="lowEnergy" :next-id="card?.task.id ?? null" />
             <template v-if="calm && !entry">
-                <EmptyState v-if="ready && !candidate" :title="t(view.done.length ? 'today.next.empty.clear' : 'today.empty.title')" :hint="view.done.length ? t('today.next.empty.done', view.done.length) : t('today.next.empty.hint')">
+                <EmptyState v-if="ready && !candidate && !running" :title="t(view.done.length ? 'today.next.empty.clear' : 'today.empty.title')" :hint="view.done.length ? t('today.next.empty.done', view.done.length) : t('today.next.empty.hint')">
                     <BaseButton ref="inboxButton" variant="secondary" class="today__inbox" @click="router.push(inbox.path)">{{ inbox.label }}</BaseButton>
                 </EmptyState>
             </template>
