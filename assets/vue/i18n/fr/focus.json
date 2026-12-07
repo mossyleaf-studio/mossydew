@@ -2,10 +2,9 @@
     "stepOf": "Étape de « {title} »",
     "notes": "Notes",
     "due": {
-        "today": "À rendre aujourd’hui",
-        "tomorrow": "À rendre demain",
-        "soon": "À rendre {day}, dans {count} jours",
-        "past": "C’était pour {day}"
+        "today": "Échéance aujourd’hui",
+        "tomorrow": "Échéance demain",
+        "soon": "Échéance {day}, dans {count} jours"
     },
     "next": {
         "title": "Prochaine étape",
@@ -17,10 +16,10 @@
         "first": "Quel est le tout premier pas ?",
         "next": "Quelle est la prochaine étape ?",
         "then": "Et ensuite ?",
-        "placeholder": "Ou écris le tien",
+        "placeholder": "Ou écrivez le vôtre",
         "add": "Ajouter",
         "done": "Terminé",
-        "enough": "C’est largement assez. Commence par le premier.",
+        "enough": "C’est largement assez. Commencez par le premier.",
         "added": "Étape ajoutée : {title}",
         "chips": {
             "open": "Ouvrir le fichier",
@@ -74,7 +73,7 @@
         },
         "boring": {
             "title": "C’est ennuyeux",
-            "hint": "Juste 5 minutes, ensuite tu peux arrêter"
+            "hint": "Juste 5 minutes, ensuite vous pouvez arrêter"
         },
         "scary": {
             "title": "Ça m’angoisse ou ça me gêne",
@@ -84,8 +83,8 @@
             "title": "Pas aujourd’hui",
             "hint": "La prévoir pour plus tard. Rien de perdu"
         },
-        "cheer": "Juste 5 minutes, ensuite tu peux arrêter.",
-        "reframe": "Pas besoin de te sentir à l’aise pour commencer. Un premier pas maladroit compte quand même.",
+        "cheer": "Juste 5 minutes, ensuite vous pouvez arrêter.",
+        "reframe": "Pas besoin de vous sentir à l’aise pour commencer. Un premier pas maladroit compte quand même.",
         "fine": "S’arrêter là pour l’instant, c’est bien aussi.",
         "smallest": "Trouver le plus petit pas",
         "fiveMinutes": "Juste 5 minutes",
@@ -110,7 +109,7 @@
     },
     "error": {
         "title": "Impossible de charger cette tâche",
-        "hint": "Vérifie la connexion, puis réessaie."
+        "hint": "Vérifiez la connexion, puis réessayez."
     },
     "retry": "Réessayer",
     "backToToday": "Retour à Aujourd’hui",

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { row, unique } from './support/session.js';
-import { addStep, buttonsAfterH1, dismissCelebration, freshAccount, MIN_TOUCH_REM, newProject, newTask, openFocus, seedStep, seedTask, switchAdhdOn, touchHeight } from './support/adhd.js';
+import { addStep, buttonsAfterH1, dismissCelebration, freshAccount, MIN_TOUCH_REM, newProject, newTask, openFocus, parisDay, seedStep, seedTask, switchAdhdOn, touchHeight } from './support/adhd.js';
 
 const bar = (page) => page.locator('.focus-timer__bar');
 
@@ -36,6 +36,7 @@ test.describe('Focus screen', () => {
             await page.goto(`/focus/${id}`);
             await expect(page.locator('.focus__title')).toBeVisible();
             await expect(page.locator('.shell__rail')).toBeHidden();
+            await expect(page.locator('.section-tabs')).toHaveCount(0);
 
             const box = await page.locator('.focus.page').boundingBox();
             expect(Math.abs(box.x - (size.width - box.x - box.width))).toBeLessThan(16);
@@ -56,6 +57,7 @@ test.describe('Focus screen', () => {
         await expect(page.locator('.focus__title')).toBeVisible();
         await expect(page.locator('.shell__tabs')).toBeHidden();
         await expect(page.locator('.shell__strip')).toBeHidden();
+        await expect(page.locator('.section-tabs')).toHaveCount(0);
 
         const bar = page.locator('.focus__actions');
         await bar.scrollIntoViewIfNeeded();
@@ -535,6 +537,19 @@ test.describe('Focus screen', () => {
 
         await page.goto(`/focus/${plain}`);
         await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+    });
+
+    test('a past deadline on Focus reads like its row', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const title = unique('Late vet');
+        const id = await seedTask(page, title, { plan: 'today', dueOn: parisDay(-1) });
+        await page.goto('/all');
+        const due = row(page, title).locator('.task-row__due');
+        await expect(due).toHaveText(/^Was due yesterday, /);
+        const words = (await due.textContent()).trim();
+        await page.goto(`/focus/${id}`);
+        await expect(page.locator('.focus__due')).toHaveText(words);
     });
 
     test('French: stuck, change and step wording', async ({ page }) => {

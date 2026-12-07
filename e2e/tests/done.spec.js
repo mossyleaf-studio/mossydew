@@ -11,7 +11,8 @@ test('a completed task appears on done under today and can be reopened there', a
     await completed;
     await expect(row(page, task).getByRole('checkbox', { name: `Reopen “${task}”` })).toBeVisible();
 
-    await page.locator('.shell__rail').getByRole('link', { name: 'Done', exact: true }).click();
+    await page.locator('.shell__rail').getByRole('link', { name: 'Upcoming', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Done', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Done' })).toBeVisible();
     const today = page.locator('.page-section', { has: page.getByRole('heading', { name: /^Today/ }) });
     await expect(today.locator('.task-row', { hasText: task })).toBeVisible();
@@ -25,16 +26,14 @@ test('a completed task appears on done under today and can be reopened there', a
     await expect(row(page, task).getByRole('checkbox', { name: `Complete “${task}”` })).toBeVisible();
 });
 
-test('the phone menu leads to done and statistics', async ({ page }) => {
+test('the phone tab bar leads to done and statistics', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page);
     const tabs = page.locator('.shell__tabs');
-    const menu = page.getByRole('dialog', { name: 'Menu' });
-    await tabs.getByRole('button', { name: 'Menu' }).click();
-    await menu.getByRole('link', { name: 'Done', exact: true }).click();
+    await tabs.getByRole('link', { name: 'Upcoming' }).click();
+    await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Done', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Done' })).toBeVisible();
-    await tabs.getByRole('button', { name: 'Menu' }).click();
-    await menu.getByRole('link', { name: 'Statistics', exact: true }).click();
-    await expect(menu).toBeHidden();
+    await tabs.getByRole('link', { name: 'Garden' }).click();
+    await page.getByRole('navigation', { name: 'Garden' }).getByRole('link', { name: 'Statistics', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Statistics' })).toBeVisible();
 });

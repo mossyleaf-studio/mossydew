@@ -1,13 +1,15 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink, RouterView, useRoute } from 'vue-router';
-import { CalendarDays, Grid2x2, Inbox, Menu, Sun } from '../icons.js';
+import { CalendarDays, Inbox, Menu, Sprout, Sun } from '../icons.js';
 import { ConfigProvider, TooltipProvider } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import CelebrationLayer from '../components/herbarium/CelebrationLayer.vue';
 import PlayerProgress from '../components/herbarium/PlayerProgress.vue';
 import NavDrawer from '../components/nav/NavDrawer.vue';
 import NavMenu from '../components/nav/NavMenu.vue';
+import SectionTabs from '../components/nav/SectionTabs.vue';
+import { entryOf } from '../components/nav/sections.js';
 import ProjectEditor from '../components/projects/ProjectEditor.vue';
 import BulkBar from '../components/tasks/BulkBar.vue';
 import ParentSheet from '../components/tasks/ParentSheet.vue';
@@ -39,12 +41,12 @@ useSync();
 
 const TABS = [
     { to: '/', icon: Sun, label: 'nav.today' },
-    { to: '/upcoming', icon: CalendarDays, label: 'nav.upcoming' },
-    { to: '/matrix', icon: Grid2x2, label: 'nav.matrix' },
     { to: '/inbox', icon: Inbox, label: 'nav.inbox' },
+    { to: '/upcoming', icon: CalendarDays, label: 'nav.upcoming' },
+    { to: '/herbarium', icon: Sprout, label: 'nav.garden' },
 ];
 
-const tabActive = (tab) => (tab.to === '/' ? route.path === '/' : route.path === tab.to || route.path.startsWith(`${tab.to}/`));
+const tabActive = (tab) => entryOf(route.path) === tab.to;
 const elsewhere = computed(() => !TABS.some(tabActive));
 
 function focusComposer(event) {
@@ -76,6 +78,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
 
                 <main id="main" class="shell__main" tabindex="-1">
                     <div class="shell__strip"><PlayerProgress compact /></div>
+                    <SectionTabs />
                     <RouterView />
                 </main>
 
@@ -173,6 +176,6 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
 }
 
 .shell--bare { grid-template-columns: minmax(0, 1fr); }
-.shell--bare .shell__rail, .shell--bare .shell__strip, .shell--bare .shell__tabs { display: none; }
+.shell--bare .shell__rail, .shell--bare .shell__strip, .shell--bare .shell__tabs, .shell--bare .section-tabs { display: none; }
 .shell--bare .shell__main { padding-bottom: calc(var(--space-7) + env(safe-area-inset-bottom)); }
 </style>
