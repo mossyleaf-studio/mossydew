@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { pendingDeletes } from './pendingDeletes.js';
 import { putBack, sortQueue } from './sortQueue.js';
 
 const task = (overrides) => ({
@@ -13,6 +14,8 @@ const task = (overrides) => ({
 });
 
 describe('sortQueue', () => {
+    afterEach(() => pendingDeletes.clear());
+
     it('keeps open, top-level, unplanned tasks in the inbox order', () => {
         const tasks = [
             task({ id: 'c' }),
@@ -36,6 +39,14 @@ describe('sortQueue', () => {
         ];
 
         expect(sortQueue(tasks, ['b', 'missing', 'c', 'd', 'e', 'a']).map((each) => each.id)).toEqual(['b', 'a']);
+    });
+
+    it('leaves out a task whose deletion is pending, also from given ids', () => {
+        pendingDeletes.add('b');
+        const tasks = [task({ id: 'a' }), task({ id: 'b' })];
+
+        expect(sortQueue(tasks).map((each) => each.id)).toEqual(['a']);
+        expect(sortQueue(tasks, ['b', 'a']).map((each) => each.id)).toEqual(['a']);
     });
 });
 

@@ -1,5 +1,6 @@
-import { getCurrentScope, onScopeDispose, ref } from 'vue';
+import { getCurrentScope, onScopeDispose, ref, watch } from 'vue';
 import { t } from '../i18n/index.js';
+import { pendingDeletes, withoutPending } from '../tasks/pendingDeletes.js';
 
 export class ApiError extends Error {
     constructor(message, status, violations = []) {
@@ -43,7 +44,7 @@ function takePreloaded(url) {
 function publish(url, data) {
     cache.set(url, data);
     if (heldUrls.has(url)) deferredUrls.add(url);
-    else targets.get(url)?.forEach((target) => { target.value = data; });
+    else targets.get(url)?.forEach((target) => { target.value = withoutPending(data); });
 }
 
 function settle() {
@@ -63,6 +64,10 @@ function hold() {
         if (holders.delete(holder) && holders.size === 0) settle();
     };
 }
+
+watch(pendingDeletes, () => {
+    [...targets.keys()].filter((url) => cache.has(url)).forEach((url) => publish(url, cache.get(url)));
+}, { flush: 'sync' });
 
 function unfollow(url, target) {
     targets.get(url)?.delete(target);
@@ -140,7 +145,7 @@ async function load(url, target) {
         return preload.data;
     }
     if (cache.has(url)) {
-        target.value = cache.get(url);
+        target.value = withoutPending(cache.get(url));
         fresh(url).catch(() => {});
         return target.value;
     }
