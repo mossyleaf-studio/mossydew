@@ -8,6 +8,7 @@ import {
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { adhdMode } from '../../composables/useAdhdMode.js';
+import { useParentSheet } from '../../composables/useParentSheet.js';
 import { useStepSheet } from '../../composables/useStepSheet.js';
 import { QUADRANTS } from '../../tasks/quadrants.js';
 import { canMakeSmaller } from '../../tasks/subtasks.js';
@@ -22,6 +23,7 @@ const { t } = useI18n();
 const router = useRouter();
 const UNSORTED = 'unsorted';
 const stepSheet = useStepSheet();
+const parentSheet = useParentSheet();
 
 const quadrant = computed({
     get: () => props.task.quadrant ?? UNSORTED,
@@ -41,6 +43,7 @@ const quadrant = computed({
                 <DropdownMenuItem class="popover__item" @select="emit('edit')">{{ t('tasks.menu.edit') }}<kbd class="popover__hint">e</kbd></DropdownMenuItem>
                 <DropdownMenuItem v-if="!task.parentId" class="popover__item" @select="emit('addSubtask')">{{ t('tasks.menu.addSubtask') }}<kbd class="popover__hint">s</kbd></DropdownMenuItem>
                 <DropdownMenuItem v-else class="popover__item" @select="emit('promote')">{{ t('tasks.menu.promote') }}</DropdownMenuItem>
+                <DropdownMenuItem v-if="adhdMode && !task.parentId && !task.subtaskCount && !task.recurrence" class="popover__item" @select="parentSheet.open(task)">{{ t('tasks.menu.nest') }}</DropdownMenuItem>
                 <DropdownMenuItem class="popover__item" @select="emit('select')">{{ t(selected ? 'tasks.menu.deselect' : 'tasks.menu.select') }}<kbd class="popover__hint">x</kbd></DropdownMenuItem>
                 <DropdownMenuSeparator class="popover__separator" />
                 <DropdownMenuLabel class="popover__label">{{ t('matrix.title') }}</DropdownMenuLabel>
@@ -67,7 +70,6 @@ const quadrant = computed({
 <style>
 .task-menu { min-width: 17rem; }
 html[data-adhd="on"] .task-menu__trigger { width: 2.75rem; height: 2.75rem; }
-html[data-adhd="on"] .task-menu .popover__item { min-height: 2.75rem; }
 .task-menu kbd { font-family: inherit; }
 .task-menu__dot { width: 0.625rem; height: 0.625rem; border-radius: 50%; flex-shrink: 0; }
 .task-menu__dot--do_first { background: var(--quadrant-do-first); }

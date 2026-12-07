@@ -37,6 +37,7 @@
         "edit": "Modifier",
         "addSubtask": "Ajouter une sous-tâche",
         "promote": "En faire une tâche à part entière",
+        "nest": "En faire une sous-tâche de…",
         "select": "Sélectionner",
         "deselect": "Désélectionner"
     },
@@ -79,6 +80,10 @@
         "more": "Ajouter une sous-tâche",
         "close": "Fermer",
         "nested": "« {title} » est maintenant une sous-tâche de « {parent} ».",
+        "pick": {
+            "empty": "Aucune autre tâche ouverte pour l’accueillir.",
+            "loading": "Chargement de vos tâches…"
+        },
         "promoted": "« {title} » est de nouveau une tâche.",
         "hide": "Masquer les sous-tâches de « {title} »",
         "show": "Afficher les sous-tâches de « {title} »",

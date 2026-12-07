@@ -1,0 +1,91 @@
+<script setup>
+import { computed, effectScope, nextTick, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import BaseModal from '../ui/BaseModal.vue';
+import { useApi } from '../../composables/useApi.js';
+import { useParentSheet } from '../../composables/useParentSheet.js';
+import { useProjects } from '../../composables/useProjects.js';
+import { useTaskActions } from '../../composables/useTaskActions.js';
+import { useToast } from '../../composables/useToast.js';
+import { parentChoices } from '../../tasks/overview.js';
+
+const { t } = useI18n();
+const api = useApi();
+const sheet = useParentSheet();
+const { projects } = useProjects();
+const actions = useTaskActions();
+const toast = useToast();
+const tasks = ref(null);
+const error = ref(null);
+const nesting = ref(false);
+let scope = null;
+
+const open = computed({
+    get: () => sheet.state.task !== null,
+    set: (value) => {
+        if (!value) sheet.close();
+    },
+});
+const groups = computed(() => (tasks.value && sheet.state.task ? parentChoices(sheet.state.task, tasks.value, projects.value) : []));
+const name = (group) => (group.id === null ? t('nav.inbox') : group.project?.name ?? t('allTasks.unknownProject'));
+
+watch(() => sheet.state.task, (task) => {
+    scope?.stop();
+    scope = null;
+    tasks.value = null;
+    error.value = null;
+    if (!task) return;
+    scope = effectScope();
+    scope.run(() => api.load('/api/matrix', tasks)).catch((failure) => {
+        error.value = failure.message || t('common.error');
+    });
+});
+
+watch(tasks, async (loaded) => {
+    if (!loaded) return;
+    await nextTick();
+    const active = document.activeElement;
+    if (active?.matches('.modal__close, [role="dialog"], body')) document.querySelector('.parent-sheet__choice')?.focus();
+});
+
+async function pick(parent) {
+    const task = sheet.state.task;
+    nesting.value = true;
+    const nested = await actions.nest(task, parent);
+    nesting.value = false;
+    if (!nested) return;
+    toast.success(t('tasks.subtasks.nested', { title: task.title, parent: parent.title }));
+    sheet.close();
+}
+</script>
+
+<template>
+    <BaseModal v-model:open="open" :title="t('tasks.menu.nest')">
+        <p v-if="error" class="parent-sheet__note">{{ error }}</p>
+        <p v-else-if="!tasks" class="parent-sheet__note">{{ t('tasks.subtasks.pick.loading') }}</p>
+        <p v-else-if="!groups.length" class="parent-sheet__note">{{ t('tasks.subtasks.pick.empty') }}</p>
+        <template v-else>
+            <p class="parent-sheet__task">{{ sheet.state.task?.title }}</p>
+            <section v-for="group in groups" :key="group.id ?? 'inbox'" class="parent-sheet__group">
+                <h3 class="parent-sheet__name" :style="group.project ? { '--project': `var(--project-${group.project.color})` } : undefined">{{ name(group) }}</h3>
+                <ul class="parent-sheet__list">
+                    <li v-for="{ task } in group.entries" :key="task.id">
+                        <button type="button" class="parent-sheet__choice" :disabled="nesting" @click="pick(task)">{{ task.title }}</button>
+                    </li>
+                </ul>
+            </section>
+        </template>
+    </BaseModal>
+</template>
+
+<style scoped>
+.parent-sheet__task, .parent-sheet__note { margin: 0; color: var(--color-muted); overflow-wrap: anywhere; }
+.parent-sheet__group { display: flex; flex-direction: column; gap: var(--space-1); }
+.parent-sheet__name { --project: var(--color-border-strong); display: flex; align-items: center; gap: var(--space-2); margin: 0; font-family: var(--font-body); font-size: var(--font-size-sm); font-weight: 700; }
+.parent-sheet__name::before { content: ""; flex-shrink: 0; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--project); }
+.parent-sheet__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.parent-sheet__choice { width: 100%; min-height: 2.75rem; padding: var(--space-2) var(--space-3); border: none; border-radius: var(--radius-inner); background: none; color: var(--color-ink); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.parent-sheet__choice:is(:hover, :active):not(:disabled) { background: var(--color-hover); }
+.parent-sheet__choice:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.parent-sheet__choice:disabled { color: var(--color-subtle); cursor: default; }
+</style>
