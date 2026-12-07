@@ -63,6 +63,17 @@
             "inbox": "Ouvrir la boîte de réception"
         }
     },
+    "pick": {
+        "title": "Une tâche pour aujourd’hui",
+        "todayLabel": "Prévoir « {title} » aujourd’hui",
+        "notNow": "Pas maintenant",
+        "announce": "Suggestion : {title}",
+        "reason": {
+            "inbox": "En attente dans la boîte de réception",
+            "eliminate": "Rien de plus pressant",
+            "unsorted": "En tête de vos projets"
+        }
+    },
     "empty": {
         "title": "Rien de prévu aujourd’hui",
         "hint": "Ajoutez une tâche ci-dessus, ou appuyez sur le soleil d’une tâche dans une autre liste pour la prévoir aujourd’hui."
