@@ -47,7 +47,10 @@ export const router = createRouter({
         { path: '/focus/:id([0-9A-HJKMNP-TV-Z]{26})', name: 'focus', component: FocusPage, props: true, beforeEnter: () => (adhdMode.value ? true : { name: 'today' }) },
         { path: '/:path(.*)*', name: 'not-found', component: NotFoundPage },
     ],
-    scrollBehavior: () => ({ top: 0 }),
+    scrollBehavior: () => {
+        document.getElementById('main')?.scrollTo(0, 0);
+        return { top: 0 };
+    },
 });
 
 router.afterEach(() => useApi().settle());
