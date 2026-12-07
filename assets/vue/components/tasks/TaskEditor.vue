@@ -8,8 +8,10 @@ import BaseModal from '../ui/BaseModal.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import FormField from '../ui/FormField.vue';
+import DurationChips from './DurationChips.vue';
 import QuadrantPicker from './QuadrantPicker.vue';
 import SubtaskChecklist from './SubtaskChecklist.vue';
+import { adhdMode } from '../../composables/useAdhdMode.js';
 import { ApiError, useApi } from '../../composables/useApi.js';
 import { useProjects } from '../../composables/useProjects.js';
 import { useTaskActions } from '../../composables/useTaskActions.js';
@@ -27,7 +29,7 @@ const toast = useToast();
 const actions = useTaskActions();
 const { projects } = useProjects();
 
-const form = reactive({ title: '', notes: '', projectId: null, dueOn: null, quadrant: null, repeatUnit: null, repeatInterval: '1' });
+const form = reactive({ title: '', notes: '', projectId: null, dueOn: null, quadrant: null, estimateMinutes: null, repeatUnit: null, repeatInterval: '1' });
 const errors = ref({});
 const saving = ref(false);
 
@@ -39,6 +41,7 @@ watch(() => [open.value, props.task], () => {
         projectId: props.task.projectId,
         dueOn: props.task.dueOn,
         quadrant: props.task.quadrant,
+        estimateMinutes: props.task.estimateMinutes ?? null,
         repeatUnit: props.task.recurrence?.unit ?? null,
         repeatInterval: String(props.task.recurrence?.interval ?? 1),
     });
@@ -69,6 +72,7 @@ async function save() {
     try {
         await api.patch(`/api/tasks/${props.task.id}`, { title: form.title, notes: form.notes, projectId: form.projectId, dueOn: form.dueOn, recurrence: recurrence.value });
         if (form.quadrant !== props.task.quadrant) await api.post(`/api/tasks/${props.task.id}/classify`, { quadrant: form.quadrant });
+        if (form.estimateMinutes !== (props.task.estimateMinutes ?? null)) await api.post(`/api/tasks/${props.task.id}/estimate`, { minutes: form.estimateMinutes });
         open.value = false;
     } catch (error) {
         if (error instanceof ApiError && error.violations.length) errors.value = error.fieldErrors;
@@ -121,6 +125,9 @@ async function remove() {
             </FormField>
             <FormField :label="t('tasks.editor.matrix')" as="div">
                 <QuadrantPicker v-model="form.quadrant" />
+            </FormField>
+            <FormField v-if="adhdMode" :label="t('tasks.estimate.label')" as="div" :hint="t('tasks.estimate.hint')">
+                <DurationChips v-model="form.estimateMinutes" :label="t('tasks.estimate.label')" />
             </FormField>
             <div class="task-editor__actions">
                 <ConfirmButton :icon="Trash2" :label="t('tasks.editor.delete')" :message="t('tasks.editor.deleteMessage', { title: task.title })" @confirm="remove" />

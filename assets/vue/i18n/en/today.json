@@ -57,5 +57,14 @@
     "empty": {
         "title": "Nothing planned today",
         "hint": "Add a task above, or press the sun button on a task in another list to plan it for today."
+    },
+    "budget": {
+        "total": "About {duration} planned.",
+        "unestimated": "1 task has no duration. | {count} tasks have no duration.",
+        "full": "That's a full day. Want to move something to tomorrow?",
+        "suggest": "Maybe “{title}” ({duration})?",
+        "move": "Move to tomorrow",
+        "moveLabel": "Move “{title}” to tomorrow",
+        "keep": "No, keep my day"
     }
 }

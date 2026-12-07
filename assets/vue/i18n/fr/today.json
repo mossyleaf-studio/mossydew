@@ -57,5 +57,14 @@
     "empty": {
         "title": "Rien de prévu aujourd’hui",
         "hint": "Ajoutez une tâche ci-dessus, ou appuyez sur le soleil d’une tâche dans une autre liste pour la prévoir aujourd’hui."
+    },
+    "budget": {
+        "total": "Environ {duration} de prévu.",
+        "unestimated": "1 tâche sans durée. | {count} tâches sans durée.",
+        "full": "C'est une journée bien remplie. Vous voulez reporter quelque chose à demain ?",
+        "suggest": "Peut-être « {title} » ({duration}) ?",
+        "move": "Reporter à demain",
+        "moveLabel": "Reporter « {title} » à demain",
+        "keep": "Non, je garde ma journée"
     }
 }

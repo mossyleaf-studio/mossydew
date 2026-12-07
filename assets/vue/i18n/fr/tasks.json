@@ -101,5 +101,14 @@
         "done": "Appliqué à 1 tâche. | Appliqué à {count} tâches.",
         "partial": "Appliqué à {done}, échec pour {failed} : {error}",
         "refused": "Non terminée."
+    },
+    "estimate": {
+        "label": "Durée",
+        "hint": "Touchez à nouveau la durée choisie pour l'effacer.",
+        "minutes": "{count} min",
+        "hours": "{count} h",
+        "hoursMinutes": "{hours} h {padded}",
+        "halfDay": "Demi-journée",
+        "takes": "Environ {duration}"
     }
 }

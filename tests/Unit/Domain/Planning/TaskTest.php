@@ -10,6 +10,7 @@ use App\Domain\Planning\Exception\EmptyTaskTitle;
 use App\Domain\Planning\Exception\ProjectOfAnotherOwner;
 use App\Domain\Planning\Exception\TaskAlreadyDone;
 use App\Domain\Planning\Exception\TaskNotDone;
+use App\Domain\Planning\Exception\UnknownEstimate;
 use App\Domain\Planning\Project;
 use App\Domain\Planning\ProjectColor;
 use App\Domain\Planning\Quadrant;
@@ -320,6 +321,57 @@ final class TaskTest extends TestCase
         self::assertEquals(new Recurrence(1, RecurrenceUnit::Week), $next->recurrence());
         self::assertNull($task->recurrence());
         self::assertNull($task->nextOccurrence(Day::of('2026-10-06'), new \DateTimeImmutable(self::NOW)));
+    }
+
+    #[DataProvider('estimates')]
+    public function testEstimateIsOneOfTheChips(?int $minutes): void
+    {
+        $task = $this->task('Vet');
+        $task->complete(new \DateTimeImmutable(self::NOW));
+
+        $task->estimate($minutes);
+
+        self::assertSame($minutes, $task->estimateMinutes());
+    }
+
+    /** @return iterable<array{?int}> */
+    public static function estimates(): iterable
+    {
+        foreach ([null, 5, 15, 30, 60, 120, 240] as $minutes) {
+            yield [$minutes];
+        }
+    }
+
+    #[DataProvider('unknownEstimates')]
+    public function testAnUnknownEstimateIsRefused(int $minutes): void
+    {
+        $this->expectExceptionObject(new UnknownEstimate($minutes));
+
+        $this->task('Vet')->estimate($minutes);
+    }
+
+    /** @return iterable<array{int}> */
+    public static function unknownEstimates(): iterable
+    {
+        foreach ([0, -5, 1, 25, 45, 241] as $minutes) {
+            yield [$minutes];
+        }
+    }
+
+    public function testTheNextOccurrenceKeepsTheEstimates(): void
+    {
+        $task = Task::create($this->user('louis@example.com'), 'Clean', new \DateTimeImmutable('2026-09-01 09:00'));
+        $task->repeat(new Recurrence(1, RecurrenceUnit::Week));
+        $task->estimate(60);
+        $sub = $task->addSubtask('Kitchen', new \DateTimeImmutable(self::NOW));
+        $sub->estimate(15);
+        $sub->complete(new \DateTimeImmutable(self::NOW));
+
+        $next = $task->nextOccurrence(Day::of('2026-10-06'), new \DateTimeImmutable(self::NOW));
+
+        self::assertNotNull($next);
+        self::assertSame(60, $next->estimateMinutes());
+        self::assertSame([15], array_map(static fn (Task $subtask): ?int => $subtask->estimateMinutes(), $next->subtasks()));
     }
 
     private function task(string $title): Task
