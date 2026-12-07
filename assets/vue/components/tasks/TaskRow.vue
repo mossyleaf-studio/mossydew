@@ -234,8 +234,8 @@ function onKeydown(event) {
         </div>
         <div v-if="!done && !selectMode" class="task-row__actions">
             <template v-if="quick">
-                <BaseButton v-if="quick.pickable(task)" variant="ghost" class="task-row__quick" :aria-label="t('today.next.pickLabel', { title: task.title })" @click="quick.pick(task)"><Target size="1.125rem" aria-hidden="true" /><span class="task-row__quick-text">{{ t('today.next.pick') }}</span></BaseButton>
-                <BaseButton variant="ghost" class="task-row__quick" :loading="postponing" :aria-label="t('today.budget.moveLabel', { title: task.title })" @click="postpone"><Sunrise size="1.125rem" aria-hidden="true" /><span class="task-row__quick-text">{{ t('tasks.plan.tomorrow') }}</span></BaseButton>
+                <BaseButton v-if="quick.pickable(task)" variant="ghost" class="task-row__quick" :aria-label="t('today.next.pickLabel', { title: task.title })" :title="t('today.next.pick')" @click="quick.pick(task)"><Target size="1.125rem" aria-hidden="true" /></BaseButton>
+                <BaseButton variant="ghost" class="task-row__quick" :loading="postponing" :aria-label="t('today.budget.moveLabel', { title: task.title })" :title="t('tasks.plan.tomorrow')" @click="postpone"><Sunrise size="1.125rem" aria-hidden="true" /></BaseButton>
             </template>
             <IconButton
                 :icon="Sun"
@@ -331,12 +331,10 @@ html[data-adhd="on"] .task-row :deep(.drop-check::before) { content: ""; positio
 html[data-adhd="on"] .task-row__actions :deep(.icon-button) { width: 2.75rem; height: 2.75rem; }
 html[data-adhd="on"] .task-row__quick.button { flex-shrink: 0; min-width: 2.75rem; min-height: 2.75rem; padding-inline: var(--space-2); }
 html[data-adhd="on"] .task-row__quick.button:active:not(:disabled) { color: var(--color-ink); }
-.task-row__quick-text { display: none; }
 html[data-adhd="on"] .task-row__selector { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; padding: 0; border: none; border-radius: var(--radius); background: none; cursor: pointer; }
 html[data-adhd="on"] .task-row__selector:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 html[data-adhd="on"] .task-row__box { display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border: 0.09375rem solid var(--color-border-strong); border-radius: var(--radius-inner); background: var(--color-surface); color: var(--color-on-accent); }
 html[data-adhd="on"] .task-row__selector[aria-checked="true"] .task-row__box { border-color: var(--color-accent); background: var(--color-accent); }
-@media (min-width: 64rem) { .task-row__quick-text { display: inline; } }
 html[data-adhd="on"] button.task-row__folder { justify-content: center; min-width: 2.75rem; min-height: 2.75rem; }
 html[data-adhd="on"] .task-row--dense .task-row__main { flex-direction: column; align-items: stretch; gap: 0; }
 html[data-adhd="on"] .task-row--dense .task-row__title { flex: none; }

@@ -29,13 +29,6 @@
         "someday": "Un jour",
         "somedayHint": "Sans jour, elle reste ici",
         "important": "Important ?",
-        "importantHint": "Deux questions rapides",
-        "isImportant": "Est-ce important ?",
-        "isUrgent": "Est-ce urgent ?",
-        "yes": "Oui",
-        "no": "Non",
-        "back": "Retour",
-        "move": "Ranger dans un projet",
         "delete": "Supprimer",
         "moved": "Rangée dans {project}.",
         "estimate": "Combien de temps cela prendra ?",
@@ -50,6 +43,10 @@
             "text": "Plus rien à trier pour l’instant. Les tâches laissées pour un jour restent dans la boîte de réception."
         },
         "backToInbox": "Retour à la boîte de réception",
-        "seeToday": "Voir aujourd’hui"
+        "seeToday": "Voir aujourd’hui",
+        "optionalHint": "La carte reste jusqu’à ce que vous choisissiez quand.",
+        "project": "Projet",
+        "inbox": "Boîte de réception",
+        "movedToInbox": "Remise dans la boîte de réception."
     }
 }

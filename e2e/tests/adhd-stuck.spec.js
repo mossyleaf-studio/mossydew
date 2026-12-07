@@ -120,6 +120,21 @@ test.describe("I'm stuck", () => {
         expect(writes).toEqual([]);
     });
 
+    test('scary on a step or a Next step card starts five minutes without opening Make it smaller', async ({ page }) => {
+        const { id } = await setup(page);
+        const stepId = await seedStep(page, id, unique('Outline'));
+        const subtasks = [];
+        page.on('request', (request) => request.url().endsWith('/subtasks') && subtasks.push(request.url()));
+        for (const target of [id, stepId]) {
+            const stuck = await openStuck(page, target);
+            await stuck.getByRole('button', { name: 'It feels scary or uncomfortable' }).click();
+            await stuck.getByRole('button', { name: 'Just 5 minutes' }).click();
+            await expect(bar(page)).toHaveAttribute('aria-valuetext', /5 min left/);
+            await expect(page.getByRole('dialog', { name: 'Make it smaller' })).toHaveCount(0);
+        }
+        expect(subtasks).toEqual([]);
+    });
+
     test('Not today: tomorrow and next week leave Today for good', async ({ page }) => {
         const { id, title } = await setup(page);
         const second = unique('Second');
