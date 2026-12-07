@@ -107,9 +107,13 @@ async function lookUp() {
     let found = null;
     let today = null;
     try {
-        const [steps, view] = await Promise.all([item.parentId ? api.get(`/api/tasks/${item.parentId}/subtasks`) : [], api.get('/api/tasks/today')]);
-        found = afterDone(item, steps, view.next);
-        today = view.date;
+        const steps = item.parentId ? await api.get(`/api/tasks/${item.parentId}/subtasks`) : [];
+        found = afterDone(item, steps, []);
+        if (!found) {
+            const view = await api.get('/api/tasks/today');
+            found = afterDone(item, steps, view.next);
+            today = view.date;
+        }
     } catch {
         found = null;
     }

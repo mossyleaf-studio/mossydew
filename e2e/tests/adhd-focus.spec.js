@@ -303,6 +303,24 @@ test.describe('Focus screen', () => {
         await expect(page).not.toHaveURL(`/focus/${firstId}`);
     });
 
+    test('the next step is offered even when the Today lookup fails', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const parent = await seedTask(page, unique('Fox drawing'), { plan: 'today' });
+        const second = unique('Colouring');
+        const firstId = await seedStep(page, parent, unique('Sketch'));
+        await seedStep(page, parent, second);
+        await page.goto('/');
+        await page.goto(`/focus/${firstId}`);
+        await page.route('**/api/tasks/today', (route) => route.abort());
+
+        const done = completed(page);
+        await page.getByRole('button', { name: 'Step done' }).click();
+        await done;
+        await dismissCelebration(page);
+        await expect(page.locator('.focus__after')).toContainText(second);
+    });
+
     test('a focused last step asks about the parent; Yes completes both', async ({ page }) => {
         await freshAccount(page);
         await switchAdhdOn(page);
