@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createI18n } from 'vue-i18n';
 import en from '../i18n/en/tasks.json';
 import fr from '../i18n/fr/tasks.json';
-import { DAY_BUDGET, ESTIMATES, dayBudget, durationLabel, durationWords } from './estimates.js';
+import { DAY_BUDGET, ESTIMATES, dayBudget, doneAround, durationLabel, durationWords } from './estimates.js';
 
 const TODAY = '2026-12-06';
 const tr = (locale) => createI18n({ legacy: false, locale, messages: { en: { tasks: en }, fr: { tasks: fr } } }).global.t;
@@ -81,5 +81,26 @@ describe('estimates', () => {
         expect(durationLabel(240, tr('en'))).toBe('Half a day');
         expect(durationLabel(240, tr('fr'))).toBe('Demi-journée');
         expect(durationLabel(60, tr('en'))).toBe('1 h');
+    });
+});
+
+describe('doneAround', () => {
+    const at = (hours, minutes, seconds = 0, day = 7) => Date.UTC(2026, 11, day, hours, minutes, seconds);
+
+    it('rounds the end up to the next 5-minute mark', () => {
+        expect(doneAround(at(10, 37, 20), 60)).toBe(at(11, 40));
+    });
+
+    it('keeps an exact mark', () => {
+        expect(doneAround(at(10, 35), 60)).toBe(at(11, 35));
+    });
+
+    it('crosses midnight', () => {
+        expect(doneAround(at(23, 20), 60)).toBe(at(0, 20, 0, 8));
+    });
+
+    it('reads in the given time zone', () => {
+        const clock = (timeZone) => new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: '2-digit', timeZone }).format(doneAround(at(10, 37, 20), 60));
+        expect([clock('Europe/Paris'), clock('America/New_York')]).toEqual(['12:40', '6:40']);
     });
 });

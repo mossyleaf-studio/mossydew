@@ -14,6 +14,8 @@ export function durationWords(minutes, t) {
 
 export const durationLabel = (minutes, t) => (minutes === HALF_DAY ? t('tasks.estimate.halfDay') : durationWords(minutes, t));
 
+export const doneAround = (now, minutes) => Math.ceil((now + minutes * 60_000) / 300_000) * 300_000;
+
 export function dayBudget(tasks, today, lowEnergy = false, exclude = null) {
     const open = sortTasks(tasks.filter((task) => !task.done));
     const listed = new Set(open.map((task) => task.id));

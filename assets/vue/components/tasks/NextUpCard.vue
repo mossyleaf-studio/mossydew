@@ -6,6 +6,8 @@ import { Sunrise } from '../../icons.js';
 import BaseButton from '../ui/BaseButton.vue';
 import { useDates } from '../../composables/useDates.js';
 import { useTaskActions } from '../../composables/useTaskActions.js';
+import { minutesLeft, remaining } from '../../focus/timer.js';
+import { doneAround, durationWords } from '../../tasks/estimates.js';
 import { reasonWords } from '../../tasks/nextUp.js';
 import TaskContext from './TaskContext.vue';
 
@@ -14,6 +16,8 @@ const props = defineProps({
     today: { type: String, required: true },
     swappable: { type: Boolean, default: false },
     listed: { type: Array, required: true },
+    timer: { type: Object, default: null },
+    now: { type: Number, required: true },
 });
 const emit = defineEmits(['swap']);
 
@@ -25,15 +29,31 @@ const busy = ref(null);
 const doneButton = ref(null);
 const tomorrowButton = ref(null);
 const startButton = ref(null);
+const actionsRow = ref(null);
 defineExpose({ start: startButton });
 const announcement = ref('');
 
 const task = computed(() => props.entry.task);
-const reason = computed(() => reasonWords(props.entry, props.today, t, dates));
+const reason = computed(() => (props.timer ? '' : reasonWords(props.entry, props.today, t, dates)));
+const ends = computed(() => {
+    const minutes = task.value.estimateMinutes;
+    if (props.timer || !minutes) return null;
+    const time = dates.time(doneAround(props.now, minutes));
+    return props.entry.reason === 'small' ? t('today.next.doneAroundOnly', { time }) : t('today.next.doneAround', { duration: durationWords(minutes, t), time });
+});
+const leftCount = computed(() => (props.timer ? minutesLeft(props.timer, props.now) : 0));
+const leftText = computed(() => props.timer && t('focus.timer.left', { count: leftCount.value, time: dates.time(props.timer.endsAt) }, leftCount.value));
+const fill = computed(() => (props.timer ? remaining(props.timer, props.now) / (props.timer.minutes * 60_000) : 0));
 const head = computed(() => props.listed.find((each) => each.id === task.value.parentId) ?? task.value);
 
 watch(() => task.value.id, (id, before) => {
     if (before) announcement.value = t('today.next.announce', { title: task.value.title });
+});
+
+watch(() => props.timer === null, async () => {
+    const hadFocus = actionsRow.value?.contains(document.activeElement);
+    await nextTick();
+    if (hadFocus) startButton.value?.$el.focus({ preventScroll: true });
 });
 
 async function run(kind, button, action) {
@@ -57,14 +77,24 @@ const tomorrow = () => run('tomorrow', tomorrowButton, () => actions.postpone(he
             <div :key="task.id" class="next-up__text">
                 <TaskContext class="next-up__context" :task="task" />
                 <p class="next-up__title">{{ task.title }}</p>
-                <p class="next-up__reason">{{ reason }}</p>
+                <template v-if="timer">
+                    <div class="next-up__bar" aria-hidden="true"><span class="next-up__fill" :style="{ transform: `scaleX(${fill})` }" /></div>
+                    <p class="next-up__reason next-up__time">{{ leftText }}</p>
+                </template>
+                <template v-else>
+                    <p class="next-up__reason">{{ reason }}</p>
+                    <p v-if="ends" class="next-up__reason next-up__time">{{ ends }}</p>
+                </template>
             </div>
         </Transition>
-        <div class="next-up__actions">
-            <BaseButton ref="startButton" class="next-up__start" :disabled="busy !== null" @click="router.push({ name: 'focus', params: { id: task.id } })">{{ t('today.next.start') }}</BaseButton>
-            <BaseButton ref="doneButton" variant="secondary" :loading="busy === 'done'" :disabled="busy !== null" @click="done">{{ t(task.parentId ? 'focus.stepDone' : 'today.next.done') }}</BaseButton>
-            <BaseButton ref="tomorrowButton" variant="ghost" :loading="busy === 'tomorrow'" :disabled="busy !== null" :aria-label="t('today.budget.moveLabel', { title: head.title })" @click="tomorrow"><Sunrise size="1.125rem" aria-hidden="true" />{{ t('tasks.plan.tomorrow') }}</BaseButton>
-            <BaseButton v-if="swappable" variant="ghost" :disabled="busy !== null" :aria-label="t('today.next.swapLabel')" @click="emit('swap')">{{ t('today.next.swap') }}</BaseButton>
+        <div ref="actionsRow" class="next-up__actions">
+            <BaseButton v-if="timer" ref="startButton" class="next-up__start" @click="router.push({ name: 'focus', params: { id: timer.taskId } })">{{ t('today.next.backToIt') }}</BaseButton>
+            <template v-else>
+                <BaseButton ref="startButton" class="next-up__start" :disabled="busy !== null" @click="router.push({ name: 'focus', params: { id: task.id } })">{{ t('today.next.start') }}</BaseButton>
+                <BaseButton ref="doneButton" variant="secondary" :loading="busy === 'done'" :disabled="busy !== null" @click="done">{{ t(task.parentId ? 'focus.stepDone' : 'today.next.done') }}</BaseButton>
+                <BaseButton ref="tomorrowButton" variant="ghost" :loading="busy === 'tomorrow'" :disabled="busy !== null" :aria-label="t('today.budget.moveLabel', { title: head.title })" @click="tomorrow"><Sunrise size="1.125rem" aria-hidden="true" />{{ t('tasks.plan.tomorrow') }}</BaseButton>
+                <BaseButton v-if="swappable" variant="ghost" :disabled="busy !== null" :aria-label="t('today.next.swapLabel')" @click="emit('swap')">{{ t('today.next.swap') }}</BaseButton>
+            </template>
         </div>
         <p class="visually-hidden" aria-live="polite">{{ announcement }}</p>
     </section>
@@ -75,6 +105,9 @@ const tomorrow = () => run('tomorrow', tomorrowButton, () => actions.postpone(he
 .next-up__text { display: flex; flex-direction: column; gap: var(--space-2); }
 .next-up__title { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 1.75rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .next-up__reason { margin: 0; color: var(--color-muted); }
+.next-up__time { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.next-up__bar { height: 0.75rem; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-accent-soft); }
+.next-up__fill { display: block; height: 100%; background: var(--color-accent); transform-origin: left; transition: transform 1s linear; }
 .next-up__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .next-up__actions :deep(.button) { min-height: 3rem; }
 .next-up__start { flex: 1; }
