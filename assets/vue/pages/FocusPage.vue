@@ -95,7 +95,7 @@ watch(() => Boolean(task.value?.done) && busy.value === null, (settled) => {
     if (!settled) return;
     focusTimer.clear(props.id);
     lookUp();
-});
+}, { immediate: true });
 
 const timerEnded = (id = props.id) => focusTimer.timer.value?.taskId === id && isOver(focusTimer.timer.value, Date.now());
 const shownEstimate = computed(() => (picked.value === undefined ? task.value.estimateMinutes ?? null : picked.value));
@@ -119,7 +119,7 @@ async function lookUp() {
     }
     if (mine !== lookup) return;
     after.value = found && { ...found, today };
-    announcement.value = found ? t(found.reason ? 'today.next.announce' : 'focus.next.announce', { title: found.task.title }) : '';
+    announcement.value = [t('focus.finished.title', { title: item.title }), found && t(found.reason ? 'today.next.announce' : 'focus.next.announce', { title: found.task.title })].filter(Boolean).join('. ');
     await nextTick();
     if (!document.activeElement || document.activeElement === document.body) doneState.value?.$el.querySelector('button')?.focus({ preventScroll: true });
 }

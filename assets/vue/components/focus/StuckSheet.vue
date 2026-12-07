@@ -46,7 +46,6 @@ function five() {
 }
 
 function smallest() {
-    if (!splittable.value) return five();
     handover = true;
     open.value = false;
 }

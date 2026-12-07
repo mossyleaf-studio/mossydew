@@ -89,7 +89,7 @@ test.describe('Focus screen', () => {
         const lastDone = page.waitForResponse((response) => response.url().endsWith('/complete') && response.ok());
         await page.getByRole('button', { name: "Yes, it's done" }).click();
         await lastDone;
-        await expect(page.getByText(`“${drawing}” is done`)).toBeVisible();
+        await expect(page.locator('.empty-state__title', { hasText: `“${drawing}” is done` })).toBeVisible();
         await expect(page.getByRole('button', { name: 'Back to Today' })).toBeVisible();
         await expect(page.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
         expect(await page.evaluate(() => localStorage.getItem('mossydew.focus'))).toBeNull();
@@ -210,7 +210,7 @@ test.describe('Focus screen', () => {
         await page.getByRole('button', { name: "Yes, it's done" }).click();
         await completed;
         await dismissCelebration(page);
-        await expect(page.getByText(`“${sketch}” is done`)).toBeVisible();
+        await expect(page.locator('.empty-state__title', { hasText: `“${sketch}” is done` })).toBeVisible();
     });
 
     const completed = (page) => page.waitForResponse((response) => response.url().endsWith('/complete') && response.ok());
@@ -291,7 +291,7 @@ test.describe('Focus screen', () => {
         await page.getByRole('button', { name: 'Step done' }).click();
         await done;
         await dismissCelebration(page);
-        await expect(page.getByText(`“${first}” is done`)).toBeVisible();
+        await expect(page.locator('.empty-state__title', { hasText: `“${first}” is done` })).toBeVisible();
         const after = page.locator('.focus__after');
         await expect(after).toContainText('Next step');
         await expect(after).toContainText(second);
@@ -342,7 +342,7 @@ test.describe('Focus screen', () => {
         await done;
         await dismissCelebration(page);
         await expect.poll(() => isDone(page, parent)).toBe(true);
-        await expect(page.getByText(`“${step}” is done`)).toBeVisible();
+        await expect(page.locator('.empty-state__title', { hasText: `“${step}” is done` })).toBeVisible();
         await expect(page.getByRole('button', { name: 'Back to Today' })).toBeVisible();
     });
 
@@ -447,6 +447,29 @@ test.describe('Focus screen', () => {
         await done;
         await dismissCelebration(page);
         await expect(page.locator('.focus__after')).toContainText(secondTitle);
+        await page.getByRole('button', { name: 'Start', exact: true }).click();
+        await expect(page).toHaveURL(`/focus/${second}`);
+    });
+
+    test('reopening a done task runs the same lookup and announces it', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const doneTitle = unique('Water the plants');
+        const first = await seedTask(page, doneTitle, { plan: 'today', quadrant: 'do_first' });
+        expect((await page.request.post(`/api/tasks/${first}/complete`)).ok()).toBeTruthy();
+        await page.goto(`/focus/${first}`);
+        await expect(page.locator('.empty-state__title', { hasText: `“${doneTitle}” is done` })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Back to Today' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
+        await expect(page.locator('p[aria-live="polite"]')).toHaveText(`“${doneTitle}” is done`);
+
+        const secondTitle = unique('Call the bank');
+        const second = await seedTask(page, secondTitle, { plan: 'today', quadrant: 'schedule' });
+        await page.reload();
+        await expect(page.locator('.focus__after')).toContainText('Next up');
+        await expect(page.locator('.focus__after')).toContainText(secondTitle);
+        await expect(page.locator('p[aria-live="polite"]')).toContainText(`“${doneTitle}” is done`);
+        await dismissCelebration(page);
         await page.getByRole('button', { name: 'Start', exact: true }).click();
         await expect(page).toHaveURL(`/focus/${second}`);
     });
