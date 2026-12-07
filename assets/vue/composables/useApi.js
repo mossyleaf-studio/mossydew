@@ -117,10 +117,16 @@ function fresh(url) {
         const startedAt = generation;
         const request = send('GET', url)
             .then((data) => {
-                if (startedAt === generation) publish(url, data);
+                if (startedAt !== generation) {
+                    fetching.delete(url);
+                    return fresh(url);
+                }
+                publish(url, data);
                 return cache.get(url) ?? data;
             })
-            .finally(() => fetching.delete(url));
+            .finally(() => {
+                if (fetching.get(url) === request) fetching.delete(url);
+            });
         fetching.set(url, request);
     }
     return fetching.get(url);

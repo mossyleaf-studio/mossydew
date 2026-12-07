@@ -48,7 +48,7 @@
         "keepGoing": "Continuer",
         "stopHere": "M’arrêter là",
         "startFor": "Lancer {duration}",
-        "startedFor": "C'est parti. {duration} au compteur."
+        "startedFor": "Câest parti. {duration} au compteur."
     },
     "done": "Fait",
     "stepDone": "Étape faite",

@@ -42,8 +42,9 @@ test.describe("I'm stuck", () => {
         await stuck.click();
         const dialog = page.getByRole('dialog', { name: "I'm stuck" });
         await expect(dialog.getByText("What's in the way?")).toBeVisible();
-        await expect(dialog.locator('.stuck-sheet__title')).toHaveText(["It's too big", "I don't know where to start", "It's boring", 'It feels scary or uncomfortable', 'Not today']);
+        await expect(dialog.locator('.stuck-sheet__option .option-card__title')).toHaveText(["It's too big", "I don't know where to start", "It's boring", 'It feels scary or uncomfortable', 'Not today']);
         for (const option of await dialog.locator('.stuck-sheet__option').all()) {
+            await expect(option).toHaveClass(/option-card/);
             expect(await touchHeight(page, option)).toBeGreaterThanOrEqual(MIN_TOUCH_REM - 0.01);
         }
     });
@@ -91,7 +92,7 @@ test.describe("I'm stuck", () => {
         await page.getByRole('button', { name: "I'm stuck" }).click();
         await page.getByRole('button', { name: "It's boring" }).click();
         await expect(bar(page)).toHaveAttribute('aria-valuetext', /5 min left/);
-        await expect(page.getByText('Just 5 minutes, then you can stop.')).toBeVisible();
+        await expect(page.locator('.focus-timer__cheer')).toHaveText('Just 5 minutes, then you can stop.');
         expect(JSON.parse(await page.evaluate(() => localStorage.getItem('mossydew.focus')))).toMatchObject({ taskId: id, minutes: 5 });
     });
 
@@ -207,7 +208,36 @@ test.describe("I'm stuck", () => {
         await expect(page.getByTestId('toast')).toBeVisible();
         await expect(stuck.locator('.stuck-sheet__lead')).toContainText('come back?');
         await expect(stuck.getByRole('button', { name: 'Tomorrow' })).toBeEnabled();
+        await expect(stuck.getByRole('button', { name: 'Tomorrow' })).toBeFocused();
         await expect(page).toHaveURL(`/focus/${id}`);
+    });
+
+    test('B1: Not today locks the sheet while it saves', async ({ page }) => {
+        const { id } = await setup(page);
+        let release;
+        const gate = new Promise((resolve) => { release = resolve; });
+        await page.route('**/api/tasks/*/plan', async (route) => {
+            await gate;
+            await route.continue();
+        });
+        const stuck = await openStuck(page, id);
+        await stuck.getByRole('button', { name: 'Not today' }).click();
+        const tomorrow = stuck.getByRole('button', { name: 'Tomorrow' });
+        for (const choice of await stuck.locator('.stuck-sheet__choice').all()) {
+            await expect(choice).toHaveClass(/option-card/);
+            expect(await touchHeight(page, choice)).toBeGreaterThanOrEqual(3.5 - 0.01);
+        }
+        await tomorrow.click();
+
+        await expect(stuck.getByRole('button', { name: 'Close' })).toBeDisabled();
+        await expect(tomorrow).toHaveAttribute('aria-busy', 'true');
+        await page.keyboard.press('Escape');
+        await page.mouse.click(5, 5);
+        await expect(stuck).toBeVisible();
+
+        release();
+        await expect(page).toHaveURL('/');
+        await expect(page.getByText('Moved to tomorrow. Nothing lost.').first()).toBeVisible();
     });
 
     test('keyboard focus', async ({ page }) => {
@@ -235,6 +265,6 @@ test.describe("I'm stuck", () => {
         await page.goto(`/focus/${id}`);
         await page.getByRole('button', { name: 'Je bloque' }).click();
         const dialog = page.getByRole('dialog', { name: 'Je bloque' });
-        await expect(dialog.locator('.stuck-sheet__title')).toHaveText(['C’est trop gros', 'Je ne sais pas par où commencer', 'C’est ennuyeux', 'Ça m’angoisse ou ça me gêne', 'Pas aujourd’hui']);
+        await expect(dialog.locator('.stuck-sheet__option .option-card__title')).toHaveText(['C’est trop gros', 'Je ne sais pas par où commencer', 'C’est ennuyeux', 'Ça m’angoisse ou ça me gêne', 'Pas aujourd’hui']);
     });
 });

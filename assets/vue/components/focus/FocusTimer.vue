@@ -24,6 +24,7 @@ const { timer, restore, start, clear } = useFocusTimer();
 const titleId = useId();
 const minutes = ref(5);
 const fresh = ref(false);
+const status = ref('');
 const line = ref(null);
 const now = ref(Date.now());
 let ticker = null;
@@ -43,6 +44,13 @@ const leftMinutes = computed(() => (left.value < 60_000 ? 0 : Math.ceil(left.val
 const cheer = computed(() => (line.value ? t(line.value, { count: mine.value.minutes }) : custom(mine.value.minutes) ? t('focus.timer.startedFor', { duration: durationWords(mine.value.minutes, t) }) : t('focus.timer.started', { count: mine.value.minutes })));
 const leftText = computed(() => t('focus.timer.left', { count: leftMinutes.value, time: dates.time(mine.value.endsAt) }, leftMinutes.value));
 
+watch(over, (value) => {
+    if (value) status.value = t('focus.timer.over');
+});
+watch(mine, (value) => {
+    if (!value) status.value = '';
+});
+
 function tick() {
     const before = now.value;
     now.value = Date.now();
@@ -54,6 +62,7 @@ function begin(length, key = null) {
     start(props.taskId, length);
     now.value = Date.now();
     fresh.value = true;
+    status.value = cheer.value;
 }
 
 function stop() {
@@ -81,7 +90,7 @@ onBeforeUnmount(() => {
         <h2 :id="titleId" class="focus-timer__title">{{ t('focus.timer.title') }}</h2>
         <template v-if="!mine">
             <ToggleGroupRoot type="single" :model-value="String(minutes)" :aria-label="t('focus.timer.lengths')" class="focus-timer__lengths" @update:model-value="(value) => value && (minutes = Number(value))">
-                <ToggleGroupItem v-for="length in lengths" :key="length" :value="String(length)" class="focus-timer__length">{{ chipLabel(length) }}</ToggleGroupItem>
+                <ToggleGroupItem v-for="length in lengths" :key="length" :value="String(length)" class="chip focus-timer__length">{{ chipLabel(length) }}</ToggleGroupItem>
             </ToggleGroupRoot>
             <BaseButton variant="secondary" @click="begin(minutes)">{{ startLabel }}</BaseButton>
         </template>
@@ -93,9 +102,9 @@ onBeforeUnmount(() => {
                 <p class="focus-timer__left">{{ leftText }}</p>
                 <BaseButton variant="ghost" @click="stop">{{ t('focus.timer.stop') }}</BaseButton>
             </div>
-            <p v-if="fresh" class="focus-timer__cheer" role="status">{{ cheer }}</p>
+            <p v-if="fresh" class="focus-timer__cheer">{{ cheer }}</p>
         </template>
-        <div v-else role="status" class="focus-timer__over">
+        <div v-else class="focus-timer__over">
             <p class="focus-timer__left">{{ t('focus.timer.over') }}</p>
             <div class="focus-timer__buttons">
                 <BaseButton variant="secondary" @click="begin(mine.minutes)">{{ t('focus.timer.keepGoing') }}</BaseButton>
@@ -103,6 +112,7 @@ onBeforeUnmount(() => {
                 <BaseButton variant="secondary" @click="stop">{{ t('focus.timer.stopHere') }}</BaseButton>
             </div>
         </div>
+        <p class="visually-hidden" role="status">{{ status }}</p>
     </section>
 </template>
 
@@ -111,19 +121,6 @@ onBeforeUnmount(() => {
 .focus-timer__title { margin: 0; font-size: var(--font-size-md); }
 .focus-timer :deep(.button) { min-height: 2.75rem; }
 .focus-timer__lengths { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.focus-timer__length {
-    min-height: 2.75rem;
-    padding: var(--space-1) var(--space-4);
-    border: var(--border-width) solid var(--color-border-strong);
-    border-radius: var(--radius-pill);
-    background: var(--color-surface);
-    color: var(--color-ink);
-    font-size: var(--font-size-md);
-    cursor: pointer;
-    transition: border-color var(--transition), background var(--transition);
-}
-.focus-timer__length:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.focus-timer__length[data-state="on"] { border-color: var(--color-accent); background: var(--color-accent-soft); font-weight: 600; }
 .focus-timer__bar { align-self: stretch; height: 0.75rem; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-accent-soft); }
 .focus-timer__fill { display: block; height: 100%; background: var(--color-accent); transform-origin: left; transition: transform 1s linear; }
 .focus-timer__bar--fresh .focus-timer__fill { animation: focus-grow 400ms ease-out; }

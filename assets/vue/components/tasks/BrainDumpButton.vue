@@ -62,7 +62,7 @@ function sortNow() {
     <BaseButton v-if="!selection.count.value" class="brain-dump" data-test="brain-dump" @click="open = true">
         <Brain size="1.25rem" aria-hidden="true" />{{ t('inbox.brainDump.button') }}
     </BaseButton>
-    <BaseModal v-model:open="open" :title="t('inbox.brainDump.title')">
+    <BaseModal v-model:open="open" :title="t('inbox.brainDump.title')" :locked="saving">
         <template v-if="saved">
             <p>{{ t('inbox.brainDump.saved', saved.length) }}</p>
             <div class="brain-dump__options">
@@ -78,6 +78,7 @@ function sortNow() {
                 :aria-label="t('inbox.brainDump.label')"
                 :placeholder="t('inbox.brainDump.placeholder')"
                 rows="10"
+                :readonly="saving"
                 autocapitalize="sentences"
                 spellcheck="true"
                 enterkeyhint="enter"

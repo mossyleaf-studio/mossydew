@@ -113,7 +113,7 @@
     },
     "estimate": {
         "label": "Durée",
-        "hint": "Touchez à nouveau la durée choisie pour l'effacer.",
+        "hint": "Touchez à nouveau la durée choisie pour lâeffacer.",
         "minutes": "{count} min",
         "hours": "{count} h",
         "hoursMinutes": "{hours} h {padded}",

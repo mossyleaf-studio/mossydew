@@ -60,7 +60,7 @@ test.describe('Focus screen', () => {
         await expect(page.getByRole('button', { name: '5 min', pressed: true })).toBeVisible();
         await page.getByRole('button', { name: 'Start 5 minutes' }).click();
         await expect(bar(page)).toHaveAttribute('aria-valuetext', /5 min left, until \d{1,2}:\d{2}/);
-        await expect(page.getByText('You started. Just these 5 minutes.')).toBeVisible();
+        await expect(page.locator('.focus-timer__cheer')).toHaveText('You started. Just these 5 minutes.');
         const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('mossydew.focus')));
         expect(stored).toMatchObject({ taskId: id, minutes: 5 });
 
@@ -69,7 +69,7 @@ test.describe('Focus screen', () => {
         expect((await page.evaluate(() => JSON.parse(localStorage.getItem('mossydew.focus')))).endsAt).toBe(stored.endsAt);
 
         await page.clock.fastForward('05:01');
-        await expect(page.getByText("Time's up.")).toBeVisible();
+        await expect(page.locator('.focus-timer__over').getByText("Time's up.")).toBeVisible();
         await expect(page.getByRole('button', { name: 'Keep going' })).toBeVisible();
         await expect(page.getByRole('button', { name: 'Stop here' })).toBeVisible();
         expect(writes).toEqual([]);
@@ -91,6 +91,73 @@ test.describe('Focus screen', () => {
         await lastDone;
         await expect(page.getByText(`“${drawing}” is done`)).toBeVisible();
         await expect(page.getByRole('button', { name: 'Back to Today' })).toBeVisible();
+        expect(await page.evaluate(() => localStorage.getItem('mossydew.focus'))).toBeNull();
+    });
+
+    test('F1: a failed Done keeps the task and its timer', async ({ page }) => {
+        await page.clock.install();
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const title = unique('Fox drawing');
+        await newProject(page, unique('Drawings'));
+        const id = await newTask(page, title);
+        await openFocus(page, title);
+        await page.getByRole('button', { name: 'Start 5 minutes' }).click();
+        await expect(bar(page)).toBeVisible();
+
+        await page.route('**/api/tasks/*/complete', (route) => route.fulfill({ status: 500 }));
+        await page.getByRole('button', { name: 'Done', exact: true }).click();
+
+        await expect(page.getByTestId('toast').first()).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+        await expect(page.getByText('is done')).toHaveCount(0);
+        expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mossydew.focus')))).toMatchObject({ taskId: id });
+        await expect(bar(page)).toBeVisible();
+    });
+
+    test('B10: the timer status announces start, end and stop', async ({ page }) => {
+        await page.clock.install();
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const title = unique('Fox drawing');
+        await newProject(page, unique('Drawings'));
+        await newTask(page, title);
+        await openFocus(page, title);
+
+        const status = page.locator('.focus-timer [role="status"]');
+        await expect(status).toHaveCount(1);
+        await expect(status).toHaveText('');
+        await page.getByRole('button', { name: "I'm stuck" }).click();
+        await page.getByRole('button', { name: /It's boring/ }).click();
+        await expect(status).toHaveText('Just 5 minutes, then you can stop.');
+        await page.clock.fastForward('05:01');
+        await expect(status).toHaveText("Time's up.");
+        await page.getByRole('button', { name: 'Stop here' }).click();
+        await expect(status).toHaveText('');
+        await expect(status).toHaveCount(1);
+    });
+
+    test('B14: an ended timer is cleared by Step done', async ({ page }) => {
+        await page.clock.install();
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const drawing = unique('Fox drawing');
+        await newProject(page, unique('Drawings'));
+        await newTask(page, drawing);
+        await addStep(page, drawing, unique('Sketch'));
+        await addStep(page, drawing, unique('Colouring'));
+        await openFocus(page, drawing);
+        await page.getByRole('button', { name: 'Start 5 minutes' }).click();
+        await page.clock.fastForward('05:01');
+        await expect(page.locator('.focus-timer__over')).toBeVisible();
+
+        const done = page.waitForResponse((response) => response.url().endsWith('/complete') && response.ok());
+        await page.getByRole('button', { name: 'Step done' }).click();
+        await done;
+        await dismissCelebration(page);
+
+        await expect(page.locator('.focus-timer__over')).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Start 5 minutes' })).toBeVisible();
         expect(await page.evaluate(() => localStorage.getItem('mossydew.focus'))).toBeNull();
     });
 

@@ -110,4 +110,26 @@ describe('useApi hold', () => {
         expect(today.value).toBe('v2');
         expect(api.holding.value).toBe(false);
     });
+
+    it('refetches a read that a write overtook so a page opened meanwhile is never left empty', async () => {
+        const inbox = { value: null };
+        const base = globalThis.fetch;
+        let release;
+        let reads = 0;
+        vi.stubGlobal('fetch', vi.fn(async (url, init) => {
+            if (url !== '/api/tasks/inbox') return base(url, init);
+            reads += 1;
+            if (reads === 1) await new Promise((resolve) => { release = resolve; });
+            return { status: 200, ok: true, headers: new Headers(), json: async () => `inbox${reads}` };
+        }));
+        answer(PLAN, { id: 'b' });
+
+        const loading = api.load('/api/tasks/inbox', inbox);
+        await api.post('/api/tasks/b/plan');
+        release();
+        await loading;
+
+        expect(inbox.value).toBe('inbox2');
+        expect(reads).toBe(2);
+    });
 });

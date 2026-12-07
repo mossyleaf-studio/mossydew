@@ -33,6 +33,25 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .visually-hidden { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+.spinner { width: 0.85rem; height: 0.85rem; border: 0.125rem solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
+
+.option-card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); width: 100%; min-height: 3.5rem; padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); font: inherit; text-align: left; cursor: pointer; }
+.option-card:active:not(:disabled) { background: var(--color-hover); }
+.option-card:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.option-card:disabled { cursor: default; }
+.option-card__title { color: var(--color-ink); font-weight: 600; }
+.option-card__hint { color: var(--color-muted); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
+
+.chip { min-height: 2.75rem; padding: var(--space-1) var(--space-4); border: var(--border-width) solid var(--color-border-strong); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-ink); font-size: var(--font-size-md); cursor: pointer; transition: border-color var(--transition), background var(--transition); }
+.chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.chip:active:not([data-state="on"]) { background: var(--color-hover); }
+.chip[data-state="on"] { border-color: var(--color-accent); background: var(--color-accent-soft); font-weight: 600; }
+
+@media (hover: hover) {
+    .option-card:hover:not(:disabled) { background: var(--color-hover); }
+    .chip:hover:not([data-state="on"]) { border-color: var(--color-ink); }
+}
+
 .control, .form-field__control > :is(input, textarea) {
     width: 100%;
     min-height: 2.5rem;
@@ -91,6 +110,7 @@ html[data-adhd="on"] .modal__close { align-items: center; justify-content: cente
 .modal__body { display: flex; flex-direction: column; gap: var(--space-4); }
 
 @keyframes fade-in { from { opacity: 0; } }
+@keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pop-in { from { opacity: 0; transform: translateY(-0.25rem) scale(0.98); } }
 
 @media (prefers-reduced-motion: reduce) {
