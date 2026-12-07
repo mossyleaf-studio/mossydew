@@ -9,8 +9,18 @@ enum MossyDew {
 }
 
 struct Today: Decodable {
+    var date = ""
     var theme: Theme?
     var tasks: [TodayTask]
+    var next: [NextTask]?
+}
+
+struct NextTask: Decodable, Identifiable {
+    var id: String
+    var title: String
+    var parentTitle: String?
+    var reason: String
+    var dueOn: String?
 }
 
 struct Theme: Decodable {
