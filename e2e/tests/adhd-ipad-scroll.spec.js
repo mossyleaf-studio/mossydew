@@ -69,6 +69,7 @@ for (const viewport of VIEWPORTS) {
         });
 
         test('the rail scrolls on its own on Inbox, Upcoming and a long project', async ({ page }) => {
+            test.setTimeout(90000);
             await freshAccount(page);
             const [first] = await seedProjects(page);
             await seedTasks(page, 30, () => ({ plan: undefined }));

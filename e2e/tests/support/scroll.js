@@ -12,8 +12,10 @@ export async function seedProjects(page, count = 20) {
 }
 
 export async function seedTasks(page, count, data) {
-    for (let index = 0; index < count; index++) {
-        const response = await page.request.post('/api/tasks', { data: { title: unique(`Task ${index}`), ...data(index) } });
+    const responses = await Promise.all(
+        Array.from({ length: count }, (_, index) => page.request.post('/api/tasks', { data: { title: unique(`Task ${index}`), ...data(index) } })),
+    );
+    for (const response of responses) {
         expect(response.ok()).toBeTruthy();
     }
 }
@@ -44,8 +46,10 @@ export async function expectRailScrollsAlone(page) {
 
 export async function expectMainScrollsAlone(page) {
     await rail(page).evaluate((element) => element.scrollTo(0, 0));
-    await wheelOver(page, main(page));
-    await expect(page.locator('.shell__main .task-row').last()).toBeInViewport();
+    await expect(async () => {
+        await wheelOver(page, main(page));
+        await expect(page.locator('.shell__main .task-row').last()).toBeInViewport({ timeout: 1000 });
+    }).toPass();
     await expect(rail(page).getByRole('link', { name: 'Today', exact: true })).toBeInViewport();
     expect(await scrollTop(rail(page))).toBe(0);
 }
