@@ -61,7 +61,7 @@
     "budget": {
         "total": "Environ {duration} de prévu.",
         "unestimated": "1 tâche sans durée. | {count} tâches sans durée.",
-        "full": "Câest une journée bien remplie. Vous voulez reporter quelque chose à demain ?",
+        "full": "C’est une journée bien remplie. Vous voulez reporter quelque chose à demain ?",
         "suggest": "Peut-être « {title} » ({duration}) ?",
         "move": "Reporter à demain",
         "moveLabel": "Reporter « {title} » à demain",
