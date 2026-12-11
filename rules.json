@@ -10,5 +10,21 @@
         ".vue": 0,
         ".css": 0,
         ".php": 0
-    }
+    },
+    "banned": [
+        {
+            "pattern": "^\\s*(private|protected|public) ([\\w\\\\|?]+ )+\\$(?!(id|email|accountId|displayName|createdAt|settings|lowEnergyOn)\\b)",
+            "in": [
+                "src/Domain/Identity/User.php"
+            ],
+            "why": "User holds who someone is: a new setting is one line in Domain/Identity/Settings.php"
+        },
+        {
+            "pattern": "#\\[Route\\('/api/me/(?!settings'|low-energy')",
+            "in": [
+                "src/Presentation/Api/*"
+            ],
+            "why": "every setting is saved through PATCH /api/me/settings: add it to Domain/Identity/Settings.php, not a new endpoint"
+        }
+    ]
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Api;
 
 use App\Domain\Gamification\PlayerRepository;
+use App\Domain\Identity\Settings;
 use App\Domain\Shared\Day;
 use App\Domain\Social\Friendship;
 use App\Infrastructure\Security\SecurityUser;
@@ -32,7 +33,7 @@ final class FriendsApiTest extends WebTestCase
         $mira = self::createUser();
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $entityManager->persist(Friendship::between($louis, $mira, new \DateTimeImmutable()));
-        $mira->useAdhdMode(true);
+        $mira->configure(new Settings(adhdMode: true));
         self::getContainer()->get(PlayerRepository::class)->of($mira)->recordActivity(Day::of('2026-10-04'));
         $entityManager->flush();
         $client->loginUser(SecurityUser::fromUser($louis));

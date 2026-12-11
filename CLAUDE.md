@@ -53,6 +53,7 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
 - **"Today" depends on the user's time zone** (`User::today($now)`, `Application\Planning\Today`): never compare days with the server clock directly.
 - Invariants throw `DomainException` subclasses (`<Context>/Exception/<Violation>.php`) → 422 `problem+json` (404 for `NotFound`) through `DomainExceptionListener`, message translated from `translations/exceptions+intl-icu.<locale>.yaml`.
 - Handlers are invokable, end with `Transaction::commit()`. No bus, no domain events: `CompleteTaskHandler` orchestrates task → reward → player → greenhouse dew → `AchievementCheck`.
+- **User settings**: a new setting is one constructor line with its default in `Domain\Identity\Settings`, no migration: `User` keeps them together in one JSON column, `PATCH /api/me/settings` saves any of them, and the SPA reads `settings.<name>` and calls `saveSettings({ <name>: value })` (`useSettings.js`). `make rules` rejects a new property on `User` or a new `/api/me/` endpoint.
 - **Owner scoping**: every user-owned aggregate (`Task`, `Project`, …) has an `owner`; Doctrine repositories/read ports filter through `Infrastructure\Persistence\Doctrine\OwnerScope` (a new query must too). Another user's id answers 404.
 - Achievements: one `AchievementRule` class per achievement (auto-tagged `app.achievement_rule`, listed by `#[AsTaggedItem(priority)]`, highest first), translations for its title/description in `assets/vue/i18n/<locale>/achievements.json`.
 

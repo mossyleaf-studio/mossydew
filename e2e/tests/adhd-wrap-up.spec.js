@@ -68,7 +68,7 @@ test.describe('Wrap up the day', () => {
     test('is quiet before 17:00 and emphasised from 17:00 in the user’s time zone', async ({ page }) => {
         await freshAccount(page);
         await switchAdhdOn(page);
-        expect((await page.request.put('/api/me/timezone', { data: { timezone: 'UTC' } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { timezone: 'UTC' } })).ok()).toBeTruthy();
         await todayTask(page, unique('Water the ferns'));
         const day = new Date().toISOString().slice(0, 10);
         await page.clock.install({ time: new Date(`${day}T16:59:30Z`) });

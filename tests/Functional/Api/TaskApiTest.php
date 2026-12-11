@@ -308,7 +308,7 @@ final class TaskApiTest extends WebTestCase
     public function testTodayCarriesLowEnergyInAdhdModeUntilMidnight(): void
     {
         $client = self::signedInClient();
-        $client->jsonRequest('PUT', '/api/me/adhd-mode', ['enabled' => true]);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['adhdMode' => true]);
         $water = self::create($client, 'Water', ['plan' => 'today', 'quadrant' => 'do_first']);
         $seed = self::create($client, 'Seed', ['plan' => 'today']);
         $client->jsonRequest('POST', "/api/tasks/$seed/estimate", ['minutes' => 5]);
@@ -341,7 +341,7 @@ final class TaskApiTest extends WebTestCase
         $client = self::signedInClient();
         self::create($client, 'Secret', ['plan' => 'today', 'dueOn' => '2026-10-06']);
         $client->loginUser(SecurityUser::fromUser(self::createUser()));
-        $client->jsonRequest('PUT', '/api/me/adhd-mode', ['enabled' => true]);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['adhdMode' => true]);
         self::assertResponseIsSuccessful();
         $id = self::create($client, 'Vet', ['plan' => 'today', 'dueOn' => '2026-10-06']);
 

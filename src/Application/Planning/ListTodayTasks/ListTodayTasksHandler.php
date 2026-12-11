@@ -28,7 +28,7 @@ final readonly class ListTodayTasksHandler
         $user = $this->currentUser->get();
         $zone = $user->zone();
         $open = $this->tasks->openForDay($today);
-        $lowEnergy = $user->usesAdhdMode() ? $user->hasLowEnergy($this->today->now()) : null;
+        $lowEnergy = $user->settings()->adhdMode ? $user->hasLowEnergy($this->today->now()) : null;
 
         return new TodayView(
             (string) Day::format($today),

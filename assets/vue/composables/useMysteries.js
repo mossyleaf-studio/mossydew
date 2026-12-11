@@ -1,16 +1,6 @@
-import { ref } from 'vue';
-import { useApi } from './useApi.js';
-import { useSession } from './useSession.js';
+import { computed } from 'vue';
+import { saveSettings, settings } from './useSettings.js';
 
-export const mysteriesEnabled = ref(useSession()?.mysteries ?? false);
+export const mysteriesEnabled = computed(() => settings.mysteries ?? false);
 
-export async function chooseMysteries(enabled) {
-    const previous = mysteriesEnabled.value;
-    mysteriesEnabled.value = enabled;
-    try {
-        await useApi().put('/api/me/mysteries', { enabled });
-    } catch (error) {
-        mysteriesEnabled.value = previous;
-        throw error;
-    }
-}
+export const chooseMysteries = (enabled) => saveSettings({ mysteries: enabled });

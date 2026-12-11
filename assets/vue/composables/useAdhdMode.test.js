@@ -1,16 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const { put } = vi.hoisted(() => {
+const { patch } = vi.hoisted(() => {
     globalThis.document = {
         createElement: () => ({}),
         documentElement: { dataset: {} },
-        getElementById: () => ({ textContent: JSON.stringify({ adhdMode: true }) }),
+        getElementById: () => ({ textContent: JSON.stringify({ settings: { adhdMode: true } }) }),
     };
 
-    return { put: vi.fn() };
+    return { patch: vi.fn() };
 });
 
-vi.mock('./useApi.js', () => ({ useApi: () => ({ put }) }));
+vi.mock('./useApi.js', () => ({ useApi: () => ({ patch }) }));
 
 import { adhdMode, chooseAdhdMode } from './useAdhdMode.js';
 import { useToast } from './useToast.js';
@@ -22,18 +22,18 @@ describe('useAdhdMode', () => {
     });
 
     it('switches off at once and saves it', async () => {
-        put.mockResolvedValueOnce({});
+        patch.mockResolvedValueOnce({});
 
         await chooseAdhdMode(false);
 
-        expect(put).toHaveBeenCalledWith('/api/me/adhd-mode', { enabled: false });
+        expect(patch).toHaveBeenCalledWith('/api/me/settings', { adhdMode: false });
         expect(adhdMode.value).toBe(false);
         expect(document.documentElement.dataset.adhd).toBeUndefined();
     });
 
     it('rolls back with an error toast when saving fails', async () => {
         let reject;
-        put.mockReturnValueOnce(new Promise((_, fail) => { reject = fail; }));
+        patch.mockReturnValueOnce(new Promise((_, fail) => { reject = fail; }));
 
         const done = chooseAdhdMode(true);
 

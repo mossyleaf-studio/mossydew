@@ -10,15 +10,13 @@ final readonly class Theme
 {
     private const float DARK_LUMINANCE = 0.24;
 
-    private function __construct(
-        public string $background,
-        public string $accent,
-    ) {
-    }
+    public string $background;
+    public string $accent;
 
-    public static function of(string $background, string $accent): self
+    public function __construct(string $background, string $accent)
     {
-        return new self(self::hexColor($background), self::hexColor($accent));
+        $this->background = self::hexColor($background);
+        $this->accent = self::hexColor($accent);
     }
 
     public function isDark(): bool

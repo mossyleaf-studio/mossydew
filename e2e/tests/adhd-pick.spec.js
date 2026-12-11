@@ -17,7 +17,7 @@ async function project(page, name) {
 }
 
 async function adhdOn(page) {
-    expect((await page.request.put('/api/me/adhd-mode', { data: { enabled: true } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { adhdMode: true } })).ok()).toBeTruthy();
     await page.goto('/');
 }
 
@@ -161,7 +161,7 @@ test.describe('tablet', () => {
         await freshAccount(page);
         const title = unique('Chaudière');
         await seed(page, title, { projectId: await project(page, 'Maison') });
-        expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { language: 'fr' } })).ok()).toBeTruthy();
         await adhdOn(page);
 
         const card = page.getByRole('region', { name: 'Une tâche pour aujourd’hui' });

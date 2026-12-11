@@ -38,8 +38,7 @@ async function pickDesign(next) {
 }
 
 async function pickIcons(next) {
-    const previous = iconSet.value;
-    if (!await toast.attempt(() => chooseIcons(next), t('settings.appearance.saved'))) iconSet.value = previous;
+    await toast.attempt(() => chooseIcons(next), t('settings.appearance.saved'));
 }
 </script>
 

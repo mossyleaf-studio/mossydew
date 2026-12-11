@@ -4,18 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Application\Identity;
 
-use App\Application\Identity\ChangeTimezone\ChangeTimezoneHandler;
-use App\Application\Identity\ChooseAdhdMode\ChooseAdhdModeHandler;
-use App\Application\Identity\ChooseLanguage\ChooseLanguageHandler;
+use App\Application\Identity\ChangeSettings\ChangeSettingsHandler;
 use App\Application\Identity\ChooseLowEnergy\ChooseLowEnergyHandler;
-use App\Application\Identity\ChooseMysteries\ChooseMysteriesHandler;
 use App\Application\Identity\SignIn\SignIn;
 use App\Application\Identity\SignIn\SignInHandler;
 use App\Domain\Gamification\Greenhouse\GreenhouseRepository;
 use App\Domain\Gamification\PlayerRepository;
+use App\Domain\Identity\Design;
 use App\Domain\Identity\Exception\EmailAlreadyTaken;
 use App\Domain\Identity\Exception\InvalidEmail;
 use App\Domain\Identity\Language;
+use App\Domain\Identity\Settings;
 use App\Domain\Identity\User;
 use App\Domain\Identity\UserRepository;
 use App\Tests\Support\ActsAsUser;
@@ -37,7 +36,7 @@ final class AccountUseCasesTest extends KernelTestCase
     {
         $user = $this->signIn(new SignIn('account-1', 'Louis@Example.com', 'Louis', 'Asia/Tokyo'));
 
-        self::assertSame(['account-1', 'louis@example.com', 'Louis', 'Asia/Tokyo', null], [$user->accountId(), $user->email(), $user->displayName(), $user->timezone(), $user->language()]);
+        self::assertSame(['account-1', 'louis@example.com', 'Louis', 'Asia/Tokyo', null], [$user->accountId(), $user->email(), $user->displayName(), $user->settings()->timezone, $user->settings()->language]);
         $player = self::getContainer()->get(PlayerRepository::class)->of($user);
         self::assertSame([0, 1], [$player->xp(), $player->level()]);
     }
@@ -54,7 +53,7 @@ final class AccountUseCasesTest extends KernelTestCase
     {
         $user = $this->signIn(new SignIn('account-1', 'fern@example.com', '  ', 'Mars/Olympus'));
 
-        self::assertSame(['fern', 'Europe/Paris'], [$user->displayName(), $user->timezone()]);
+        self::assertSame(['fern', 'Europe/Paris'], [$user->displayName(), $user->settings()->timezone]);
     }
 
     public function testAnAccountWithoutEmailCannotJoin(): void
@@ -71,7 +70,7 @@ final class AccountUseCasesTest extends KernelTestCase
         $user = $this->signIn(new SignIn('account-1', ' LOUIS@example.com', 'Somebody else', 'Asia/Tokyo'));
 
         self::assertSame($existing->id()->toBase32(), $user->id()->toBase32());
-        self::assertSame(['account-1', 'Louis', 'Europe/Paris'], [$user->accountId(), $user->displayName(), $user->timezone()]);
+        self::assertSame(['account-1', 'Louis', 'Europe/Paris'], [$user->accountId(), $user->displayName(), $user->settings()->timezone]);
         self::assertSame(1, self::getContainer()->get(PlayerRepository::class)->of($user)->level());
     }
 
@@ -104,42 +103,26 @@ final class AccountUseCasesTest extends KernelTestCase
         $this->signIn(new SignIn('account-2', 'louis@example.com'));
     }
 
-    public function testChangeTimezoneAndLanguage(): void
+    public function testChangeSettingsSavesThemTogether(): void
     {
         $user = self::actAsNewUser();
 
-        self::getContainer()->get(ChangeTimezoneHandler::class)('Asia/Tokyo');
-        self::getContainer()->get(ChooseLanguageHandler::class)(Language::French);
+        self::getContainer()->get(ChangeSettingsHandler::class)(['timezone' => 'Asia/Tokyo', 'language' => 'fr']);
+        self::getContainer()->get(ChangeSettingsHandler::class)(['mysteries' => true]);
 
-        self::assertSame(['Asia/Tokyo', Language::French], [$user->timezone(), $user->language()]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertEquals(new Settings('Asia/Tokyo', Language::French, mysteries: true), self::getContainer()->get(UserRepository::class)->get($user->id())->settings());
     }
 
-    public function testChooseMysteries(): void
+    public function testChangeSettingsKeepsAChangeMadeMeanwhileOnAnotherDevice(): void
     {
         $user = self::actAsNewUser();
-        self::assertFalse($user->playsMysteries());
+        $connection = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->executeStatement("UPDATE app_user SET settings = settings || '{\"design\": \"cozy\"}' WHERE id = ?", [$user->id()->toRfc4122()]);
 
-        self::getContainer()->get(ChooseMysteriesHandler::class)(true);
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
-        self::assertTrue(self::getContainer()->get(UserRepository::class)->get($user->id())->playsMysteries());
+        self::getContainer()->get(ChangeSettingsHandler::class)(['adhdMode' => true]);
 
-        self::getContainer()->get(ChooseMysteriesHandler::class)(false);
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
-        self::assertFalse(self::getContainer()->get(UserRepository::class)->get($user->id())->playsMysteries());
-    }
-
-    public function testChooseAdhdMode(): void
-    {
-        $user = self::actAsNewUser();
-        self::assertFalse($user->usesAdhdMode());
-
-        self::getContainer()->get(ChooseAdhdModeHandler::class)(true);
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
-        self::assertTrue(self::getContainer()->get(UserRepository::class)->get($user->id())->usesAdhdMode());
-
-        self::getContainer()->get(ChooseAdhdModeHandler::class)(false);
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
-        self::assertFalse(self::getContainer()->get(UserRepository::class)->get($user->id())->usesAdhdMode());
+        self::assertEquals(new Settings(design: Design::Cozy, adhdMode: true), $user->settings());
     }
 
     public function testChooseLowEnergy(): void
