@@ -98,7 +98,7 @@ const remove = () => run((task) => api.del(`/api/tasks/${task.id}`));
 <style scoped>
 .bulk-bar {
     position: fixed;
-    z-index: 30;
+    z-index: var(--z-bulk);
     bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
     left: 50%;
     display: flex;

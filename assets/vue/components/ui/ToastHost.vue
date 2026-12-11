@@ -30,7 +30,7 @@ const { toasts, dismiss, act } = useToast();
 </template>
 
 <style>
-.toast-host { position: fixed; right: var(--space-4); bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); z-index: 100; display: flex; flex-direction: column; gap: var(--space-2); width: min(24rem, calc(100vw - 2 * var(--space-4))); margin: 0; padding: 0; list-style: none; outline: none; }
+.toast-host { position: fixed; right: var(--space-4); bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); z-index: var(--z-toast); display: flex; flex-direction: column; gap: var(--space-2); width: min(24rem, calc(100vw - 2 * var(--space-4))); margin: 0; padding: 0; list-style: none; outline: none; }
 .toast { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-left: 0.25rem solid var(--color-accent); border-radius: var(--radius); background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow); }
 .toast--error { border-left-color: var(--color-danger); }
 .toast__message { flex: 1; min-width: 0; overflow-wrap: anywhere; }

@@ -49,6 +49,6 @@ defineProps({
 </style>
 
 <style>
-.icon-button__tooltip { z-index: 70; padding: var(--space-1) var(--space-2); border-radius: var(--radius-inner); background: var(--color-ink); color: var(--color-surface); font-size: var(--font-size-sm); animation: fade-in var(--transition); }
+.icon-button__tooltip { z-index: var(--z-tooltip); padding: var(--space-1) var(--space-2); border-radius: var(--radius-inner); background: var(--color-ink); color: var(--color-surface); font-size: var(--font-size-sm); animation: fade-in var(--transition); }
 .icon-button__arrow { fill: var(--color-ink); }
 </style>

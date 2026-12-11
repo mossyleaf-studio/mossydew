@@ -35,7 +35,7 @@ function newProject() {
 </template>
 
 <style>
-.nav-drawer__overlay { position: fixed; inset: 0; z-index: 50; background: var(--color-backdrop); animation: fade-in var(--transition); }
+.nav-drawer__overlay { position: fixed; inset: 0; z-index: var(--z-drawer); background: var(--color-backdrop); animation: fade-in var(--transition); }
 
 .nav-drawer {
     position: fixed;
