@@ -11,4 +11,6 @@ interface PlayerRepository
     public function add(Player $player): void;
 
     public function of(User $owner): Player;
+
+    public function lockedOf(User $owner): Player;
 }

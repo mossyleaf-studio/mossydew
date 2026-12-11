@@ -18,9 +18,12 @@ use App\Domain\Gamification\Reward;
 use App\Domain\Identity\User;
 use App\Domain\Planning\Quadrant;
 use App\Domain\Shared\Day;
+use App\Domain\Social\SharedGoal;
+use App\Domain\Social\SharedGoalRepository;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\PlansTasks;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -262,6 +265,49 @@ final class CompleteTaskTest extends KernelTestCase
         self::assertSame([31, 31], [$greenhouse->dew(), $greenhouse->dewGathered()]);
     }
 
+    public function testACompletionKeepsTheXpSavedMeanwhile(): void
+    {
+        $task = self::createTask('Plan the holidays', quadrant: Quadrant::Schedule);
+        self::getContainer()->get(PlayerRepository::class)->of($this->user);
+        $this->addXpMeanwhile(12);
+
+        self::completeTask($task);
+
+        self::assertSame(38, $this->storedXp());
+    }
+
+    public function testReopeningKeepsTheXpSavedMeanwhile(): void
+    {
+        $task = self::createTask('Plan the holidays', quadrant: Quadrant::Schedule);
+        self::completeTask($task);
+        self::getContainer()->get(PlayerRepository::class)->of($this->user);
+        $this->addXpMeanwhile(12);
+
+        self::getContainer()->get(ReopenTaskHandler::class)(Ulid::fromString($task->id));
+
+        self::assertSame(12, $this->storedXp());
+    }
+
+    public function testTheLocksComeBeforeTheTaskIsReadAndInTheSameOrderEverywhere(): void
+    {
+        $manager = self::getContainer()->get(EntityManagerInterface::class);
+        self::getContainer()->get(SharedGoalRepository::class)->add(SharedGoal::set($this->user, 'Together', 9, new \DateTimeImmutable('2026-10-31'), [self::createUser()], Clock::get()->now()));
+        $manager->flush();
+        $task = self::createTask('Plan the holidays', quadrant: Quadrant::Schedule);
+        $reopened = self::createTask('Vet', quadrant: Quadrant::Schedule);
+        self::completeTask($reopened);
+
+        $completion = $this->statements(static fn () => self::completeTask($task));
+        $reopening = $this->statements(static fn () => self::getContainer()->get(ReopenTaskHandler::class)(Ulid::fromString($reopened->id)));
+
+        foreach ([$completion, $reopening] as $statements) {
+            self::assertLessThan($this->firstOf($statements, 'FROM task\b'), $this->firstOf($statements, 'FROM player\b.*FOR UPDATE'));
+        }
+        foreach ([$completion, $reopening] as $statements) {
+            self::assertLessThan($this->firstOf($statements, 'FROM greenhouse\b.*FOR UPDATE'), $this->firstOf($statements, 'FROM shared_goal\b.*FOR UPDATE'));
+        }
+    }
+
     private function useAdhdMode(): void
     {
         $this->user->useAdhdMode(true);
@@ -279,5 +325,41 @@ final class CompleteTaskTest extends KernelTestCase
         }
 
         return $completion;
+    }
+
+    private function addXpMeanwhile(int $xp): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET xp = xp + ? WHERE owner_id = ?', [$xp, $this->user->id()->toRfc4122()]);
+    }
+
+    private function storedXp(): int
+    {
+        $xp = self::getContainer()->get(Connection::class)->fetchOne('SELECT xp FROM player WHERE owner_id = ?', [$this->user->id()->toRfc4122()]);
+        self::assertIsNumeric($xp);
+
+        return (int) $xp;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function statements(\Closure $change): array
+    {
+        $queries = self::getContainer()->get('doctrine.debug_data_holder');
+        $queries->reset();
+        $change();
+
+        return array_values(array_filter(array_column(array_merge([], ...array_values($queries->getData())), 'sql'), is_string(...)));
+    }
+
+    /**
+     * @param list<string> $statements
+     */
+    private function firstOf(array $statements, string $pattern): int
+    {
+        $found = array_keys(preg_grep('/'.$pattern.'/s', $statements) ?: []);
+        self::assertNotSame([], $found, $pattern);
+
+        return $found[0];
     }
 }
