@@ -78,7 +78,7 @@ async function save() {
 <style scoped>
 .project-editor { display: flex; flex-direction: column; gap: var(--space-4); }
 .project-editor__colors { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.project-editor__swatch { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: none; border-radius: 50%; background: var(--swatch); color: #ffffff; cursor: pointer; transition: box-shadow var(--transition); }
+.project-editor__swatch { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: none; border-radius: 50%; background: var(--swatch); color: var(--color-on-swatch); cursor: pointer; transition: box-shadow var(--transition); }
 .project-editor__swatch:hover { box-shadow: 0 0 0 0.1875rem var(--color-border-strong); }
 .project-editor__swatch[data-state="checked"] { box-shadow: 0 0 0 0.125rem var(--color-surface), 0 0 0 0.25rem var(--swatch); }
 </style>

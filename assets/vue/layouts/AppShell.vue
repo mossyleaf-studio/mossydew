@@ -115,7 +115,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
     min-height: 100vh;
 }
 
-.shell__skip { position: absolute; top: -10rem; left: var(--space-4); z-index: 100; padding: var(--space-2) var(--space-4); border-radius: var(--radius); background: var(--color-ink); color: var(--color-surface); font-weight: 600; }
+.shell__skip { position: absolute; top: -10rem; left: var(--space-4); z-index: var(--z-skip); padding: var(--space-2) var(--space-4); border-radius: var(--radius); background: var(--color-ink); color: var(--color-surface); font-weight: 600; }
 .shell__skip:focus { top: var(--space-4); }
 
 .shell__rail {
@@ -161,7 +161,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
         right: 0;
         bottom: 0;
         left: 0;
-        z-index: 40;
+        z-index: var(--z-nav);
         display: grid;
         grid-template-columns: repeat(5, 1fr);
         padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom));

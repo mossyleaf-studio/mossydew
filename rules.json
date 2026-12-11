@@ -1,0 +1,14 @@
+{
+    "roots": [
+        "assets",
+        "templates",
+        "src",
+        "tests"
+    ],
+    "comments": {
+        ".js": 0,
+        ".vue": 0,
+        ".css": 0,
+        ".php": 0
+    }
+}

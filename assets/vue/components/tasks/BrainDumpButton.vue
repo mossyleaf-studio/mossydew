@@ -97,7 +97,7 @@ function sortNow() {
 .brain-dump--floating.button {
     position: sticky;
     bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
-    z-index: 20;
+    z-index: var(--z-floating);
     align-self: flex-end;
     min-height: 3.5rem;
     padding-inline: var(--space-5);

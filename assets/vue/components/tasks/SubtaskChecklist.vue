@@ -74,8 +74,10 @@ async function add() {
 <style scoped>
 .subtasks { display: flex; flex-direction: column; gap: var(--space-2); }
 .subtasks__list { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
-.subtasks__item { display: flex; align-items: center; gap: var(--space-3); min-height: 2.5rem; }
+.subtasks__item { position: relative; display: flex; align-items: center; gap: var(--space-3); min-height: 2.5rem; }
 .subtasks__title { flex: 1; min-width: 0; padding: 0; border: none; background: none; color: var(--color-ink); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.subtasks__title::after { content: ''; position: absolute; inset: 0; }
+.subtasks__item > :first-child { position: relative; z-index: 1; }
 .subtasks__title:hover { color: var(--color-accent-strong); }
 .subtasks__item--done .subtasks__title { color: var(--color-subtle); text-decoration: line-through; text-decoration-color: var(--color-border-strong); }
 .subtasks__add { display: flex; align-items: center; gap: var(--space-3); min-height: 2.75rem; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); border: 0.0625rem dashed var(--color-border-strong); border-radius: var(--radius); }

@@ -81,6 +81,18 @@
     --shadow: 0 0.0625rem 0.125rem rgb(17 17 17 / 6%), 0 0.5rem 1.5rem rgb(17 17 17 / 8%);
     --transition: 180ms ease;
     --focus-ring: 0 0 0 0.1875rem var(--color-accent-soft);
+
+    --z-floating: 20;
+    --z-bulk: 30;
+    --z-nav: 40;
+    --z-drawer: 50;
+    --z-modal: 50;
+    --z-menu: 60;
+    --z-tooltip: 70;
+    --z-skip: 100;
+    --z-toast: 100;
+
+    --color-on-swatch: #ffffff;
 }
 
 :root[data-design="cozy"] {
