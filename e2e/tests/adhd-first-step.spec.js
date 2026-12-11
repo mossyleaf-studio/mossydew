@@ -285,7 +285,7 @@ test.describe('Make it smaller', () => {
 
     test('French chips create French titles', async ({ page }) => {
         const { title } = await setup(page);
-        await page.evaluate(() => fetch('/api/me/language', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'fr' }) }));
+        await page.evaluate(() => fetch('/api/me/settings', { method: 'PATCH', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'fr' }) }));
         await page.reload();
 
         await row(page, title).getByRole('button', { name: `Plus d’options pour « ${title} »` }).click();

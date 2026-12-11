@@ -103,7 +103,7 @@ final class WidgetApiTest extends WebTestCase
             ],
         ], self::body($client));
 
-        $client->jsonRequest('PUT', '/api/me/theme', ['background' => '#1d201b', 'accent' => '#93bb6c']);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['theme' => ['background' => '#1d201b', 'accent' => '#93bb6c']]);
         self::asDevice($client, $token, 'GET', '/widget/today');
         self::assertSame(['background' => '#1d201b', 'accent' => '#93bb6c', 'dark' => true], Json::at(self::body($client), 'theme'));
     }
@@ -119,7 +119,7 @@ final class WidgetApiTest extends WebTestCase
         self::asDevice($client, $token, 'GET', '/widget/today');
         self::assertSame(['date', 'theme', 'tasks'], array_keys(self::body($client)));
 
-        $client->jsonRequest('PUT', '/api/me/adhd-mode', ['enabled' => true]);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['adhdMode' => true]);
         self::assertResponseIsSuccessful();
         self::asDevice($client, $token, 'GET', '/widget/today');
 

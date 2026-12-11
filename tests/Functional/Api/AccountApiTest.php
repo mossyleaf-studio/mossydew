@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Api;
 
+use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -11,59 +12,50 @@ final class AccountApiTest extends WebTestCase
 {
     use SignsInClient;
 
-    public function testChangeTimezone(): void
+    public function testChangeSettings(): void
     {
         $client = self::signedInClient();
 
-        $client->jsonRequest('PUT', '/api/me/timezone', ['timezone' => 'Asia/Tokyo']);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['timezone' => 'Asia/Tokyo', 'language' => 'fr', 'theme' => ['background' => '#1d201b', 'accent' => '#93bb6c']]);
         self::assertResponseStatusCodeSame(204);
 
-        $client->jsonRequest('PUT', '/api/me/timezone', ['timezone' => 'Mars/Olympus']);
-        self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['design' => 'cozy', 'icons' => 'phosphor', 'mysteries' => true, 'adhdMode' => true]);
+        self::assertResponseStatusCodeSame(204);
+
+        $session = Json::decode($client->request('GET', '/today')->filter('#app-session')->text());
+        self::assertEquals([
+            'timezone' => 'Asia/Tokyo', 'language' => 'fr', 'theme' => ['background' => '#1d201b', 'accent' => '#93bb6c'],
+            'design' => 'cozy', 'icons' => 'phosphor', 'mysteries' => true, 'adhdMode' => true,
+        ], Json::array($session, 'settings'));
     }
 
-    public function testChooseLanguage(): void
+    public function testChangingNothingChangesNothing(): void
     {
         $client = self::signedInClient();
 
-        $client->jsonRequest('PUT', '/api/me/language', ['language' => 'fr']);
-        self::assertResponseStatusCodeSame(204);
+        $client->jsonRequest('PATCH', '/api/me/settings', []);
 
-        $client->jsonRequest('PUT', '/api/me/language', ['language' => 'de']);
-        self::assertResponseStatusCodeSame(422);
+        self::assertResponseStatusCodeSame(204);
     }
 
-    public function testChooseDesign(): void
+    public function testARefusedChangeSavesNothing(): void
     {
         $client = self::signedInClient();
 
-        $client->jsonRequest('PUT', '/api/me/design', ['design' => 'cozy']);
-        self::assertResponseStatusCodeSame(204);
-
-        $client->jsonRequest('PUT', '/api/me/design', ['design' => 'brutalist']);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['adhdMode' => true, 'design' => 'brutalist']);
         self::assertResponseStatusCodeSame(422);
+
+        $session = Json::decode($client->request('GET', '/today')->filter('#app-session')->text());
+        self::assertFalse(Json::at($session, 'settings', 'adhdMode'));
     }
 
-    public function testChooseMysteries(): void
+    public function testSettingsMustBeJson(): void
     {
         $client = self::signedInClient();
 
-        $client->jsonRequest('PUT', '/api/me/mysteries', ['enabled' => true]);
-        self::assertResponseStatusCodeSame(204);
+        $client->request('PATCH', '/api/me/settings', server: ['CONTENT_TYPE' => 'application/json'], content: '{');
 
-        $client->jsonRequest('PUT', '/api/me/mysteries', ['enabled' => 'maybe']);
-        self::assertResponseStatusCodeSame(422);
-    }
-
-    public function testChooseAdhdMode(): void
-    {
-        $client = self::signedInClient();
-
-        $client->jsonRequest('PUT', '/api/me/adhd-mode', ['enabled' => true]);
-        self::assertResponseStatusCodeSame(204);
-
-        $client->jsonRequest('PUT', '/api/me/adhd-mode', ['enabled' => 'maybe']);
-        self::assertResponseStatusCodeSame(422);
+        self::assertResponseStatusCodeSame(400);
     }
 
     public function testChooseLowEnergy(): void
@@ -78,16 +70,5 @@ final class AccountApiTest extends WebTestCase
 
         $client->jsonRequest('PUT', '/api/me/low-energy', []);
         self::assertResponseStatusCodeSame(204);
-    }
-
-    public function testChooseIcons(): void
-    {
-        $client = self::signedInClient();
-
-        $client->jsonRequest('PUT', '/api/me/icons', ['icons' => 'phosphor']);
-        self::assertResponseStatusCodeSame(204);
-
-        $client->jsonRequest('PUT', '/api/me/icons', ['icons' => 'emoji']);
-        self::assertResponseStatusCodeSame(422);
     }
 }

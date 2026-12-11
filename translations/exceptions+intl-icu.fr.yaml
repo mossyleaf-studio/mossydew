@@ -39,6 +39,7 @@ game:
     moss_already_planted: 'Cette mousse pousse déjà dans le pot {pot}.'
     herbarium_complete: 'Votre herbier est complet : il ne reste plus de mousse à trouver.'
 identity:
+    invalid_settings: 'Ces réglages ne sont pas valides. Rechargez la page et réessayez.'
     invalid_theme_color: 'Couleur invalide « {color} » : utilisez un code hexadécimal comme #5b7f3a.'
 friend:
     own_invite: 'C’est votre propre invitation : envoyez le lien à quelqu’un d’autre.'

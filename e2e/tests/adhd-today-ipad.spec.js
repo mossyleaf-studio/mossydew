@@ -23,7 +23,7 @@ async function seedDay(page, estimates, extras = true) {
         for (const index of [1, 2]) await create(page, unique(`Earlier ${index}`), { plan: 'date', planDate: parisDay(-3) });
         await create(page, unique('Loose'), { plan: undefined });
     }
-    expect((await page.request.put('/api/me/adhd-mode', { data: { enabled: true } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { adhdMode: true } })).ok()).toBeTruthy();
 }
 
 const overlaps = (control) => control.evaluate((target) => {
@@ -45,7 +45,7 @@ for (const viewport of VIEWPORTS) {
             test(`Brain dump sits in the header and covers nothing (${language})`, async ({ page }) => {
                 await freshAccount(page);
                 await seedDay(page, [120, 60, 60, 60, 30]);
-                expect((await page.request.put('/api/me/language', { data: { language } })).ok()).toBeTruthy();
+                expect((await page.request.patch('/api/me/settings', { data: { language } })).ok()).toBeTruthy();
 
                 for (const path of ['/', '/inbox']) {
                     await page.goto(path);

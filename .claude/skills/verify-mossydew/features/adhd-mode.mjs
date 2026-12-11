@@ -1,8 +1,8 @@
 export default async ({ page, expect, shot, sql }) => {
-    const stored = () => sql(`select adhd_mode from app_user where account_id = 'demo'`);
+    const stored = () => sql(`select settings->>'adhdMode' from app_user where account_id = 'demo'`);
     const toggle = page.getByRole('switch', { name: 'ADHD mode' });
-    const saved = () => page.waitForResponse((r) => r.url().endsWith('/api/me/adhd-mode'));
-    expect(stored()).toBe('f');
+    const saved = () => page.waitForResponse((r) => r.url().endsWith('/api/me/settings'));
+    expect(stored()).toBe('false');
 
     await page.goto('/settings');
     await expect(toggle).not.toBeChecked();
@@ -11,7 +11,7 @@ export default async ({ page, expect, shot, sql }) => {
     await on;
     await page.getByRole('dialog', { name: 'ADHD mode is on' }).getByRole('button', { name: 'Got it' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-adhd', 'on');
-    expect(stored()).toBe('t');
+    expect(stored()).toBe('true');
     await shot('adhd-1-settings-on');
 
     await page.getByRole('link', { name: 'Today', exact: true }).first().click();
@@ -25,6 +25,6 @@ export default async ({ page, expect, shot, sql }) => {
     await toggle.click();
     await off;
     await expect(toggle).not.toBeChecked();
-    expect(stored()).toBe('f');
-    console.log('adhd_mode stored: f -> t -> f (switched back off)');
+    expect(stored()).toBe('false');
+    console.log('adhdMode stored: false -> true -> false (switched back off)');
 };
