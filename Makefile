@@ -1,12 +1,8 @@
-# Dev stack: app on http://localhost:8090, Vite on :5174, mock mossyleaf accounts on :8091.
-# Shared targets live in common.mk and android.mk (synced from ~/Sites/mossyleaf-studio/toolchain).
-
 IMAGE ?= docker.io/injust/mossydew
 DEPLOY_HOST ?= debian@duprat.cloud
 DEPLOY_DIR ?= /mnt/mossydew
 APK_ALIAS = mossydew
 APK_CN = MossyDew
-# The case generator's time budget runs without coverage (crap skips the timing group), after the other checks.
 CHECKS_AFTER = test-timing
 E2E_ENV = -e TEST_TOKEN=1
 E2E_RESET = $(EXEC) php-e2e curl -sf -X POST http://localhost:2019/frankenphp/workers/restart

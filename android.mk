@@ -1,7 +1,3 @@
-# Android app targets of the Mossyleaf apps that ship one (android/).
-# Synced from ~/Sites/mossyleaf-studio/toolchain: edit it there, then run its ./sync.
-# The project Makefile sets APK_ALIAS (keystore alias) and APK_CN (certificate name) before including it.
-
 ANDROID_HOME ?= $(HOME)/Library/Android/sdk
 ANDROID_TOOLS_ZIP = commandlinetools-mac_arm64-15859902_latest.zip
 ANDROID_TOOLS_SHA256 = 835b62a26162b229b441d1f6d4680383815a270809eb33522c0d480fa5002c4e
