@@ -1,0 +1,105 @@
+#!/bin/bash
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../../.." && pwd)
+skill=${here#"$root"/}
+name=formal-mossydew
+jar=$HOME/.cache/tla/tla2tools-1.7.4.jar
+sum=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
+known_in_model="DewIsOncePerTask GoalIsOncePerTask NoDeadlock XpIsOncePerTask"
+
+checks=${1:-all}
+only=${2:-}
+case $checks in all|races|isolation|recurrence|model) ;; *) echo "Usage: $0 [races [scenario]|isolation|recurrence|model]" >&2; exit 2 ;; esac
+out=$(mktemp -d)
+failed=0
+
+down() {
+    docker rm -f "$name-db" "$name-php" >/dev/null 2>&1 || true
+    docker network rm "$name" >/dev/null 2>&1 || true
+    rm -rf "$out"
+}
+trap down EXIT
+
+php() {
+    docker exec "$name-php" sh -c "$1"
+}
+
+up() {
+    docker rm -f "$name-db" "$name-php" >/dev/null 2>&1 || true
+    docker network rm "$name" >/dev/null 2>&1 || true
+    docker image inspect mossydew-dev >/dev/null 2>&1 || docker build -q --target dev -t mossydew-dev "$root" >/dev/null
+    docker network create "$name" >/dev/null
+    docker run -d --name "$name-db" --network "$name" --tmpfs /var/lib/postgresql -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app -e POSTGRES_DB=app_test \
+        postgres:18-alpine -c fsync=off -c deadlock_timeout=100ms >/dev/null
+    docker run -d --name "$name-php" --network "$name" -v "$root:/app" -w /app -e APP_ENV=test -e APP_DEBUG=0 -e APP_CACHE_DIR=/tmp/cache -e APP_BUILD_DIR=/tmp/cache -e APP_LOG_DIR=/tmp/log \
+        -e "DATABASE_URL=postgresql://app:app@$name-db:5432/app?serverVersion=18&charset=utf8" --entrypoint sleep mossydew-dev infinity >/dev/null
+    [ -d "$root/vendor" ] || php 'composer install --no-interaction --prefer-dist --no-progress --quiet'
+    until docker exec "$name-db" pg_isready -q -h 127.0.0.1 -U app -d app_test; do sleep 0.3; done
+    php 'php bin/console cache:warmup -q && php bin/console doctrine:migrations:migrate -q --no-interaction'
+    docker exec "$name-db" createdb -U app -T app_test app_testiso
+}
+
+start() {
+    local label=$1; shift
+    ( "$@" >"$out/$label" 2>&1 && echo 0 >"$out/$label.status" || echo 1 >"$out/$label.status" ) &
+}
+
+report() {
+    printf '\n== %s\n' "$1"; shift
+    for label in "$@"; do
+        cat "$out/$label"
+        [ "$(cat "$out/$label.status")" = 0 ] || failed=1
+    done
+}
+
+model() {
+    if [ ! -f "$jar" ]; then
+        mkdir -p "$(dirname "$jar")"
+        curl -fsSL -o "$jar" https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
+    fi
+    echo "$sum  $jar" | shasum -a 256 -c - >/dev/null || { echo "FAIL  $jar is not TLC 1.7.4; delete it and run again."; return 1; }
+    local status=0 config promise said known
+    for config in today fixed; do
+        for promise in $(sed -n '/^INVARIANTS/,$s/^  //p' "$here/model/$config.cfg"); do
+            local dir=$out/tlc-$config-$promise
+            mkdir "$dir"
+            cp "$here/model/Rewards.tla" "$dir"
+            sed "/^INVARIANTS/,\$d" "$here/model/$config.cfg" >"$dir/Rewards.cfg"
+            echo "INVARIANT $promise" >>"$dir/Rewards.cfg"
+            ( cd "$dir" && java -XX:+UseSerialGC -cp "$jar" tlc2.TLC -nowarning -workers 1 Rewards.tla >log 2>&1 ) || true
+            known=no
+            [ "$config" = today ] && [[ " $known_in_model " == *" $promise "* ]] && known=yes
+            if grep -q 'No error has been found' "$dir/log"; then said=holds
+            elif grep -q "Invariant $promise is violated" "$dir/log"; then said=broken
+            else said="not checked: $(grep -m1 Error "$dir/log" || tail -1 "$dir/log")"; fi
+            case $said-$known in
+                holds-no) echo "ok    $config.cfg: $promise" ;;
+                broken-yes) echo "KNOWN $config.cfg: $promise is broken, as listed in SKILL.md" ;;
+                *) echo "FAIL  $config.cfg: $promise: $said (known bug: $known)"; sed -n '/^Error: The behavior/,/^[0-9]* states generated/p' "$dir/log"; status=1 ;;
+            esac
+        done
+    done
+    return $status
+}
+
+wants() { [ "$checks" = all ] || [ "$checks" = "$1" ]; }
+
+[ "$checks" = model ] || up
+if wants races; then
+    for shard in 0 1 2 3 4 5; do
+        start "races-$shard" docker exec -e "SHARD=$shard/6" "$name-php" php "$skill/checks/races.php" "$only"
+    done
+fi
+if wants isolation; then start isolation docker exec -e TEST_TOKEN=iso "$name-php" php "$skill/checks/isolation.php"; fi
+if wants recurrence; then start recurrence docker exec "$name-php" php "$skill/checks/recurrence.php"; fi
+if wants model; then start model model; fi
+wait
+
+if wants races; then report 'Two requests at once (races)' races-0 races-1 races-2 races-3 races-4 races-5; fi
+if wants isolation; then report "Another user's data (isolation)" isolation; fi
+if wants recurrence; then report 'Repeating tasks (recurrence)' recurrence; fi
+if wants model; then report 'Rewards, four requests at once (model)' model; fi
+printf '\n%s\n' "$([ "$failed" = 0 ] && echo 'As expected: KNOWN lines are the bugs listed in SKILL.md.' || echo 'Something changed: read the FAIL lines.')"
+exit "$failed"

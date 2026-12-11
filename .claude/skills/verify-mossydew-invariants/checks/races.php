@@ -1,0 +1,268 @@
+<?php
+
+declare(strict_types=1);
+
+require __DIR__.'/bootstrap.php';
+require __DIR__.'/lanes.php';
+
+use App\Domain\Gamification\Achievement\AchievementReferee;
+use App\Domain\Gamification\Achievement\AchievementRule;
+use App\Domain\Gamification\Greenhouse\DewGain;
+use App\Domain\Gamification\Greenhouse\Greenhouse;
+use App\Domain\Gamification\Herbarium\SpeciesCatalog;
+use App\Domain\Gamification\Herbarium\Specimen;
+use App\Domain\Gamification\Player;
+use App\Domain\Gamification\Reward;
+use App\Domain\Identity\User;
+use App\Domain\Mystery\CaseGenerator;
+use App\Domain\Mystery\Investigation;
+use App\Domain\Planning\Injust\InjustLink;
+use App\Domain\Planning\Quadrant;
+use App\Domain\Planning\Recurrence;
+use App\Domain\Planning\RecurrenceUnit;
+use App\Domain\Planning\Task;
+use App\Domain\Social\FriendInvite;
+use App\Domain\Social\Friendship;
+use App\Domain\Social\SharedGoal;
+use Symfony\Component\Uid\Ulid;
+
+$services = services(kernel());
+$em = em($services);
+$database = $em->getConnection()->getNativeConnection();
+$now = new DateTimeImmutable();
+
+$save = static function (object ...$entities) use ($em): void {
+    array_map($em->persist(...), $entities);
+    $em->flush();
+};
+
+$case = $services->get(CaseGenerator::class)->generate(6);
+$achievements = implode(',', array_map(static fn (AchievementRule $rule): string => $rule->id(), $services->get(AchievementReferee::class)->rules()));
+
+$newUser = static function (int $xp = 0, int $dew = 0, int $species = 0, bool $newcomer = false) use ($save, $now, $database, $achievements): User {
+    $id = strtolower((string) new Ulid());
+    $user = User::join($id, $id.'@mossydew.test', 'Louis', 'Europe/Paris', $now);
+    $player = Player::start($user);
+    $player->earn(new Reward($xp));
+    $greenhouse = Greenhouse::open($user);
+    $greenhouse->receive(new DewGain($dew));
+    $save($user, $player, $greenhouse, ...array_map(static fn ($one) => Specimen::collect($user, $one, $now), array_slice(SpeciesCatalog::all(), 0, $species)));
+    if (!$newcomer) {
+        $database->prepare("INSERT INTO unlocked_achievement (id, owner_id, achievement, unlocked_at) SELECT gen_random_uuid(), ?, unnest(string_to_array(?, ',')), now()")->execute([$user->id()->toRfc4122(), $achievements]);
+    }
+
+    return $user;
+};
+
+$newTask = static function (User $user, string $title, Quadrant $quadrant = Quadrant::DoFirst) use ($now): Task {
+    $task = Task::create($user, $title, $now);
+    $task->classify($quadrant, 0);
+
+    return $task;
+};
+
+$newGoal = static function (int $target, User $one, User $two) use ($save, $now): SharedGoal {
+    $goal = SharedGoal::set($one, 'Together', $target, $now->modify('+9 days'), [$two], $now);
+    $save($goal);
+
+    return $goal;
+};
+
+$by = static fn (User $user, string $op, mixed ...$args): array => ['op' => $op, 'user' => (string) $user->id(), 'args' => $args];
+
+$complete = static function (User $user, Task $task) use ($services): void {
+    actAs($services, (string) $user->id());
+    $services->get(App\Application\Planning\CompleteTask\CompleteTaskHandler::class)($task->id());
+};
+
+$look = static function (User ...$users) use ($em): Closure {
+    $ids = array_map(static fn (User $user): string => $user->id()->toRfc4122(), $users);
+
+    return static function () use ($em, $ids): array {
+        $ask = static fn (string $sql): array => array_merge(...array_map(static fn (string $id): array => $em->getConnection()->fetchAllAssociative($sql, ['u' => $id]), $ids));
+
+        return [
+            'tasks done' => $ask("SELECT title, completed_at IS NOT NULL AS done FROM task WHERE owner_id = :u AND recurrence_unit IS NULL ORDER BY title"),
+            'XP' => $ask('SELECT xp, highest_level FROM player WHERE owner_id = :u'),
+            'dew' => $ask('SELECT dew, dew_gathered FROM greenhouse WHERE owner_id = :u'),
+            'greenhouse' => $ask('SELECT expeditions, facilities_misters, facilities_glasshouse, (SELECT count(species) FROM greenhouse_pot WHERE greenhouse_id = g.id) AS planted FROM greenhouse g WHERE owner_id = :u'),
+            'mosses' => $ask('SELECT count(*) FROM specimen WHERE owner_id = :u'),
+            'shared goal' => $ask('SELECT contributed, reached_at IS NOT NULL AS reached FROM goal_member m JOIN shared_goal g ON g.id = m.goal_id WHERE user_id = :u'),
+            'next occurrences' => $ask('SELECT count(*) FROM task WHERE owner_id = :u AND recurrence_unit IS NOT NULL'),
+            'case' => $ask('SELECT solved_at IS NOT NULL AS solved, notes FROM investigation WHERE owner_id = :u'),
+            'friends' => $ask('SELECT count(*) FROM friendship WHERE first_id = :u OR second_id = :u'),
+        ];
+    };
+};
+
+$feed = static fn (array $closed): array => [
+    'format' => 'injust-releases/task-feed', 'version' => 1, 'instance' => 'formal', 'seq' => 2, 'state' => 'on',
+    'journal' => ['epoch' => null, 'appliedThrough' => 0], 'open' => [], 'closed' => $closed,
+];
+
+$scenarios = [
+    'the same task completed twice' => [
+        'known' => ['answers' => 'R1', 'XP' => 'R1', 'dew' => 'R1'],
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $save($task = $newTask($user = $newUser(), 'Water'));
+
+            return [$by($user, 'complete', (string) $task->id()), $by($user, 'complete', (string) $task->id()), $look($user)];
+        },
+    ],
+    'the first two tasks of a newcomer completed at once' => [
+        'known' => ['XP' => 'R2', 'answers' => 'R5'],
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $user = $newUser(newcomer: true);
+            $save($one = $newTask($user, 'One'), $two = $newTask($user, 'Two'));
+
+            return [$by($user, 'complete', (string) $one->id()), $by($user, 'complete', (string) $two->id()), $look($user)];
+        },
+    ],
+    'two tasks completed at once, each enough for the next level, one moss left to find' => [
+        'known' => ['XP' => 'R2', 'answers' => 'R5', 'dew' => 'R5', 'tasks done' => 'R5'],
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $user = $newUser(xp: 145, species: count(SpeciesCatalog::all()) - 1);
+            $save($one = $newTask($user, 'One'), $two = $newTask($user, 'Two'));
+
+            return [$by($user, 'complete', (string) $one->id()), $by($user, 'complete', (string) $two->id()), $look($user)];
+        },
+    ],
+    'the last two subtasks completed at once' => [
+        'known' => ['tasks done' => 'R3', 'XP' => 'R3', 'dew' => 'R3'],
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $now): array {
+            $parent = $newTask($user = $newUser(), 'Parent');
+            $one = $parent->addSubtask('One', $now);
+            $two = $parent->addSubtask('Two', $now);
+            $save($parent);
+
+            return [$by($user, 'complete', (string) $one->id()), $by($user, 'complete', (string) $two->id()), $look($user)];
+        },
+    ],
+    'the same task reopened twice' => [
+        'known' => ['answers' => 'R1', 'XP' => 'R1', 'dew' => 'R1'],
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $complete): array {
+            $save($task = $newTask($user = $newUser(xp: 60, dew: 40), 'Water'));
+            $complete($user, $task);
+
+            return [$by($user, 'reopen', (string) $task->id()), $by($user, 'reopen', (string) $task->id()), $look($user)];
+        },
+    ],
+    'one task reopened while another is completed, with a shared goal' => [
+        'known' => ['XP' => 'R2', 'answers' => 'R4', 'tasks done' => 'R4', 'dew' => 'R4', 'shared goal' => 'R4'],
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $complete, $newGoal): array {
+            $user = $newUser(xp: 30, dew: 40);
+            $newGoal(9, $user, $friend = $newUser());
+            $save($done = $newTask($user, 'Done'), $open = $newTask($user, 'Open'));
+            $complete($user, $done);
+
+            return [$by($user, 'reopen', (string) $done->id()), $by($user, 'complete', (string) $open->id()), $look($user, $friend)];
+        },
+    ],
+    'two friends complete the last task of a shared goal at once' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $newGoal): array {
+            $newGoal(1, $user = $newUser(), $friend = $newUser());
+            $save($mine = $newTask($user, 'Mine'), $theirs = $newTask($friend, 'Theirs'));
+
+            return [$by($user, 'complete', (string) $mine->id()), $by($friend, 'complete', (string) $theirs->id()), $look($user, $friend)];
+        },
+    ],
+    'a repeating task completed twice' => [
+        'known' => ['answers' => 'R1', 'XP' => 'R1', 'dew' => 'R1', 'next occurrences' => 'R1'],
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $task = $newTask($user = $newUser(), 'Water');
+            $task->repeat(new Recurrence(1, RecurrenceUnit::Week));
+            $save($task);
+
+            return [$by($user, 'complete', (string) $task->id()), $by($user, 'complete', (string) $task->id()), $look($user)];
+        },
+    ],
+    'a task deleted while it is completed' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $save($task = $newTask($user = $newUser(), 'Water'));
+
+            return [$by($user, 'complete', (string) $task->id()), $by($user, 'delete', (string) $task->id()), $look($user)];
+        },
+    ],
+    'a facility upgraded twice with the dew for one' => [
+        'set' => static function () use ($newUser, $by, $look): array {
+            $user = $newUser(dew: 120);
+
+            return [$by($user, 'upgrade', 'misters'), $by($user, 'upgrade', 'misters'), $look($user)];
+        },
+    ],
+    'an expedition while a task is completed' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $save($task = $newTask($user = $newUser(dew: 160), 'Water'));
+
+            return [$by($user, 'expedition'), $by($user, 'complete', (string) $task->id()), $look($user)];
+        },
+    ],
+    'two expeditions with the dew for one' => [
+        'set' => static function () use ($newUser, $by, $look): array {
+            $user = $newUser(dew: 160);
+
+            return [$by($user, 'expedition'), $by($user, 'expedition'), $look($user)];
+        },
+    ],
+    'the same moss planted in two pots' => [
+        'set' => static function () use ($newUser, $by, $look): array {
+            $user = $newUser(species: 1);
+            $slug = SpeciesCatalog::all()[0]->slug;
+
+            return [$by($user, 'plant', 1, $slug), $by($user, 'plant', 2, $slug), $look($user)];
+        },
+    ],
+    'case notes saved while the case is solved' => [
+        'set' => static function () use ($newUser, $save, $by, $look, $case, $now): array {
+            $save($open = Investigation::open($user = $newUser(), $case, $now));
+            $id = (string) $open->id();
+
+            return [$by($user, 'accuse', $id, $case->solution, $open->murderer()), $by($user, 'notes', $id, [0, null, null, null, null, null]), $look($user)];
+        },
+    ],
+    'a feed drops a task while it is completed' => [
+        'known' => ['tasks done' => 'R6'],
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $feed): array {
+            $task = $newTask($user = $newUser(), 'Mix the single');
+            $task->linkTo('injust:step:1', 'aaaa');
+            $save($task, InjustLink::open($user));
+
+            return [$by($user, 'complete', (string) $task->id()), $by($user, 'feed', $feed([])), $look($user)];
+        },
+    ],
+    'a feed closes a task while it is completed' => [
+        'known' => ['XP' => 'R1', 'dew' => 'R1', 'answers' => 'R5'],
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $feed): array {
+            $task = $newTask($user = $newUser(), 'Mix the single');
+            $task->linkTo('injust:step:1', 'aaaa');
+            $save($task, InjustLink::open($user));
+
+            return [$by($user, 'complete', (string) $task->id()), $by($user, 'feed', $feed([['id' => 'step:1', 'status' => 'done']])), $look($user)];
+        },
+    ],
+    'two people accept the same invite' => [
+        'known' => ['answers' => 'R7', 'friends' => 'R7'],
+        'set' => static function () use ($newUser, $save, $by, $look, $now): array {
+            $secret = bin2hex(random_bytes(24));
+            $save(FriendInvite::send($inviter = $newUser(), $secret, $now));
+
+            return [$by($one = $newUser(), 'accept', $secret), $by($two = $newUser(), 'accept', $secret), $look($inviter, $one, $two)];
+        },
+    ],
+];
+
+$set = static function (array $scenario) use ($em): array {
+    $scenario['set'] = static function () use ($em, $scenario): array {
+        $em->clear();
+
+        return $scenario['set']();
+    };
+
+    return $scenario;
+};
+
+[$shard, $shards] = explode('/', getenv('SHARD') ?: '0/1');
+$mine = array_filter(array_keys($scenarios), static fn (int $index): bool => $index % (int) $shards === (int) $shard, \ARRAY_FILTER_USE_KEY);
+$scenarios = array_intersect_key($scenarios, array_flip($mine));
+
+exit(0 === checkScenarios(new Interleaver($database), array_map($set, $scenarios), ($argv[1] ?? '') ?: null) ? 0 : 1);
