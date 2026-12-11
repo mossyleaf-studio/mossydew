@@ -102,7 +102,6 @@ $feed = static fn (array $closed): array => [
 
 $scenarios = [
     'the same task completed twice' => [
-        'known' => ['answers' => 'R1', 'XP' => 'R1', 'dew' => 'R1'],
         'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
             $save($task = $newTask($user = $newUser(), 'Water'));
 
@@ -110,7 +109,7 @@ $scenarios = [
         },
     ],
     'the first two tasks of a newcomer completed at once' => [
-        'known' => ['XP' => 'R2', 'answers' => 'R5'],
+        'known' => ['answers' => 'R5'],
         'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
             $user = $newUser(newcomer: true);
             $save($one = $newTask($user, 'One'), $two = $newTask($user, 'Two'));
@@ -119,7 +118,6 @@ $scenarios = [
         },
     ],
     'two tasks completed at once, each enough for the next level, one moss left to find' => [
-        'known' => ['XP' => 'R2', 'answers' => 'R5', 'dew' => 'R5', 'tasks done' => 'R5'],
         'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
             $user = $newUser(xp: 145, species: count(SpeciesCatalog::all()) - 1);
             $save($one = $newTask($user, 'One'), $two = $newTask($user, 'Two'));
@@ -128,7 +126,6 @@ $scenarios = [
         },
     ],
     'the last two subtasks completed at once' => [
-        'known' => ['tasks done' => 'R3', 'XP' => 'R3', 'dew' => 'R3'],
         'set' => static function () use ($newUser, $newTask, $save, $by, $look, $now): array {
             $parent = $newTask($user = $newUser(), 'Parent');
             $one = $parent->addSubtask('One', $now);
@@ -139,7 +136,6 @@ $scenarios = [
         },
     ],
     'the same task reopened twice' => [
-        'known' => ['answers' => 'R1', 'XP' => 'R1', 'dew' => 'R1'],
         'set' => static function () use ($newUser, $newTask, $save, $by, $look, $complete): array {
             $save($task = $newTask($user = $newUser(xp: 60, dew: 40), 'Water'));
             $complete($user, $task);
@@ -148,7 +144,6 @@ $scenarios = [
         },
     ],
     'one task reopened while another is completed, with a shared goal' => [
-        'known' => ['XP' => 'R2', 'answers' => 'R4', 'tasks done' => 'R4', 'dew' => 'R4', 'shared goal' => 'R4'],
         'set' => static function () use ($newUser, $newTask, $save, $by, $look, $complete, $newGoal): array {
             $user = $newUser(xp: 30, dew: 40);
             $newGoal(9, $user, $friend = $newUser());
@@ -167,7 +162,6 @@ $scenarios = [
         },
     ],
     'a repeating task completed twice' => [
-        'known' => ['answers' => 'R1', 'XP' => 'R1', 'dew' => 'R1', 'next occurrences' => 'R1'],
         'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
             $task = $newTask($user = $newUser(), 'Water');
             $task->repeat(new Recurrence(1, RecurrenceUnit::Week));
@@ -231,7 +225,7 @@ $scenarios = [
         },
     ],
     'a feed closes a task while it is completed' => [
-        'known' => ['XP' => 'R1', 'dew' => 'R1', 'answers' => 'R5'],
+        'known' => ['answers' => 'R5'],
         'set' => static function () use ($newUser, $newTask, $save, $by, $look, $feed): array {
             $task = $newTask($user = $newUser(), 'Mix the single');
             $task->linkTo('injust:step:1', 'aaaa');
