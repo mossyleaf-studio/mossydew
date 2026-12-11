@@ -36,10 +36,10 @@ What it does not cover: three or more real requests at once, a request stopped t
 | any controller or route, `OwnerScope`, any Doctrine repository or `*Queries` | `isolation` |
 | `Recurrence`, `Task::nextOccurrence()` | `recurrence` |
 
-Last confirmed against commit `616df13`. To see what moved since:
+Last confirmed against commit `0ca24af`. To see what moved since:
 
 ```sh
-git diff --stat 616df13 -- src config migrations
+git diff --stat 0ca24af -- src config migrations
 ```
 
 Move that commit only after you have read that diff and checked that the scenarios, the route lists and the model still describe the code. A green run alone is not enough: a new handler that takes part in a reward is not covered until it has a scenario.
@@ -48,7 +48,7 @@ Move that commit only after you have read that diff and checked that the scenari
 
 All of them happen on the real code.
 
-- **R5** A unique index turns the second request into an error page: the same achievement unlocked twice (the completion is saved), the same last moss drawn twice (the completion is lost), an Injust event with the same number (the feed is lost until the next one).
+- **R5** A unique index turns the second request into an error page: an Injust event with the same number (the feed is lost until the next one).
 - **R6** The Injust feed deletes a task that was completed a moment before, because it decided on an older read. Breaks I5 of `docs/business/integrations.md`.
 - **R7** Two people accept the same invite link at once: both become friends. Breaks F2 of `docs/business/social.md`. `AcceptInviteHandler` reads the invite without a lock.
 - **R8** A task repeating on the 29th, 30th or 31st moves to an earlier day for good after a short month: 31 January, 28 February, 28 March. `Recurrence::next()` starts from the last occurrence. R3 of `docs/business/tasks.md` says months keep the day.

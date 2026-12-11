@@ -109,7 +109,6 @@ $scenarios = [
         },
     ],
     'the first two tasks of a newcomer completed at once' => [
-        'known' => ['answers' => 'R5'],
         'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
             $user = $newUser(newcomer: true);
             $save($one = $newTask($user, 'One'), $two = $newTask($user, 'Two'));
