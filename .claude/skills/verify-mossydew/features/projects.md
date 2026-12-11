@@ -1,0 +1,33 @@
+# Projects
+
+Tasks live in the inbox or in a project. A project has a name and one of eight colours, a page listing its open tasks, and a place in the rail.
+
+## Sub-features
+
+- `projects-list` title `Projects`: every project in the user's order, an `Inbox` row at the end, open-task counts, `New project`, `No projects yet` when empty.
+- `project-reorder` drag a project, or `Alt` + up or down on a focused one. The rail follows.
+- `project-create` dialog `New project`: `Name`, `Colour` swatches Moss, Lichen, Fjord, Heather, Blossom, Berry, Rust, Honey, `Create project`. Opens the new project.
+- `project-page` title in the project colour, `N open tasks`, the composer `Add a task to <name>`, open tasks, `Done recently`, `No tasks yet`.
+- `project-edit` pencil `Edit project`, same dialog.
+- `project-delete` bin `Delete project`, confirm `“<name>” will be deleted. Its tasks move to the inbox.`
+- `project-select` the `Select` button on the page (ADHD mode).
+
+## How to get to it (user POV)
+
+- Rail `+` (`New project`), the phone drawer, `New project` on `/projects`.
+- Rail project links, `All projects`, a row on `/projects`, a project name on All tasks.
+- Task editor `Project` select moves a task; the Move menu of the selection bar too.
+
+## Driving it with verify
+
+Preconditions: `verify reset` for a known list (Health, Home, Music, Work).
+
+- **Recipe `projects.mjs`.** Creates a project, adds a task in it, opens `/projects`, reads `project` joined with `task` (`<name>|<title>`).
+- **Tour.** Checks the 5 rows, Alt+ArrowUp on Work, the edit dialog, the delete confirmation (cancelled) and an empty project page.
+- Handles: `.projects__link`, `.projects__name`, `.projects__link--inbox`, dialog `New project`, radios by colour name.
+
+## Gotchas
+
+- Runs add projects until `verify reset`.
+- Deleting is only driven as far as the confirmation. Mouse drag reordering is not driven.
+- A new project gets a random colour unless one is chosen.

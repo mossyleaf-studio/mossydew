@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const skill = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const root = resolve(skill, '../../..');
+const evidence = join(root, '.verify');
+const PORTS = { HTTP_PORT: 21000, VITE_DEV_PORT: 21001, OIDC_PORT: 21002, POSTGRES_PORT: 21003 };
+const env = { ...process.env, COMPOSE_PROJECT_NAME: 'verify-mossydew', ...Object.fromEntries(Object.entries(PORTS).map(([k, v]) => [k, String(v)])) };
+const base = `http://localhost:${PORTS.HTTP_PORT}`;
+const compose = ['compose', '--project-directory', root, '-f', 'compose.yaml', '-f', 'compose.override.yaml', '-f', join(skill, 'compose.verify.yaml')];
+
+function sh(cmd, args, { quiet = false } = {}) {
+    const r = spawnSync(cmd, args, { cwd: root, env, encoding: 'utf8', stdio: quiet ? 'pipe' : ['ignore', 'inherit', 'inherit'] });
+    if (r.status !== 0) {
+        if (quiet) return { ok: false, out: `${r.stdout ?? ''}${r.stderr ?? ''}`.trim() };
+        throw new Error(`${cmd} ${args.join(' ')} exited ${r.status}`);
+    }
+    return { ok: true, out: (r.stdout ?? '').trim() };
+}
+const dc = (args, o) => sh('docker', [...compose, ...args], o);
+const sql = (query) => dc(['exec', '-T', 'database', 'psql', '-U', 'app', '-d', 'app', '-tAc', query], { quiet: true });
+const get = async (url) => { try { return await fetch(url, { redirect: 'manual' }); } catch { return null; } };
+
+async function until(label, check, seconds = 180) {
+    for (let i = 0; i < seconds; i++) {
+        if (await check()) return;
+        await new Promise((r) => setTimeout(r, 1000));
+    }
+    throw new Error(`timed out waiting for ${label}`);
+}
+
+async function up() {
+    if (!dc(['config', '--images'], { quiet: true }).out.includes('verify-mossydew-dev')) throw new Error('compose override not applied');
+    if (!sh('docker', ['image', 'inspect', 'verify-mossydew-dev'], { quiet: true }).ok) dc(['build', 'php']);
+    if (!existsSync(join(root, 'vendor/autoload.php'))) dc(['run', '--rm', '--no-deps', 'php', 'composer', 'install', '--no-interaction']);
+    if (!existsSync(join(root, 'e2e/node_modules/@playwright'))) sh('npm', ['ci', '--no-audit', '--no-fund', '--prefix', join(root, 'e2e')]);
+    dc(['up', '-d', '--wait', 'php', 'database', 'node', 'oidc']);
+    await until('vite dev server', async () => (await get(`http://localhost:${PORTS.VITE_DEV_PORT}/build/@vite/client`))?.ok);
+    const artisan = (...a) => dc(['exec', '-T', 'php', 'php', 'bin/console', ...a, '--no-interaction']);
+    artisan('doctrine:migrations:migrate', '--allow-no-migration');
+    artisan('doctrine:fixtures:load', '--purge-with-truncate');
+    console.log(`ready: ${base} (vite :${PORTS.VITE_DEV_PORT}, oidc :${PORTS.OIDC_PORT}, postgres :${PORTS.POSTGRES_PORT}); sign in as "demo"`);
+}
+
+async function doctor() {
+    const checks = [];
+    const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? `: ${detail}` : ''}`); };
+    const ps = dc(['ps', '--format', '{{.Service}} {{.State}}'], { quiet: true }).out;
+    for (const s of ['php', 'database', 'node', 'oidc']) check(`${s} running in verify-mossydew`, new RegExp(`^${s} running`, 'm').test(ps));
+    const published = dc(['port', 'php', '80'], { quiet: true }).out;
+    check('php published on our port', published.endsWith(`:${PORTS.HTTP_PORT}`), published);
+    const home = await get(`${base}/login`);
+    const location = home?.headers.get('location') ?? '';
+    check('/login redirects to our oidc mock', home?.status === 302 && location.startsWith(`http://localhost:${PORTS.OIDC_PORT}/mossyleaf/authorize`), location.slice(0, 70));
+    check('redirect_uri follows HTTP_PORT', decodeURIComponent(location).includes(`redirect_uri=${base}/login/check`));
+    const entry = existsSync(join(root, 'public/build/.vite/entrypoints.json')) ? readFileSync(join(root, 'public/build/.vite/entrypoints.json'), 'utf8') : '';
+    check('dev assets point at our vite port', entry.includes(`localhost:${PORTS.VITE_DEV_PORT}`));
+    check('vite serves the app entry', (await get(`http://localhost:${PORTS.VITE_DEV_PORT}/build/assets/app.js`))?.ok === true);
+    const demo = sql(`select count(*) from app_user where account_id = 'demo'`);
+    check('fixtures loaded (demo user)', demo.out === '1', demo.out);
+    if (checks.includes(false)) process.exit(1);
+}
+
+function browserPath() {
+    const cache = join(homedir(), 'Library/Caches/ms-playwright');
+    const shell = existsSync(cache) ? readdirSync(cache).filter((d) => d.startsWith('chromium_headless_shell-')).sort().pop() : null;
+    if (!shell) throw new Error(`no chromium_headless_shell in ${cache}`);
+    const dir = join(cache, shell);
+    const arch = readdirSync(dir).find((d) => d.startsWith('chrome-headless-shell'));
+    return join(dir, arch, 'chrome-headless-shell');
+}
+
+async function run(file, account = 'demo') {
+    if (!file) throw new Error('usage: verify run <steps.mjs> [account]');
+    const { chromium, expect, selectors } = await import(pathToFileURL(join(root, 'e2e/node_modules/@playwright/test/index.mjs')));
+    mkdirSync(evidence, { recursive: true });
+    selectors.setTestIdAttribute('data-test');
+    const browser = await chromium.launch({ executablePath: browserPath(), headless: true });
+    const open = async (name, claims) => {
+        const context = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 900 }, locale: 'en-GB', timezoneId: 'Europe/Paris' });
+        await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.sf-toolbar, .sf-toolbarreset { display: none !important }'; document.head.append(s); }));
+        const tab = await context.newPage();
+        tab.on('pageerror', (e) => console.log(`pageerror: ${e.message}`));
+        tab.on('console', (m) => m.type() === 'error' && console.log(`console.error: ${m.text()}`));
+        tab.on('response', (r) => r.status() >= 400 && console.log(`http ${r.status()} ${r.request().method()} ${r.url()}`));
+        await tab.goto('/');
+        if (new URL(tab.url()).port !== String(PORTS.OIDC_PORT)) throw new Error(`sign-in left the isolated stack: ${tab.url()}`);
+        await tab.locator('input[name="username"]').fill(name);
+        if (claims) await tab.locator('textarea[name="claims"]').fill(JSON.stringify(claims));
+        await tab.getByRole('button', { name: 'Sign-in' }).click();
+        await tab.waitForURL(`${base}/`);
+        return tab;
+    };
+    let page;
+    const shot = async (name) => { await page.waitForTimeout(500); const path = join(evidence, `${name}.png`); await page.screenshot({ path }); console.log(`screenshot: ${path}`); return path; };
+    try {
+        page = await open(account);
+        const steps = await import(pathToFileURL(resolve(file)));
+        await steps.default({ page, expect, shot, sql: (q) => sql(q).out, base, session: open });
+        console.log('steps finished');
+    } catch (e) {
+        await shot('failure').catch(() => {});
+        console.error(e.message);
+        process.exitCode = 1;
+    } finally {
+        await browser.close();
+    }
+}
+
+const [cmd, ...args] = process.argv.slice(2);
+const commands = {
+    up, doctor,
+    run: () => run(...args),
+    reset: () => dc(['exec', '-T', 'php', 'php', 'bin/console', 'doctrine:fixtures:load', '--purge-with-truncate', '--no-interaction']),
+    sql: () => { const r = sql(args.join(' ')); console.log(r.out); if (!r.ok) process.exit(1); },
+    down: () => dc(['down', '-v', '--remove-orphans']),
+};
+if (!commands[cmd]) { console.error('usage: verify up | doctor | reset | run <steps.mjs> [account] | sql "<query>" | down'); process.exit(2); }
+try { await commands[cmd](); } catch (e) { console.error(e.message); process.exit(1); }

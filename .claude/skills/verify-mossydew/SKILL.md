@@ -1,0 +1,71 @@
+---
+name: verify-mossydew
+description: Drive the MossyDew task manager (Symfony + Vue SPA) in a real headless browser on an isolated local Docker stack, to prove a UI change works. Use when a task touches MossyDew screens (Today, matrix, projects, greenhouse, settings) and you must show it working, not only that tests pass.
+---
+
+# Verify MossyDew
+
+Surface: the Vue SPA in a browser. One helper, `.claude/skills/verify-mossydew/scripts/verify` (Node, no new dependency), runs an isolated stack and drives it with the project's Playwright from `e2e/node_modules`. Run it from anywhere in the worktree. Never use `make up` or `make e2e` for verification: they use Louis's compose project, ports and database.
+
+## Isolation
+
+- Compose project `verify-mossydew`, image `verify-mossydew-dev`, own database volume.
+- Ports 21000 app, 21001 Vite dev server (container side stays 5174, only the host side moves), 21002 OIDC mock, 21003 PostgreSQL. 21004-21009 are free.
+- `compose.verify.yaml` points `ACCOUNTS_URL` and `DEFAULT_URI` at those ports, so the sign-in redirect and `redirect_uri` follow them. `doctor` checks both.
+- Another run on the same ports means another agent is using this stack: stop, do not share it.
+
+## Launch
+
+```
+.claude/skills/verify-mossydew/scripts/verify up
+```
+
+First run builds the image if missing, runs `composer install` in a container, `npm ci` in `e2e/`, then starts php, database, node (Vite) and oidc, runs migrations and loads the demo fixtures. A first run takes several minutes, later runs under one. Ready means the last line reads `ready: http://localhost:21000 ...`. `verify reset` reloads the fixtures (do it before a feature that expects the demo state).
+
+## Doctor
+
+```
+.claude/skills/verify-mossydew/scripts/verify doctor
+```
+
+Read-only. Exits 1 if a service is down, port 21000 is not ours, `/login` does not redirect to the OIDC mock on 21002 with `redirect_uri=http://localhost:21000/login/check`, the dev assets do not point at 21001, or the `demo` user is missing. Run it before driving and whenever something looks off.
+
+## Drive
+
+```
+.claude/skills/verify-mossydew/scripts/verify run <steps.mjs> [account]
+```
+
+The helper starts headless Chromium (1440x900, en-GB, Europe/Paris), signs in through the real OIDC mock (user `demo`, button `Sign-in`) and calls the default export of your file:
+
+```js
+export default async ({ page, expect, shot, sql, base, session }) => {
+    await page.getByLabel('New task').fill('Take out the bins');
+    await page.getByLabel('New task').press('Enter');
+    await shot('my-proof');
+    console.log(sql(`select title from task order by created_at desc limit 1`));
+};
+```
+
+- `page` and `expect` are Playwright's. `getByTestId` uses `data-test`. Prefer roles and accessible names: a task checkbox is `Complete “<title>”` then `Reopen “<title>”`, a row menu is `More actions for “<title>”`, the composer is labelled `New task`, the rail is `.shell__rail`, the page is `.shell__main`.
+- `session(name, claims)` opens a second signed-in browser, for another account: `claims` is the JSON for the mock sign-in, e.g. `{ email, name }`.
+- `shot(name)` writes `.verify/<name>.png`. A failed run writes `.verify/failure.png`.
+- `sql(query)` runs psql in the database container and returns the result row (`a|b` columns). Also `verify sql "<query>"`. Tables: `app_user`, `task`, `project`, `player`, `greenhouse`, `greenhouse_pot`.
+- Page errors and console errors are printed. Do not use `POST /login/e2e`: it exists only in APP_ENV=test.
+- The Playwright specs in `e2e/tests` target the test stack and cannot run here, but they are good sources for selectors.
+
+## Evidence
+
+Everything goes to `.verify/` at the worktree root (gitignored, never deleted by `down`). A proof has: a screenshot before and after the action, the visible result (rail XP, row state, heading), and the stored value read with `sql`. Exercise the path through the UI, not `/api` calls, and look at the screenshots. The helper hides the Symfony debug toolbar so it neither covers the phone tab bar nor shows in screenshots. Nothing here reaches a real service: sign-in, accounts and email are local mocks.
+
+## Cleanup
+
+```
+.claude/skills/verify-mossydew/scripts/verify down
+```
+
+Runs `docker compose -p verify-mossydew down -v`: removes the containers, network and database volume of this stack only. `vendor/`, `node_modules/`, `e2e/node_modules/` and `.verify/` stay. Run it after a failed attempt too.
+
+## Features
+
+Map of every feature and how to reach it: [features/README.md](features/README.md). One file per feature area, plus ready steps files for the main recipes and `features/tour.mjs`, which visits every screen and dialog (`TOUR_ONLY=<id prefix,...>` runs only matching steps).

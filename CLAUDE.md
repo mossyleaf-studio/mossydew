@@ -96,3 +96,10 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
 ## Git
 
 One commit per feature, conventional messages. No co-author lines.
+
+## Verification
+
+The `verify-mossydew` skill ([SKILL.md](.claude/skills/verify-mossydew/SKILL.md)) drives the app the way a user does and captures proof.
+
+- **Use**: before saying a change works, drive the feature it touches with the matching file in `.claude/skills/verify-mossydew/features/`.
+- **Update**: `features/` lists every feature and every way to reach it. A change that adds, removes, renames or moves anything the user sees or clicks updates it in the same commit.

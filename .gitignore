@@ -57,3 +57,5 @@ phpstan.neon
 /ios/Generated/
 /ios/Team.xcconfig
 ###< ios ###
+
+/.verify/
