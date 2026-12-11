@@ -1,0 +1,45 @@
+# Tasks: rows, menus, editor, subtasks, selection
+
+One task row is drawn the same way on every list. It carries the drop check, the title, tags, and the buttons to plan it, add it to today and open its menu. Subtasks, the editor and the selection bar work from any list.
+
+## Sub-features
+
+- `row-check` the round drop `Complete “<title>”` / `Reopen “<title>”`. A task with open subtasks is locked: `“<title>” completes once its subtasks are done`.
+- `row-title` click or Enter opens the editor.
+- `row-tags` quadrant tag (Water, Plant, Trim, Compost), project name in its colour, planned day, `Due <day>` (red when late), repeat label (`Every week`), duration (ADHD mode), notes icon `Has notes`, `Subtask of “<parent>”`, the subtask chip `2/5`.
+- `row-sun` `Add to today` / `Remove from today`.
+- `row-plan` button `Plan`: `Today`, `Tomorrow`, `Next week`, `Pick a date` (calendar), `Not planned`.
+- `row-menu` button `More actions for “<title>”`: `Edit`, `Add a subtask`, `Make it a standalone task` (subtasks), `Select` / `Deselect`, and the Matrix radios Water, Plant, Trim, Compost, Unsorted. In ADHD mode also `Focus`, `Make it smaller`, `Make it a subtask of…`.
+- `editor` dialog `Edit task`: `Title`, `Notes`, `Project`, `Deadline` (date picker with `Clear the date`), `Subtasks` checklist with `New subtask`, `Repeat` (number and unit day, week, month, year, or `Never`), `Matrix quadrant`, `Duration` chips (ADHD mode), `Delete task` (confirm), `Cancel`, `Save`.
+- `subtasks` inline `Add a subtask` under a row, folding with the chip (`Hide/Show the subtasks of “<title>”`), left and right arrows. Each subtask earns its own reward; the parent completes when the last one is done.
+- `subtask-move` dialog `Move the subtasks too?` with `Move them too` / `Leave them` when moving a task that has open subtasks.
+- `nest-by-drag` dragging a row onto another makes it a subtask.
+- `recurrence` completing a repeating task creates the next occurrence.
+- `selection` `Select` in the row menu, key `x`, or the `Select` button (ADHD mode): checkboxes `Select “<title>”` and the selection bar `N selected` with `Complete`, `Plan`, `Matrix`, `Move`, delete (confirm) and `Deselect all`.
+- `delete` from the editor or the bar, with a toast `“<title>” deleted.` and XP already earned kept.
+- `row-keys` on a focused row: `t` today, `m` tomorrow, `n` next week, `d` pick a date, `e` or Enter edit, `s` add subtask, `x` select, Space complete, left and right arrows fold.
+
+## How to get to it (user POV)
+
+- Every list: Today, Inbox, a project page, Matrix, Upcoming, All tasks, Done (read-only apart from reopen).
+- Keyboard: Tab to a row (rows have tabindex 0), then the keys above.
+- Row menu items `Focus`, `Make it smaller` and `Make it a subtask of…`, the `Duration` chips and the `Select` header button appear only with ADHD mode on.
+- The sun button hides on done rows.
+
+## Driving it with verify
+
+Preconditions: `verify reset`. The tour covers the row parts, the plan popover, the row menu, the editor, `e` and `s`, folding on All tasks, selection with the bar and `Esc`, and delete with its toast.
+
+- **Row.** `.shell__main .task-row` filtered by `hasText`; buttons by name; the popover of `Plan` is not a menu: assert `Plan it for…` and buttons.
+- **Editor.** `getByRole('dialog', { name: 'Edit task' })` with the labels above.
+- **Selection bar.** `.bulk-bar` with the buttons above.
+- **Keys.** `row.focus()` then `page.keyboard.press('e')`.
+- **Stored result.** `select quadrant from task where title = ...` returns `do_first`, `schedule`, `delegate` or `eliminate`.
+- Recipe `matrix.mjs` drives the Water classification from the row menu and checks it on the Matrix.
+
+## Gotchas
+
+- Rows in the Today calm list use drop checks too, but the quick buttons `Do next` and `Tomorrow` replace some actions (ADHD mode).
+- A done row loses the sun, plan and menu buttons.
+- Drag and drop (row onto row, row to quadrant, row to day) is listed but not driven: the tour only checks that rows are draggable.
+- Pick a date, the repeat fields and subtask moving are not driven to the end.

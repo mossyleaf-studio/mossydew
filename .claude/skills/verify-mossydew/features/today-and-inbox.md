@@ -1,0 +1,40 @@
+# Today and Inbox
+
+Today gathers the tasks planned for the day from every project. The Inbox holds tasks without a project. Both have the add-a-task field, and finishing a task earns XP and dew.
+
+## Sub-features
+
+- `today-header` title `Today`, the date and `N tasks left` (in ADHD mode the date only).
+- `today-composer` field `New task` (placeholder `Add a task for today`) and button `Add` (Enter works).
+- `today-list` today's tasks ordered by quadrant, Water first, then Plant, Trim, Compost, unsorted.
+- `today-earlier` `Planned for earlier days` with the button `Move all to today`.
+- `today-done` `Done today`, tasks done today, still reopenable.
+- `today-empty` `Nothing planned today` with a hint about the sun button.
+- `complete` ticking the drop completes the task, shows the `+10 XP` burst and stores XP and dew once. Ticking again reopens it.
+- `inbox-page` title `Inbox`, `Tasks without a project.`, the composer, the list.
+- `inbox-empty` `Your inbox is empty`.
+- `adhd-today` the calm Today: see ADHD mode.
+- `inbox-adhd` the buttons `Sort one at a time` and `Brain dump`: see ADHD mode.
+
+## How to get to it (user POV)
+
+- Today: rail link `Today`, tab `Today`, the logo, `/`, `/today`, `Back to today` on the not-found page, `Back to Today` after Focus.
+- Inbox: rail link or tab `Inbox`, the `Open the inbox` button on an empty Today.
+- `Move all to today`: only while earlier days hold planned tasks (ADHD mode off).
+- A task without a project is created in the Inbox when added from there.
+
+## Driving it with verify
+
+Preconditions: `verify reset`.
+
+- **Recipe `complete-task.mjs`.** Adds a task with `New task`, ticks `Complete “<title>”`, checks the rail burst, the row now reading `Reopen “<title>”`, and `task` plus `player` in the database (`t|10|1`, XP 235 to 245).
+- **Lists.** `.shell__main .task-row` filtered by title. Section titles `Planned for earlier days`, `Done today` are text.
+- **Move all.** Click `Move all to today`: the section disappears.
+- **Inbox.** `/inbox`, add a task, the row shows with no project name.
+- The tour covers the header, the composer, the earlier section, `Move all`, and the Inbox.
+
+## Gotchas
+
+- Completing a task with open subtasks is refused (422): the row's checkbox is locked until its subtasks are done.
+- `Move all to today` changes the demo data for the rest of a run; the tour does it last.
+- Crossing a level opens a dialog that blocks later clicks (see Garden). Run `verify reset` between recipes.

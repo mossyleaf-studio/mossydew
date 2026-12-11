@@ -1,0 +1,41 @@
+# Settings and Credits
+
+Everything the user chooses for their account: the day's time zone, language, sound, optional modes, colours, design and icons, an import, the Injust Release link, the install button, the account, and the credits.
+
+## Sub-features
+
+- `account-email` the subtitle is the account e-mail.
+- `timezone` select `Time zone`: sets when the day starts for Today, streaks and deadlines. Saved with `Time zone saved.`
+- `language` select `Language`: English or French, the whole UI.
+- `sound` switch `Dewdrop sound when a task is done` (browser storage only).
+- `mysteries-switch` switch `Moss Mysteries` (see Mysteries).
+- `adhd-switch` switch `ADHD mode`, the sheet `ADHD mode is on`, the button `What ADHD mode changes` (see ADHD mode).
+- `appearance` `Theme` (Moss, Terracotta, Fjord, Plum, Night), `Design` (Classic, Cozy), `Icons` (Lucide, Phosphor); saved with `Appearance saved.` and applied on all devices.
+- `import` `Import from Super Productivity`: `Choose a backup file…`, result `Imported: N · New projects: N · Already there: N`, `This file is not a Super Productivity backup.`
+- `injust` `Injust Release`: `Not connected.`, `Create a token` / `Replace the token`, `Disconnect`, the address and the token with `Copy` (the token is shown once), status lines `Token ready: waiting for Injust Release to send its tasks.` and `Injust Release last sent its tasks on <moment>...`
+- `install` `Install MossyDew` button, or the manual hint for Safari, Chrome and Edge; `MossyDew is installed on this device.`
+- `manage-account` link `Manage my mossyleaf account`.
+- `sign-out` button `Sign out`, which also ends the mossyleaf session.
+- `credits` link `Credits and licences` opens `/credits`: fonts, icons, libraries, the sound note, and a licence line per moss photo (`Moss photos`). The rail keeps Settings lit.
+
+## How to get to it (user POV)
+
+- Rail `Settings` (`/settings`), the phone drawer, `Turn it on in Settings` on Mysteries.
+- `Credits and licences` at the end of Settings.
+- `What ADHD mode changes` shows only while the mode is on. `Install MossyDew` depends on the browser offering installation.
+
+## Driving it with verify
+
+Preconditions: `verify reset`. The tour covers all of it except the file chooser, sign out and install.
+
+- **Page.** Labels by text; switches by `getByRole('switch', { name })`; selects are `getByRole('combobox')` (first is Time zone, second Language).
+- **Appearance.** `getByRole('radiogroup', { name: 'Theme' | 'Design' | 'Icons' }).getByRole('radio', { name })`; `data-design="cozy"` on `<html>`. The tour restores Moss, Classic, Lucide.
+- **Language.** Choose `Français`, expect the heading `Réglages` or `Paramètres`, choose English back.
+- **Injust.** `Create a token` shows `dt` Address and Token and a `Copy` button, `Disconnect` returns to `Not connected.`
+- **Credits.** Heading `Credits`, text `Moss photos`.
+
+## Gotchas
+
+- The token is shown once; the tour disconnects it again.
+- Switching the language changes the UI at once but not the URLs.
+- `Choose a backup file…`, a real import, `Sign out`, `Manage my mossyleaf account` (leaves the app) and `Install MossyDew` are listed but not driven.
