@@ -7,9 +7,6 @@ namespace DoctrineMigrations;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
-/**
- * Auto-generated Migration: Please modify to your needs!
- */
 final class Version20261006185340 extends AbstractMigration
 {
     public function getDescription(): string
@@ -19,7 +16,6 @@ final class Version20261006185340 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
-        // this up() migration is auto-generated, please modify it to your needs
         $this->addSql('CREATE TABLE app_user (id UUID NOT NULL, email VARCHAR(180) NOT NULL, password_hash VARCHAR(255) DEFAULT NULL, display_name VARCHAR(60) NOT NULL, timezone VARCHAR(64) NOT NULL, language VARCHAR(2) DEFAULT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY (id))');
         $this->addSql('CREATE UNIQUE INDEX UNIQ_88BDF3E9E7927C74 ON app_user (email)');
         $this->addSql('CREATE TABLE cat (id UUID NOT NULL, name VARCHAR(30) NOT NULL, coat VARCHAR(16) NOT NULL, hat VARCHAR(40) DEFAULT NULL, neckwear VARCHAR(40) DEFAULT NULL, toy VARCHAR(40) DEFAULT NULL, backdrop VARCHAR(40) DEFAULT NULL, owner_id UUID NOT NULL, PRIMARY KEY (id))');
@@ -57,7 +53,6 @@ final class Version20261006185340 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
-        // this down() migration is auto-generated, please modify it to your needs
         $this->addSql('ALTER TABLE cat DROP CONSTRAINT FK_9E5E43A87E3C61F9');
         $this->addSql('ALTER TABLE cosmetic_ownership DROP CONSTRAINT FK_2FD7FAA97E3C61F9');
         $this->addSql('ALTER TABLE password_token DROP CONSTRAINT FK_BEAB6C24A76ED395');

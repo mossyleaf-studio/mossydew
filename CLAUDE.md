@@ -16,9 +16,9 @@ Generic Symfony conventions: see `AGENTS.md` (this file wins when they disagree)
 
 ## Stack
 
-- Symfony 8.1, PHP 8.5 (FrankenPHP), Doctrine ORM 3, PostgreSQL 18, ULIDs.
+- Symfony, PHP (FrankenPHP), Doctrine ORM, PostgreSQL, ULIDs.
 - Vue 3 SPA (vue-router) mounted in one Twig shell, bundled by **Vite** through `pentatrion/vite-bundle` (`vite_entry_script_tags('app')`). The sign-in error page is a second entry (`auth`).
-- Tests: PHPUnit 13 (unit + functional, DAMA rollback), Vitest (pure JS modules), Playwright (e2e).
+- Tests: PHPUnit (unit + functional, DAMA rollback), Vitest (pure JS modules), Playwright (e2e).
 
 ## Running things (always in Docker)
 
@@ -58,7 +58,7 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
 
 ## Accounts & security
 
-- **Sign-in = mossyleaf accounts** (Authentik at `accounts.mossyleaf.studio`, project `~/Sites/mossyleaf-studio/accounts`, shared with MossyTrunk): no password, sign-up or invitation code here. Accounts are invited in Authentik and need its `mossydew` group. `/login` redirects there (OIDC code flow + PKCE, `OidcSingleSignOn`), `/login/check` (`AccountsAuthenticator`) exchanges the code, reads userinfo and runs `SignInHandler`: user found by `accountId` (OIDC `sub`), else an existing user with the same email is linked, else a new user + player is created. Config: `ACCOUNTS_URL`, `OIDC_*` env vars.
+- **Sign-in = mossyleaf accounts** (Authentik at `accounts.mossyleaf.studio`, project `~/Sites/mossyleaf-studio/accounts`, shared with MossyTrunk): no password, sign-up or invitation code here. `/login` redirects there (OIDC code flow + PKCE, `OidcSingleSignOn`), `/login/check` (`AccountsAuthenticator`) exchanges the code, reads userinfo and runs `SignInHandler` (rules: `docs/business/accounts.md` A1, A1b). Config: `ACCOUNTS_URL`, `OIDC_*` env vars.
 - Dev and e2e use a mock OIDC server (`oidc` service, http://localhost:8091): type `demo` (fixture account) or any name plus claims `{"email": "…", "name": "…"}` for a new account. PHPUnit uses `Tests\Support\FakeAccounts` (`https://accounts.test`).
 - Session firewall with the `AccountsAuthenticator`, sessions in PostgreSQL (`PdoSessionHandler`), remember-me always on (so phones stay signed in), CSRF logout that also ends the mossyleaf session. The JSON API uses the session cookie; `SameOriginGuard` rejects cross-site writes.
 - Playwright signs in through the test-only `POST /login/e2e` (`Tests\Support\EndToEndSignInController`, routed under `when@test` only, so 404 in dev and prod); `auth.spec.js` keeps the real OIDC flow.
