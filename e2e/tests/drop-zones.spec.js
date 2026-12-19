@@ -246,6 +246,17 @@ test('long project names stay inside the section without horizontal scroll', asy
     expect(await zones(page).evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 });
 
+for (const [width, section] of [[1280, 320], [1440, 480], [1920, 480]]) {
+    test(`at ${width}px the section is ${section}px wide and the page keeps its room`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/inbox');
+
+        expect((await page.locator('.shell__zones').boundingBox()).width).toBe(section);
+        expect((await page.locator('.shell__main').boundingBox()).width).toBeGreaterThanOrEqual(700);
+        expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth)).toBe(true);
+    });
+}
+
 test.describe('narrow windows', () => {
     for (const width of [390, 820, 1100]) {
         test(`${width}px hides the zones and keeps the page as is`, async ({ page }) => {

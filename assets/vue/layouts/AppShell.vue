@@ -116,7 +116,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
 
 <style scoped>
 .shell {
-    --zones-width: 15rem;
+    --zones-width: min(30rem, 100vw - 60rem);
     display: grid;
     grid-template-columns: var(--rail-width) minmax(0, 1fr);
     min-height: 100vh;
