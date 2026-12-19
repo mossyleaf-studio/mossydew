@@ -13,8 +13,10 @@ import { useDates } from '../composables/useDates.js';
 import { useSelection } from '../composables/useSelection.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
 import { useTaskDrag } from '../composables/useTaskDrag.js';
+import { useZoneDrop } from '../composables/useZoneDrop.js';
 import { sortTasks } from '../tasks/compareTasks.js';
 import { addDays } from '../tasks/days.js';
+import { accepts, zoneOfKey } from '../tasks/dropZones.js';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -23,6 +25,7 @@ const api = useApi();
 const dates = useDates();
 const actions = useTaskActions();
 const drag = useTaskDrag();
+const dropOnZone = useZoneDrop();
 
 const view = ref(null);
 const columns = ref([]);
@@ -47,19 +50,41 @@ function shift(days) {
 
 const taskOf = (event) => view.value.tasks.find((candidate) => candidate.id === event.item.dataset.task);
 
-function dragged(event) {
-    const task = taskOf(event);
-    if (task) drag.start(task);
+function elementAt(point) {
+    const spot = point?.changedTouches?.[0] ?? point?.touches?.[0] ?? point;
+    return spot && spot.clientX !== undefined ? document.elementFromPoint(spot.clientX, spot.clientY) : null;
 }
 
-function released() {
-    if (drag.state.zoned) build();
+function track(point) {
+    const key = elementAt(point)?.closest('[data-zone]')?.dataset.zone ?? null;
+    drag.state.over = key && drag.state.task && accepts(drag.state.task, zoneOfKey(key)) ? key : null;
+}
+
+function dragged(event) {
+    const task = taskOf(event);
+    if (!task) return;
+    drag.start(task);
+    document.addEventListener('pointermove', track);
+    document.addEventListener('touchmove', track);
+}
+
+const overZones = (event) => elementAt(event.originalEvent)?.closest('.drop-zones') ?? null;
+
+function released(event) {
+    document.removeEventListener('pointermove', track);
+    document.removeEventListener('touchmove', track);
+    const task = drag.state.task;
+    const handled = drag.state.zoned;
+    const section = overZones(event);
+    const zone = section && elementAt(event.originalEvent).closest('[data-zone]');
     drag.end();
+    if (handled || section) build();
+    if (task && !handled && zone) dropOnZone(task, zoneOfKey(zone.dataset.zone));
 }
 
 function dropped(event, day) {
     const task = taskOf(event);
-    if (task && !drag.state.zoned) actions.plan(task, 'date', day);
+    if (task && !drag.state.zoned && !overZones(event)) actions.plan(task, 'date', day);
 }
 
 function heading(day) {

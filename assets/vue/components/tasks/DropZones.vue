@@ -1,26 +1,21 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useApi } from '../../composables/useApi.js';
 import { useProjects } from '../../composables/useProjects.js';
-import { useTaskActions } from '../../composables/useTaskActions.js';
 import { useTaskDrag } from '../../composables/useTaskDrag.js';
-import { movePayload } from '../../tasks/bulk.js';
-import { accepts, projectZones, quadrantZones, unchanged } from '../../tasks/dropZones.js';
+import { useZoneDrop } from '../../composables/useZoneDrop.js';
+import { accepts, projectZones, quadrantZones, zoneKey as keyOf } from '../../tasks/dropZones.js';
 
 const { t } = useI18n();
-const api = useApi();
-const actions = useTaskActions();
 const drag = useTaskDrag();
+const dropOnZone = useZoneDrop();
 const { projects, byId } = useProjects();
 
-const over = ref(null);
 const zones = computed(() => [
     { id: 'quadrants', label: t('tasks.dropZones.quadrants'), items: quadrantZones },
     { id: 'projects', label: t('tasks.dropZones.projects'), items: projectZones(projects.value) },
 ]);
 
-const keyOf = (zone) => `${zone.kind}:${zone.value ?? ''}`;
 const available = (zone) => drag.state.task !== null && accepts(drag.state.task, zone);
 
 function name(zone) {
@@ -39,23 +34,21 @@ function onDragOver(event, zone) {
     if (!available(zone)) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
-    over.value = keyOf(zone);
+    drag.state.over = keyOf(zone);
 }
 
 function onDragLeave(event, zone) {
-    if (!event.currentTarget.contains(event.relatedTarget) && over.value === keyOf(zone)) over.value = null;
+    if (!event.currentTarget.contains(event.relatedTarget) && drag.state.over === keyOf(zone)) drag.state.over = null;
 }
 
 async function onDrop(event, zone) {
-    over.value = null;
+    drag.state.over = null;
     const task = drag.state.task;
     if (!available(zone)) return;
     event.preventDefault();
     drag.state.zoned = true;
     drag.end();
-    if (unchanged(task, zone)) return;
-    const done = zone.kind === 'quadrant' ? await actions.classify(task, zone.value) : await actions.edit(task, movePayload(task, zone.value));
-    if (done === null) api.refreshAll();
+    await dropOnZone(task, zone);
 }
 </script>
 
@@ -65,7 +58,7 @@ async function onDrop(event, zone) {
             <li
                 v-for="zone in group.items"
                 :key="keyOf(zone)"
-                :class="['drop-zone', `drop-zone--${notch(zone)}`, { 'drop-zone--available': available(zone), 'drop-zone--drop': over === keyOf(zone) }]"
+                :class="['drop-zone', `drop-zone--${notch(zone)}`, { 'drop-zone--available': available(zone), 'drop-zone--drop': drag.state.over === keyOf(zone) }]"
                 :style="style(zone)"
                 :data-zone="keyOf(zone)"
                 @dragover="onDragOver($event, zone)"

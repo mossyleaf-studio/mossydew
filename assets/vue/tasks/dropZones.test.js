@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accepts, projectZones, quadrantZones, unchanged } from './dropZones.js';
+import { accepts, projectZones, quadrantZones, unchanged, zoneKey, zoneOfKey } from './dropZones.js';
 
 describe('drop zones', () => {
     it('lists the four quadrants in order, then no quadrant', () => {
@@ -31,5 +31,11 @@ describe('drop zones', () => {
         expect(unchanged(task, { kind: 'project', value: null })).toBe(false);
         expect(unchanged({ quadrant: null, projectId: null }, { kind: 'quadrant', value: null })).toBe(true);
         expect(unchanged({ quadrant: null, projectId: null }, { kind: 'project', value: null })).toBe(true);
+    });
+
+    it('round-trips a zone through its key', () => {
+        for (const zone of [{ kind: 'quadrant', value: 'schedule' }, { kind: 'quadrant', value: null }, { kind: 'project', value: '01ABC' }, { kind: 'project', value: null }]) {
+            expect(zoneOfKey(zoneKey(zone))).toEqual(zone);
+        }
     });
 });

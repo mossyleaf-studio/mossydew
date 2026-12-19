@@ -134,6 +134,83 @@ test('in Upcoming a zone assigns without replanning and days still replan', asyn
     await expect.poll(async () => (await show(page, created.id)).plannedOn).toBe(parisDay(1));
 });
 
+async function sweep(page, from, via, to) {
+    const center = async (locator) => {
+        await locator.scrollIntoViewIfNeeded();
+        const box = await locator.boundingBox();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const start = await center(from);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    let at = start;
+    for (const stop of via) {
+        const next = await center(stop);
+        await page.mouse.move(next.x, next.y, { steps: 12 });
+        at = next;
+    }
+    const end = await center(to);
+    await page.mouse.move(end.x, end.y, { steps: 12 });
+    await page.mouse.up();
+}
+
+test('in Upcoming a refused subtask released on a project zone after crossing a day is not replanned', async ({ page }) => {
+    const other = await project(page);
+    const parent = await task(page, { plan: 'today' });
+    const child = await create(page, `/api/tasks/${parent.id}/subtasks`, { title: unique('Zone step') });
+    expect((await page.request.post(`/api/tasks/${child.id}/plan`, { data: { when: 'today', date: null } })).ok()).toBeTruthy();
+    await page.goto('/upcoming');
+    const step = page.locator('.upcoming__day--today .task-row', { hasText: child.title });
+    await expect(step).toBeVisible();
+    const writes = [];
+    page.on('request', (request) => { if (request.method() !== 'GET') writes.push(request.url()); });
+
+    await sweep(page, step, [page.locator('.upcoming__day').nth(2).locator('.upcoming__tasks')], zone(page, other.name));
+    await page.waitForTimeout(400);
+
+    expect(writes).toEqual([]);
+    expect((await show(page, child.id)).plannedOn).toBe(parisDay(0));
+    await expect(page.locator('.upcoming__day--today .task-row', { hasText: child.title })).toBeVisible();
+});
+
+test.describe('touch', () => {
+    test.use({ hasTouch: true });
+
+    test('in Upcoming a long-press drag onto a zone assigns it without replanning', async ({ page }) => {
+        const target = await project(page);
+        const created = await task(page, { plan: 'today' });
+        await page.goto('/upcoming');
+        const source = row(page, created.title);
+        await expect(source).toBeVisible();
+        const client = await page.context().newCDPSession(page);
+        const touch = (type, point) => client.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [] });
+        const centre = async (locator) => {
+            const box = await locator.boundingBox();
+            return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        };
+
+        const from = await centre(source);
+        await touch('touchStart', from);
+        await page.waitForTimeout(350);
+        const plant = await centre(zone(page, 'Plant'));
+        for (let step = 1; step <= 12; step++) {
+            await touch('touchMove', { x: from.x + ((plant.x - from.x) * step) / 12, y: from.y + ((plant.y - from.y) * step) / 12 });
+        }
+        await expect(zone(page, 'Plant')).toHaveClass(/drop-zone--drop/);
+        await touch('touchEnd');
+
+        await expect.poll(async () => (await show(page, created.id)).quadrant).toBe('schedule');
+        expect((await show(page, created.id)).plannedOn).toBe(parisDay(0));
+
+        const bottom = await centre(zone(page, target.name));
+        await touch('touchStart', await centre(row(page, created.title)));
+        await page.waitForTimeout(350);
+        await touch('touchMove', bottom);
+        await touch('touchEnd');
+        await expect.poll(async () => (await show(page, created.id)).projectId).toBe(target.id);
+    });
+});
+
 test('a row still drops onto another row to become its subtask', async ({ page }) => {
     const parent = await task(page);
     const child = await task(page);
