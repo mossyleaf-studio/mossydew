@@ -13,6 +13,7 @@ import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
 import { adhdMode, chooseAdhdMode } from '../composables/useAdhdMode.js';
 import { useApi } from '../composables/useApi.js';
+import { dropZones } from '../composables/useDropZones.js';
 import { useInstall } from '../composables/useInstall.js';
 import { chooseMysteries, mysteriesEnabled } from '../composables/useMysteries.js';
 import { useSession } from '../composables/useSession.js';
@@ -108,6 +109,13 @@ function returnFromAdhdIntro(event) {
                     <SwitchRoot :model-value="sound" class="switch" @update:model-value="toggleSound"><SwitchThumb class="switch__thumb" /></SwitchRoot>
                     <span>{{ t('settings.sound') }}</span>
                 </label>
+                <div class="settings__switch settings__switch--hinted">
+                    <SwitchRoot id="settings-drop-zones" v-model="dropZones" class="switch" aria-describedby="settings-drop-zones-hint"><SwitchThumb class="switch__thumb" /></SwitchRoot>
+                    <span class="settings__switch-text">
+                        <label for="settings-drop-zones" class="settings__switch-label">{{ t('settings.dropZones') }}</label>
+                        <span id="settings-drop-zones-hint" class="settings__hint">{{ t('settings.dropZonesHint') }}</span>
+                    </span>
+                </div>
                 <div class="settings__switch settings__switch--hinted">
                     <SwitchRoot id="settings-mysteries" :model-value="mysteriesEnabled" class="switch" aria-describedby="settings-mysteries-hint" @update:model-value="toggleMysteries"><SwitchThumb class="switch__thumb" /></SwitchRoot>
                     <span class="settings__switch-text">

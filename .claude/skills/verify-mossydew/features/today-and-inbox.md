@@ -12,6 +12,7 @@ Today gathers the tasks planned for the day from every project. The Inbox holds 
 - `today-empty` `Nothing planned today` with a hint about the sun button.
 - `complete` ticking the drop completes the task, shows the `+10 XP` burst and stores XP and dew once. Ticking again reopens it.
 - `inbox-page` title `Inbox`, `Tasks without a project.`, the composer, the list.
+- `drop-zones` the side section `Drop zones` (landmark), only on windows at least 80rem wide: lists `Quadrants` (Water, Plant, Trim, Compost, `No quadrant`) and `Projects` (every project, `No project`); drag a task onto a zone to classify or move it. Same on the Inbox, project pages and Upcoming; hidden elsewhere and below 80rem.
 - `inbox-empty` `Your inbox is empty`.
 - `adhd-today` the calm Today: see ADHD mode.
 - `inbox-adhd` the buttons `Sort one at a time` and `Brain dump`: see ADHD mode.
@@ -31,6 +32,7 @@ Preconditions: `verify reset`.
 - **Lists.** `.shell__main .task-row` filtered by title. Section titles `Planned for earlier days`, `Done today` are text.
 - **Move all.** Click `Move all to today`: the section disappears.
 - **Inbox.** `/inbox`, add a task, the row shows with no project name.
+- **Drop zones.** Open `/` at 1440 px wide: `.drop-zone` items inside the `Drop zones` aside, `.drop-zone--drop` under the pointer while dragging. Needs real drag and drop (`dragTo`), which the tour does not drive; e2e `drop-zones.spec.js` does.
 - The tour covers the header, the composer, the earlier section, `Move all`, and the Inbox.
 
 ## Gotchas

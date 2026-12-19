@@ -12,8 +12,11 @@ import { useApi } from '../composables/useApi.js';
 import { useDates } from '../composables/useDates.js';
 import { useSelection } from '../composables/useSelection.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
+import { useTaskDrag } from '../composables/useTaskDrag.js';
+import { useZoneDrop } from '../composables/useZoneDrop.js';
 import { sortTasks } from '../tasks/compareTasks.js';
 import { addDays } from '../tasks/days.js';
+import { accepts, zoneOfKey } from '../tasks/dropZones.js';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -21,6 +24,8 @@ const router = useRouter();
 const api = useApi();
 const dates = useDates();
 const actions = useTaskActions();
+const drag = useTaskDrag();
+const dropOnZone = useZoneDrop();
 
 const view = ref(null);
 const columns = ref([]);
@@ -31,19 +36,55 @@ watch(from, (day) => {
     api.load(day ? `/api/tasks/upcoming?from=${day}` : '/api/tasks/upcoming', view);
 }, { immediate: true });
 
-watch(view, (value) => {
-    if (!value) return;
-    columns.value = value.days.map((day) => ({ day, tasks: sortTasks(value.tasks.filter((task) => (task.plannedOn ?? task.dueOn) === day)) }));
-}, { immediate: true });
+function build() {
+    if (!view.value) return;
+    columns.value = view.value.days.map((day) => ({ day, tasks: sortTasks(view.value.tasks.filter((task) => (task.plannedOn ?? task.dueOn) === day)) }));
+}
+
+watch(view, build, { immediate: true });
 
 function shift(days) {
     const start = addDays(view.value.days[0], days);
     router.replace({ query: start === view.value.today ? {} : { from: start } });
 }
 
+const taskOf = (event) => view.value.tasks.find((candidate) => candidate.id === event.item.dataset.task);
+
+function elementAt(point) {
+    const spot = point?.changedTouches?.[0] ?? point?.touches?.[0] ?? point;
+    return spot && spot.clientX !== undefined ? document.elementFromPoint(spot.clientX, spot.clientY) : null;
+}
+
+function track(point) {
+    const key = elementAt(point)?.closest('[data-zone]')?.dataset.zone ?? null;
+    drag.state.over = key && drag.state.task && accepts(drag.state.task, zoneOfKey(key)) ? key : null;
+}
+
+function dragged(event) {
+    const task = taskOf(event);
+    if (!task) return;
+    drag.start(task);
+    document.addEventListener('pointermove', track);
+    document.addEventListener('touchmove', track);
+}
+
+const overZones = (event) => elementAt(event.originalEvent)?.closest('.drop-zones') ?? null;
+
+function released(event) {
+    document.removeEventListener('pointermove', track);
+    document.removeEventListener('touchmove', track);
+    const task = drag.state.task;
+    const handled = drag.state.zoned;
+    const section = overZones(event);
+    const zone = section && elementAt(event.originalEvent).closest('[data-zone]');
+    drag.end();
+    if (handled || section) build();
+    if (task && !handled && zone) dropOnZone(task, zoneOfKey(zone.dataset.zone));
+}
+
 function dropped(event, day) {
-    const task = view.value.tasks.find((candidate) => candidate.id === event.item.dataset.task);
-    if (task) actions.plan(task, 'date', day);
+    const task = taskOf(event);
+    if (task && !drag.state.zoned && !overZones(event)) actions.plan(task, 'date', day);
 }
 
 function heading(day) {
@@ -77,6 +118,8 @@ const selection = useSelection();
                     :delay-on-touch-only="true"
                     :disabled="selection.count.value > 0"
                     ghost-class="upcoming__ghost"
+                    @start="dragged"
+                    @end="released"
                     @add="(event) => dropped(event, column.day)"
                 >
                     <TaskRow v-for="task in column.tasks" :key="task.id" :task="task" :show-planned="false" />

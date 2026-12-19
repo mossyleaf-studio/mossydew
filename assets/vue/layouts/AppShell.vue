@@ -12,11 +12,13 @@ import SectionTabs from '../components/nav/SectionTabs.vue';
 import { entryOf } from '../components/nav/sections.js';
 import ProjectEditor from '../components/projects/ProjectEditor.vue';
 import BulkBar from '../components/tasks/BulkBar.vue';
+import DropZones from '../components/tasks/DropZones.vue';
 import ParentSheet from '../components/tasks/ParentSheet.vue';
 import StepSheet from '../components/tasks/StepSheet.vue';
 import SubtaskMoveDialog from '../components/tasks/SubtaskMoveDialog.vue';
 import TaskEditor from '../components/tasks/TaskEditor.vue';
 import ToastHost from '../components/ui/ToastHost.vue';
+import { dropZones } from '../composables/useDropZones.js';
 import { usePlayer } from '../composables/usePlayer.js';
 import { useProjects } from '../composables/useProjects.js';
 import { useSelection } from '../composables/useSelection.js';
@@ -47,6 +49,8 @@ const TABS = [
 ];
 
 const tabActive = (tab) => entryOf(route.path) === tab.to;
+const ZONE_ROUTES = ['today', 'inbox', 'project', 'upcoming'];
+const zonesShown = computed(() => dropZones.value && ZONE_ROUTES.includes(route.name));
 const elsewhere = computed(() => !TABS.some(tabActive));
 
 function focusComposer(event) {
@@ -70,7 +74,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
 <template>
     <ConfigProvider :locale="intlLocale()">
         <TooltipProvider :delay-duration="400">
-            <div class="shell" :class="{ 'shell--bare': route.name === 'focus' }">
+            <div class="shell" :class="{ 'shell--bare': route.name === 'focus', 'shell--zones': zonesShown }">
                 <a class="shell__skip" href="#main">{{ t('nav.skip') }}</a>
                 <nav class="shell__rail" :aria-label="t('nav.label')">
                     <NavMenu @new-project="creatingProject = true"><PlayerProgress /></NavMenu>
@@ -81,6 +85,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
                     <SectionTabs />
                     <RouterView />
                 </main>
+
+                <div v-if="zonesShown" class="shell__zones"><DropZones /></div>
 
                 <nav class="shell__tabs" :aria-label="t('nav.label')">
                     <RouterLink v-for="tab in TABS" :key="tab.to" :to="tab.to" :class="['shell__tab', { 'shell__tab--active': tabActive(tab) }]" active-class="" exact-active-class="">
@@ -110,6 +116,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
 
 <style scoped>
 .shell {
+    --zones-width: 15rem;
     display: grid;
     grid-template-columns: var(--rail-width) minmax(0, 1fr);
     min-height: 100vh;
@@ -138,11 +145,18 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
 
 .shell__strip { display: none; }
 
+.shell__zones { display: none; }
+
 .shell__tabs { display: none; }
 
 @media (min-width: 48.0625rem) {
     .shell { grid-template-rows: minmax(0, 1fr); height: 100dvh; min-height: 0; overflow: hidden; }
     .shell__main { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; padding-bottom: calc(var(--space-7) + env(safe-area-inset-bottom)); }
+}
+
+@media (min-width: 80rem) {
+    .shell--zones { grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--zones-width); }
+    .shell__zones { display: block; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; padding: var(--space-6) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom)) 0; }
 }
 
 @media (max-width: 72rem) {

@@ -120,5 +120,12 @@
         "hoursMinutes": "{hours} h {minutes} min",
         "halfDay": "Half a day",
         "takes": "Takes about {duration}"
+    },
+    "dropZones": {
+        "label": "Drop zones",
+        "quadrants": "Quadrants",
+        "projects": "Projects",
+        "noQuadrant": "No quadrant",
+        "noProject": "No project"
     }
 }

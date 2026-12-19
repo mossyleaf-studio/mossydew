@@ -1,6 +1,6 @@
 # Settings and Credits
 
-Everything the user chooses for their account: the day's time zone, language, sound, optional modes, colours, design and icons, an import, the Injust Release link, the install button, the account, and the credits.
+Everything the user chooses for their account: the day's time zone, language, sound, drop zones, optional modes, colours, design and icons, an import, the Injust Release link, the install button, the account, and the credits.
 
 ## Sub-features
 
@@ -8,6 +8,7 @@ Everything the user chooses for their account: the day's time zone, language, so
 - `timezone` select `Time zone`: sets when the day starts for Today, streaks and deadlines. Saved with `Time zone saved.`
 - `language` select `Language`: English or French, the whole UI.
 - `sound` switch `Dewdrop sound when a task is done` (browser storage only).
+- `drop-zones-switch` switch `Drop zones` with the hint `Drag a task onto a quadrant or a project from a side panel, on wide screens.`: on by default, hides the side section of drop zones, browser storage only.
 - `mysteries-switch` switch `Moss Mysteries` (see Mysteries).
 - `adhd-switch` switch `ADHD mode`, the sheet `ADHD mode is on`, the button `What ADHD mode changes` (see ADHD mode).
 - `appearance` `Theme` (Moss, Terracotta, Fjord, Plum, Night), `Design` (Classic, Cozy), `Icons` (Lucide, Phosphor); saved with `Appearance saved.` and applied on all devices.
