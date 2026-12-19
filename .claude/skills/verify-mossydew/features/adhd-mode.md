@@ -39,7 +39,7 @@ A per-user switch in Settings, off by default. When on, Today becomes a calm scr
 
 Preconditions: `verify reset`. Switch the mode on first.
 
-- **Recipe `adhd-mode.mjs`.** Switch on, dialog, Next up card, switch off, `app_user.adhd_mode` `f`, `t`, `f`.
+- **Recipe `adhd-mode.mjs`.** Switch on, dialog, Next up card, switch off, `app_user.settings->>'adhdMode'` `false`, `true`, `false`.
 - **Tour.** Drives switch and both sheets, Next up and Swap, header buttons, low-energy pressed state, Fresh start sheet and undo, brain dump to Sort the inbox, the sort page and its Optional fold, the Inbox buttons, the row menu extras, the step sheet and parent sheet, an estimate and the budget line, select mode with `Undo`, Focus with timer, stuck sheet, `Not now` menu and `Done`, the missing-task page, then switches the mode off.
 - Handles: `.next-up`, `.bulk-bar`, sheets are dialogs; `data-adhd` on `<html>`.
 

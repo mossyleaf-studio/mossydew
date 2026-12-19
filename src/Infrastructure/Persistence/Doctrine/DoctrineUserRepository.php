@@ -7,6 +7,7 @@ namespace App\Infrastructure\Persistence\Doctrine;
 use App\Domain\Identity\User;
 use App\Domain\Identity\UserRepository;
 use App\Domain\Shared\Exception\NotFound;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Ulid;
 
@@ -24,6 +25,11 @@ final readonly class DoctrineUserRepository implements UserRepository
     public function get(Ulid $id): User
     {
         return $this->entityManager->find(User::class, $id) ?? throw new NotFound('user', (string) $id);
+    }
+
+    public function lockedGet(Ulid $id): User
+    {
+        return $this->entityManager->find(User::class, $id, LockMode::PESSIMISTIC_WRITE) ?? throw new NotFound('user', (string) $id);
     }
 
     public function findByEmail(string $email): ?User

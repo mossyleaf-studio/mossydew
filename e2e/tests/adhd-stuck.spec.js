@@ -268,7 +268,7 @@ test.describe("I'm stuck", () => {
 
     test('French', async ({ page }) => {
         const { id } = await setup(page);
-        await page.evaluate(() => fetch('/api/me/language', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'fr' }) }));
+        await page.evaluate(() => fetch('/api/me/settings', { method: 'PATCH', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'fr' }) }));
         await page.goto(`/focus/${id}`);
         await page.getByRole('button', { name: 'Je bloque' }).click();
         const dialog = page.getByRole('dialog', { name: 'Je bloque' });

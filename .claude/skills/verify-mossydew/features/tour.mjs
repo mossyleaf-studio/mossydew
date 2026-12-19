@@ -24,7 +24,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await go('/settings');
         const toggle = page.getByRole('switch', { name });
         if ((await toggle.isChecked()) === on) return;
-        const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/api/me/'));
+        const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().endsWith('/api/me/settings'));
         await toggle.click();
         await saved;
         const dialog = page.getByRole('dialog', { name: 'ADHD mode is on' });
@@ -349,7 +349,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
     await step('adhd-switch-on-with-intro', async () => {
         await go('/settings');
         const toggle = page.getByRole('switch', { name: 'ADHD mode' });
-        const saved = page.waitForResponse((r) => r.url().endsWith('/api/me/adhd-mode'));
+        const saved = page.waitForResponse((r) => r.url().endsWith('/api/me/settings'));
         await toggle.click();
         await saved;
         const dialog = page.getByRole('dialog', { name: 'ADHD mode is on' });
@@ -522,7 +522,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
     });
     await step('adhd-switch-off', async () => {
         await go('/settings');
-        const saved = page.waitForResponse((r) => r.url().endsWith('/api/me/adhd-mode'));
+        const saved = page.waitForResponse((r) => r.url().endsWith('/api/me/settings'));
         await page.getByRole('switch', { name: 'ADHD mode' }).click();
         await saved;
         await expect(page.locator('html')).not.toHaveAttribute('data-adhd');
@@ -631,7 +631,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
     });
     await step('mysteries-case', async () => {
         await go('/settings');
-        const saved = page.waitForResponse((r) => r.url().endsWith('/api/me/mysteries'));
+        const saved = page.waitForResponse((r) => r.url().endsWith('/api/me/settings'));
         await page.getByRole('switch', { name: 'Moss Mysteries' }).click();
         await saved;
         await go('/mysteries');
@@ -678,7 +678,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
     });
     await step('mysteries-switch-off-keeps-case', async () => {
         await go('/settings');
-        const saved = page.waitForResponse((r) => r.url().endsWith('/api/me/mysteries'));
+        const saved = page.waitForResponse((r) => r.url().endsWith('/api/me/settings'));
         await page.getByRole('switch', { name: 'Moss Mysteries' }).click();
         await saved;
         await go('/mysteries');

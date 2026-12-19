@@ -7,7 +7,7 @@ const strip = (page) => page.locator('.section-tabs');
 const FORMER = ['Upcoming', 'Matrix', 'All tasks', 'Done', 'Herbarium', 'Greenhouse', 'Achievements', 'Statistics', 'Mysteries'];
 
 async function mysteriesOn(page) {
-    expect((await page.request.put('/api/me/mysteries', { data: { enabled: true } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { mysteries: true } })).ok()).toBeTruthy();
     await page.reload();
 }
 
@@ -139,7 +139,7 @@ test('the projects group folds, remembers it, and keeps the current project', as
 
 test('the rail and the strip speak French', async ({ page }) => {
     await freshAccount(page);
-    expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { language: 'fr' } })).ok()).toBeTruthy();
     await page.reload();
     await expect(rail(page).getByTestId('nav-entry')).toHaveText(['Aujourd’hui', 'Boîte de réception', 'Tâches', 'Jardin', 'Progression', 'Amis', 'Réglages']);
     await expect(rail(page).getByRole('link', { name: 'Tous les projets' })).toBeVisible();

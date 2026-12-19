@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Api;
 
 use App\Domain\Gamification\PlayerRepository;
+use App\Domain\Identity\Settings;
 use App\Domain\Shared\Day;
 use App\Infrastructure\Security\SecurityUser;
 use App\Tests\Support\FreezesClock;
@@ -70,7 +71,7 @@ final class HistoryApiTest extends WebTestCase
     {
         $client = self::signedInClient();
         $user = self::createUser();
-        $user->useAdhdMode(true);
+        $user->configure(new Settings(adhdMode: true));
         self::getContainer()->get(PlayerRepository::class)->of($user)->recordActivity(Day::of('2026-10-05'));
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         $client->loginUser(SecurityUser::fromUser($user));

@@ -21,7 +21,7 @@ export async function seedTasks(page, count, data) {
 }
 
 export async function adhdOn(page) {
-    expect((await page.request.put('/api/me/adhd-mode', { data: { enabled: true } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { adhdMode: true } })).ok()).toBeTruthy();
 }
 
 export const rail = (page) => page.locator('.shell__rail');

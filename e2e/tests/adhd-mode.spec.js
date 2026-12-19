@@ -13,7 +13,7 @@ test('ADHD mode is off until switched on in Settings and stays as chosen after a
     const toggle = page.getByRole('switch', { name: 'ADHD mode' });
     await expect(toggle).not.toBeChecked();
 
-    const savedOn = page.waitForResponse((response) => response.url().endsWith('/api/me/adhd-mode'));
+    const savedOn = page.waitForResponse((response) => response.url().endsWith('/api/me/settings'));
     await toggle.click();
     await savedOn;
     await page.getByRole('dialog', { name: 'ADHD mode is on' }).getByRole('button', { name: 'Got it' }).click();
@@ -24,7 +24,7 @@ test('ADHD mode is off until switched on in Settings and stays as chosen after a
     await expect(toggle).toBeChecked();
     await expect(html).toHaveAttribute('data-adhd', 'on');
 
-    const savedOff = page.waitForResponse((response) => response.url().endsWith('/api/me/adhd-mode'));
+    const savedOff = page.waitForResponse((response) => response.url().endsWith('/api/me/settings'));
     await toggle.click();
     await expect(toggle).not.toBeChecked();
     await savedOff;
@@ -38,7 +38,7 @@ test('ADHD mode is off until switched on in Settings and stays as chosen after a
 const HINT = 'Next up, a Focus screen, Brain dump, a lighter day and no guilt for what slipped.';
 const intro = (page, name = 'ADHD mode is on') => page.getByRole('dialog', { name });
 const gotIt = (page) => intro(page).getByRole('button', { name: 'Got it' });
-const modeSaved = (page) => page.waitForResponse((response) => response.url().endsWith('/api/me/adhd-mode'));
+const modeSaved = (page) => page.waitForResponse((response) => response.url().endsWith('/api/me/settings'));
 
 test.describe('ADHD mode intro (AD16)', () => {
     test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true });
@@ -104,7 +104,7 @@ test.describe('ADHD mode intro (AD16)', () => {
     test('a failed save flips the switch back, shows the error and no intro', async ({ page }) => {
         await freshAccount(page);
         await page.goto('/settings');
-        await page.route('**/api/me/adhd-mode', (route) => route.fulfill({ status: 500 }));
+        await page.route('**/api/me/settings', (route) => route.fulfill({ status: 500 }));
         const toggle = page.getByRole('switch', { name: 'ADHD mode' });
         await toggle.click();
         await expect(page.getByTestId('toast').first()).toBeVisible();
@@ -114,7 +114,7 @@ test.describe('ADHD mode intro (AD16)', () => {
 
     test('What ADHD mode changes reopens the same sheet, is touch-sized and gets focus back', async ({ page }) => {
         await freshAccount(page);
-        expect((await page.request.put('/api/me/adhd-mode', { data: { enabled: true } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { adhdMode: true } })).ok()).toBeTruthy();
         await page.goto('/');
         await expect(intro(page)).toHaveCount(0);
         await page.goto('/settings');
@@ -136,7 +136,7 @@ for (const viewport of [{ width: 820, height: 1180 }, { width: 1180, height: 820
         test(`the intro fits ${viewport.width}x${viewport.height} in ${language} without scrolling`, async ({ page }) => {
             await page.setViewportSize(viewport);
             await freshAccount(page);
-            expect((await page.request.put('/api/me/adhd-mode', { data: { enabled: true } })).ok()).toBeTruthy();
+            expect((await page.request.patch('/api/me/settings', { data: { adhdMode: true } })).ok()).toBeTruthy();
             await page.goto('/settings');
             await page.context().addCookies([{ name: 'locale', value: language, url: page.url() }]);
             await page.reload();

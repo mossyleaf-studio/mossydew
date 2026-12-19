@@ -15,6 +15,7 @@ use App\Domain\Gamification\Herbarium\SpeciesCatalog;
 use App\Domain\Gamification\Herbarium\Specimen;
 use App\Domain\Gamification\PlayerRepository;
 use App\Domain\Gamification\Reward;
+use App\Domain\Identity\Settings;
 use App\Domain\Identity\User;
 use App\Domain\Planning\Quadrant;
 use App\Domain\Shared\Day;
@@ -264,7 +265,7 @@ final class CompleteTaskTest extends KernelTestCase
 
     private function useAdhdMode(): void
     {
-        $this->user->useAdhdMode(true);
+        $this->user->configure(new Settings($this->user->settings()->timezone, adhdMode: true));
         self::getContainer()->get(EntityManagerInterface::class)->flush();
     }
 

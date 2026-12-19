@@ -18,7 +18,7 @@ async function seed(page, title, data = {}) {
 }
 
 async function adhdOn(page) {
-    expect((await page.request.put('/api/me/adhd-mode', { data: { enabled: true } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { adhdMode: true } })).ok()).toBeTruthy();
     await page.goto('/');
 }
 

@@ -25,7 +25,7 @@ final readonly class ListWidgetTasksHandler
     {
         $today = $this->today->date();
         $user = $this->currentUser->get();
-        $theme = $user->theme();
+        $theme = $user->settings()->theme;
         $open = $this->tasks->openForDay($today);
 
         return new WidgetView(
@@ -35,7 +35,7 @@ final readonly class ListWidgetTasksHandler
                 ...self::nested($open),
                 ...self::nested($this->tasks->completedBetween(Day::startOf($today, $user->zone()), Day::startOf($today->modify('+1 day'), $user->zone()))),
             ],
-            $user->usesAdhdMode() ? array_map(WidgetNextView::of(...), \array_slice($this->policy->suggest($open, $today), 0, 3)) : null,
+            $user->settings()->adhdMode ? array_map(WidgetNextView::of(...), \array_slice($this->policy->suggest($open, $today), 0, 3)) : null,
         );
     }
 

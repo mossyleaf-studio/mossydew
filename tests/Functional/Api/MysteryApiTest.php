@@ -230,7 +230,7 @@ final class MysteryApiTest extends WebTestCase
 
         self::assertSame(0, self::completeATask($client));
 
-        $client->jsonRequest('PUT', '/api/me/mysteries', ['enabled' => true]);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['mysteries' => true]);
         self::assertResponseStatusCodeSame(204);
         self::assertSame(1, self::completeATask($client));
 
@@ -240,7 +240,7 @@ final class MysteryApiTest extends WebTestCase
         self::assertSame($hidden - 1, Json::int($case, 'hiddenClues'));
         self::assertNotSame('alone_with_murderer', Json::string($case, 'clues', 1, 'kind'));
 
-        $client->jsonRequest('PUT', '/api/me/mysteries', ['enabled' => false]);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['mysteries' => false]);
         self::assertSame(0, self::completeATask($client));
     }
 
