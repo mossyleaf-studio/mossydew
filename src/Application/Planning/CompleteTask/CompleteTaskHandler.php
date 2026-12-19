@@ -20,8 +20,10 @@ use App\Application\Transaction;
 use App\Domain\Gamification\Greenhouse\DewGain;
 use App\Domain\Gamification\Herbarium\Species;
 use App\Domain\Gamification\PlayerRepository;
+use App\Domain\Gamification\Reward;
 use App\Domain\Gamification\RewardPolicy;
 use App\Domain\Planning\Injust\InjustEventType;
+use App\Domain\Planning\Task;
 use App\Domain\Planning\TaskRepository;
 use Symfony\Component\Uid\Ulid;
 
@@ -48,43 +50,44 @@ final readonly class CompleteTaskHandler
 
     public function __invoke(Ulid $id): CompletionView
     {
-        $task = $this->tasks->get($id);
-        $today = $this->today->date();
-        $completed = $task->complete($this->today->now());
+        $user = $this->currentUser->get();
+        [$task, $reward, $leveledUpTo, $newSpecies, $dew, $goalsReached, $cluesRevealed] = $this->atomicChange->apply(
+            /** @return array{Task, ?Reward, ?int, list<Species>, ?DewGain, list<string>, int} */
+            function () use ($id, $user): array {
+                $player = $this->players->lockedOf($user);
+                $task = $this->tasks->get($id);
+                $today = $this->today->date();
+                $completed = $task->complete($this->today->now());
 
-        $reward = null;
-        $leveledUpTo = null;
-        $newSpecies = [];
-        $rewarded = [];
-        $player = $this->players->of($this->currentUser->get());
-        foreach ($completed as $done) {
-            ($this->continueSeries)($done);
-            $this->injust->record($done, InjustEventType::Done);
-            if (!$done->claimReward($this->today->now())) {
-                continue;
-            }
-            $rewarded[] = $done;
-            $player->recordActivity($today);
-            $earned = $this->policy->rewardFor($done, $today, $player->streak()->current);
-            $done->creditXp($earned->xp);
-            $reward = null === $reward ? $earned : $reward->plus($earned);
-        }
-        if (null !== $reward) {
-            $levelBefore = $player->highestLevel();
-            $leveledUpTo = $player->earn($reward);
-            if (null !== $leveledUpTo) {
-                $newSpecies = ($this->collectSpecies)($player->owner(), $leveledUpTo - $levelBefore);
-            }
-        }
-        [$dew, $goalsReached, $cluesRevealed] = $this->atomicChange->apply(
-            /** @return array{?DewGain, list<string>, int} */
-            function () use ($player, $rewarded): array {
-                $goalsReached = ($this->advanceGoals)($player->owner(), \count($rewarded));
-                $dew = ($this->gatherTaskDew)($player->owner(), $rewarded);
-                $cluesRevealed = ($this->revealClues)($player->owner(), $rewarded);
+                $reward = null;
+                $leveledUpTo = null;
+                $newSpecies = [];
+                $rewarded = [];
+                foreach ($completed as $done) {
+                    ($this->continueSeries)($done);
+                    $this->injust->record($done, InjustEventType::Done);
+                    if (!$done->claimReward($this->today->now())) {
+                        continue;
+                    }
+                    $rewarded[] = $done;
+                    $player->recordActivity($today);
+                    $earned = $this->policy->rewardFor($done, $today, $player->streak()->current);
+                    $done->creditXp($earned->xp);
+                    $reward = null === $reward ? $earned : $reward->plus($earned);
+                }
+                if (null !== $reward) {
+                    $levelBefore = $player->highestLevel();
+                    $leveledUpTo = $player->earn($reward);
+                    if (null !== $leveledUpTo) {
+                        $newSpecies = ($this->collectSpecies)($player->owner(), $leveledUpTo - $levelBefore);
+                    }
+                }
+                $goalsReached = ($this->advanceGoals)($user, \count($rewarded));
+                $dew = ($this->gatherTaskDew)($user, $rewarded);
+                $cluesRevealed = ($this->revealClues)($user, $rewarded);
                 $this->transaction->commit();
 
-                return [$dew, $goalsReached, $cluesRevealed];
+                return [$task, $reward, $leveledUpTo, $newSpecies, $dew, $goalsReached, $cluesRevealed];
             },
         );
         ($this->achievements)();
