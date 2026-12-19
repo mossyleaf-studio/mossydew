@@ -40,7 +40,7 @@ const expectClose = (actual, expected) => expect(Math.abs(actual - expected)).to
 test.describe('1440x900', () => {
     test.use({ viewport: { width: 1440, height: 900 } });
 
-    test('the list column is 60rem and left-aligned, ADHD mode off and on', async ({ page }) => {
+    test('the list column is 60rem, or the room the drop zones leave, and left-aligned, ADHD mode off and on', async ({ page }) => {
         const project = await seedList(page);
         const paths = ['/', '/inbox', '/upcoming', `/projects/${project}`, '/done', '/projects'];
 
@@ -49,7 +49,7 @@ test.describe('1440x900', () => {
             for (const path of paths) {
                 const { left, width } = await measure(page, path);
                 const box = await contentBox(page);
-                expectClose(width, 60 * (await rem(page)));
+                expectClose(width, Math.min(60 * (await rem(page)), box.width));
                 expectClose(left, box.left);
             }
         }

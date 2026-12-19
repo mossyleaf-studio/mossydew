@@ -6,6 +6,8 @@
     "timezoneSaved": "Fuseau horaire enregistré.",
     "language": "Langue",
     "sound": "Son de goutte quand une tâche est faite",
+    "dropZones": "Zones de dépôt",
+    "dropZonesHint": "Glissez une tâche sur un quadrant ou un projet depuis un panneau latéral, sur grand écran.",
     "mysteries": "Mystères moussus",
     "mysteriesHint": "Une énigme de logique : chaque tâche terminée révèle un indice. La désactiver arrête les nouveaux indices et garde votre affaire en cours.",
     "adhdMode": "Mode TDAH",

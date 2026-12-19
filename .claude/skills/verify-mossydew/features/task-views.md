@@ -9,6 +9,7 @@ Four views of the same tasks under the rail entry Tasks, with the section tabs M
 - `matrix-unsorted` the `Unsorted` tray, only while tasks have no quadrant.
 - `matrix-drag` dragging a task into a box classifies it and orders it.
 - `upcoming` title `Upcoming`: seven day columns, `Previous week`, `Next week`, `This week` (only away from this week), `Nothing planned` on empty days, drag a task to another day to plan it.
+- `upcoming-drop-zones` the side section of quadrant and project zones also sits beside the day columns; dropping a task on a zone assigns it without replanning (see Today and Inbox).
 - `all-tasks` title `All tasks`: `N open: X tasks and Y subtasks.`, one block per project plus the inbox, `Show all N` / `Show fewer`, `Nothing left to do`.
 - `done` title `Done`: the last 30 days grouped by day, `Show older`, `Nothing done yet`, `A quiet month`; the drop reopens a task.
 

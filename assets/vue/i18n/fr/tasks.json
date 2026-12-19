@@ -120,5 +120,12 @@
         "hoursMinutes": "{hours} h {padded}",
         "halfDay": "Demi-journée",
         "takes": "Environ {duration}"
+    },
+    "dropZones": {
+        "label": "Zones de dépôt",
+        "quadrants": "Quadrants",
+        "projects": "Projets",
+        "noQuadrant": "Aucun quadrant",
+        "noProject": "Aucun projet"
     }
 }

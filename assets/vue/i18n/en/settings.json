@@ -6,6 +6,8 @@
     "timezoneSaved": "Time zone saved.",
     "language": "Language",
     "sound": "Dewdrop sound when a task is done",
+    "dropZones": "Drop zones",
+    "dropZonesHint": "Drag a task onto a quadrant or a project from a side panel, on wide screens.",
     "mysteries": "Moss Mysteries",
     "mysteriesHint": "A logic puzzle: each task you complete reveals one clue. Turning it off stops new clues and keeps your open case.",
     "adhdMode": "ADHD mode",

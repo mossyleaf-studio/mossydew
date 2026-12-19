@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { accepts, projectZones, quadrantZones, unchanged } from './dropZones.js';
+
+describe('drop zones', () => {
+    it('lists the four quadrants in order, then no quadrant', () => {
+        expect(quadrantZones.map((zone) => zone.value)).toEqual(['do_first', 'schedule', 'delegate', 'eliminate', null]);
+    });
+
+    it('lists the projects in their order, then no project', () => {
+        const zones = projectZones([{ id: 'b' }, { id: 'a' }]);
+
+        expect(zones.map((zone) => zone.value)).toEqual(['b', 'a', null]);
+        expect(zones.every((zone) => zone.kind === 'project')).toBe(true);
+    });
+
+    it('refuses a subtask on a project zone only', () => {
+        const subtask = { parentId: 'p' };
+
+        expect(accepts(subtask, { kind: 'project', value: 'a' })).toBe(false);
+        expect(accepts(subtask, { kind: 'project', value: null })).toBe(false);
+        expect(accepts(subtask, { kind: 'quadrant', value: 'schedule' })).toBe(true);
+        expect(accepts({ parentId: null }, { kind: 'project', value: 'a' })).toBe(true);
+    });
+
+    it('spots the value the task already has', () => {
+        const task = { quadrant: 'schedule', projectId: 'a' };
+
+        expect(unchanged(task, { kind: 'quadrant', value: 'schedule' })).toBe(true);
+        expect(unchanged(task, { kind: 'quadrant', value: null })).toBe(false);
+        expect(unchanged(task, { kind: 'project', value: 'a' })).toBe(true);
+        expect(unchanged(task, { kind: 'project', value: null })).toBe(false);
+        expect(unchanged({ quadrant: null, projectId: null }, { kind: 'quadrant', value: null })).toBe(true);
+        expect(unchanged({ quadrant: null, projectId: null }, { kind: 'project', value: null })).toBe(true);
+    });
+});
