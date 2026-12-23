@@ -7,7 +7,7 @@ namespace App\Tests\Unit\Domain\Identity;
 use App\Domain\Identity\Exception\EmptyDisplayName;
 use App\Domain\Identity\Exception\InvalidEmail;
 use App\Domain\Identity\Exception\UnknownTimezone;
-use App\Domain\Identity\Language;
+use App\Domain\Identity\Settings;
 use App\Domain\Identity\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -33,15 +33,6 @@ final class UserTest extends TestCase
         $this->user(timezone: 'Europe/Atlantis');
     }
 
-    public function testMovingToAnUnknownTimezoneThrows(): void
-    {
-        $user = $this->user();
-
-        $this->expectExceptionObject(new UnknownTimezone('Mars/Olympus'));
-
-        $user->moveTo('Mars/Olympus');
-    }
-
     public function testDisplayNameIsRequired(): void
     {
         $this->expectExceptionObject(new EmptyDisplayName());
@@ -65,40 +56,13 @@ final class UserTest extends TestCase
         yield 'los angeles evening' => ['America/Los_Angeles', '2026-10-07 05:00 UTC', '2026-10-06'];
     }
 
-    public function testNewUserHasNoLanguageUntilChosen(): void
+    public function testARenamedUserHasATrimmedName(): void
     {
         $user = $this->user();
-        self::assertNull($user->language());
 
-        $user->speak(Language::French);
-        $user->moveTo('Asia/Tokyo');
         $user->rename(' Lou ');
 
-        self::assertSame([Language::French, 'Asia/Tokyo', 'Lou'], [$user->language(), $user->timezone(), $user->displayName()]);
-    }
-
-    public function testMysteriesAreOffUntilChosen(): void
-    {
-        $user = $this->user();
-        self::assertFalse($user->playsMysteries());
-
-        $user->playMysteries(true);
-        self::assertTrue($user->playsMysteries());
-
-        $user->playMysteries(false);
-        self::assertFalse($user->playsMysteries());
-    }
-
-    public function testAdhdModeIsOffUntilChosen(): void
-    {
-        $user = $this->user();
-        self::assertFalse($user->usesAdhdMode());
-
-        $user->useAdhdMode(true);
-        self::assertTrue($user->usesAdhdMode());
-
-        $user->useAdhdMode(false);
-        self::assertFalse($user->usesAdhdMode());
+        self::assertSame('Lou', $user->displayName());
     }
 
     public function testLowEnergyLastsUntilMidnightInTheUsersTimezone(): void
@@ -130,7 +94,7 @@ final class UserTest extends TestCase
         $user->feelLowEnergy(true, $now);
         self::assertTrue($user->hasLowEnergy($now));
 
-        $user->moveTo('Asia/Tokyo');
+        $user->configure(new Settings('Asia/Tokyo'));
 
         self::assertFalse($user->hasLowEnergy($now));
     }

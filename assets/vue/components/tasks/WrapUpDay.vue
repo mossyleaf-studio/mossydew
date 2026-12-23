@@ -9,7 +9,7 @@ import { computed, nextTick, onBeforeUnmount, ref as localRef, useId } from 'vue
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import { useApi } from '../../composables/useApi.js';
-import { useSession } from '../../composables/useSession.js';
+import { settings } from '../../composables/useSettings.js';
 import { settling, useTaskActions } from '../../composables/useTaskActions.js';
 import { useToast } from '../../composables/useToast.js';
 import { runEach } from '../../tasks/bulk.js';
@@ -25,7 +25,7 @@ const { t } = useI18n();
 const api = useApi();
 const toast = useToast();
 const actions = useTaskActions();
-const zone = useSession()?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+const zone = settings.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const now = localRef(new Date());
 const tick = window.setInterval(() => { now.value = new Date(); }, 60_000);

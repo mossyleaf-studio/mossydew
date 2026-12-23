@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Application\Planning;
 
-use App\Application\Identity\ChooseAdhdMode\ChooseAdhdModeHandler;
+use App\Application\Identity\ChangeSettings\ChangeSettingsHandler;
 use App\Application\Identity\ChooseLowEnergy\ChooseLowEnergyHandler;
 use App\Application\Planning\ListTodayTasks\ListTodayTasksHandler;
 use App\Application\Planning\ListTodayTasks\NextView;
@@ -94,7 +94,7 @@ final class TodayTest extends KernelTestCase
         self::createTask('Vet', PlanShortcut::Today);
 
         $before = $this->listToday();
-        self::getContainer()->get(ChooseAdhdModeHandler::class)(true);
+        self::getContainer()->get(ChangeSettingsHandler::class)(['adhdMode' => true]);
         $after = $this->listToday();
 
         self::assertNull($before->next);
@@ -108,7 +108,7 @@ final class TodayTest extends KernelTestCase
 
         self::getContainer()->get(ChooseLowEnergyHandler::class)(true);
         $before = $this->listToday();
-        self::getContainer()->get(ChooseAdhdModeHandler::class)(true);
+        self::getContainer()->get(ChangeSettingsHandler::class)(['adhdMode' => true]);
         $after = $this->listToday();
 
         self::assertNull($before->lowEnergy);
@@ -119,7 +119,7 @@ final class TodayTest extends KernelTestCase
     {
         self::freezeAt('2026-10-06 22:30 UTC');
         self::actAsNewUser('Europe/Paris');
-        self::getContainer()->get(ChooseAdhdModeHandler::class)(true);
+        self::getContainer()->get(ChangeSettingsHandler::class)(['adhdMode' => true]);
         self::createTask('Water', planDate: '2026-10-07', quadrant: Quadrant::DoFirst);
         foreach ([1, 2, 3, 4, 5] as $number) {
             self::createTask("Plant $number", planDate: '2026-10-07', quadrant: Quadrant::Schedule);

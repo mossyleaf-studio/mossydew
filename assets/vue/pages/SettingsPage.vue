@@ -17,6 +17,7 @@ import { dropZones } from '../composables/useDropZones.js';
 import { useInstall } from '../composables/useInstall.js';
 import { chooseMysteries, mysteriesEnabled } from '../composables/useMysteries.js';
 import { useSession } from '../composables/useSession.js';
+import { saveSettings, settings } from '../composables/useSettings.js';
 import { useSound } from '../composables/useSound.js';
 import { useToast } from '../composables/useToast.js';
 import { LANGUAGES, currentLanguage } from '../i18n/locale.js';
@@ -45,14 +46,13 @@ async function importBackup(event) {
 
 const timezones = Intl.supportedValuesOf('timeZone').map((zone) => ({ value: zone, label: zone.replaceAll('_', ' ') }));
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const timezone = ref(session?.timezone ?? browserZone);
+const timezone = computed(() => settings.timezone ?? browserZone);
 const language = ref(currentLanguage());
 const languages = computed(() => LANGUAGES.map((known) => ({ value: known.value, label: known.label })));
 
 async function saveTimezone(value) {
     try {
-        await api.put('/api/me/timezone', { timezone: value });
-        timezone.value = value;
+        await saveSettings({ timezone: value });
         toast.success(t('settings.timezoneSaved'));
     } catch (error) {
         toast.error(error.message);
@@ -61,7 +61,7 @@ async function saveTimezone(value) {
 
 async function saveLanguage(value) {
     try {
-        await api.put('/api/me/language', { language: value });
+        await saveSettings({ language: value });
         window.location.reload();
     } catch (error) {
         toast.error(error.message);

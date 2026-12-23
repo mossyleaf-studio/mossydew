@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Application\Mystery;
 
-use App\Application\Identity\ChooseMysteries\ChooseMysteriesHandler;
+use App\Application\Identity\ChangeSettings\ChangeSettingsHandler;
 use App\Application\Mystery\Accuse\Accuse;
 use App\Application\Mystery\Accuse\AccuseHandler;
 use App\Application\Mystery\OpenInvestigation\OpenInvestigationHandler;
@@ -480,7 +480,7 @@ final class MysteryUseCasesTest extends KernelTestCase
 
     private function playMysteries(bool $plays): void
     {
-        self::getContainer()->get(ChooseMysteriesHandler::class)($plays);
+        self::getContainer()->get(ChangeSettingsHandler::class)(['mysteries' => $plays]);
     }
 
     private function owner(): User

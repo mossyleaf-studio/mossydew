@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Application\Planning;
 
-use App\Application\Identity\ChooseAdhdMode\ChooseAdhdModeHandler;
-use App\Application\Identity\ChooseTheme\ChooseThemeHandler;
+use App\Application\Identity\ChangeSettings\ChangeSettingsHandler;
 use App\Application\Planning\ClassifyTask\ClassifyTask;
 use App\Application\Planning\ClassifyTask\ClassifyTaskHandler;
 use App\Application\Planning\ListTodayTasks\ListTodayTasksHandler;
@@ -13,7 +12,6 @@ use App\Application\Planning\ListWidgetTasks\ListWidgetTasksHandler;
 use App\Application\Planning\ListWidgetTasks\WidgetNextView;
 use App\Application\Planning\ListWidgetTasks\WidgetTaskView;
 use App\Application\Planning\ListWidgetTasks\WidgetView;
-use App\Domain\Identity\Theme;
 use App\Domain\Planning\PlanShortcut;
 use App\Domain\Planning\Quadrant;
 use App\Tests\Support\ActsAsUser;
@@ -101,7 +99,7 @@ final class WidgetTest extends KernelTestCase
         self::actAsNewUser();
         self::assertNull($this->widget()->theme);
 
-        self::getContainer()->get(ChooseThemeHandler::class)(Theme::of('#1D201B', '#93bb6c'));
+        self::getContainer()->get(ChangeSettingsHandler::class)(['theme' => ['background' => '#1D201B', 'accent' => '#93bb6c']]);
 
         self::assertSame(['background' => '#1d201b', 'accent' => '#93bb6c', 'dark' => true], $this->widget()->theme);
     }
@@ -112,7 +110,7 @@ final class WidgetTest extends KernelTestCase
         self::createTask('Vet', PlanShortcut::Today);
 
         $before = $this->widget();
-        self::getContainer()->get(ChooseAdhdModeHandler::class)(true);
+        self::getContainer()->get(ChangeSettingsHandler::class)(['adhdMode' => true]);
         $after = $this->widget();
 
         self::assertNull($before->next);
@@ -123,7 +121,7 @@ final class WidgetTest extends KernelTestCase
     public function testNextIsEmptyWhenNothingIsOpen(): void
     {
         self::actAsNewUser();
-        self::getContainer()->get(ChooseAdhdModeHandler::class)(true);
+        self::getContainer()->get(ChangeSettingsHandler::class)(['adhdMode' => true]);
 
         self::assertSame([], $this->widget()->next);
     }
@@ -131,7 +129,7 @@ final class WidgetTest extends KernelTestCase
     public function testNextSuggestsTheFirstThreeOfTheNextUpCard(): void
     {
         self::actAsNewUser();
-        self::getContainer()->get(ChooseAdhdModeHandler::class)(true);
+        self::getContainer()->get(ChangeSettingsHandler::class)(['adhdMode' => true]);
         self::createTask('Water', PlanShortcut::Today, quadrant: Quadrant::DoFirst);
         self::createTask('Plant', PlanShortcut::Today, quadrant: Quadrant::Schedule);
         self::createTask('Compost', PlanShortcut::Today, quadrant: Quadrant::Eliminate);

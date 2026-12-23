@@ -18,6 +18,6 @@ final readonly class SecurityLanguagePreference implements LanguagePreference
     {
         $user = $this->tokens->getToken()?->getUser();
 
-        return $user instanceof SecurityUser ? $user->language : null;
+        return $user instanceof SecurityUser ? $user->settings->language : null;
     }
 }

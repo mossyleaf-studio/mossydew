@@ -39,6 +39,7 @@ game:
     moss_already_planted: 'This moss already grows in pot {pot}.'
     herbarium_complete: 'Your herbarium is complete: there is no moss left to find.'
 identity:
+    invalid_settings: 'These settings are not valid. Reload the page and try again.'
     invalid_theme_color: 'Invalid colour “{color}”: use a hexadecimal code such as #5b7f3a.'
 friend:
     own_invite: 'This is your own invitation: send the link to someone else.'
