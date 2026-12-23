@@ -1,5 +1,5 @@
 shared:
-    not_found: 'This {subject, select, task {task} project {project} player {player} greenhouse {greenhouse} investigation {case} critter {critter} invite {invitation} friend {friend} goal {shared goal} other {item}} no longer exists.'
+    not_found: 'This {subject, select, task {task} project {project} player {player} greenhouse {greenhouse} investigation {case} critter {critter} invite {invitation} friend {friend} api_token {token} goal {shared goal} other {item}} no longer exists.'
     invalid_day: '“{day}” is not a valid date.'
 user:
     invalid_email: '“{email}” is not a valid email address.'
@@ -54,3 +54,6 @@ mystery:
     wrong_accusation: 'Not quite: someone is on the wrong square, or you accused the wrong person. Check the clues and try again.'
     case_still_open: 'Finish your current case before opening a new one.'
     invalid_notes: 'These marks do not fit the floor plan. Reload the page and try again.'
+api_token:
+    empty_name: 'Give the token a name.'
+    duplicate_name: 'You already have a token called “{name}”.'

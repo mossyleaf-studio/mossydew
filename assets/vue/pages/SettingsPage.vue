@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router';
 import { SwitchRoot, SwitchThumb } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import AdhdIntroSheet from '../components/settings/AdhdIntroSheet.vue';
+import ApiTokenSettings from '../components/settings/ApiTokenSettings.vue';
 import AppearanceSettings from '../components/settings/AppearanceSettings.vue';
 import InjustSettings from '../components/settings/InjustSettings.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -146,6 +147,9 @@ function returnFromAdhdIntro(event) {
         </PageSection>
         <PageSection :title="t('settings.injust.title')">
             <InjustSettings />
+        </PageSection>
+        <PageSection :title="t('settings.api.title')">
+            <ApiTokenSettings />
         </PageSection>
         <PageSection :title="t('settings.app.title')">
             <p class="settings__intro">{{ t(`settings.app.${installState}`) }}</p>

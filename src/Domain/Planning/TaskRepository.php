@@ -14,6 +14,8 @@ interface TaskRepository
 
     public function get(Ulid $id): Task;
 
+    public function withExternalId(string $externalId): ?Task;
+
     /**
      * @param list<Ulid> $ids
      *
