@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Presentation;
+namespace Mossyleaf\SignIn\Presentation;
 
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;

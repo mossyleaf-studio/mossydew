@@ -3,6 +3,7 @@
         "assets",
         "templates",
         "src",
+        "sign-in",
         "tests"
     ],
     "ci": {

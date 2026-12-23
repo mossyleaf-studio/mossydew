@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Infrastructure\Security\Accounts;
+namespace Mossyleaf\SignIn\Infrastructure;
 
 use Symfony\Component\HttpFoundation\RequestStack;
 
 final readonly class AccountsSession
 {
-    private const string SESSION_KEY = '_accounts_id_token';
+    private const string ID_TOKEN = '_accounts_id_token';
 
     public function __construct(private RequestStack $requestStack)
     {
@@ -16,12 +16,19 @@ final readonly class AccountsSession
 
     public function remember(?string $idToken): void
     {
-        $this->requestStack->getSession()->set(self::SESSION_KEY, $idToken);
+        $session = $this->requestStack->getSession();
+        if (null === $idToken) {
+            $session->remove(self::ID_TOKEN);
+
+            return;
+        }
+
+        $session->set(self::ID_TOKEN, $idToken);
     }
 
     public function idToken(): ?string
     {
-        $idToken = $this->requestStack->getSession()->get(self::SESSION_KEY);
+        $idToken = $this->requestStack->getSession()->get(self::ID_TOKEN);
 
         return \is_string($idToken) && '' !== $idToken ? $idToken : null;
     }

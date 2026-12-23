@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Application\Identity;
+namespace Mossyleaf\SignIn\Application;
 
 interface SingleSignOn
 {
