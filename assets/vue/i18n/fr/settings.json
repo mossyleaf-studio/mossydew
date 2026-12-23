@@ -63,6 +63,21 @@
         "copied": "Copié.",
         "once": "Le jeton n’est affiché que maintenant. Le remplacer déconnecte l’ancien."
     },
+    "api": {
+        "title": "Accès à l’API",
+        "intro": "Donnez à une autre application son propre jeton pour gérer vos tâches et projets. Il n’ouvre que l’API, et chacun se révoque séparément.",
+        "name": "Nom de l’application",
+        "create": "Ajouter un jeton",
+        "token": "Jeton de {name}",
+        "copy": "Copier",
+        "copied": "Copié.",
+        "once": "Le jeton n’est affiché que maintenant.",
+        "since": "Créé le {moment}",
+        "revoke": "Révoquer",
+        "revokeTitle": "Révoquer le jeton de {name}",
+        "revokeMessage": "{name} ne pourra plus accéder à vos tâches.",
+        "revoked": "{name} est révoqué."
+    },
     "app": {
         "title": "Application",
         "install": "Installer MossyDew",

@@ -25,6 +25,10 @@ final readonly class CreateTaskHandler
 
     public function __invoke(CreateTask $command): TaskView
     {
+        $existing = null === $command->externalId ? null : $this->tasks->withExternalId($command->externalId);
+        if (null !== $existing) {
+            return TaskView::of($existing);
+        }
         $task = Task::create($this->currentUser->get(), $command->title, $this->today->now());
         $task->describe($command->notes);
         if (null !== $command->projectId) {
@@ -39,6 +43,10 @@ final readonly class CreateTaskHandler
         }
         if (null !== $command->quadrant) {
             $task->classify($command->quadrant, $this->tasks->nextRankIn($command->quadrant));
+        }
+
+        if (null !== $command->externalId) {
+            $task->linkTo($command->externalId);
         }
 
         $this->tasks->add($task);

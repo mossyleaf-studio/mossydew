@@ -338,6 +338,15 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         if (await confirm.isVisible().catch(() => false)) await confirm.getByRole('button').last().click();
         await expect(main.getByText('Not connected.')).toBeVisible();
     });
+    await step('settings-api-token', async () => {
+        await go('/settings');
+        await main.getByLabel('App name').fill('Tour app');
+        await main.getByRole('button', { name: 'Add a token' }).click();
+        await expect(main.locator('.api-tokens__secret code')).toHaveText(/^mdp_/);
+        await main.getByRole('button', { name: 'Revoke the token of Tour app' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click();
+        await expect(main.locator('.api-tokens__item')).toHaveCount(0);
+    });
     await step('credits-page', async () => {
         await go('/settings');
         await main.getByRole('link', { name: 'Credits and licences' }).click();

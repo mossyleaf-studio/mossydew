@@ -13,6 +13,12 @@ security:
             provider: app_users
             access_token:
                 token_handler: App\Infrastructure\Security\IntegrationTokenHandler
+        api:
+            pattern: ^/api/v1/
+            stateless: true
+            provider: app_users
+            access_token:
+                token_handler: App\Infrastructure\Security\ApiTokenHandler
         widget:
             pattern: ^/widget/
             stateless: true

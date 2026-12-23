@@ -79,6 +79,32 @@ final readonly class DoctrineTaskQueries implements TaskQueries
         return $this->list($this->ordered()->andWhere('t.completedAt IS NULL'));
     }
 
+    public function matching(?Project $project, ?bool $done, ?string $externalId): array
+    {
+        $query = $this->ordered();
+        if (null !== $project) {
+            $query->andWhere('t.project = :project')->setParameter('project', $project->id(), UlidType::NAME);
+        }
+        if (null !== $done) {
+            $query->andWhere($done ? 't.completedAt IS NOT NULL' : 't.completedAt IS NULL');
+        }
+        if (null !== $externalId) {
+            $query->andWhere('t.externalId = :externalId')->setParameter('externalId', $externalId);
+        }
+
+        return $this->list($query);
+    }
+
+    public function changedSince(?\DateTimeImmutable $moment): array
+    {
+        $query = $this->scoped()->orderBy('t.updatedAt', 'ASC')->addOrderBy('t.id', 'ASC');
+        if (null !== $moment) {
+            $query->andWhere('t.updatedAt >= :since')->setParameter('since', $moment, 'datetime_immutable');
+        }
+
+        return $this->list($query);
+    }
+
     public function openCountByProject(): array
     {
         $rows = $this->scoped()

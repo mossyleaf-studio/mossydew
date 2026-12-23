@@ -25,7 +25,7 @@ final class AppShellController extends AbstractController
         'herbarium' => ['/api/herbarium'],
         'greenhouse' => ['/api/greenhouse'],
         'achievements' => ['/api/achievements'],
-        'settings' => ['/api/integrations/injust'],
+        'settings' => ['/api/integrations/injust', '/api/tokens'],
         'friends' => ['/api/friends'],
         'mysteries' => ['/api/mystery'],
     ];

@@ -63,6 +63,21 @@
         "copied": "Copied.",
         "once": "The token is shown only now. Replacing it disconnects the old one."
     },
+    "api": {
+        "title": "API access",
+        "intro": "Give another app its own token to manage your tasks and projects. It opens the API and nothing else, and you can revoke each one on its own.",
+        "name": "App name",
+        "create": "Add a token",
+        "token": "Token for {name}",
+        "copy": "Copy",
+        "copied": "Copied.",
+        "once": "The token is shown only now.",
+        "since": "Created {moment}",
+        "revoke": "Revoke",
+        "revokeTitle": "Revoke the token of {name}",
+        "revokeMessage": "{name} can no longer reach your tasks.",
+        "revoked": "{name} is revoked."
+    },
     "app": {
         "title": "App",
         "install": "Install MossyDew",
