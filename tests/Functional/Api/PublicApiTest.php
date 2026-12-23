@@ -181,6 +181,7 @@ final class PublicApiTest extends WebTestCase
         $first = self::call($client, $token, 'GET', '/api/v1/tasks/changes');
         self::assertCount(5, Json::array($first, 'changed'));
         self::assertSame('2026-10-06T07:59:50+00:00', Json::string($first, 'cursor'));
+        self::assertCount(5, Json::array(self::call($client, $token, 'GET', '/api/v1/tasks/changes?since='), 'changed'));
 
         self::freezeAt('2026-10-06 09:00 UTC');
         $client->loginUser($user);

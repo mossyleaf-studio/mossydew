@@ -17,18 +17,24 @@ const tokens = ref(null);
 const created = ref(null);
 const name = ref('');
 const error = ref(null);
+const saving = ref(false);
 const moment = new Intl.DateTimeFormat(intlLocale(), { dateStyle: 'medium' });
 
 api.load(URL, tokens).catch(() => {});
 
 async function create() {
+    if (saving.value) return;
+    saving.value = true;
     error.value = null;
+    const sent = name.value;
     try {
-        created.value = await api.post(URL, { name: name.value });
-        name.value = '';
+        created.value = await api.post(URL, { name: sent });
+        if (name.value === sent) name.value = '';
         await api.load(URL, tokens);
     } catch (failure) {
         error.value = failure.fieldErrors?.name ?? failure.message;
+    } finally {
+        saving.value = false;
     }
 }
 
@@ -69,7 +75,7 @@ async function copy(value) {
             <FormField :label="t('settings.api.name')" :error="error">
                 <input v-model="name" type="text" maxlength="60" required>
             </FormField>
-            <BaseButton type="submit" variant="secondary">{{ t('settings.api.create') }}</BaseButton>
+            <BaseButton type="submit" variant="secondary" :loading="saving">{{ t('settings.api.create') }}</BaseButton>
         </form>
     </div>
 </template>
@@ -82,6 +88,7 @@ async function copy(value) {
 .api-tokens__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .api-tokens__since { color: var(--color-muted); font-size: var(--font-size-sm); }
 .api-tokens__secret { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
-.api-tokens__secret code { overflow-wrap: anywhere; font-size: var(--font-size-sm); }
+.api-tokens__secret > * { min-width: 0; overflow-wrap: anywhere; }
+.api-tokens__secret code { font-size: var(--font-size-sm); }
 .api-tokens__form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
 </style>

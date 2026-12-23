@@ -18,6 +18,6 @@ final class ListTaskChangesController extends AbstractController
         ListTaskChangesHandler $listChanges,
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)] ChangesFilter $filter = new ChangesFilter(),
     ): JsonResponse {
-        return $this->json($listChanges(null === $filter->since ? null : new \DateTimeImmutable($filter->since)));
+        return $this->json($listChanges(null === $filter->since || '' === $filter->since ? null : new \DateTimeImmutable($filter->since)));
     }
 }
