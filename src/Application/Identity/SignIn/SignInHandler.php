@@ -13,6 +13,7 @@ use App\Domain\Identity\Exception\EmailAlreadyTaken;
 use App\Domain\Identity\Exception\InvalidEmail;
 use App\Domain\Identity\User;
 use App\Domain\Identity\UserRepository;
+use Mossyleaf\SignIn\Application\SignIn;
 use Psr\Clock\ClockInterface;
 
 final readonly class SignInHandler
@@ -84,7 +85,7 @@ final readonly class SignInHandler
 
     private function displayName(SignIn $command, string $email): string
     {
-        $name = trim($command->displayName ?? '');
+        $name = trim($command->name ?? $command->username ?? '');
 
         return '' === $name ? (string) strstr($email, '@', true) : $name;
     }

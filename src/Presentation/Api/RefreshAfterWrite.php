@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Api;
 
-use App\Presentation\ApiPreload;
+use Mossyleaf\SignIn\Presentation\ApiPreload;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

@@ -97,6 +97,36 @@ final class AuthenticationTest extends WebTestCase
         self::assertSame('This sign-in took too long or was opened in another tab, please try again.', Json::string(self::props($client), 'error'));
     }
 
+    public function testTooManyPendingSignInsRefuseTheOldest(): void
+    {
+        $client = self::createClient();
+        $states = [];
+        for ($attempt = 0; $attempt < 6; ++$attempt) {
+            $client->request('GET', '/login');
+            $states[] = $this->authorizeQuery($client)['state'];
+        }
+        $code = FakeAccounts::code(['sub' => 'account-1', 'email' => 'fern@example.com']);
+
+        $client->request('GET', '/login/check', ['state' => $states[0], 'code' => $code]);
+        self::assertResponseRedirects('/login');
+        $client->followRedirect();
+        self::assertSame('This sign-in took too long or was opened in another tab, please try again.', Json::string(self::props($client), 'error'));
+
+        $client->request('GET', '/login/check', ['state' => $states[1], 'code' => $code]);
+        self::assertResponseRedirects('/');
+    }
+
+    public function testAnAccountWithoutANameIsCalledByItsUsernameAndKeepsItsTimeZone(): void
+    {
+        $client = self::createClient();
+        $client->request('GET', '/login');
+
+        $client->request('GET', '/login/check', ['state' => $this->authorizeQuery($client)['state'], 'code' => FakeAccounts::code(['sub' => 'account-1', 'email' => 'fern@example.com', 'preferred_username' => 'fern-moss', 'zoneinfo' => 'Asia/Tokyo'])]);
+
+        $user = self::getContainer()->get(UserRepository::class)->findByAccountId('account-1');
+        self::assertSame(['fern-moss', 'Asia/Tokyo'], [$user?->displayName(), $user?->timezone()]);
+    }
+
     public function testAnAccountWithoutAccessSeesWhy(): void
     {
         $client = self::createClient();

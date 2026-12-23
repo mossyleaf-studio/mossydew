@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Web;
 
-use App\Presentation\ApiPreload;
+use Mossyleaf\SignIn\Presentation\ApiPreload;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
