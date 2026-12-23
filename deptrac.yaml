@@ -1,7 +1,6 @@
 deptrac:
   paths:
     - ./src
-    - ./sign-in
   layers:
     - name: Domain
       collectors:
@@ -19,23 +18,8 @@ deptrac:
       collectors:
         - type: directory
           value: src/Presentation/.*
-    - name: SignIn.Application
-      collectors:
-        - type: directory
-          value: sign-in/Application/.*
-    - name: SignIn.Infrastructure
-      collectors:
-        - type: directory
-          value: sign-in/Infrastructure/.*
-    - name: SignIn.Presentation
-      collectors:
-        - type: directory
-          value: sign-in/Presentation/.*
   ruleset:
-    SignIn.Application: ~
-    SignIn.Infrastructure: [SignIn.Application]
-    SignIn.Presentation: [SignIn.Application]
     Domain: ~
-    Application: [Domain, SignIn.Application]
-    Infrastructure: [Domain, Application, SignIn.Application, SignIn.Infrastructure]
-    Presentation: [Application, Domain, SignIn.Application, SignIn.Presentation]
+    Application: [Domain]
+    Infrastructure: [Domain, Application]
+    Presentation: [Application, Domain]

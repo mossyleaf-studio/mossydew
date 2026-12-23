@@ -36,7 +36,7 @@ make audit           # composer audit + npm audit (high and above)
 make qa              # the gate: the checks and e2e at the same time
 ```
 
-Shared make targets (`common.mk`, `android.mk`), CI, the deptrac/PHPUnit configs and the sign-in classes (`sign-in/`) are synced from `~/Sites/mossyleaf-studio/toolchain`: change them there and run its `./sync`, never edit the copies here.
+Shared make targets (`common.mk`, `android.mk`), CI and the deptrac/PHPUnit configs are synced from `~/Sites/mossyleaf-studio/toolchain`: change them there and run its `./sync`, never edit the copies here.
 
 ## Backend architecture (Onion) — `src/`
 
@@ -58,9 +58,9 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
 
 ## Accounts & security
 
-- **Sign-in = mossyleaf accounts** (Authentik at `accounts.mossyleaf.studio`, project `~/Sites/mossyleaf-studio/accounts`, shared with MossyTrunk): no password, sign-up or invitation code here. `/login` redirects there (OIDC code flow + PKCE, `OidcSingleSignOn` in `sign-in/`), `/login/check` (`AccountsAuthenticator`) exchanges the code, reads userinfo and runs `SignInHandler` (rules: `docs/business/accounts.md` A1, A1b). Config: `ACCOUNTS_URL`, `OIDC_*` env vars.
+- **Sign-in = mossyleaf accounts** (Authentik at `accounts.mossyleaf.studio`, project `~/Sites/mossyleaf-studio/accounts`, shared with MossyTrunk): no password, sign-up or invitation code here. `/login` redirects there (OIDC code flow + PKCE, `OidcSingleSignOn` of the bundle below), `/login/check` (`AccountsAuthenticator`) exchanges the code, reads userinfo and runs `SignInHandler` (rules: `docs/business/accounts.md` A1, A1b). Config: `ACCOUNTS_URL`, `OIDC_*` env vars.
 - Dev and e2e use a mock OIDC server (`oidc` service, http://localhost:8091): type `demo` (fixture account) or any name plus claims `{"email": "…", "name": "…"}` for a new account. PHPUnit uses `Tests\Support\FakeAccounts` (`https://accounts.test`).
-- `sign-in/` (namespace `Mossyleaf\SignIn`) holds the sign-in classes shared with the other mossyleaf apps: never use `App` there, change them in the toolchain. `AccountsAuthenticator`, `UserProvider`, `SignInHandler`, `LoginController` and `AuthenticationEntryPoint` stay in `src`.
+- The code shared with the other mossyleaf apps is the Composer package `mossyleaf-studio/sign-in-bundle` (namespace `Mossyleaf\SignIn`, repository https://github.com/mossyleaf-studio/sign-in-bundle, whose README says what an app must provide): change it there, release a version, then run `docker compose exec php composer update mossyleaf-studio/sign-in-bundle` here. `AccountsAuthenticator`, `UserProvider`, `SignInHandler`, `LoginController` and `AuthenticationEntryPoint` stay in `src`.
 - Session firewall with the `AccountsAuthenticator`, sessions in PostgreSQL (`PdoSessionHandler`), remember-me always on (so phones stay signed in), CSRF logout that also ends the mossyleaf session. The JSON API uses the session cookie; `SameOriginGuard` rejects cross-site writes.
 - Playwright signs in through the test-only `POST /login/e2e` (`Tests\Support\EndToEndSignInController`, routed under `when@test` only, so 404 in dev and prod); `auth.spec.js` keeps the real OIDC flow.
 - Sync between devices = same account; the server is the source of truth, the SPA refetches on focus and every minute while visible.

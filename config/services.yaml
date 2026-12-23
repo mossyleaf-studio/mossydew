@@ -9,9 +9,6 @@ services:
     App\:
         resource: '../src/'
 
-    Mossyleaf\SignIn\:
-        resource: '../sign-in/'
-
     _instanceof:
         App\Domain\Gamification\Achievement\AchievementRule:
             tags: ['app.achievement_rule']
