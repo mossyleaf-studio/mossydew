@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Identity;
 
 use App\Domain\Identity\Exception\EmptyApiTokenName;
+use App\Domain\Planning\Injust\InjustLink;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -17,6 +18,8 @@ class ApiToken
     public const string PREFIX = 'mdp_';
     public const int MAX_NAME_LENGTH = 60;
     public const int MAX_EXTERNAL_ID_LENGTH = 99;
+    private const string INJUST_RELEASE = 'injust release';
+    private const string USE_PRECISION = '+5 minutes';
 
     #[ORM\Id]
     #[ORM\Column(type: UlidType::NAME, unique: true)]
@@ -34,6 +37,9 @@ class ApiToken
 
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
+
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $lastUsedAt = null;
 
     private function __construct(User $owner, string $name, string $secret, \DateTimeImmutable $now)
     {
@@ -66,7 +72,21 @@ class ApiToken
 
     public function externalIdPrefix(): string
     {
-        return 'api:'.substr(hash('sha256', mb_strtolower($this->name)), 0, 16).':';
+        $name = mb_strtolower($this->name);
+
+        return self::INJUST_RELEASE === $name ? InjustLink::PREFIX : 'api:'.substr(hash('sha256', $name), 0, 16).':';
+    }
+
+    public function markUsed(\DateTimeImmutable $now): void
+    {
+        if (null === $this->lastUsedAt || $now >= $this->lastUsedAt->modify(self::USE_PRECISION)) {
+            $this->lastUsedAt = $now;
+        }
+    }
+
+    public function lastUsedAt(): ?\DateTimeImmutable
+    {
+        return $this->lastUsedAt;
     }
 
     public function id(): Ulid

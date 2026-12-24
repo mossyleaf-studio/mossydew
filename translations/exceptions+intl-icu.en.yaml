@@ -10,6 +10,7 @@ project:
     empty_name: 'Give the project a name.'
     duplicate_name: 'You already have a project called “{name}”.'
 task:
+    revision_without_external_id: 'Only a task with your own external id can carry a revision.'
     empty_title: 'Give the task a title.'
     unreadable_backup: 'This file is not a Super Productivity backup. Export one from Super Productivity’s settings.'
     unreadable_feed: 'Injust Release sent tasks MossyDew cannot read. Update both apps.'

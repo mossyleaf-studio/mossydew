@@ -19,6 +19,7 @@ final readonly class CreateTask
         public ?\DateTimeImmutable $dueOn = null,
         public ?Quadrant $quadrant = null,
         public ?string $externalId = null,
+        public ?string $externalRevision = null,
     ) {
     }
 }

@@ -73,6 +73,8 @@
         "copied": "Copié.",
         "once": "Le jeton n’est affiché que maintenant.",
         "since": "Créé le {moment}",
+        "lastUsed": "Dernière utilisation : {moment}",
+        "neverUsed": "Jamais utilisé",
         "revoke": "Révoquer",
         "revokeTitle": "Révoquer le jeton de {name}",
         "revokeMessage": "{name} ne pourra plus accéder à vos tâches.",

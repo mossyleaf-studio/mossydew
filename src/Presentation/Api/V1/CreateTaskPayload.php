@@ -23,6 +23,8 @@ final readonly class CreateTaskPayload
         public ?string $dueOn = null,
         #[Assert\Length(min: 1, max: ApiToken::MAX_EXTERNAL_ID_LENGTH, minMessage: 'id.invalid', maxMessage: 'id.invalid')]
         public ?string $externalId = null,
+        #[Assert\Length(min: 1, max: Task::MAX_REVISION_LENGTH, minMessage: 'revision.invalid', maxMessage: 'revision.invalid')]
+        public ?string $externalRevision = null,
     ) {
     }
 }

@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Presentation\Api\V1;
+
+use App\Domain\Planning\Task;
+use Symfony\Component\Uid\Ulid;
+use Symfony\Component\Validator\Constraints as Assert;
+
+final readonly class PatchTaskPayload
+{
+    public function __construct(
+        #[Assert\Length(max: Task::MAX_TITLE_LENGTH, maxMessage: 'title.too_long')]
+        public ?string $title = null,
+        public ?string $notes = null,
+        public ?Ulid $projectId = null,
+        #[Assert\Date(message: 'date.invalid')]
+        public ?string $plannedOn = null,
+        #[Assert\Date(message: 'date.invalid')]
+        public ?string $dueOn = null,
+        #[Assert\Length(min: 1, max: Task::MAX_REVISION_LENGTH, minMessage: 'revision.invalid', maxMessage: 'revision.invalid')]
+        public ?string $externalRevision = null,
+    ) {
+    }
+}

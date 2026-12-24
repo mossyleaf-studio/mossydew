@@ -38,6 +38,7 @@ final readonly class ListTaskChangesHandler
                     (string) $deleted->taskId(),
                     ExternalId::ofCaller($deleted->externalId(), $prefix),
                     $deleted->deletedAt()->format(\DATE_ATOM),
+                    $deleted->completedAt()?->format(\DATE_ATOM),
                 ),
                 $this->tombstones->since($since),
             ),

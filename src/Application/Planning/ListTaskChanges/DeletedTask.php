@@ -10,6 +10,7 @@ final readonly class DeletedTask
         public string $id,
         public ?string $externalId,
         public string $deletedAt,
+        public ?string $completedAt,
     ) {
     }
 }

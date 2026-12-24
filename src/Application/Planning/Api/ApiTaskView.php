@@ -22,11 +22,14 @@ final readonly class ApiTaskView
         public string $createdAt,
         public string $updatedAt,
         public ?string $externalId,
+        public ?string $externalRevision,
     ) {
     }
 
     public static function of(Task $task, string $externalIdPrefix): self
     {
+        $externalId = ExternalId::ofCaller($task->externalId(), $externalIdPrefix);
+
         return new self(
             (string) $task->id(),
             $task->title(),
@@ -39,7 +42,8 @@ final readonly class ApiTaskView
             $task->completedAt()?->format(\DATE_ATOM),
             $task->createdAt()->format(\DATE_ATOM),
             $task->updatedAt()->format(\DATE_ATOM),
-            ExternalId::ofCaller($task->externalId(), $externalIdPrefix),
+            $externalId,
+            null === $externalId ? null : $task->externalRevision(),
         );
     }
 }

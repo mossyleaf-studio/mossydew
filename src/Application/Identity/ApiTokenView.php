@@ -12,11 +12,12 @@ final readonly class ApiTokenView
         public string $id,
         public string $name,
         public string $createdAt,
+        public ?string $lastUsedAt,
     ) {
     }
 
     public static function of(ApiToken $token): self
     {
-        return new self((string) $token->id(), $token->name(), $token->createdAt()->format(\DATE_ATOM));
+        return new self((string) $token->id(), $token->name(), $token->createdAt()->format(\DATE_ATOM), $token->lastUsedAt()?->format(\DATE_ATOM));
     }
 }
