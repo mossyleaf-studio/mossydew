@@ -12,7 +12,7 @@ Today gathers the tasks planned for the day from every project. The Inbox holds 
 - `today-empty` `Nothing planned today` with a hint about the sun button.
 - `complete` ticking the drop completes the task, shows the `+10 XP` burst and stores XP and dew once. Ticking again reopens it.
 - `inbox-page` title `Inbox`, `Tasks without a project.`, the composer, the list.
-- `drop-zones` the side section `Drop zones` (landmark), only on windows at least 80rem wide: lists `Quadrants` (Water, Plant, Trim, Compost, `No quadrant`) and `Projects` (every project, `No project`); drag a task onto a zone to classify or move it. Same on the Inbox, project pages and Upcoming; hidden elsewhere and below 80rem.
+- `drop-zones` the side section `Drop zones` (landmark), only on windows at least 80rem wide: lists `Quadrants` (Water, Plant, Trim, Compost, `No quadrant`) and `Projects` (every project, `No project`); drag a task onto a zone to classify or move it; dragging a selected task carries the whole selection (the selection bar reads `Moving N tasks`). Same on the Inbox, project pages and Upcoming; hidden elsewhere and below 80rem.
 - `inbox-empty` `Your inbox is empty`.
 - `adhd-today` the calm Today: see ADHD mode.
 - `inbox-adhd` the buttons `Sort one at a time` and `Brain dump`: see ADHD mode.

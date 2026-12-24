@@ -8,12 +8,13 @@ import BaseButton from '../ui/BaseButton.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import { adhdMode } from '../../composables/useAdhdMode.js';
 import { useApi } from '../../composables/useApi.js';
+import { useBulkApply } from '../../composables/useBulkApply.js';
 import { useProjects } from '../../composables/useProjects.js';
 import { useSelection } from '../../composables/useSelection.js';
-import { useSubtaskQuestion } from '../../composables/useSubtaskQuestion.js';
 import { useTaskActions } from '../../composables/useTaskActions.js';
+import { useTaskDrag } from '../../composables/useTaskDrag.js';
 import { useToast } from '../../composables/useToast.js';
-import { movePayload, runEach, subtasksFirst } from '../../tasks/bulk.js';
+import { runEach, subtasksFirst } from '../../tasks/bulk.js';
 import { QUADRANTS } from '../../tasks/quadrants.js';
 
 const { t } = useI18n();
@@ -21,17 +22,11 @@ const api = useApi();
 const toast = useToast();
 const actions = useTaskActions();
 const selection = useSelection();
-const question = useSubtaskQuestion();
+const drag = useTaskDrag();
+const { run, assign } = useBulkApply();
 const { projects } = useProjects();
 
 const PLANS = ['today', 'tomorrow', 'next_week', 'none'];
-
-async function run(action, tasks = selection.tasks.value) {
-    const { done, failed, error } = await runEach(tasks, action);
-    selection.clear();
-    if (failed) toast.error(t('tasks.bulk.partial', { done, failed, error }));
-    else toast.success(t('tasks.bulk.done', { count: done }, done));
-}
 
 async function completeOne(task, options) {
     if (await actions.complete(task, options) === null) throw new Error(t('tasks.bulk.refused'));
@@ -48,49 +43,49 @@ async function completeHeld() {
 
 const complete = () => (adhdMode.value ? completeHeld() : run(completeOne, subtasksFirst(selection.tasks.value)));
 const plan = (when) => run((task) => api.post(`/api/tasks/${task.id}/plan`, { when, date: null }));
-async function classify(quadrant) {
-    const withSubtasks = await question.ask(selection.tasks.value, quadrant);
-    if (withSubtasks !== null) run((task) => api.post(`/api/tasks/${task.id}/classify`, { quadrant, withSubtasks }));
-}
-const move = (projectId) => run((task) => api.patch(`/api/tasks/${task.id}`, movePayload(task, projectId)), selection.tasks.value.filter((task) => !task.parentId));
+const classify = (quadrant) => assign({ kind: 'quadrant', value: quadrant });
+const move = (projectId) => assign({ kind: 'project', value: projectId });
 const remove = () => run((task) => api.del(`/api/tasks/${task.id}`));
 </script>
 
 <template>
     <Transition name="bulk-bar">
         <div v-if="selection.count.value" class="bulk-bar" role="toolbar" :aria-label="t('tasks.bulk.label')">
-            <span class="bulk-bar__count tabular" aria-live="polite">{{ t('tasks.bulk.selected', { count: selection.count.value }, selection.count.value) }}</span>
-            <BaseButton variant="secondary" @click="complete"><Check size="1rem" aria-hidden="true" />{{ t('tasks.bulk.complete') }}</BaseButton>
-            <DropdownMenuRoot :modal="false">
-                <DropdownMenuTrigger as-child><BaseButton variant="secondary"><CalendarDays size="1rem" aria-hidden="true" />{{ t('tasks.plan.open') }}</BaseButton></DropdownMenuTrigger>
-                <DropdownMenuPortal>
-                    <DropdownMenuContent class="popover" :side-offset="6" side="top">
-                        <DropdownMenuItem v-for="when in PLANS" :key="when" class="popover__item" @select="plan(when)">{{ t(`tasks.plan.${when}`) }}</DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenuPortal>
-            </DropdownMenuRoot>
-            <DropdownMenuRoot :modal="false">
-                <DropdownMenuTrigger as-child><BaseButton variant="secondary"><Grid2x2 size="1rem" aria-hidden="true" />{{ t('matrix.title') }}</BaseButton></DropdownMenuTrigger>
-                <DropdownMenuPortal>
-                    <DropdownMenuContent class="popover task-menu" :side-offset="6" side="top">
-                        <DropdownMenuItem v-for="known in QUADRANTS" :key="known.value" class="popover__item" @select="classify(known.value)">
-                            <span :class="['task-menu__dot', `task-menu__dot--${known.value}`]" aria-hidden="true" />{{ t(`matrix.quadrants.${known.value}.name`) }}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem class="popover__item" @select="classify(null)"><span class="task-menu__dot task-menu__dot--unsorted" aria-hidden="true" />{{ t('matrix.unsorted') }}</DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenuPortal>
-            </DropdownMenuRoot>
-            <DropdownMenuRoot :modal="false">
-                <DropdownMenuTrigger as-child><BaseButton variant="secondary"><FolderInput size="1rem" aria-hidden="true" />{{ t('tasks.bulk.move') }}</BaseButton></DropdownMenuTrigger>
-                <DropdownMenuPortal>
-                    <DropdownMenuContent class="popover" :side-offset="6" side="top">
-                        <DropdownMenuItem class="popover__item" @select="move(null)">{{ t('nav.inbox') }}</DropdownMenuItem>
-                        <DropdownMenuItem v-for="project in projects" :key="project.id" class="popover__item" @select="move(project.id)">{{ project.name }}</DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenuPortal>
-            </DropdownMenuRoot>
-            <ConfirmButton :icon="Trash2" :label="t('tasks.bulk.delete')" :message="t('tasks.bulk.deleteMessage', { count: selection.count.value }, selection.count.value)" @confirm="remove" />
-            <button type="button" class="bulk-bar__clear" :aria-label="t('tasks.bulk.clear')" @click="selection.clear()"><X size="1.125rem" aria-hidden="true" /></button>
+            <span v-if="drag.state.selection" class="bulk-bar__count tabular" role="status">{{ t('tasks.bulk.dragging', { count: selection.count.value }, selection.count.value) }}</span>
+            <template v-else>
+                <span class="bulk-bar__count tabular" aria-live="polite">{{ t('tasks.bulk.selected', { count: selection.count.value }, selection.count.value) }}</span>
+                <BaseButton variant="secondary" @click="complete"><Check size="1rem" aria-hidden="true" />{{ t('tasks.bulk.complete') }}</BaseButton>
+                <DropdownMenuRoot :modal="false">
+                    <DropdownMenuTrigger as-child><BaseButton variant="secondary"><CalendarDays size="1rem" aria-hidden="true" />{{ t('tasks.plan.open') }}</BaseButton></DropdownMenuTrigger>
+                    <DropdownMenuPortal>
+                        <DropdownMenuContent class="popover" :side-offset="6" side="top">
+                            <DropdownMenuItem v-for="when in PLANS" :key="when" class="popover__item" @select="plan(when)">{{ t(`tasks.plan.${when}`) }}</DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenuPortal>
+                </DropdownMenuRoot>
+                <DropdownMenuRoot :modal="false">
+                    <DropdownMenuTrigger as-child><BaseButton variant="secondary"><Grid2x2 size="1rem" aria-hidden="true" />{{ t('matrix.title') }}</BaseButton></DropdownMenuTrigger>
+                    <DropdownMenuPortal>
+                        <DropdownMenuContent class="popover task-menu" :side-offset="6" side="top">
+                            <DropdownMenuItem v-for="known in QUADRANTS" :key="known.value" class="popover__item" @select="classify(known.value)">
+                                <span :class="['task-menu__dot', `task-menu__dot--${known.value}`]" aria-hidden="true" />{{ t(`matrix.quadrants.${known.value}.name`) }}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem class="popover__item" @select="classify(null)"><span class="task-menu__dot task-menu__dot--unsorted" aria-hidden="true" />{{ t('matrix.unsorted') }}</DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenuPortal>
+                </DropdownMenuRoot>
+                <DropdownMenuRoot :modal="false">
+                    <DropdownMenuTrigger as-child><BaseButton variant="secondary"><FolderInput size="1rem" aria-hidden="true" />{{ t('tasks.bulk.move') }}</BaseButton></DropdownMenuTrigger>
+                    <DropdownMenuPortal>
+                        <DropdownMenuContent class="popover" :side-offset="6" side="top">
+                            <DropdownMenuItem class="popover__item" @select="move(null)">{{ t('nav.inbox') }}</DropdownMenuItem>
+                            <DropdownMenuItem v-for="project in projects" :key="project.id" class="popover__item" @select="move(project.id)">{{ project.name }}</DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenuPortal>
+                </DropdownMenuRoot>
+                <ConfirmButton :icon="Trash2" :label="t('tasks.bulk.delete')" :message="t('tasks.bulk.deleteMessage', { count: selection.count.value }, selection.count.value)" @confirm="remove" />
+                <button type="button" class="bulk-bar__clear" :aria-label="t('tasks.bulk.clear')" @click="selection.clear()"><X size="1.125rem" aria-hidden="true" /></button>
+            </template>
         </div>
     </Transition>
 </template>

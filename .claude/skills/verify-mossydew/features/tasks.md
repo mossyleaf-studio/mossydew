@@ -15,7 +15,7 @@ One task row is drawn the same way on every list. It carries the drop check, the
 - `subtask-move` dialog `Move the subtasks too?` with `Move them too` / `Leave them` when moving a task that has open subtasks.
 - `nest-by-drag` dragging a row onto another makes it a subtask.
 - `recurrence` completing a repeating task creates the next occurrence.
-- `selection` `Select` in the row menu, key `x`, or the `Select` button (ADHD mode): checkboxes `Select “<title>”` and the selection bar `N selected` with `Complete`, `Plan`, `Matrix`, `Move`, delete (confirm) and `Deselect all`.
+- `selection` `Select` in the row menu, key `x`, the `Select` button (ADHD mode), or holding a row with a finger or pen for half a second and letting go (hold, then move = drag): checkboxes `Select “<title>”` and the selection bar `N selected` with `Complete`, `Plan`, `Matrix`, `Move`, delete (confirm) and `Deselect all`.
 - `delete` from the editor or the bar, with a toast `“<title>” deleted.` and XP already earned kept.
 - `row-keys` on a focused row: `t` today, `m` tomorrow, `n` next week, `d` pick a date, `e` or Enter edit, `s` add subtask, `x` select, Space complete, left and right arrows fold.
 
@@ -41,5 +41,5 @@ Preconditions: `verify reset`. The tour covers the row parts, the plan popover, 
 
 - Rows in the Today calm list use drop checks too, but the quick buttons `Do next` and `Tomorrow` replace some actions (ADHD mode).
 - A done row loses the sun, plan and menu buttons.
-- Drag and drop (row onto row, row to quadrant, row to day) is listed but not driven: the tour only checks that rows are draggable.
+- Drag and drop (row onto row, row to quadrant, row to day) and hold-to-select are listed but not driven: the tour only checks that rows are draggable; e2e `hold-select.spec.js` drives the hold with real touch events.
 - Pick a date, the repeat fields and subtask moving are not driven to the end.

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useProjects } from '../../composables/useProjects.js';
 import { useTaskDrag } from '../../composables/useTaskDrag.js';
 import { useZoneDrop } from '../../composables/useZoneDrop.js';
-import { accepts, projectZones, quadrantZones, zoneKey as keyOf } from '../../tasks/dropZones.js';
+import { acceptsAny, projectZones, quadrantZones, zoneKey as keyOf } from '../../tasks/dropZones.js';
 
 const { t } = useI18n();
 const drag = useTaskDrag();
@@ -16,7 +16,7 @@ const zones = computed(() => [
     { id: 'projects', label: t('tasks.dropZones.projects'), items: projectZones(projects.value) },
 ]);
 
-const available = (zone) => drag.state.task !== null && accepts(drag.state.task, zone);
+const available = (zone) => acceptsAny(drag.state.tasks, zone);
 
 function name(zone) {
     if (zone.kind === 'quadrant') return zone.value ? t(`matrix.quadrants.${zone.value}.name`) : t('tasks.dropZones.noQuadrant');
@@ -43,12 +43,12 @@ function onDragLeave(event, zone) {
 
 async function onDrop(event, zone) {
     drag.state.over = null;
-    const task = drag.state.task;
+    const dragged = { ...drag.state };
     if (!available(zone)) return;
     event.preventDefault();
     drag.state.zoned = true;
     drag.end();
-    await dropOnZone(task, zone);
+    await dropOnZone(dragged, zone);
 }
 </script>
 

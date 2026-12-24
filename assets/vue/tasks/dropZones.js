@@ -6,6 +6,8 @@ export const projectZones = (projects) => [...projects.map(({ id }) => id), null
 
 export const accepts = (task, zone) => zone.kind === 'quadrant' || !task.parentId;
 
+export const acceptsAny = (tasks, zone) => tasks.some((task) => accepts(task, zone));
+
 export const unchanged = (task, zone) => (zone.kind === 'quadrant' ? task.quadrant : task.projectId) === zone.value;
 
 export const zoneKey = (zone) => `${zone.kind}:${zone.value ?? ''}`;

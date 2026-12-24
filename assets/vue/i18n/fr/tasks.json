@@ -103,6 +103,7 @@
         "selectLabel": "Sélectionner « {title} »",
         "label": "Tâches sélectionnées",
         "selected": "{count} sélectionnée | {count} sélectionnées",
+        "dragging": "Déplacement d’une tâche | Déplacement de {count} tâches",
         "complete": "Terminer",
         "move": "Déplacer",
         "delete": "Supprimer les tâches sélectionnées",

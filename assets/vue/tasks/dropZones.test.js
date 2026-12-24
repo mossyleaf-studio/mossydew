@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accepts, projectZones, quadrantZones, unchanged, zoneKey, zoneOfKey } from './dropZones.js';
+import { accepts, acceptsAny, projectZones, quadrantZones, unchanged, zoneKey, zoneOfKey } from './dropZones.js';
 
 describe('drop zones', () => {
     it('lists the four quadrants in order, then no quadrant', () => {
@@ -37,5 +37,14 @@ describe('drop zones', () => {
         for (const zone of [{ kind: 'quadrant', value: 'schedule' }, { kind: 'quadrant', value: null }, { kind: 'project', value: '01ABC' }, { kind: 'project', value: null }]) {
             expect(zoneOfKey(zoneKey(zone))).toEqual(zone);
         }
+    });
+});
+
+describe('acceptsAny', () => {
+    it('refuses a project zone for a selection of subtasks only', () => {
+        const project = { kind: 'project', value: 'a' };
+        expect(acceptsAny([{ parentId: 'p' }], project)).toBe(false);
+        expect(acceptsAny([{ parentId: 'p' }, {}], project)).toBe(true);
+        expect(acceptsAny([{ parentId: 'p' }], { kind: 'quadrant', value: null })).toBe(true);
     });
 });
