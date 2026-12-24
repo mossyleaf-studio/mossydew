@@ -53,8 +53,6 @@ final class WidgetApiTest extends WebTestCase
         $client = self::signedInClient();
         $water = self::task($client, ['title' => 'Water', 'plan' => 'today']);
         $device = self::deviceToken($client);
-        $client->jsonRequest('POST', '/api/integrations/injust/token');
-        $injust = Json::string(self::body($client), 'token');
 
         self::asDevice($client, null, 'GET', '/widget/today');
         self::assertResponseStatusCodeSame(401);
@@ -64,11 +62,7 @@ final class WidgetApiTest extends WebTestCase
 
         self::asDevice($client, 'mdd_'.str_repeat('0', 48), 'GET', '/widget/today');
         self::assertResponseStatusCodeSame(401);
-        self::asDevice($client, $injust, 'GET', '/widget/today');
-        self::assertResponseStatusCodeSame(401);
         self::asDevice($client, $device, 'GET', '/api/tasks/today');
-        self::assertResponseStatusCodeSame(401);
-        self::asDevice($client, $device, 'GET', '/integrations/injust/journal');
         self::assertResponseStatusCodeSame(401);
         self::asDevice($client, $device, 'GET', '/widget/anything');
         self::assertResponseStatusCodeSame(404);

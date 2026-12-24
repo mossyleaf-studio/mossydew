@@ -6,7 +6,6 @@ import { useI18n } from 'vue-i18n';
 import AdhdIntroSheet from '../components/settings/AdhdIntroSheet.vue';
 import ApiTokenSettings from '../components/settings/ApiTokenSettings.vue';
 import AppearanceSettings from '../components/settings/AppearanceSettings.vue';
-import InjustSettings from '../components/settings/InjustSettings.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseSelect from '../components/ui/BaseSelect.vue';
 import FormField from '../components/ui/FormField.vue';
@@ -144,9 +143,6 @@ function returnFromAdhdIntro(event) {
                 <input ref="backupInput" type="file" accept="application/json,.json" hidden @change="importBackup">
                 <BaseButton variant="secondary" @click="backupInput.click()">{{ t('settings.import.choose') }}</BaseButton>
             </div>
-        </PageSection>
-        <PageSection :title="t('settings.injust.title')">
-            <InjustSettings />
         </PageSection>
         <PageSection :title="t('settings.api.title')">
             <ApiTokenSettings />

@@ -27,7 +27,7 @@ The maintained list of what a MossyDew user can see and do, and how to reach it.
 - [Moss Mysteries](./mysteries.md): switch, Open a case, People, floor plan, crosses, Board rules, Clues, Accusation, verdict, How to play.
 - [Statistics and Achievements](./progress.md): stat tiles, Completed per day, By quadrant, Deadlines met, By project, Achievements, New achievement dialog.
 - [Friends](./friends.md): Invite a friend, invitation link, Friend invitation, Accept, Your friends, Remove, Shared goals, New goal, Leave, goal reached.
-- [Settings and Credits](./settings.md): Time zone, Language, dewdrop sound, Drop zones switch, Moss Mysteries switch, ADHD mode switch, Appearance (Theme, Design, Icons), Import from Super Productivity, Injust Release token, Install MossyDew, Manage my mossyleaf account, Sign out, Credits and licences.
-- [Outside the browser window](./outside-the-window.md): Android and iPad or iPhone apps, Today widget, widget token, installable app, herbarium photo import command, Injust Release feed, sync between devices (listed, not driven).
+- [Settings and Credits](./settings.md): Time zone, Language, dewdrop sound, Drop zones switch, Moss Mysteries switch, ADHD mode switch, Appearance (Theme, Design, Icons), Import from Super Productivity, API access, Install MossyDew, Manage my mossyleaf account, Sign out, Credits and licences.
+- [Outside the browser window](./outside-the-window.md): Android and iPad or iPhone apps, Today widget, widget token, installable app, herbarium photo import command, sync between devices (listed, not driven).
 
 Not driven anywhere: real drag and drop (the drop zones are covered by e2e), the Super Productivity file import, sign out, install, `Show older` on Done, solving a Mystery, a reached shared goal, `Set out` on a field trip, the French UI beyond the title, native apps.

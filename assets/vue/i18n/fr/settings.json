@@ -47,22 +47,6 @@
         "done": "Importées : {imported} · Nouveaux projets : {projects} · Déjà présentes : {skipped}",
         "notJson": "Ce fichier n’est pas une sauvegarde Super Productivity."
     },
-    "injust": {
-        "title": "Injust Release",
-        "intro": "Injust Release peut envoyer ses étapes, étapes de studio et publications dans un projet Injust ici, et récupère ce que vous cochez, sautez ou rouvrez. MossyDew n’affiche que ce qui est en retard ou à faire dans les 14 jours. Créez un jeton, puis collez cette adresse et le jeton dans Injust Release › Réglages › Tâches › MossyDew.",
-        "off": "Non connecté.",
-        "waitingFirst": "Jeton prêt : en attente des tâches d’Injust Release.",
-        "lastFeed": "Injust Release a envoyé ses tâches le {moment}. Changements en attente de récupération par Injust Release : {count}.",
-        "create": "Créer un jeton",
-        "replace": "Remplacer le jeton",
-        "revoke": "Déconnecter",
-        "revoked": "Injust Release est déconnecté.",
-        "address": "Adresse",
-        "token": "Jeton",
-        "copy": "Copier",
-        "copied": "Copié.",
-        "once": "Le jeton n’est affiché que maintenant. Le remplacer déconnecte l’ancien."
-    },
     "api": {
         "title": "Accès à l’API",
         "intro": "Donnez à une autre application son propre jeton pour gérer vos tâches et projets. Il n’ouvre que l’API, et chacun se révoque séparément.",
