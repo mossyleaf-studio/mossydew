@@ -11,6 +11,7 @@ import { useSelection } from '../composables/useSelection.js';
 import { useSubtaskQuestion } from '../composables/useSubtaskQuestion.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
 import { sortTasks } from '../tasks/compareTasks.js';
+import { tolerateTremor } from '../tasks/holdGesture.js';
 import { formatSelection, matchesSelection, mergeOrder, parseSelection } from '../tasks/projectFilter.js';
 import { QUADRANTS } from '../tasks/quadrants.js';
 
@@ -76,7 +77,7 @@ const draggable = computed(() => ({ group: 'matrix', animation: 160, delay: 180,
                         <h2 class="matrix__name">{{ t(`matrix.quadrants.${quadrant.value}.name`) }} <span class="matrix__count">{{ zones[quadrant.value].length }}</span></h2>
                         <p class="matrix__plain">{{ t(`matrix.quadrants.${quadrant.value}.plain`) }} · {{ t(`matrix.quadrants.${quadrant.value}.advice`) }}</p>
                     </header>
-                    <VueDraggable v-model="zones[quadrant.value]" v-bind="draggable" tag="ul" class="matrix__tasks" @update="arranged(quadrant.value)" @add="(event) => arranged(quadrant.value, event)">
+                    <VueDraggable :ref="tolerateTremor" v-model="zones[quadrant.value]" v-bind="draggable" tag="ul" class="matrix__tasks" @update="arranged(quadrant.value)" @add="(event) => arranged(quadrant.value, event)">
                         <TaskRow v-for="task in zones[quadrant.value]" :key="task.id" :task="task" compact />
                     </VueDraggable>
                 </section>
@@ -86,7 +87,7 @@ const draggable = computed(() => ({ group: 'matrix', animation: 160, delay: 180,
                     <h2>{{ t('matrix.unsorted') }} <span class="matrix__count">{{ unsorted.length }}</span></h2>
                     <p class="matrix__plain">{{ t('matrix.unsortedHint') }}</p>
                 </header>
-                <VueDraggable v-model="unsorted" v-bind="draggable" tag="ul" class="matrix__tasks matrix__tasks--tray" @add="unclassified">
+                <VueDraggable :ref="tolerateTremor" v-model="unsorted" v-bind="draggable" tag="ul" class="matrix__tasks matrix__tasks--tray" @add="unclassified">
                     <TaskRow v-for="task in unsorted" :key="task.id" :task="task" compact />
                 </VueDraggable>
             </section>

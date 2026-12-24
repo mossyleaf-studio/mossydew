@@ -103,6 +103,7 @@
         "selectLabel": "Select “{title}”",
         "label": "Selected tasks",
         "selected": "{count} selected | {count} selected",
+        "dragging": "Moving 1 task | Moving {count} tasks",
         "complete": "Complete",
         "move": "Move",
         "delete": "Delete the selected tasks",

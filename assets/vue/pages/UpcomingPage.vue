@@ -16,7 +16,8 @@ import { useTaskDrag } from '../composables/useTaskDrag.js';
 import { useZoneDrop } from '../composables/useZoneDrop.js';
 import { sortTasks } from '../tasks/compareTasks.js';
 import { addDays } from '../tasks/days.js';
-import { accepts, zoneOfKey } from '../tasks/dropZones.js';
+import { acceptsAny, zoneOfKey } from '../tasks/dropZones.js';
+import { tolerateTremor } from '../tasks/holdGesture.js';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -26,6 +27,7 @@ const dates = useDates();
 const actions = useTaskActions();
 const drag = useTaskDrag();
 const dropOnZone = useZoneDrop();
+const selection = useSelection();
 
 const view = ref(null);
 const columns = ref([]);
@@ -57,13 +59,13 @@ function elementAt(point) {
 
 function track(point) {
     const key = elementAt(point)?.closest('[data-zone]')?.dataset.zone ?? null;
-    drag.state.over = key && drag.state.task && accepts(drag.state.task, zoneOfKey(key)) ? key : null;
+    drag.state.over = key && acceptsAny(drag.state.tasks, zoneOfKey(key)) ? key : null;
 }
 
 function dragged(event) {
     const task = taskOf(event);
     if (!task) return;
-    drag.start(task);
+    drag.start(task, selection.has(task) ? selection.tasks.value : null);
     document.addEventListener('pointermove', track);
     document.addEventListener('touchmove', track);
 }
@@ -73,25 +75,25 @@ const overZones = (event) => elementAt(event.originalEvent)?.closest('.drop-zone
 function released(event) {
     document.removeEventListener('pointermove', track);
     document.removeEventListener('touchmove', track);
-    const task = drag.state.task;
+    const carried = { ...drag.state };
     const handled = drag.state.zoned;
     const section = overZones(event);
     const zone = section && elementAt(event.originalEvent).closest('[data-zone]');
     drag.end();
-    if (handled || section) build();
-    if (task && !handled && zone) dropOnZone(task, zoneOfKey(zone.dataset.zone));
+    const moved = taskOf(event);
+    if (handled || section || (moved && selection.has(moved))) build();
+    if (carried.task && !handled && zone) dropOnZone(carried, zoneOfKey(zone.dataset.zone));
 }
 
 function dropped(event, day) {
     const task = taskOf(event);
-    if (task && !drag.state.zoned && !overZones(event)) actions.plan(task, 'date', day);
+    if (task && !selection.has(task) && !drag.state.zoned && !overZones(event)) actions.plan(task, 'date', day);
 }
 
 function heading(day) {
     const relative = dates.relative(day);
     return relative === 'today' || relative === 'tomorrow' ? t(`tasks.days.${relative}`) : dates.weekday(day);
 }
-const selection = useSelection();
 </script>
 
 <template>
@@ -109,6 +111,7 @@ const selection = useSelection();
                 </header>
                 <div class="upcoming__body">
                 <VueDraggable
+                    :ref="tolerateTremor"
                     v-model="column.tasks"
                     tag="ul"
                     class="upcoming__tasks"
@@ -116,7 +119,8 @@ const selection = useSelection();
                     :animation="160"
                     :delay="180"
                     :delay-on-touch-only="true"
-                    :disabled="selection.count.value > 0"
+                    filter=".task-row--pinned"
+                    :prevent-on-filter="false"
                     ghost-class="upcoming__ghost"
                     @start="dragged"
                     @end="released"
