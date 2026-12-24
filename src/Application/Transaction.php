@@ -7,4 +7,6 @@ namespace App\Application;
 interface Transaction
 {
     public function commit(): void;
+
+    public function discard(): void;
 }
