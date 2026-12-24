@@ -127,6 +127,7 @@ $targeted = [
     'api_tokens_revoke' => [$id('apiToken')],
     'api_v1_tasks_show' => [$id('task')],
     'api_v1_tasks_edit' => [$id('task', ['title' => 'Mine']), static fn (array $theirs, array $own): array => [['id' => $own['task']], ['title' => 'Mine', 'projectId' => $theirs['project']]]],
+    'api_v1_tasks_patch' => [$id('task', ['title' => 'Mine']), static fn (array $theirs, array $own): array => [['id' => $own['task']], ['title' => 'Mine', 'projectId' => $theirs['project']]]],
     'api_v1_tasks_delete' => [$id('task')],
     'api_v1_tasks_create' => [static fn (array $theirs): array => [[], ['title' => 'Mine', 'projectId' => $theirs['project']]]],
     'api_v1_tasks_complete' => [$id('task')],
@@ -149,7 +150,7 @@ $plain = [
     'api_tasks_done' => [], 'api_tasks_earlier_spread' => [], 'api_tasks_inbox' => [], 'api_tasks_overdue_today' => [], 'api_tasks_today' => [],
     'api_tasks_today_wrap_up' => [], 'api_tasks_upcoming' => [], 'api_widget_token_issue' => [], 'integrations_injust_feed' => $feed,
     'integrations_injust_journal' => [], 'widget_today' => [], 'widget_token_revoke' => [],
-    'api_tokens_create' => ['name' => 'New'], 'api_tokens_list' => [], 'api_v1_projects_list' => [], 'api_v1_tasks_changes' => [], 'api_v1_tasks_list' => [],
+    'api_tokens_create' => ['name' => 'New'], 'api_tokens_list' => [], 'api_v1_projects_create' => ['name' => 'New'], 'api_v1_projects_list' => [], 'api_v1_tasks_changes' => [], 'api_v1_tasks_list' => [],
 ];
 
 $notOwnerScoped = [
