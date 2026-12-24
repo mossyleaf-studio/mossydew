@@ -35,6 +35,7 @@ use Symfony\Component\Uid\Ulid;
 class Task
 {
     public const int MAX_TITLE_LENGTH = 200;
+    public const int MAX_REVISION_LENGTH = 16;
     public const array ESTIMATES = [5, 15, 30, 60, 120, 240];
 
     #[ORM\Id]
@@ -106,7 +107,7 @@ class Task
     #[ORM\Column(length: 120, nullable: true)]
     private ?string $externalId = null;
 
-    #[ORM\Column(length: 16, nullable: true)]
+    #[ORM\Column(length: self::MAX_REVISION_LENGTH, nullable: true)]
     private ?string $externalRevision = null;
 
     private function __construct(User $owner, string $title, \DateTimeImmutable $now)
@@ -170,6 +171,11 @@ class Task
     public function linkTo(string $externalId, ?string $revision = null): void
     {
         $this->externalId = $externalId;
+        $this->externalRevision = $revision;
+    }
+
+    public function revise(?string $revision): void
+    {
         $this->externalRevision = $revision;
     }
 

@@ -73,6 +73,8 @@
         "copied": "Copied.",
         "once": "The token is shown only now.",
         "since": "Created {moment}",
+        "lastUsed": "Last used {moment}",
+        "neverUsed": "Never used",
         "revoke": "Revoke",
         "revokeTitle": "Revoke the token of {name}",
         "revokeMessage": "{name} can no longer reach your tasks.",

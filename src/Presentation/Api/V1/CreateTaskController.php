@@ -35,6 +35,7 @@ final class CreateTaskController extends AbstractController
             $plannedOn,
             DayParameter::of($payload->dueOn),
             externalId: null === $payload->externalId ? null : $app->externalIdPrefix().$payload->externalId,
+            externalRevision: $payload->externalRevision,
         ));
 
         return $this->json($showTask(Ulid::fromString($task->id)), Response::HTTP_CREATED);

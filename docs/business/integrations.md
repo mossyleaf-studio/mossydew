@@ -22,8 +22,8 @@ Any other app (MossyTrunk first) can manage a user's tasks on their behalf: `/ap
 
 ## Token
 
-- **P1** Settings › API access › **Add a token** takes the app's name (1 to 60 characters, unique per user, case ignored) and gives a personal token (`mdp_` + 48 hex), shown once; MossyDew keeps only its SHA-256. A user can have several; each is revoked on its own. — `ApiToken`, `CreateApiTokenHandler`, `RevokeApiTokenHandler`
-- **P2** `/api/v1/*` is a stateless firewall that accepts only `Authorization: Bearer <token>`; a missing, unknown or revoked token answers 401, as do the Injust and device tokens. The token opens nothing else. The token's owner is the current user: another user's task or project answers 404 (A3). — `ApiTokenHandler`, `security.yaml`
+- **P1** Settings › API access › **Add a token** takes the app's name (1 to 60 characters, unique per user, case ignored) and gives a personal token (`mdp_` + 48 hex), shown once; MossyDew keeps only its SHA-256. A user can have several; each is revoked on its own. Each token remembers when it was last used, written at most once every 5 minutes, and Settings shows it (“Never used” before the first call). — `ApiToken`, `CreateApiTokenHandler`, `RevokeApiTokenHandler`
+- **P2** `/api/v1/*` is a stateless firewall that accepts only `Authorization: Bearer <token>`; a missing, unknown or revoked token answers 401, as do the Injust and device tokens. The token opens nothing else, and the Injust `mdw_` tokens still open only `/integrations/*`. The token's owner is the current user: another user's task or project answers 404 (A3). — `ApiTokenHandler`, `security.yaml`
 - **P3** Errors are `application/problem+json`: 404, or 422 with a `detail` or `violations` in the user's language.
 
 ## Endpoints
@@ -31,17 +31,19 @@ Any other app (MossyTrunk first) can manage a user's tasks on their behalf: `/ap
 | Method and path | Does | Answers |
 |---|---|---|
 | `GET /api/v1/projects` | list projects | `[{id, name, color}]` |
+| `POST /api/v1/projects` | create `{name, color?}` (`moss` when left out); a name the user already has (case ignored) answers that project, unchanged | 201 `{id, name, color}` |
 | `GET /api/v1/tasks` | list tasks; optional `project=<id>`, `state=open\|done`, `externalId=<yours>` | `[Task]` |
 | `POST /api/v1/tasks` | create | 201 `Task` |
 | `GET /api/v1/tasks/{id}` | read | `Task` |
 | `PUT /api/v1/tasks/{id}` | edit: **replaces** title, notes, project, planned day and deadline; what is left out is cleared | `Task` |
+| `PATCH /api/v1/tasks/{id}` | change only the fields sent among title, notes, projectId, plannedOn, dueOn, externalRevision; `null` clears one; everything else stays, an empty body changes nothing | `Task` |
 | `POST /api/v1/tasks/{id}/complete` | complete | `Task` |
 | `POST /api/v1/tasks/{id}/reopen` | reopen | `Task` |
 | `DELETE /api/v1/tasks/{id}` | delete, with its subtasks | 204 |
 | `GET /api/v1/tasks/changes` | what changed since `since` | `{changed, deleted, cursor}` |
 
-**Task**: `{id, title, notes, projectId, parentId, plannedOn, dueOn, done, completedAt, createdAt, updatedAt, externalId}`. Days are `YYYY-MM-DD`, moments ISO 8601 with offset. **Create** takes `{title, notes?, projectId?, plannedOn?, dueOn?, externalId?}`; **edit** takes the same without `externalId`. Subtasks are listed like any task (`parentId`); they are not created here.
+**Task**: `{id, title, notes, projectId, parentId, plannedOn, dueOn, done, completedAt, createdAt, updatedAt, externalId, externalRevision}`. Days are `YYYY-MM-DD`, moments ISO 8601 with offset. **Create** takes `{title, notes?, projectId?, plannedOn?, dueOn?, externalId?, externalRevision?}`; **edit** (`PUT`) takes the same without `externalId` and `externalRevision`, which it leaves alone. Subtasks are listed like any task (`parentId`); they are not created here.
 
 - **P4** These are the app's own use cases: completing and reopening give and take back XP, streak and dew (G1), a repeating task continues (R2) and keeps its recurrence on edit (the API does not set one), completing a done task answers 422.
-- **P5** `externalId` is the caller's own id (up to 99 characters), unique per user and app. Creating it again answers with the existing task, unchanged. The app is known by its token's **name**, so a new token with the same name finds the same tasks. Another app's ids read as `null`. — `ApiToken::externalIdPrefix`, `CreateTaskHandler`
-- **P6** Changes are asked for by the caller (no webhook). Without `since`, `changed` holds every task and `deleted` is empty. Then pass the last answer's `cursor` as `since` (URL-encoded: it contains `+`). `changed` holds the tasks created, edited, completed or reopened since, whoever did it (app, widget, Injust, import, a project deletion); `deleted` holds `{id, externalId, deletedAt}`. The bound is inclusive and the cursor overlaps by 10 seconds, so the same change can come back: apply them idempotently. — `TaskChangeTracker`, `TaskTombstone`, `ListTaskChangesHandler`
+- **P5** `externalId` is the caller's own id (up to 99 characters), unique per user and app. Creating it again answers with the existing task, unchanged. The app is known by its token's **name**, so a new token with the same name finds the same tasks. Another app's ids read as `null`. `externalRevision` is the caller's own opaque string (1 to 16 characters), accepted on create (only with `externalId`) and on `PATCH`; on a task without the caller's own external id it reads `null` and setting it answers 422. Creating an existing id again answers its stored revision. Temporary, until the old API is removed: a token named “Injust Release” (case ignored) uses the prefix `injust:`, so it finds the tasks the Injust feed made, with their revisions, and creates no duplicates. — `ApiToken::externalIdPrefix`, `CreateTaskHandler`, `PatchTaskHandler`
+- **P6** Changes are asked for by the caller (no webhook). Without `since`, `changed` holds every task and `deleted` is empty. Then pass the last answer's `cursor` as `since` (URL-encoded: it contains `+`). `changed` holds the tasks created, edited, completed or reopened since, whoever did it (app, widget, Injust, import, a project deletion); `deleted` holds `{id, externalId, deletedAt, completedAt}` (`completedAt` is `null` when the task was open when deleted, and for deletions recorded before it was kept). The bound is inclusive and the cursor overlaps by 10 seconds, so the same change can come back: apply them idempotently. — `TaskChangeTracker`, `TaskTombstone`, `ListTaskChangesHandler`

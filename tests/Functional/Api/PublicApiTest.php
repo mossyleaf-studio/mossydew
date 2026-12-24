@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Api;
 
+use App\Domain\Planning\Task;
+use App\Domain\Shared\Day;
 use App\Infrastructure\Security\SecurityUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class PublicApiTest extends WebTestCase
 {
@@ -156,8 +160,8 @@ final class PublicApiTest extends WebTestCase
         self::assertNull(Json::at(self::call($client, $other, 'GET', "/api/v1/tasks/$id"), 'externalId'));
 
         self::assertSame([], self::call($client, $stranger, 'GET', '/api/v1/tasks'));
-        foreach ([['GET', ''], ['PUT', ''], ['DELETE', ''], ['POST', '/complete'], ['POST', '/reopen']] as [$method, $action]) {
-            self::call($client, $stranger, $method, "/api/v1/tasks/$id$action", 'PUT' === $method ? ['title' => 'Mine'] : null);
+        foreach ([['GET', ''], ['PUT', ''], ['PATCH', ''], ['DELETE', ''], ['POST', '/complete'], ['POST', '/reopen']] as [$method, $action]) {
+            self::call($client, $stranger, $method, "/api/v1/tasks/$id$action", \in_array($method, ['PUT', 'PATCH'], true) ? ['title' => 'Mine'] : null);
             self::assertResponseStatusCodeSame(404, "$method $action");
         }
     }
@@ -186,16 +190,182 @@ final class PublicApiTest extends WebTestCase
         self::freezeAt('2026-10-06 09:00 UTC');
         $client->loginUser($user);
         $client->jsonRequest('POST', "/api/tasks/{$ids['done']}/complete");
+        $client->jsonRequest('POST', "/api/tasks/$step/complete");
         $client->jsonRequest('DELETE', "/api/tasks/{$ids['gone']}");
+        $client->jsonRequest('DELETE', "/api/tasks/{$ids['still']}");
         $client->jsonRequest('DELETE', "/api/projects/$project");
         $client->getCookieJar()->clear();
 
         $changes = self::call($client, $token, 'GET', '/api/v1/tasks/changes?since='.rawurlencode('2026-10-06T11:00:00+02:00'));
         self::assertEqualsCanonicalizing([$ids['done'], $ids['filed']], array_column(Json::array($changes, 'changed'), 'id'));
-        self::assertEqualsCanonicalizing([$ids['gone'], $step], array_column(Json::array($changes, 'deleted'), 'id'));
+        self::assertEqualsCanonicalizing([$ids['gone'], $step, $ids['still']], array_column(Json::array($changes, 'deleted'), 'id'));
+        $completedAt = array_column(Json::array($changes, 'deleted'), 'completedAt', 'id');
+        self::assertSame('2026-10-06T09:00:00+00:00', $completedAt[$step]);
+        self::assertNull($completedAt[$ids['still']]);
 
         self::call($client, $token, 'GET', '/api/v1/tasks/changes?since=yesterday');
         self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testAnAppCreatesProjectsOnceByName(): void
+    {
+        $client = self::signedInClient();
+        $mine = self::token($client);
+        $client->loginUser(SecurityUser::fromUser(self::createUser()));
+        $stranger = self::token($client);
+        $client->getCookieJar()->clear();
+
+        $theirs = self::call($client, $stranger, 'POST', '/api/v1/projects', ['name' => 'Fair', 'color' => 'berry']);
+        $project = self::call($client, $mine, 'POST', '/api/v1/projects', ['name' => 'Fair']);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(['Fair', 'moss'], [Json::at($project, 'name'), Json::at($project, 'color')]);
+        self::assertNotSame(Json::at($theirs, 'id'), Json::at($project, 'id'));
+
+        self::assertSame($project, self::call($client, $mine, 'POST', '/api/v1/projects', ['name' => ' fair ', 'color' => 'berry']));
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame([$project], self::call($client, $mine, 'GET', '/api/v1/projects'));
+
+        foreach ([['name' => ''], ['name' => '  '], ['name' => 'Other', 'color' => 'plaid'], ['name' => str_repeat('a', 200)]] as $body) {
+            self::call($client, $mine, 'POST', '/api/v1/projects', $body);
+            self::assertResponseStatusCodeSame(422, (string) json_encode($body));
+        }
+    }
+
+    public function testTheRevisionRoundTripsForTheCallersOwnTasks(): void
+    {
+        $client = self::signedInClient();
+        $mine = self::token($client);
+        $other = self::token($client, 'Script');
+        $client->getCookieJar()->clear();
+
+        $task = self::call($client, $mine, 'POST', '/api/v1/tasks', ['title' => 'A', 'externalId' => 'x', 'externalRevision' => 'r1']);
+        $id = Json::string($task, 'id');
+        self::assertSame('r1', Json::at($task, 'externalRevision'));
+        self::assertSame('r1', Json::at(self::call($client, $mine, 'POST', '/api/v1/tasks', ['title' => 'A', 'externalId' => 'x', 'externalRevision' => 'r9']), 'externalRevision'));
+        self::assertSame('r2', Json::at(self::call($client, $mine, 'PATCH', "/api/v1/tasks/$id", ['externalRevision' => 'r2']), 'externalRevision'));
+        self::call($client, $mine, 'PUT', "/api/v1/tasks/$id", ['title' => 'B']);
+        self::assertSame(['r2'], array_column(self::call($client, $mine, 'GET', '/api/v1/tasks'), 'externalRevision'));
+        self::assertSame(['r2'], array_column(Json::array(self::call($client, $mine, 'GET', '/api/v1/tasks/changes'), 'changed'), 'externalRevision'));
+
+        self::assertNull(Json::at(self::call($client, $other, 'GET', "/api/v1/tasks/$id"), 'externalRevision'));
+        foreach (['z', null] as $revision) {
+            self::call($client, $other, 'PATCH', "/api/v1/tasks/$id", ['externalRevision' => $revision]);
+            self::assertResponseStatusCodeSame(422);
+        }
+        self::call($client, $mine, 'POST', '/api/v1/tasks', ['title' => 'C', 'externalRevision' => 'r1']);
+        self::assertResponseStatusCodeSame(422);
+        foreach (['', str_repeat('r', 17), 3] as $revision) {
+            self::call($client, $mine, 'PATCH', "/api/v1/tasks/$id", ['externalRevision' => $revision]);
+            self::assertResponseStatusCodeSame(422);
+        }
+        self::assertNull(Json::at(self::call($client, $mine, 'PATCH', "/api/v1/tasks/$id", ['externalRevision' => null]), 'externalRevision'));
+    }
+
+    public function testPatchingChangesOnlyWhatIsSent(): void
+    {
+        $client = self::createClient();
+        $user = SecurityUser::fromUser(self::createUser());
+        $client->loginUser($user);
+        $token = self::token($client);
+        $client->jsonRequest('POST', '/api/projects', ['name' => 'Fair', 'color' => 'berry']);
+        $project = Json::string(self::body($client), 'id');
+        $client->jsonRequest('POST', '/api/tasks', ['title' => 'Water', 'plan' => 'today', 'projectId' => $project]);
+        $id = Json::string(self::body($client), 'id');
+        $client->jsonRequest('PATCH', "/api/tasks/$id", ['title' => 'Water', 'notes' => 'Moss', 'projectId' => $project, 'dueOn' => '2026-10-09', 'recurrence' => ['interval' => 1, 'unit' => 'week']]);
+        $client->jsonRequest('POST', "/api/tasks/$id/subtasks", ['title' => 'step']);
+        $step = Json::string(self::body($client), 'id');
+        $before = self::stored($id);
+
+        $patched = self::call($client, $token, 'PATCH', "/api/v1/tasks/$id", ['title' => 'Water well']);
+        self::assertSame('Water well', Json::at($patched, 'title'));
+        self::assertSame(['title' => 'Water well'] + $before, self::stored($id));
+
+        self::assertSame($id, Json::string(self::call($client, $token, 'PATCH', "/api/v1/tasks/$step", []), 'parentId'));
+        self::call($client, $token, 'PATCH', "/api/v1/tasks/$id");
+        self::assertResponseIsSuccessful();
+
+        $cleared = self::call($client, $token, 'PATCH', "/api/v1/tasks/$id", ['notes' => null, 'projectId' => null, 'plannedOn' => null, 'dueOn' => null]);
+        self::assertSame([null, null, null, null], array_map(static fn (string $key): mixed => Json::at($cleared, $key), ['notes', 'projectId', 'plannedOn', 'dueOn']));
+        $set = self::call($client, $token, 'PATCH', "/api/v1/tasks/$id", ['notes' => 'N', 'projectId' => $project, 'plannedOn' => '2026-10-07', 'dueOn' => '2026-10-08']);
+        self::assertSame(['N', $project, '2026-10-07', '2026-10-08'], array_map(static fn (string $key): mixed => Json::at($set, $key), ['notes', 'projectId', 'plannedOn', 'dueOn']));
+
+        foreach ([['title' => null], ['title' => ' '], ['title' => 'x', 'dueOn' => 'soon'], ['title' => 'x', 'externalRevision' => 'r']] as $body) {
+            self::call($client, $token, 'PATCH', "/api/v1/tasks/$id", $body);
+            self::assertResponseStatusCodeSame(422, (string) json_encode($body));
+        }
+        self::call($client, $token, 'PATCH', "/api/v1/tasks/$step", ['title' => 'x', 'projectId' => null]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['Water well', 'step'], [self::stored($id)['title'], self::stored($step)['title']]);
+    }
+
+    public function testATokenRemembersItsLastUseEveryFiveMinutes(): void
+    {
+        $client = self::createClient();
+        $user = SecurityUser::fromUser(self::createUser());
+        $client->loginUser($user);
+        $token = self::token($client);
+        $lastUse = static function () use ($client, $user): mixed {
+            $client->loginUser($user);
+            $client->jsonRequest('GET', '/api/tokens');
+            $at = Json::at(self::body($client), '0', 'lastUsedAt');
+            $client->getCookieJar()->clear();
+
+            return $at;
+        };
+        self::assertNull($lastUse());
+
+        foreach (['08:00' => '08:00', '08:04' => '08:00', '08:05' => '08:05'] as $called => $remembered) {
+            self::freezeAt("2026-10-06 $called UTC");
+            self::call($client, $token, 'GET', '/api/v1/projects');
+            self::assertSame("2026-10-06T$remembered:00+00:00", $lastUse());
+        }
+    }
+
+    public function testATokenNamedInjustReleaseSeesTheTasksOfTheFeed(): void
+    {
+        $client = self::signedInClient();
+        $token = self::token($client, 'injust RELEASE');
+        $script = self::token($client, 'Script');
+        $client->jsonRequest('POST', '/api/integrations/injust/token');
+        $injust = Json::string(self::body($client), 'token');
+        $client->getCookieJar()->clear();
+        $client->request('PUT', '/integrations/injust/feed', server: ['HTTP_AUTHORIZATION' => "Bearer $injust", 'CONTENT_TYPE' => 'application/json'], content: (string) json_encode([
+            'format' => 'injust-releases/task-feed', 'version' => 1, 'instance' => '01JA2Z5Q6M8N0P2R4T6V8X0Z2B', 'seq' => 1,
+            'generatedAt' => '2026-10-06T07:59:00.000Z', 'today' => '2026-10-06', 'language' => 'en', 'state' => 'on',
+            'journal' => ['epoch' => null, 'appliedThrough' => 0, 'refused' => []],
+            'open' => [['id' => 'step:cover', 'kind' => 'step', 'rev' => 'a1', 'title' => 'Cover', 'due' => '2026-10-09', 'tags' => ['EP'], 'block' => 'Due.']],
+            'closed' => [],
+        ]));
+        self::assertResponseStatusCodeSame(204);
+
+        $found = self::call($client, $token, 'GET', '/api/v1/tasks?externalId=step:cover');
+        self::assertSame(['step:cover'], array_column($found, 'externalId'));
+        self::assertSame(['a1'], array_column($found, 'externalRevision'));
+        $again = self::call($client, $token, 'POST', '/api/v1/tasks', ['title' => 'Cover', 'externalId' => 'step:cover']);
+        self::assertSame(Json::at($found, '0', 'id'), Json::at($again, 'id'));
+        self::assertSame([], self::call($client, $script, 'GET', '/api/v1/tasks?externalId=step:cover'));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function stored(string $id): array
+    {
+        $entities = self::getContainer()->get(EntityManagerInterface::class);
+        $entities->clear();
+        $task = $entities->find(Task::class, Ulid::fromString($id));
+        self::assertNotNull($task);
+
+        return [
+            'title' => $task->title(),
+            'notes' => $task->notes(),
+            'project' => (string) $task->project()?->id(),
+            'parent' => (string) $task->parent()?->id(),
+            'plannedOn' => Day::format($task->plannedOn()),
+            'dueOn' => Day::format($task->dueOn()),
+            'quadrant' => $task->quadrant(),
+            'repeats' => null !== $task->recurrence(),
+        ];
     }
 
     /**

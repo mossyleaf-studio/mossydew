@@ -14,7 +14,7 @@ Everything the user chooses for their account: the day's time zone, language, so
 - `appearance` `Theme` (Moss, Terracotta, Fjord, Plum, Night), `Design` (Classic, Cozy), `Icons` (Lucide, Phosphor); saved with `Appearance saved.` and applied on all devices.
 - `import` `Import from Super Productivity`: `Choose a backup file…`, result `Imported: N · New projects: N · Already there: N`, `This file is not a Super Productivity backup.`
 - `injust` `Injust Release`: `Not connected.`, `Create a token` / `Replace the token`, `Disconnect`, the address and the token with `Copy` (the token is shown once), status lines `Token ready: waiting for Injust Release to send its tasks.` and `Injust Release last sent its tasks on <moment>...`
-- `api-tokens` `API access`: field `App name`, `Add a token`, the token shown once with `Copy`, one line per token with `Created <date>` and `Revoke` (confirmed in a dialog `Revoke the token of <name>`); `You already have a token called “<name>”.`
+- `api-tokens` `API access`: field `App name`, `Add a token`, the token shown once with `Copy`, one line per token with `Created <date>`, a muted `Never used` or `Last used <date, time>`, and `Revoke` (confirmed in a dialog `Revoke the token of <name>`); `You already have a token called “<name>”.`
 - `install` `Install MossyDew` button, or the manual hint for Safari, Chrome and Edge; `MossyDew is installed on this device.`
 - `manage-account` link `Manage my mossyleaf account`.
 - `sign-out` button `Sign out`, which also ends the mossyleaf session.
@@ -34,7 +34,7 @@ Preconditions: `verify reset`. The tour covers all of it except the file chooser
 - **Appearance.** `getByRole('radiogroup', { name: 'Theme' | 'Design' | 'Icons' }).getByRole('radio', { name })`; `data-design="cozy"` on `<html>`. The tour restores Moss, Classic, Lucide.
 - **Language.** Choose `Français`, expect the heading `Réglages` or `Paramètres`, choose English back.
 - **Injust.** `Create a token` shows `dt` Address and Token and a `Copy` button, `Disconnect` returns to `Not connected.`
-- **API access.** `getByLabel('App name')`, `Add a token`, the token in `.api-tokens__secret code`; `Revoke the token of <name>`, then `Revoke` in the `alertdialog`. Proof row: `SELECT name, length(hash) FROM api_token` has the row, then none after revoking.
+- **API access.** `getByLabel('App name')`, `Add a token`, the token in `.api-tokens__secret code`; `Revoke the token of <name>`, then `Revoke` in the `alertdialog`. A new token reads `Never used`; after `curl -H 'Authorization: Bearer <token>' <base>/api/v1/projects` and a reload it reads `Last used …` (`SELECT name, last_used_at FROM api_token` is null before the call, set after). Proof row: `SELECT name, length(hash) FROM api_token` has the row, then none after revoking.
 - **Credits.** Heading `Credits`, text `Moss photos`.
 
 ## Gotchas

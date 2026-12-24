@@ -19,6 +19,7 @@ const name = ref('');
 const error = ref(null);
 const saving = ref(false);
 const moment = new Intl.DateTimeFormat(intlLocale(), { dateStyle: 'medium' });
+const lastUse = new Intl.DateTimeFormat(intlLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
 api.load(URL, tokens).catch(() => {});
 
@@ -62,6 +63,7 @@ async function copy(value) {
             <li v-for="token in tokens" :key="token.id" class="api-tokens__item">
                 <span class="api-tokens__name">{{ token.name }}</span>
                 <span class="api-tokens__since">{{ t('settings.api.since', { moment: moment.format(new Date(token.createdAt)) }) }}</span>
+                <span class="api-tokens__used">{{ token.lastUsedAt ? t('settings.api.lastUsed', { moment: lastUse.format(new Date(token.lastUsedAt)) }) : t('settings.api.neverUsed') }}</span>
                 <ConfirmButton :label="t('settings.api.revoke')" :title="t('settings.api.revokeTitle', { name: token.name })" :message="t('settings.api.revokeMessage', { name: token.name })" :confirm-label="t('settings.api.revoke')" variant="secondary" @confirm="revoke(token)" />
             </li>
         </ul>
@@ -86,7 +88,8 @@ async function copy(value) {
 .api-tokens__list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .api-tokens__item { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .api-tokens__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.api-tokens__since { color: var(--color-muted); font-size: var(--font-size-sm); }
+.api-tokens__since, .api-tokens__used { color: var(--color-muted); font-size: var(--font-size-sm); }
+.api-tokens__used { order: 1; flex-basis: 100%; }
 .api-tokens__secret { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
 .api-tokens__secret > * { min-width: 0; overflow-wrap: anywhere; }
 .api-tokens__secret code { font-size: var(--font-size-sm); }

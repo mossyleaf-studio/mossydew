@@ -28,12 +28,16 @@ class TaskTombstone
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $deletedAt;
 
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $completedAt;
+
     private function __construct(Task $task, \DateTimeImmutable $now)
     {
         $this->taskId = $task->id();
         $this->owner = $task->owner();
         $this->externalId = $task->externalId();
         $this->deletedAt = $now;
+        $this->completedAt = $task->completedAt();
     }
 
     public static function of(Task $task, \DateTimeImmutable $now): self
@@ -54,5 +58,10 @@ class TaskTombstone
     public function deletedAt(): \DateTimeImmutable
     {
         return $this->deletedAt;
+    }
+
+    public function completedAt(): ?\DateTimeImmutable
+    {
+        return $this->completedAt;
     }
 }
