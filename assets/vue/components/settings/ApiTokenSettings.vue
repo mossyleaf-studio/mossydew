@@ -85,8 +85,8 @@ async function copy(value) {
 <style scoped>
 .api-tokens { display: flex; flex-direction: column; gap: var(--space-3); max-width: 36rem; }
 .api-tokens__intro { color: var(--color-muted); font-size: var(--font-size-md); }
-.api-tokens__list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.api-tokens__item { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.api-tokens__list { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.api-tokens__item { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); }
 .api-tokens__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .api-tokens__since, .api-tokens__used { color: var(--color-muted); font-size: var(--font-size-sm); }
 .api-tokens__used { order: 1; flex-basis: 100%; }
