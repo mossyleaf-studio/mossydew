@@ -11,6 +11,9 @@ use App\Tests\Support\FreezesClock;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\PostPersistEventArgs;
+use Doctrine\ORM\Events;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Ulid;
@@ -91,6 +94,159 @@ final class PublicApiTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(201);
         self::assertArrayNotHasKey('refreshed', self::body($client));
+    }
+
+    public function testABatchDoesWhatTheSameCallsDoOneByOne(): void
+    {
+        $client = self::createClient();
+        $outcomes = [];
+        foreach (['one by one', 'batch'] as $way) {
+            self::freezeAt('2026-10-06 08:00 UTC');
+            $user = SecurityUser::fromUser(self::createUser());
+            $client->loginUser($user);
+            $token = self::token($client);
+            $ids = [];
+            foreach (['edit', 'complete', 'reopen', 'delete'] as $title) {
+                $ids[$title] = Json::string(self::call($client, $token, 'POST', '/api/v1/tasks', ['title' => $title, 'plannedOn' => '2026-10-06', 'externalId' => $title]), 'id');
+            }
+            self::call($client, $token, 'POST', "/api/v1/tasks/{$ids['reopen']}/complete");
+            self::freezeAt('2026-10-06 09:00 UTC');
+            $create = ['title' => 'new', 'notes' => 'Moss', 'externalId' => 'new'];
+
+            if ('batch' === $way) {
+                $results = Json::array(self::call($client, $token, 'POST', '/api/v1/tasks/batch', ['operations' => [
+                    ['op' => 'create'] + $create,
+                    ['op' => 'edit', 'id' => $ids['edit'], 'title' => 'edited', 'plannedOn' => null],
+                    ['op' => 'complete', 'id' => $ids['complete']],
+                    ['op' => 'reopen', 'id' => $ids['reopen']],
+                    ['op' => 'delete', 'id' => $ids['delete']],
+                ]]), 'results');
+                self::assertSame([201, 200, 200, 200, 204], array_column($results, 'status'));
+                $answers = array_column($results, 'task');
+                self::assertNull(Json::at($results, 4, 'task'));
+            } else {
+                $answers = [
+                    self::call($client, $token, 'POST', '/api/v1/tasks', $create),
+                    self::call($client, $token, 'PATCH', "/api/v1/tasks/{$ids['edit']}", ['title' => 'edited', 'plannedOn' => null]),
+                    self::call($client, $token, 'POST', "/api/v1/tasks/{$ids['complete']}/complete"),
+                    self::call($client, $token, 'POST', "/api/v1/tasks/{$ids['reopen']}/reopen"),
+                    null,
+                ];
+                self::call($client, $token, 'DELETE', "/api/v1/tasks/{$ids['delete']}");
+            }
+
+            $changes = self::call($client, $token, 'GET', '/api/v1/tasks/changes?since='.rawurlencode('2026-10-06T08:30:00+00:00'));
+            $client->loginUser($user);
+            $client->jsonRequest('GET', '/api/player');
+            $player = self::body($client);
+            $client->jsonRequest('GET', '/api/greenhouse');
+            $outcomes[$way] = [
+                array_map(self::withoutId(...), $answers),
+                array_map(self::withoutId(...), Json::array($changes, 'changed')),
+                array_column(Json::array($changes, 'deleted'), 'externalId'),
+                $player,
+                Json::at(self::body($client), 'dew'),
+            ];
+            $client->getCookieJar()->clear();
+        }
+
+        self::assertEquals($outcomes['one by one'], $outcomes['batch']);
+    }
+
+    public function testARefusedOperationSavesNothingAndStopsNothing(): void
+    {
+        $client = self::createClient();
+        $client->loginUser(SecurityUser::fromUser(self::createUser()));
+        $theirs = Json::string(self::call($client, self::token($client), 'POST', '/api/v1/tasks', ['title' => 'Theirs']), 'id');
+        $client->loginUser(SecurityUser::fromUser(self::createUser()));
+        $client->jsonRequest('PUT', '/api/me/language', ['language' => 'fr']);
+        $token = self::token($client);
+        $client->getCookieJar()->clear();
+        $task = Json::string(self::call($client, $token, 'POST', '/api/v1/tasks', ['title' => 'Water']), 'id');
+        $done = Json::string(self::call($client, $token, 'POST', '/api/v1/tasks', ['title' => 'Done']), 'id');
+        self::call($client, $token, 'POST', "/api/v1/tasks/$done/complete");
+        $unknown = (string) new Ulid();
+        $long = str_repeat('a', 300);
+        $client->disableReboot();
+        self::getContainer()->get(EntityManagerInterface::class)->getEventManager()->addEventListener(Events::postPersist, new class {
+            public function postPersist(PostPersistEventArgs $event): void
+            {
+                $entity = $event->getObject();
+                if ($entity instanceof Task && 'boom' === $entity->title()) {
+                    throw new \RuntimeException('boom');
+                }
+            }
+        });
+
+        $results = Json::array(self::call($client, $token, 'POST', '/api/v1/tasks/batch', ['operations' => [
+            ['op' => 'create', 'title' => 'A'],
+            ['op' => 'edit', 'id' => $task, 'title' => 'Renamed', 'projectId' => $unknown],
+            ['op' => 'create', 'title' => 'B'],
+            ['op' => 'edit', 'id' => $theirs, 'title' => 'Mine'],
+            ['op' => 'complete', 'id' => $unknown],
+            ['op' => 'delete', 'id' => 'changes'],
+            ['op' => 'reopen'],
+            ['op' => 'create', 'title' => $long],
+            ['op' => 'complete', 'id' => $done],
+            ['op' => 'archive', 'id' => $task],
+            'create',
+            ['op' => 'create', 'title' => 'boom'],
+            ['op' => 'create', 'title' => 'C'],
+            ['op' => 'complete', 'id' => $task],
+        ]]), 'results');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([201, 404, 201, 404, 404, 404, 404, 422, 422, 422, 422, 500, 201, 200], array_column($results, 'status'));
+        self::assertSame(['title' => 'Une erreur est survenue', 'status' => 500, 'detail' => 'Cette opération a échoué et n’a pas été enregistrée.'], Json::at($results, 11, 'problem'));
+        self::assertSame('Impossible', Json::at($results, 9, 'problem', 'title'));
+        $titles = array_column(self::call($client, $token, 'GET', '/api/v1/tasks'), 'title');
+        self::assertEqualsCanonicalizing(['Water', 'Done', 'A', 'B', 'C'], $titles);
+
+        foreach ([1 => ['PATCH', "/api/v1/tasks/$task", ['projectId' => $unknown]], 7 => ['POST', '/api/v1/tasks', ['title' => $long]], 8 => ['POST', "/api/v1/tasks/$done/complete", null]] as $number => [$method, $url, $body]) {
+            self::call($client, $token, $method, $url, $body);
+            $single = self::body($client);
+            foreach (['title', 'status', 'detail'] as $key) {
+                self::assertSame(Json::at($single, $key), Json::at($results, $number, 'problem', $key), "$number $key");
+            }
+        }
+    }
+
+    public function testABadEnvelopeAppliesNothing(): void
+    {
+        $client = self::signedInClient();
+        $token = self::token($client);
+        $create = ['op' => 'create', 'title' => 'A'];
+
+        foreach ([[], ['operations' => []], ['operations' => null], ['operations' => 'create'], ['operations' => ['first' => $create]], ['operations' => array_fill(0, 201, $create)]] as $number => $body) {
+            self::call($client, $token, 'POST', '/api/v1/tasks/batch', $body);
+            self::assertResponseStatusCodeSame(422, "body $number");
+        }
+        self::assertSame([], self::call($client, $token, 'GET', '/api/v1/tasks'));
+    }
+
+    public function testSendingCreatesAgainKeepsEachTaskOnce(): void
+    {
+        $client = self::signedInClient();
+        $token = self::token($client);
+        $batch = ['operations' => [['op' => 'create', 'title' => 'A', 'externalId' => 'a'], ['op' => 'create', 'title' => 'B', 'externalId' => 'b']]];
+
+        $first = self::call($client, $token, 'POST', '/api/v1/tasks/batch', $batch);
+        self::assertSame($first, self::call($client, $token, 'POST', '/api/v1/tasks/batch', $batch));
+        self::assertCount(2, self::call($client, $token, 'GET', '/api/v1/tasks'));
+    }
+
+    #[Group('timing')]
+    public function testTwoHundredCreatesStayWellUnderTheClientsTimeout(): void
+    {
+        $client = self::signedInClient();
+        $token = self::token($client);
+        $operations = array_map(static fn (int $number): array => ['op' => 'create', 'title' => "Task $number", 'externalId' => "task-$number"], range(1, 200));
+
+        $start = hrtime(true);
+        $results = Json::array(self::call($client, $token, 'POST', '/api/v1/tasks/batch', ['operations' => $operations]), 'results');
+
+        self::assertLessThan(5.0, (hrtime(true) - $start) / 1e9);
+        self::assertSame(array_fill(0, 200, 201), array_column($results, 'status'));
     }
 
     public function testAnAppManagesTasksWithoutASession(): void
@@ -344,6 +500,14 @@ final class PublicApiTest extends WebTestCase
         $again = self::call($client, $token, 'POST', '/api/v1/tasks', ['title' => 'Cover', 'externalId' => 'step:cover']);
         self::assertSame(Json::at($found, '0', 'id'), Json::at($again, 'id'));
         self::assertSame([], self::call($client, $script, 'GET', '/api/v1/tasks?externalId=step:cover'));
+    }
+
+    /**
+     * @return array<mixed>|null
+     */
+    private static function withoutId(mixed $task): ?array
+    {
+        return \is_array($task) ? array_diff_key($task, ['id' => true]) : null;
     }
 
     /**

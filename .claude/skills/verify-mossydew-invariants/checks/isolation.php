@@ -150,7 +150,7 @@ $plain = [
     'api_tasks_done' => [], 'api_tasks_earlier_spread' => [], 'api_tasks_inbox' => [], 'api_tasks_overdue_today' => [], 'api_tasks_today' => [],
     'api_tasks_today_wrap_up' => [], 'api_tasks_upcoming' => [], 'api_widget_token_issue' => [], 'integrations_injust_feed' => $feed,
     'integrations_injust_journal' => [], 'widget_today' => [], 'widget_token_revoke' => [],
-    'api_tokens_create' => ['name' => 'New'], 'api_tokens_list' => [], 'api_v1_projects_create' => ['name' => 'New'], 'api_v1_projects_list' => [], 'api_v1_tasks_changes' => [], 'api_v1_tasks_list' => [],
+    'api_v1_tasks_batch' => ['operations' => [['op' => 'create', 'title' => 'New']]], 'api_tokens_create' => ['name' => 'New'], 'api_tokens_list' => [], 'api_v1_projects_create' => ['name' => 'New'], 'api_v1_projects_list' => [], 'api_v1_tasks_changes' => [], 'api_v1_tasks_list' => [],
 ];
 
 $notOwnerScoped = [
@@ -253,6 +253,21 @@ $attack('X-Refresh', 'POST', '/api/tasks/'.$intruder['task'].'/plan', ['when' =>
 
 $owner = $newPerson(SECRET);
 $attack('tasks of their project', 'GET', '/api/v1/tasks?project='.$owner['project'], null, $newPerson('Mine'));
+$owner = $newPerson(SECRET);
+$intruder = $newPerson('Mine');
+$batch = ['operations' => [
+    ['op' => 'edit', 'id' => $owner['task'], 'title' => 'Mine'],
+    ['op' => 'complete', 'id' => $owner['task']],
+    ['op' => 'reopen', 'id' => $owner['done']],
+    ['op' => 'delete', 'id' => $owner['task']],
+    ['op' => 'create', 'title' => 'Mine', 'projectId' => $owner['project']],
+    ['op' => 'edit', 'id' => $intruder['task'], 'title' => 'Mine', 'projectId' => $owner['project']],
+]];
+$attack('batch on their tasks', 'POST', '/api/v1/tasks/batch', $batch, $intruder);
+$results = json_decode((string) $ask($intruder, 'POST', '/api/v1/tasks/batch', $batch)->getContent(), true)['results'] ?? [];
+if (array_fill(0, count($batch['operations']), 404) !== array_column($results, 'status')) {
+    $fail('batch on their tasks: an operation does not answer 404');
+}
 $owner = $newPerson(SECRET);
 $em->clear();
 $em->remove($em->find(Task::class, Ulid::fromString($owner['task'])));
