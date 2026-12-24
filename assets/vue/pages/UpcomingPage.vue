@@ -17,6 +17,7 @@ import { useZoneDrop } from '../composables/useZoneDrop.js';
 import { sortTasks } from '../tasks/compareTasks.js';
 import { addDays } from '../tasks/days.js';
 import { acceptsAny, zoneOfKey } from '../tasks/dropZones.js';
+import { tolerateTremor } from '../tasks/holdGesture.js';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -79,13 +80,14 @@ function released(event) {
     const section = overZones(event);
     const zone = section && elementAt(event.originalEvent).closest('[data-zone]');
     drag.end();
-    if (handled || section || carried.selection) build();
+    const moved = taskOf(event);
+    if (handled || section || (moved && selection.has(moved))) build();
     if (carried.task && !handled && zone) dropOnZone(carried, zoneOfKey(zone.dataset.zone));
 }
 
 function dropped(event, day) {
     const task = taskOf(event);
-    if (task && !drag.state.selection && !drag.state.zoned && !overZones(event)) actions.plan(task, 'date', day);
+    if (task && !selection.has(task) && !drag.state.zoned && !overZones(event)) actions.plan(task, 'date', day);
 }
 
 function heading(day) {
@@ -109,6 +111,7 @@ function heading(day) {
                 </header>
                 <div class="upcoming__body">
                 <VueDraggable
+                    :ref="tolerateTremor"
                     v-model="column.tasks"
                     tag="ul"
                     class="upcoming__tasks"

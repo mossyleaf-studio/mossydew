@@ -138,6 +138,23 @@ test.describe('landscape iPad', () => {
         await expect(bar(page)).toBeHidden();
     });
 
+    for (const [name, path, target, quadrant] of [['Upcoming', '/upcoming', (page) => zone(page, 'Plant'), 'schedule'], ['the matrix', '/matrix', (page) => page.locator('.matrix__zone--delegate .matrix__tasks'), 'delegate']]) {
+        test(`a tremor before the drag delay still lets a held task be dragged on ${name}`, async ({ page }) => {
+            const created = await task(page, { plan: 'today', quadrant: 'do_first' });
+            await page.goto(path);
+            const touch = await finger(page);
+
+            await touch.down(row(page, created.title));
+            await page.waitForTimeout(60);
+            await touch.nudge(6, 4);
+            await page.waitForTimeout(700);
+            await touch.moveTo(target(page));
+            await touch.up();
+
+            await expect.poll(async () => (await show(page, created.id)).quadrant).toBe(quadrant);
+        });
+    }
+
     test('a selection dragged by touch in Upcoming assigns every task without replanning', async ({ page }) => {
         const target = await project(page);
         const first = await task(page, { plan: 'today' });
@@ -240,4 +257,41 @@ test('a selection dropped on a day in Upcoming is not replanned', async ({ page 
 
     expect(writes).toEqual([]);
     await expect(page.locator('.upcoming__day--today .task-row--selected')).toHaveCount(2);
+});
+
+test('a selection dragged over another day and released outside every list is not replanned', async ({ page }) => {
+    const first = await task(page, { plan: 'today' });
+    const second = await task(page, { plan: 'today' });
+    await page.goto('/upcoming');
+    await select(page, [first, second]);
+    const writes = [];
+    page.on('request', (request) => { if (request.method() !== 'GET') writes.push(request.url()); });
+    const day = page.locator('.upcoming__day').nth(2).locator('.upcoming__tasks');
+
+    await row(page, first.title).hover();
+    await page.mouse.down();
+    await day.hover();
+    await day.hover({ position: { x: 40, y: 20 } });
+    await expect(day.locator('[data-task]')).toHaveCount(1);
+    await page.getByRole('heading', { level: 1 }).hover();
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+
+    expect(writes).toEqual([]);
+    await expect(page.locator('.upcoming__day--today .task-row--selected')).toHaveCount(2);
+});
+
+test('a task changed after it was selected is compared as it is now', async ({ page }) => {
+    const created = await task(page, { quadrant: 'do_first' });
+    await page.goto('/inbox');
+    await select(page, [created]);
+    await row(page, created.title).getByRole('button', { name: `More actions for “${created.title}”` }).click();
+    await page.getByRole('menuitemradio', { name: /Plant/ }).click();
+    await expect.poll(async () => (await show(page, created.id)).quadrant).toBe('schedule');
+    await expect(bar(page)).toContainText('1 selected');
+
+    await bar(page).getByRole('button', { name: 'Matrix' }).click();
+    await page.getByRole('menuitem', { name: /Water/ }).click();
+
+    await expect.poll(async () => (await show(page, created.id)).quadrant).toBe('do_first');
 });

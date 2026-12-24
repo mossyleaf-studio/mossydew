@@ -1,6 +1,10 @@
 export const HOLD_MS = 500;
 export const SLOP_PX = 10;
 
+export const tolerateTremor = (sortable) => {
+    if (sortable) queueMicrotask(() => sortable.option('touchStartThreshold', SLOP_PX * window.devicePixelRatio));
+};
+
 export function holdGesture({ lift, select }) {
     let origin = null;
     let timer = null;

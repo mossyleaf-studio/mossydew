@@ -101,8 +101,9 @@ function onClick(event) {
     }
 }
 
-onMounted(() => selection.show(props.task.id, () => props.task));
-onBeforeUnmount(() => selection.hide(props.task.id));
+const current = () => props.task;
+onMounted(() => selection.show(props.task.id, current));
+onBeforeUnmount(() => selection.hide(props.task.id, current));
 const parentLabel = computed(() => (props.nested ? null : props.task.parentTitle));
 const checkLabel = computed(() => {
     if (locked.value) return t('tasks.subtasks.locked', { title: props.task.title });
