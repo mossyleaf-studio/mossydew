@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 require __DIR__.'/bootstrap.php';
 
-use App\Application\Identity\CreateAccessToken\CreateAccessTokenHandler;
 use App\Application\Identity\CreateApiToken\CreateApiTokenHandler;
 use App\Application\Identity\IssueDeviceToken\IssueDeviceTokenHandler;
 use App\Domain\Gamification\Greenhouse\Greenhouse;
@@ -14,7 +13,6 @@ use App\Domain\Gamification\Player;
 use App\Domain\Identity\User;
 use App\Domain\Mystery\CaseGenerator;
 use App\Domain\Mystery\Investigation;
-use App\Domain\Planning\Injust\InjustLink;
 use App\Domain\Planning\Project;
 use App\Domain\Planning\ProjectColor;
 use App\Domain\Planning\Quadrant;
@@ -57,10 +55,8 @@ $newPerson = static function (string $name) use ($em, $services, $now, $newUser,
     $done->complete($now);
     $goal = SharedGoal::set($user, $name.' goal', 5, $now->modify('+9 days'), [$friend], $now);
     $open = Investigation::open($user, $case, $now);
-    $linked = Task::create($user, $name.' linked', $now);
-    $linked->linkTo('injust:step:'.$name, 'aaaa');
     array_map($em->persist(...), [
-        $project, $task, $filed, $done, $linked, $goal, $open, InjustLink::open($user), Friendship::between($user, $friend, $now),
+        $project, $task, $filed, $done, $goal, $open, Friendship::between($user, $friend, $now),
         Specimen::collect($user, SpeciesCatalog::all()[SECRET === $name ? 0 : 1], $now), FriendInvite::send($user, bin2hex(random_bytes(24)), $now),
     ]);
     $em->flush();
@@ -70,7 +66,6 @@ $newPerson = static function (string $name) use ($em, $services, $now, $newUser,
     return [
         'user' => $user,
         'device' => $services->get(IssueDeviceTokenHandler::class)(),
-        'token' => $services->get(CreateAccessTokenHandler::class)(),
         'apiSecret' => $api->token, 'apiToken' => $api->apiToken->id,
         'friend' => (string) $friend->id(), 'project' => (string) $project->id(), 'task' => (string) $task->id(), 'filed' => (string) $filed->id(),
         'done' => (string) $done->id(), 'goal' => (string) $goal->id(), 'case' => (string) $open->id(), 'species' => SpeciesCatalog::all()[SECRET === $name ? 0 : 1]->slug,
@@ -134,22 +129,15 @@ $targeted = [
     'api_v1_tasks_reopen' => [$id('done')],
 ];
 
-$feed = [
-    'format' => 'injust-releases/task-feed', 'version' => 1, 'instance' => 'formal', 'seq' => 1, 'state' => 'on', 'journal' => ['epoch' => null, 'appliedThrough' => 99],
-    'open' => [], 'closed' => [['id' => 'step:'.SECRET, 'status' => 'done']],
-];
-
 $plain = [
     'api_achievements' => [], 'api_achievements_seen' => [], 'api_friends_list' => [], 'api_friends_invites_create' => [], 'api_greenhouse' => [],
     'api_greenhouse_expedition' => [], 'api_greenhouse_upgrade' => [], 'api_greenhouse_unplant' => [], 'api_herbarium' => [],
-    'api_imports_super_productivity' => ['task' => ['ids' => [], 'entities' => []]], 'api_integrations_injust' => [], 'api_integrations_injust_token_create' => [],
-    'api_integrations_injust_token_revoke' => [], 'api_matrix' => [], 'api_me_adhd_mode' => ['enabled' => true], 'api_me_design' => ['design' => 'cozy'],
+    'api_imports_super_productivity' => ['task' => ['ids' => [], 'entities' => []]], 'api_matrix' => [], 'api_me_adhd_mode' => ['enabled' => true], 'api_me_design' => ['design' => 'cozy'],
     'api_me_icons' => ['icons' => 'phosphor'], 'api_me_language' => ['language' => 'fr'], 'api_me_low_energy' => ['on' => true], 'api_me_mysteries' => ['enabled' => true],
     'api_me_theme' => ['background' => '#000000', 'accent' => '#ffffff'], 'api_me_timezone' => ['timezone' => 'UTC'], 'api_mystery' => [], 'api_mystery_open' => [],
     'api_player' => [], 'api_projects_create' => ['name' => 'New'], 'api_projects_list' => [], 'api_stats' => [], 'api_tasks_brain_dump' => ['text' => 'New'],
     'api_tasks_done' => [], 'api_tasks_earlier_spread' => [], 'api_tasks_inbox' => [], 'api_tasks_overdue_today' => [], 'api_tasks_today' => [],
-    'api_tasks_today_wrap_up' => [], 'api_tasks_upcoming' => [], 'api_widget_token_issue' => [], 'integrations_injust_feed' => $feed,
-    'integrations_injust_journal' => [], 'widget_today' => [], 'widget_token_revoke' => [],
+    'api_tasks_today_wrap_up' => [], 'api_tasks_upcoming' => [], 'api_widget_token_issue' => [], 'widget_today' => [], 'widget_token_revoke' => [],
     'api_v1_tasks_batch' => ['operations' => [['op' => 'create', 'title' => 'New']]], 'api_tokens_create' => ['name' => 'New'], 'api_tokens_list' => [], 'api_v1_projects_create' => ['name' => 'New'], 'api_v1_projects_list' => [], 'api_v1_tasks_changes' => [], 'api_v1_tasks_list' => [],
 ];
 
@@ -165,7 +153,6 @@ $ask = static function (array $person, string $method, string $url, ?array $body
     $client->getCookieJar()->clear();
     $bearer = match (true) {
         str_starts_with($url, '/widget') => $person['device'],
-        str_starts_with($url, '/integrations') => $person['token'],
         str_starts_with($url, '/api/v1') => $person['apiSecret'],
         default => null,
     };

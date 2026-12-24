@@ -16,7 +16,6 @@ use App\Domain\Gamification\Reward;
 use App\Domain\Identity\User;
 use App\Domain\Mystery\CaseGenerator;
 use App\Domain\Mystery\Investigation;
-use App\Domain\Planning\Injust\InjustLink;
 use App\Domain\Planning\Quadrant;
 use App\Domain\Planning\Recurrence;
 use App\Domain\Planning\RecurrenceUnit;
@@ -94,11 +93,6 @@ $look = static function (User ...$users) use ($em): Closure {
         ];
     };
 };
-
-$feed = static fn (array $closed): array => [
-    'format' => 'injust-releases/task-feed', 'version' => 1, 'instance' => 'formal', 'seq' => 2, 'state' => 'on',
-    'journal' => ['epoch' => null, 'appliedThrough' => 0], 'open' => [], 'closed' => $closed,
-];
 
 $scenarios = [
     'the same task completed twice' => [
@@ -218,26 +212,6 @@ $scenarios = [
             $id = (string) $open->id();
 
             return [$by($user, 'accuse', $id, $case->solution, $open->murderer()), $by($user, 'notes', $id, [0, null, null, null, null, null]), $look($user)];
-        },
-    ],
-    'a feed drops a task while it is completed' => [
-        'known' => ['tasks done' => 'R6'],
-        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $feed): array {
-            $task = $newTask($user = $newUser(), 'Mix the single');
-            $task->linkTo('injust:step:1', 'aaaa');
-            $save($task, InjustLink::open($user));
-
-            return [$by($user, 'complete', (string) $task->id()), $by($user, 'feed', $feed([])), $look($user)];
-        },
-    ],
-    'a feed closes a task while it is completed' => [
-        'known' => ['XP' => 'R1', 'dew' => 'R1', 'answers' => 'R5'],
-        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $feed): array {
-            $task = $newTask($user = $newUser(), 'Mix the single');
-            $task->linkTo('injust:step:1', 'aaaa');
-            $save($task, InjustLink::open($user));
-
-            return [$by($user, 'complete', (string) $task->id()), $by($user, 'feed', $feed([['id' => 'step:1', 'status' => 'done']])), $look($user)];
         },
     ],
     'two people accept the same invite' => [

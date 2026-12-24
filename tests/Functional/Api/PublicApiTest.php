@@ -69,17 +69,15 @@ final class PublicApiTest extends WebTestCase
     {
         $client = self::signedInClient();
         $api = self::token($client);
-        $client->jsonRequest('POST', '/api/integrations/injust/token');
-        $injust = Json::string(self::body($client), 'token');
         $client->jsonRequest('POST', '/api/widget/token');
         $device = Json::string(self::body($client), 'token');
         $client->getCookieJar()->clear();
 
-        foreach ([null, 'mdp_unknown', $injust, $device] as $token) {
+        foreach ([null, 'mdp_unknown', $device] as $token) {
             self::call($client, $token, 'GET', '/api/v1/projects');
             self::assertResponseStatusCodeSame(401);
         }
-        foreach (['/widget/today', '/integrations/injust/journal', '/api/tasks/inbox', '/api/tokens'] as $url) {
+        foreach (['/widget/today', '/api/tasks/inbox', '/api/tokens'] as $url) {
             self::call($client, $api, 'GET', $url);
             self::assertResponseStatusCodeSame(401, $url);
         }
@@ -475,31 +473,6 @@ final class PublicApiTest extends WebTestCase
             self::call($client, $token, 'GET', '/api/v1/projects');
             self::assertSame("2026-10-06T$remembered:00+00:00", $lastUse());
         }
-    }
-
-    public function testATokenNamedInjustReleaseSeesTheTasksOfTheFeed(): void
-    {
-        $client = self::signedInClient();
-        $token = self::token($client, 'injust RELEASE');
-        $script = self::token($client, 'Script');
-        $client->jsonRequest('POST', '/api/integrations/injust/token');
-        $injust = Json::string(self::body($client), 'token');
-        $client->getCookieJar()->clear();
-        $client->request('PUT', '/integrations/injust/feed', server: ['HTTP_AUTHORIZATION' => "Bearer $injust", 'CONTENT_TYPE' => 'application/json'], content: (string) json_encode([
-            'format' => 'injust-releases/task-feed', 'version' => 1, 'instance' => '01JA2Z5Q6M8N0P2R4T6V8X0Z2B', 'seq' => 1,
-            'generatedAt' => '2026-10-06T07:59:00.000Z', 'today' => '2026-10-06', 'language' => 'en', 'state' => 'on',
-            'journal' => ['epoch' => null, 'appliedThrough' => 0, 'refused' => []],
-            'open' => [['id' => 'step:cover', 'kind' => 'step', 'rev' => 'a1', 'title' => 'Cover', 'due' => '2026-10-09', 'tags' => ['EP'], 'block' => 'Due.']],
-            'closed' => [],
-        ]));
-        self::assertResponseStatusCodeSame(204);
-
-        $found = self::call($client, $token, 'GET', '/api/v1/tasks?externalId=step:cover');
-        self::assertSame(['step:cover'], array_column($found, 'externalId'));
-        self::assertSame(['a1'], array_column($found, 'externalRevision'));
-        $again = self::call($client, $token, 'POST', '/api/v1/tasks', ['title' => 'Cover', 'externalId' => 'step:cover']);
-        self::assertSame(Json::at($found, '0', 'id'), Json::at($again, 'id'));
-        self::assertSame([], self::call($client, $script, 'GET', '/api/v1/tasks?externalId=step:cover'));
     }
 
     /**

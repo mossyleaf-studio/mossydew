@@ -287,7 +287,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await go('/settings');
         await heading('Settings');
         await expect(main.getByText('demo@mossydew.local')).toBeVisible();
-        for (const label of ['Time zone', 'Language', 'Dewdrop sound when a task is done', 'Moss Mysteries', 'ADHD mode', 'Appearance', 'Import from Super Productivity', 'Injust Release', 'App', 'Account']) await expect(main.getByText(label, { exact: true }).first()).toBeVisible();
+        for (const label of ['Time zone', 'Language', 'Dewdrop sound when a task is done', 'Moss Mysteries', 'ADHD mode', 'Appearance', 'Import from Super Productivity', 'API access', 'App', 'Account']) await expect(main.getByText(label, { exact: true }).first()).toBeVisible();
         await expect(main.getByRole('link', { name: 'Manage my mossyleaf account' })).toBeVisible();
         await expect(main.getByRole('button', { name: 'Sign out' })).toBeVisible();
         await expect(main.getByRole('link', { name: 'Credits and licences' })).toBeVisible();
@@ -320,23 +320,10 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await main.getByRole('combobox').nth(0).click();
         await expect(page.getByRole('option').first()).toBeVisible();
     });
-    await step('settings-import-injust-install', async () => {
+    await step('settings-import-install', async () => {
         await go('/settings');
         await expect(main.getByRole('button', { name: 'Choose a backup file…' })).toBeVisible();
-        await expect(main.getByRole('button', { name: 'Create a token' })).toBeVisible();
-        await expect(main.getByText('Not connected.')).toBeVisible();
         await expect(main.getByText(/Install MossyDew|own window/).first()).toBeVisible();
-    });
-    await step('settings-injust-token', async () => {
-        await go('/settings');
-        await main.getByRole('button', { name: 'Create a token' }).click();
-        await expect(main.locator('dt', { hasText: 'Address' })).toBeVisible();
-        await expect(main.locator('dt', { hasText: 'Token' })).toBeVisible();
-        await expect(main.getByRole('button', { name: 'Copy' }).first()).toBeVisible();
-        await main.getByRole('button', { name: 'Disconnect' }).click();
-        const confirm = page.getByRole('alertdialog');
-        if (await confirm.isVisible().catch(() => false)) await confirm.getByRole('button').last().click();
-        await expect(main.getByText('Not connected.')).toBeVisible();
     });
     await step('settings-api-token', async () => {
         await go('/settings');
