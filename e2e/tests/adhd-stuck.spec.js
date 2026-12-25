@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { row, unique } from './support/session.js';
 import { freshAccount, MIN_TOUCH_REM, parisDay, seedCardFirst, seedStep, seedTask as seed, switchAdhdOn, touchHeight } from './support/adhd.js';
 

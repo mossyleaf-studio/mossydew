@@ -65,7 +65,7 @@ async function onDrop(event, zone) {
                 @dragleave="onDragLeave($event, zone)"
                 @drop="onDrop($event, zone)"
             >
-                <span class="drop-zone__name">{{ name(zone) }}</span>
+                <span class="drop-zone__name" :title="name(zone)">{{ name(zone) }}</span>
             </li>
         </ul>
     </aside>

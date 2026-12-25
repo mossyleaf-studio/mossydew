@@ -4,9 +4,27 @@ parameters:
         - src
         - tests
         - fixtures
+    ignoreErrors:
+        -
+            identifier: shipmonk.deadMethod
+            path: tests/Support/EndToEnd*.php
     excludePaths:
         - tests/bootstrap.php
     symfony:
         containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
     doctrine:
         objectManagerLoader: tests/object-manager.php
+    shipmonkDeadCode:
+        detect:
+            deadMethods: true
+            deadConstants: false
+            deadEnumCases: false
+            deadProperties:
+                neverRead: false
+                neverWritten: false
+        reportTransitivelyDeadMethodAsSeparateError: true
+        usageExcluders:
+            tests:
+                enabled: true
+                devPaths:
+                    - %currentWorkingDirectory%/tests

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { signIn } from './support/session.js';
 
 test('the cozy design and Phosphor icons stay chosen after a reload', async ({ page }) => {

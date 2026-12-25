@@ -5,6 +5,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import { useStepSheet } from '../../composables/useStepSheet.js';
 import { useTaskActions } from '../../composables/useTaskActions.js';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
 
 const CHIPS = ['open', 'gather', 'sentence', 'message', 'desk', 'things'];
 const MAX_STEPS = 5;
@@ -63,7 +64,7 @@ async function add(text) {
             <form v-else class="step-sheet__form" @submit.prevent="add(title)">
                 <label class="step-sheet__prompt" for="step-sheet-field">{{ prompt }}</label>
                 <div v-if="!added.length" class="step-sheet__chips">
-                    <button v-for="chip in CHIPS" :key="chip" type="button" class="step-sheet__chip" :disabled="saving" @click="add(t(`focus.steps.chips.${chip}`))">{{ t(`focus.steps.chips.${chip}`) }}</button>
+                    <button v-for="chip in CHIPS" :key="chip" type="button" class="step-sheet__chip" :aria-disabled="saving || undefined" @click.capture="ignoreWhenUnavailable" @click="add(t(`focus.steps.chips.${chip}`))">{{ t(`focus.steps.chips.${chip}`) }}</button>
                 </div>
                 <div class="step-sheet__row">
                     <input id="step-sheet-field" ref="input" v-model="title" class="control step-sheet__field" type="text" maxlength="200" autocomplete="off" enterkeyhint="next" :placeholder="added.length ? undefined : t('focus.steps.placeholder')" :readonly="saving">
@@ -87,8 +88,8 @@ async function add(text) {
 .step-sheet__prompt { font-weight: 600; font-size: var(--font-size-md); }
 .step-sheet__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .step-sheet__chip { min-height: 2.75rem; padding: var(--space-2) var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); text-align: start; overflow-wrap: anywhere; cursor: pointer; }
-.step-sheet__chip:active:not(:disabled) { background: var(--color-hover); }
-.step-sheet__chip:disabled { opacity: 0.5; cursor: not-allowed; }
+.step-sheet__chip:active:not([aria-disabled="true"]) { background: var(--color-hover); }
+.step-sheet__chip[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 .step-sheet__chip:focus-visible { outline: none; border-color: var(--color-accent); box-shadow: var(--focus-ring); }
 .step-sheet__row { display: flex; gap: var(--space-2); }
 .step-sheet__field { flex: 1; min-width: 0; min-height: 2.75rem; }

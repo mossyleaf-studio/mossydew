@@ -23,7 +23,7 @@ Generic Symfony conventions: see `AGENTS.md` (this file wins when they disagree)
 ## Running things (always in Docker)
 
 ```bash
-make up              # php + database + node (Vite dev server :5174) + mock mossyleaf accounts (:8091) → http://localhost:8090
+make up              # php + database + node (Vite dev server, 127.0.0.1:5174 only) + mock mossyleaf accounts (:8091) → http://localhost:8090
 make db              # create + migrate dev DB
 make fixtures        # demo data (fixtures/Story)
 make migration       # doctrine:migrations:diff after mapping changes
@@ -70,6 +70,7 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
 - `app.js` mounts the SPA in `templates/app.html.twig` (`#app-session`, `#app-preload` filled by `AppShellController` through `ApiPreload`). A new page that loads data on mount adds its URL to `AppShellController::pageUrls()`.
 - `vue/layouts/AppShell.vue` keeps the rail (with **PlayerProgress**: level, XP bar, herbarium link, streak) or the phone strip and tab bar mounted across routes. Pages are thin orchestrators.
 - Data goes through `composables/useApi.js` (`load` = stale-while-revalidate, writes send `X-Refresh`, see MossyTrunk). Task ordering on the client uses `vue/tasks/compareTasks.js`, which must match `DoctrineTaskQueries::ordered()` (Vitest covers it).
+- **Keyboard focus is never lost**: `composables/useKeptFocus.js` (called once in `AppShell`) gives it to the control that replaces a removed one, to the opener of a closed dialog, or to `main` on a new page. A button that saves stays focusable: `aria-disabled` and `ignoreWhenUnavailable`, as in `BaseButton` and `IconButton`, never `disabled`; a composer whose button hides when empty puts the focus back in its field.
 - Interactive widgets on **Reka UI**; icons imported from `assets/vue/icons.js`, never from `@lucide/vue` directly: each name renders Lucide or Phosphor (duotone for navigation/decoration, bold for actions) depending on the user's icon set (`size` in rem); a new icon is added there with both. No native select/checkbox/date inputs.
 - CSS: BEM, `<style scoped>`, tokens in `assets/styles/tokens.css`, **rem only** (except inside SVG drawings, whose transforms and font sizes are in viewBox user units). Same look as MossyTrunk: tokens derived from the user's theme (`--theme-background`, `--theme-accent` on `<html>`, chosen in Settings › Appearance, same five presets as MossyTrunk, default mossy green on light grey): never hardcode a colour outside SVG drawings. White surfaces, thin borders, `--radius` 0.5rem. Fonts: Patua One (display, lowercase `mossydew` wordmark), Inter (text), self-hosted via `@fontsource`. The optional **cozy design** (`data-design="cozy"` on `<html>`, muhmeal's look with the user's colours) only overrides tokens at the end of `tokens.css` (Fredoka/Nunito, `--radius`, `--border-width`, `--lip`, `--font-display-weight`): use those tokens instead of hardcoding border widths or display weights.
 - **Never hardcode a user-visible string**: vue-i18n keys from `assets/vue/i18n/<locale>/<namespace>.json` (same keys in every locale).
@@ -85,8 +86,9 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
 ## Testing expectations
 
 - Every `src` method keeps a CRAP score ≤ 10, checked by `make crap` (paratest in `PHPUNIT_PROCESSES` processes, default 4, each on its own `app_testN` database, with pcov coverage, then `bin/crap` on the Crap4J report; part of `make qa` and the CI checks job): a method above complexity 10 is split, a lower one gets tests. Wall-clock budgets carry `#[Group('timing')]` and run outside coverage (`make test-timing`).
-- PHPStan level 10 on `src`, `tests`, `fixtures`; ignores only in `phpstan.dist.neon`.
+- PHPStan level 10 on `src`, `tests`, `fixtures`, with the dead methods of `src` (a call from a test does not count); ignores only in `phpstan.dist.neon`.
 - Unit test every business rule; functional test every handler (KernelTestCase, real DB) and endpoint (WebTestCase); Playwright for user journeys.
+- Every Playwright spec imports `test` and `expect` from `e2e/tests/support/test.js`, whose `context` fails the test when the keyboard focus is lost to the page. A new page or dialog joins `layout.spec.js` with its long names.
 
 ## Differences from MossyTrunk
 

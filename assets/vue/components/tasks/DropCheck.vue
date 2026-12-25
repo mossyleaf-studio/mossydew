@@ -1,5 +1,6 @@
 <script setup>
 import { Check, Droplet } from '../../icons.js';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
 
 defineProps({
     done: { type: Boolean, required: true },
@@ -10,7 +11,7 @@ const emit = defineEmits(['toggle']);
 </script>
 
 <template>
-    <button type="button" :class="['drop-check', { 'drop-check--done': done }]" role="checkbox" :aria-checked="done" :aria-label="label" :disabled="disabled" @click="emit('toggle')">
+    <button type="button" :class="['drop-check', { 'drop-check--done': done }]" role="checkbox" :aria-checked="done" :aria-label="label" :aria-disabled="disabled || undefined" @click.capture="ignoreWhenUnavailable" @click="emit('toggle')">
         <Droplet class="drop-check__drop" size="0.875rem" aria-hidden="true" />
         <Check class="drop-check__tick" size="1rem" :stroke-width="3" aria-hidden="true" />
     </button>
@@ -43,9 +44,9 @@ const emit = defineEmits(['toggle']);
 .drop-check--done .drop-check__tick { animation: tick 240ms cubic-bezier(0.3, 1.5, 0.5, 1) 80ms forwards; }
 .drop-check--done:hover .drop-check__drop { opacity: 0; }
 
-.drop-check:disabled { border-style: dashed; cursor: not-allowed; }
-.drop-check:disabled:hover { border-color: var(--drop-check-ring, var(--color-border-strong)); }
-.drop-check:disabled .drop-check__drop { opacity: 0; }
+.drop-check[aria-disabled="true"] { border-style: dashed; cursor: not-allowed; }
+.drop-check[aria-disabled="true"]:hover { border-color: var(--drop-check-ring, var(--color-border-strong)); }
+.drop-check[aria-disabled="true"] .drop-check__drop { opacity: 0; }
 
 @keyframes tick { to { opacity: 1; transform: scale(1); } }
 </style>

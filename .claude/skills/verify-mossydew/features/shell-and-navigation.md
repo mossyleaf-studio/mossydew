@@ -17,6 +17,7 @@ The frame around every page: the left rail on wide screens, the strip and tab ba
 - `not-found` `Page not found` with `Back to today`.
 - `redirects` `/today` goes to `/`; `/inbox/sort` and `/focus/<id>` go back while ADHD mode is off.
 - `shortcut-n` `n` outside a field focuses the add-a-task field of the page. `Esc` outside a field clears a selection.
+- `kept-focus` with the keyboard: closing a dialog returns to its opener, deleting a row goes to the next one, a link goes to `main`, and a button that saves keeps the focus and ignores a second press (`aria-disabled`).
 - `sign-in` a signed-out visit goes to mossyleaf accounts; the first sign-in of an unknown account creates an empty account.
 - `sign-out` `Sign out` in Settings ends the session and the mossyleaf session.
 - `auth-error-page` `Sign in` / `Sign in with mossyleaf`, with a message above the button, shown when sign-in fails.

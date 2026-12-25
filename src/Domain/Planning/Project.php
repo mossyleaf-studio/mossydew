@@ -87,16 +87,6 @@ class Project
         return $this->color;
     }
 
-    public function createdAt(): \DateTimeImmutable
-    {
-        return $this->createdAt;
-    }
-
-    public function position(): int
-    {
-        return $this->position;
-    }
-
     private static function validName(string $name): string
     {
         $name = trim($name);

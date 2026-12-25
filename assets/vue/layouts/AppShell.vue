@@ -20,6 +20,7 @@ import TaskEditor from '../components/tasks/TaskEditor.vue';
 import ToastHost from '../components/ui/ToastHost.vue';
 import { dropZones } from '../composables/useDropZones.js';
 import { usePlayer } from '../composables/usePlayer.js';
+import { useKeptFocus } from '../composables/useKeptFocus.js';
 import { useProjects } from '../composables/useProjects.js';
 import { useSelection } from '../composables/useSelection.js';
 import { useSync } from '../composables/useSync.js';
@@ -40,6 +41,7 @@ watch(() => route.path, () => selection.clear());
 loadProjects();
 loadPlayer();
 useSync();
+useKeptFocus();
 
 const TABS = [
     { to: '/', icon: Sun, label: 'nav.today' },

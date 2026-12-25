@@ -96,11 +96,6 @@ class User
         $this->email = self::normalizeEmail($email);
     }
 
-    public function rename(string $displayName): void
-    {
-        $this->displayName = self::validDisplayName($displayName);
-    }
-
     public function moveTo(string $timezone): void
     {
         $this->timezone = self::validTimezone($timezone);

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { freshAccount } from './support/adhd.js';
 
 test('a token is shown once and revoked from Settings', async ({ page }) => {

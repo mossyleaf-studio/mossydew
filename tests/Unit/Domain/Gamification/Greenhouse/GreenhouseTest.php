@@ -44,7 +44,6 @@ final class GreenhouseTest extends TestCase
         self::assertSame([1, 0, 0], [$facilities->glasshouse, $facilities->misters, $facilities->rainBarrel]);
         self::assertSame([[1, null], [2, null]], $this->pots());
         self::assertSame([0, 2, 0, 150], [$greenhouse->yieldTenths(), $greenhouse->wateringMultiplier(), $greenhouse->expeditions(), $greenhouse->expeditionCost()]);
-        self::assertSame($this->owner, $greenhouse->owner());
     }
 
     public function testPottedMossesAddTheirYieldByRarity(): void

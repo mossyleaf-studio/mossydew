@@ -105,7 +105,7 @@ function sortNow() {
     box-shadow: var(--shadow);
     transition: transform 120ms ease-out;
 }
-.brain-dump--floating.button:active:not(:disabled) { transform: scale(0.97); box-shadow: var(--shadow); }
+.brain-dump--floating.button:active:not([aria-disabled="true"]) { transform: scale(0.97); box-shadow: var(--shadow); }
 .brain-dump--floating.button:focus-visible { outline: none; box-shadow: var(--shadow), var(--focus-ring); }
 .brain-dump--header.button { min-height: 2.75rem; }
 .brain-dump__form, .brain-dump__options { display: flex; flex-direction: column; gap: var(--space-3); }

@@ -19,6 +19,7 @@ const toItemValue = (value) => (value === '' || value === null ? NONE : String(v
 
 const items = computed(() => props.options.map((option) => ({ ...option, itemValue: toItemValue(option.value) })));
 
+const selectedLabel = computed(() => items.value.find((option) => option.value === model.value)?.label);
 const selected = computed({
     get: () => items.value.find((option) => option.value === model.value)?.itemValue ?? '',
     set: (itemValue) => {
@@ -29,7 +30,7 @@ const selected = computed({
 
 <template>
     <SelectRoot v-model="selected">
-        <SelectTrigger class="control select" v-bind="$attrs">
+        <SelectTrigger class="control select" :title="selectedLabel" v-bind="$attrs">
             <SelectValue class="select__value" :placeholder="placeholder ?? t('common.choose')" />
             <ChevronDown class="select__chevron" size="1rem" aria-hidden="true" />
         </SelectTrigger>

@@ -20,6 +20,7 @@ const editor = useTaskEditor();
 const subtasks = ref(null);
 const title = ref('');
 const saving = ref(false);
+const input = ref(null);
 
 watch(() => props.task.id, (id) => {
     subtasks.value = null;
@@ -33,6 +34,7 @@ function toggle(subtask) {
 async function add() {
     const text = title.value.trim();
     if (!text || saving.value) return;
+    input.value.focus();
     saving.value = true;
     try {
         await api.post(`/api/tasks/${props.task.id}/subtasks`, { title: text });
@@ -56,6 +58,7 @@ async function add() {
         <div class="subtasks__add">
             <Plus size="1rem" class="subtasks__icon" aria-hidden="true" />
             <input
+                ref="input"
                 v-model="title"
                 class="subtasks__input"
                 type="text"

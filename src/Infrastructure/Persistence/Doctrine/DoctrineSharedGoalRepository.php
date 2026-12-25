@@ -56,11 +56,6 @@ final readonly class DoctrineSharedGoalRepository implements SharedGoalRepositor
         return $goals;
     }
 
-    public function reachedBy(User $member): int
-    {
-        return (int) $this->joined($member)->select('COUNT(g.id)')->andWhere('g.reachedAt IS NOT NULL')->getQuery()->getSingleScalarResult();
-    }
-
     private function joined(User $member): QueryBuilder
     {
         return $this->entityManager->createQueryBuilder()

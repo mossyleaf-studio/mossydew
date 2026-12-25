@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { MIN_TOUCH_REM, freshAccount, touchHeight } from './support/adhd.js';
 import { signInFast, unique } from './support/session.js';
 
