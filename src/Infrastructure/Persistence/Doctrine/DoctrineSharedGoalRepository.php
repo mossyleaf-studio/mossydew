@@ -43,7 +43,7 @@ final readonly class DoctrineSharedGoalRepository implements SharedGoalRepositor
     public function of(User $member): array
     {
         /** @var list<SharedGoal> $goals */
-        $goals = $this->joined($member)->orderBy('g.reachedAt', 'DESC')->addOrderBy('g.endsOn', 'ASC')->getQuery()->getResult();
+        $goals = $this->joined($member)->orderBy('g.reachedAt', 'DESC')->addOrderBy('g.endsOn', 'ASC')->addOrderBy('g.id', 'ASC')->getQuery()->getResult();
 
         return $goals;
     }

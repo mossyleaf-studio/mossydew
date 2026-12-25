@@ -35,6 +35,7 @@ use Symfony\Component\Uid\Ulid;
 class Task
 {
     public const int MAX_TITLE_LENGTH = 200;
+    public const int MAX_NOTES_LENGTH = 50000;
     public const int MAX_REVISION_LENGTH = 16;
     public const array ESTIMATES = [5, 15, 30, 60, 120, 240];
 

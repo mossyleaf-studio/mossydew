@@ -452,6 +452,26 @@ final class PublicApiTest extends WebTestCase
         self::assertSame(['Water well', 'step'], [self::stored($id)['title'], self::stored($step)['title']]);
     }
 
+    public function testNotesHaveAMaximumEverywhere(): void
+    {
+        $client = self::signedInClient();
+        $token = self::token($client);
+        $notes = str_repeat('é', Task::MAX_NOTES_LENGTH);
+        $client->jsonRequest('POST', '/api/tasks', ['title' => 'Log', 'notes' => $notes]);
+        self::assertResponseStatusCodeSame(201);
+        $id = Json::string(self::body($client), 'id');
+
+        foreach ([['POST', '/api/tasks'], ['PATCH', "/api/tasks/$id"]] as [$method, $url]) {
+            $client->jsonRequest($method, $url, ['title' => 'Log', 'notes' => $notes.'!']);
+            self::assertResponseStatusCodeSame(422, "$method $url");
+        }
+        $client->getCookieJar()->clear();
+        foreach ([['POST', '/api/v1/tasks'], ['PUT', "/api/v1/tasks/$id"], ['PATCH', "/api/v1/tasks/$id"]] as [$method, $url]) {
+            self::call($client, $token, $method, $url, ['title' => 'Log', 'notes' => $notes.'!']);
+            self::assertResponseStatusCodeSame(422, "$method $url");
+        }
+    }
+
     public function testATokenRemembersItsLastUseEveryFiveMinutes(): void
     {
         $client = self::createClient();

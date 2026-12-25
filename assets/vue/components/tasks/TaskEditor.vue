@@ -94,7 +94,7 @@ async function remove() {
             <FormField :label="t('tasks.editor.name')" :error="errors.title">
                 <input v-model="form.title" type="text" maxlength="200" required>
             </FormField>
-            <FormField :label="t('tasks.editor.notes')">
+            <FormField :label="t('tasks.editor.notes')" :error="errors.notes">
                 <textarea v-model="form.notes" rows="3" />
             </FormField>
             <p v-if="task.parentId" class="task-editor__parent">{{ t('tasks.subtasks.of', { title: task.parentTitle }) }}</p>

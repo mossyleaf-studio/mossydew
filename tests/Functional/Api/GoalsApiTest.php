@@ -71,6 +71,23 @@ final class GoalsApiTest extends WebTestCase
         self::assertSame([], Json::array(self::body($client), 'goals'));
     }
 
+    public function testGoalsEndingTheSameDayKeepTheirPlace(): void
+    {
+        $client = self::signedInClient();
+        [$louis, $mira] = [self::createUser(), self::createUser()];
+        self::befriend($louis, $mira);
+        self::as($client, $louis);
+        foreach (['First', 'Second', 'Third'] as $title) {
+            $client->jsonRequest('POST', '/api/goals', ['title' => $title, 'target' => 50, 'endsOn' => '2026-10-31', 'friendIds' => [(string) $mira->id()]]);
+            self::assertResponseStatusCodeSame(201);
+        }
+        self::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement("UPDATE shared_goal SET target = 60 WHERE title = 'First'");
+
+        $client->jsonRequest('GET', '/api/friends');
+
+        self::assertSame(['First', 'Second', 'Third'], array_column(Json::array(self::body($client), 'goals'), 'title'));
+    }
+
     private static function befriend(User $one, User $other): void
     {
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
