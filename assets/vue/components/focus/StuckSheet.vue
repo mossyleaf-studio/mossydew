@@ -6,6 +6,7 @@ import BaseModal from '../ui/BaseModal.vue';
 import { useDates } from '../../composables/useDates.js';
 import { useTaskActions } from '../../composables/useTaskActions.js';
 import { canMakeSmaller, hasOpenSubtasks } from '../../tasks/subtasks.js';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
 
 const OPTIONS = ['big', 'start', 'boring', 'scary', 'notToday'];
 
@@ -118,7 +119,7 @@ async function plan(when) {
                 <p ref="lead" tabindex="-1" class="stuck-sheet__lead">{{ t('focus.stuck.when', { title: whole.title }) }}</p>
                 <p v-if="withSteps" class="stuck-sheet__muted">{{ t('focus.stuck.withSteps') }}</p>
                 <div class="stuck-sheet__options">
-                    <button v-for="when in choices" :key="when" :ref="(element) => { buttons[when] = element; }" type="button" class="option-card stuck-sheet__choice" :disabled="planning !== null" :aria-busy="planning === when || undefined" @click="plan(when)">
+                    <button v-for="when in choices" :key="when" :ref="(element) => { buttons[when] = element; }" type="button" class="option-card stuck-sheet__choice" :aria-disabled="planning !== null || undefined" @click.capture="ignoreWhenUnavailable" :aria-busy="planning === when || undefined" @click="plan(when)">
                         <span class="option-card__title">{{ label(when) }}</span>
                         <span v-if="planning === when" class="spinner" aria-hidden="true" />
                     </button>

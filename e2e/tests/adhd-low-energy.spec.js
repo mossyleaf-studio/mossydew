@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { unique } from './support/session.js';
 import { MIN_TOUCH_REM, freshAccount, switchAdhdOn, touchHeight } from './support/adhd.js';
 

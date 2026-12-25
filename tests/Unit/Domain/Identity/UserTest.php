@@ -49,6 +49,11 @@ final class UserTest extends TestCase
         User::join('account', 'louis@example.com', '  ', 'UTC', new \DateTimeImmutable());
     }
 
+    public function testDisplayNameIsTrimmed(): void
+    {
+        self::assertSame('Lou', User::join('account', 'louis@example.com', ' Lou ', 'UTC', new \DateTimeImmutable())->displayName());
+    }
+
     #[DataProvider('todays')]
     public function testTodayDependsOnTheTimezone(string $timezone, string $now, string $today): void
     {
@@ -72,9 +77,8 @@ final class UserTest extends TestCase
 
         $user->speak(Language::French);
         $user->moveTo('Asia/Tokyo');
-        $user->rename(' Lou ');
 
-        self::assertSame([Language::French, 'Asia/Tokyo', 'Lou'], [$user->language(), $user->timezone(), $user->displayName()]);
+        self::assertSame([Language::French, 'Asia/Tokyo'], [$user->language(), $user->timezone()]);
     }
 
     public function testMysteriesAreOffUntilChosen(): void

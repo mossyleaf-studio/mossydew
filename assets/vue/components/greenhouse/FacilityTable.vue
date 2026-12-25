@@ -21,7 +21,7 @@ const frame = ref(null);
 
 function focusFacility(id) {
     const row = frame.value?.querySelector(`[data-test="facility-${id}"]`);
-    (row?.querySelector('.facilities__action button:not(:disabled)') ?? row?.querySelector('.facilities__name'))?.focus();
+    (row?.querySelector('.facilities__action button:not([aria-disabled="true"])') ?? row?.querySelector('.facilities__name'))?.focus();
 }
 
 defineExpose({ focusFacility });

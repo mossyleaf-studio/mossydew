@@ -76,7 +76,7 @@ const tomorrow = () => run('tomorrow', tomorrowButton, () => actions.postpone(he
         <Transition name="next-up" mode="out-in">
             <div :key="task.id" class="next-up__text">
                 <TaskContext class="next-up__context" :task="task" />
-                <p class="next-up__title">{{ task.title }}</p>
+                <p class="next-up__title" :title="task.title">{{ task.title }}</p>
                 <template v-if="timer">
                     <div class="next-up__bar" aria-hidden="true"><span class="next-up__fill" :style="{ transform: `scaleX(${fill})` }" /></div>
                     <p class="next-up__reason next-up__time">{{ leftText }}</p>

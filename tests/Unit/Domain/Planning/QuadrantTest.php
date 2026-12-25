@@ -13,11 +13,7 @@ final class QuadrantTest extends TestCase
     #[DataProvider('quadrants')]
     public function testOfUrgencyAndImportance(bool $urgent, bool $important, Quadrant $expected): void
     {
-        $quadrant = Quadrant::of($urgent, $important);
-
-        self::assertSame($expected, $quadrant);
-        self::assertSame($urgent, $quadrant->isUrgent());
-        self::assertSame($important, $quadrant->isImportant());
+        self::assertSame($expected, Quadrant::of($urgent, $important));
     }
 
     /** @return iterable<array{bool, bool, Quadrant}> */

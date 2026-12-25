@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { row, signIn, unique } from './support/session.js';
 
 test('completing a weekly task plans its next occurrence a week later', async ({ page }) => {

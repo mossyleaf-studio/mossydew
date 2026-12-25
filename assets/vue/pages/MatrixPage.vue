@@ -119,13 +119,13 @@ const draggable = computed(() => ({ group: 'matrix', animation: 160, delay: 180,
 :deep(.matrix__ghost) { opacity: 0.4; }
 
 @media (max-width: 48rem) {
-    .matrix { grid-template-columns: 1fr; grid-template-areas: "board" "tray"; }
+    .matrix { grid-template-columns: minmax(0, 1fr); grid-template-areas: "board" "tray"; }
     .matrix__axis { display: none; }
     .matrix__board { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: 22rem; height: auto; }
 }
 
 @media (max-width: 64rem) {
-    html[data-adhd="on"] .matrix { grid-template-columns: 1fr; grid-template-areas: "board" "tray"; }
+    html[data-adhd="on"] .matrix { grid-template-columns: minmax(0, 1fr); grid-template-areas: "board" "tray"; }
     html[data-adhd="on"] .matrix__axis { display: none; }
     html[data-adhd="on"] .matrix__board { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: 22rem; height: auto; }
 }

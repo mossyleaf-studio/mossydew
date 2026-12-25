@@ -51,8 +51,8 @@ const locked = computed(() => (props.pots.length < props.maxPots ? { number: pro
                             <span class="pots__specimen">
                                 <img v-if="pot.moss" class="pots__photo" :src="pot.moss.photo" alt="" loading="lazy" />
                                 <span class="pots__names">
-                                    <span class="pots__name">{{ pot.name }}</span>
-                                    <span v-if="pot.moss && pot.moss.scientificName !== pot.name" class="pots__latin">{{ pot.moss.scientificName }}</span>
+                                    <span class="pots__name" :title="pot.name">{{ pot.name }}</span>
+                                    <span v-if="pot.moss && pot.moss.scientificName !== pot.name" class="pots__latin" :title="pot.moss.scientificName">{{ pot.moss.scientificName }}</span>
                                 </span>
                             </span>
                         </td>

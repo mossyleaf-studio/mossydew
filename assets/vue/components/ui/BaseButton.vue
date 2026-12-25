@@ -1,4 +1,6 @@
 <script setup>
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
+
 defineProps({
     variant: { type: String, default: 'primary' },
     type: { type: String, default: 'button' },
@@ -10,7 +12,7 @@ defineProps({
 
 <template>
     <a v-if="href" :href="href" :class="['button', `button--${variant}`]"><slot /></a>
-    <button v-else :type="type" :class="['button', `button--${variant}`]" :disabled="disabled || loading" :aria-busy="loading || undefined">
+    <button v-else :type="type" :class="['button', `button--${variant}`]" :aria-disabled="disabled || loading || undefined" :aria-busy="loading || undefined" @click.capture="ignoreWhenUnavailable">
         <span v-if="loading" class="spinner" aria-hidden="true" />
         <slot />
     </button>
@@ -23,6 +25,7 @@ defineProps({
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
+    max-width: 100%;
     min-height: 2.375rem;
     padding: var(--space-2) var(--space-4);
     border: var(--border-width) solid transparent;
@@ -32,24 +35,25 @@ defineProps({
     font-weight: 600;
     font-size: var(--font-size-md);
     text-decoration: none;
+    overflow-wrap: anywhere;
     cursor: pointer;
     transition: transform 90ms ease, box-shadow 90ms ease, background var(--transition), border-color var(--transition), color var(--transition), opacity var(--transition);
 }
 
-.button:active:not(:disabled) { transform: translateY(var(--lip)); box-shadow: 0 0 0 var(--lip-color); }
-.button:disabled { opacity: 0.5; cursor: not-allowed; }
+.button:active:not([aria-disabled="true"]) { transform: translateY(var(--lip)); box-shadow: 0 0 0 var(--lip-color); }
+.button[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 
 .button--primary { --lip-color: var(--color-accent-strong); background: var(--color-accent); color: var(--color-on-accent); }
-.button--primary:hover:not(:disabled) { background: var(--color-accent-strong); }
+.button--primary:hover:not([aria-disabled="true"]) { background: var(--color-accent-strong); }
 
 .button--secondary { background: var(--color-surface); border-color: var(--color-border-strong); color: var(--color-ink); }
-.button--secondary:hover:not(:disabled) { border-color: var(--color-ink); }
+.button--secondary:hover:not([aria-disabled="true"]) { border-color: var(--color-ink); }
 
 .button--danger { background: var(--color-surface); border-color: var(--color-danger); color: var(--color-danger); }
-.button--danger:hover:not(:disabled) { background: var(--color-danger-soft); }
+.button--danger:hover:not([aria-disabled="true"]) { background: var(--color-danger-soft); }
 
 .button--ghost { min-height: auto; padding: var(--space-1) var(--space-2); background: none; box-shadow: none; color: var(--color-muted); font-weight: 500; }
-.button--ghost:active:not(:disabled) { transform: none; }
-.button--ghost:hover:not(:disabled) { color: var(--color-ink); text-decoration: underline; text-underline-offset: 0.1875rem; }
+.button--ghost:active:not([aria-disabled="true"]) { transform: none; }
+.button--ghost:hover:not([aria-disabled="true"]) { color: var(--color-ink); text-decoration: underline; text-underline-offset: 0.1875rem; }
 
 </style>

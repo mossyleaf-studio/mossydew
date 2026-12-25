@@ -14,6 +14,7 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import { useApi } from '../composables/useApi.js';
 import { useDates } from '../composables/useDates.js';
 import { useFocusTimer } from '../composables/useFocusTimer.js';
+import { focusPlaced } from '../composables/useKeptFocus.js';
 import { useStepSheet } from '../composables/useStepSheet.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
 import { useToast } from '../composables/useToast.js';
@@ -120,7 +121,7 @@ async function lookUp() {
     after.value = found && { ...found, today };
     announcement.value = [t('focus.finished.title', { title: item.title }), found && t(found.reason ? 'today.next.announce' : 'focus.next.announce', { title: found.task.title })].filter(Boolean).join('. ');
     await nextTick();
-    if (!document.activeElement || document.activeElement === document.body) doneState.value?.$el.querySelector('button')?.focus({ preventScroll: true });
+    if (!focusPlaced()) doneState.value?.$el.querySelector('button')?.focus({ preventScroll: true });
 }
 
 async function complete(source) {
@@ -270,8 +271,8 @@ function moved(when) {
             <div class="focus__actions">
                 <BaseButton variant="ghost" @click="leave">{{ t('focus.leave') }}</BaseButton>
                 <DropdownMenuRoot :modal="false">
-                    <DropdownMenuTrigger as-child>
-                        <BaseButton variant="secondary" :loading="busy === 'later'" :disabled="busy !== null">{{ t('focus.notNow') }}<ChevronDown size="1rem" aria-hidden="true" /></BaseButton>
+                    <DropdownMenuTrigger as-child :disabled="busy !== null">
+                        <BaseButton variant="secondary" :loading="busy === 'later'">{{ t('focus.notNow') }}<ChevronDown size="1rem" aria-hidden="true" /></BaseButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuPortal>
                         <DropdownMenuContent class="popover focus__menu" :side-offset="4" align="center">

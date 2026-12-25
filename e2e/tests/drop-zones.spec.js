@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { freshAccount, parisDay } from './support/adhd.js';
 import { row, unique } from './support/session.js';
 

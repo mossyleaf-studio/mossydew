@@ -2,6 +2,7 @@
 import { X } from '../../icons.js';
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
 
 const { t } = useI18n();
 
@@ -17,7 +18,7 @@ function guard(event) {
 }
 
 function focusFirstField(event) {
-    const field = event.target.querySelector('.modal__body :is(input, textarea, button, [role="combobox"]):not(:disabled)');
+    const field = event.target.querySelector('.modal__body :is(input, textarea, button, [role="combobox"]):not(:disabled, [aria-disabled="true"])');
     if (field) {
         event.preventDefault();
         field.focus();
@@ -32,7 +33,7 @@ function focusFirstField(event) {
                 <DialogContent class="modal__panel" :aria-describedby="undefined" @open-auto-focus="focusFirstField" @escape-key-down="guard" @interact-outside="guard" @close-auto-focus="emit('closeAutoFocus', $event)">
                     <header class="modal__header">
                         <DialogTitle class="modal__title">{{ title }}</DialogTitle>
-                        <DialogClose class="modal__close" :disabled="locked" :aria-label="t('common.close')"><X size="1.125rem" aria-hidden="true" /></DialogClose>
+                        <DialogClose class="modal__close" :aria-disabled="locked || undefined" @click.capture="ignoreWhenUnavailable" :aria-label="t('common.close')"><X size="1.125rem" aria-hidden="true" /></DialogClose>
                     </header>
                     <div class="modal__body"><slot /></div>
                 </DialogContent>

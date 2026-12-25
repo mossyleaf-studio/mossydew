@@ -26,7 +26,7 @@ const highest = computed(() => Math.max(1, ...props.projects.map((project) => pr
 <style scoped>
 .project-counts { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .project-counts__item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-3); font-size: var(--font-size-md); }
-.project-counts__name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; overflow: hidden; color: var(--color-text); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.project-counts__name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; color: var(--color-text); text-decoration: none; overflow-wrap: anywhere; }
 .project-counts__name::before { content: ""; flex-shrink: 0; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--project); }
 .project-counts__name:hover { color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-border-strong); }
 .project-counts__count { color: var(--color-ink); font-weight: 600; }

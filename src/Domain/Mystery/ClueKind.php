@@ -84,11 +84,6 @@ enum ClueKind: string
         return \in_array($this, [self::EmptyRoom, self::RoomHolds, self::RoomAtLeast], true);
     }
 
-    public function pointsAtFurniture(): bool
-    {
-        return \in_array($this, [self::FurnitureNorth, self::FurnitureSouth, self::FurnitureEast, self::FurnitureWest], true);
-    }
-
     /**
      * @return array{int, int}
      */

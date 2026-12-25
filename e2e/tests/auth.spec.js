@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { signInWithAccount, unique } from './support/session.js';
 
 test('signed-out visitors sign in with their mossyleaf account', async ({ page }) => {

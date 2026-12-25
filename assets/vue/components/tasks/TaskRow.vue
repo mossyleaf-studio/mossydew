@@ -236,7 +236,7 @@ function onKeydown(event) {
             <p v-if="showQuadrant || parentLabel || (showProject && project) || task.subtaskCount || plannedLabel || dueLabel || repeatLabel || estimateLabel || task.notes" class="task-row__meta">
                 <QuadrantTag v-if="showQuadrant" :quadrant="task.quadrant" />
                 <span v-if="parentLabel" class="task-row__parent"><CornerDownRight size="0.875rem" aria-hidden="true" />{{ t('tasks.subtasks.of', { title: parentLabel }) }}</span>
-                <span v-if="showProject && project" class="task-row__project" :style="{ '--project': `var(--project-${project.color})` }">{{ project.name }}</span>
+                <span v-if="showProject && project" class="task-row__project" :style="{ '--project': `var(--project-${project.color})` }"><span class="task-row__project-name" :title="project.name">{{ project.name }}</span></span>
                 <span v-if="plannedLabel" class="task-row__planned">{{ plannedLabel }}</span>
                 <span v-if="dueLabel" :class="['task-row__due', { 'task-row__due--overdue': overdue && !adhdMode }]">{{ dueLabel }}</span>
                 <span v-if="repeatLabel" class="task-row__repeat"><Repeat size="0.875rem" aria-hidden="true" />{{ repeatLabel }}</span>
@@ -299,8 +299,9 @@ function onKeydown(event) {
 .task-row__title { padding: 0; border: none; background: none; color: var(--color-ink); font-size: var(--font-size); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .task-row__title:hover { color: var(--color-accent-strong); }
 .task-row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); color: var(--color-muted); font-size: var(--font-size-sm); }
-.task-row__project { display: inline-flex; align-items: center; gap: var(--space-1); }
-.task-row__project::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--project); }
+.task-row__project { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.task-row__project-name { min-width: 0; overflow-wrap: anywhere; }
+.task-row__project::before { content: ""; flex-shrink: 0; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--project); }
 .task-row__due--overdue { color: var(--color-danger); font-weight: 600; }
 .task-row__repeat, .task-row__parent, .task-row__estimate { display: inline-flex; align-items: center; gap: var(--space-1); }
 .task-row__parent { min-width: 0; overflow-wrap: anywhere; }
@@ -338,6 +339,7 @@ button.task-row__folder:hover { background: var(--color-hover); }
 .task-row--dense .task-row__main { flex-direction: row; align-items: center; gap: var(--space-3); }
 .task-row--dense .task-row__title { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
 .task-row--dense .task-row__meta { flex-shrink: 0; flex-wrap: nowrap; white-space: nowrap; }
+.task-row--dense .task-row__project-name { overflow: hidden; max-width: 8rem; text-overflow: ellipsis; white-space: nowrap; }
 .task-row--dense .task-row__actions { margin-block: calc(-1 * var(--space-1)); }
 
 @media (pointer: coarse) {
@@ -358,7 +360,7 @@ html[data-adhd="on"] .task-row :deep(.drop-check) { position: relative; width: 2
 html[data-adhd="on"] .task-row :deep(.drop-check::before) { content: ""; position: absolute; inset: 0.375rem; border: 0.09375rem solid; border-color: inherit; border-style: inherit; border-radius: 50%; pointer-events: none; }
 html[data-adhd="on"] .task-row__actions :deep(.icon-button) { width: 2.75rem; height: 2.75rem; }
 html[data-adhd="on"] .task-row__quick.button { flex-shrink: 0; min-width: 2.75rem; min-height: 2.75rem; padding-inline: var(--space-2); }
-html[data-adhd="on"] .task-row__quick.button:active:not(:disabled) { color: var(--color-ink); }
+html[data-adhd="on"] .task-row__quick.button:active:not([aria-disabled="true"]) { color: var(--color-ink); }
 html[data-adhd="on"] .task-row__selector { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; padding: 0; border: none; border-radius: var(--radius); background: none; cursor: pointer; }
 html[data-adhd="on"] .task-row__selector:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 html[data-adhd="on"] .task-row__box { display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border: 0.09375rem solid var(--color-border-strong); border-radius: var(--radius-inner); background: var(--color-surface); color: var(--color-on-accent); }
