@@ -9,7 +9,6 @@ use App\Application\Identity\ChooseAdhdMode\ChooseAdhdModeHandler;
 use App\Application\Identity\ChooseLanguage\ChooseLanguageHandler;
 use App\Application\Identity\ChooseLowEnergy\ChooseLowEnergyHandler;
 use App\Application\Identity\ChooseMysteries\ChooseMysteriesHandler;
-use App\Application\Identity\SignIn\SignIn;
 use App\Application\Identity\SignIn\SignInHandler;
 use App\Domain\Gamification\Greenhouse\GreenhouseRepository;
 use App\Domain\Gamification\PlayerRepository;
@@ -21,6 +20,7 @@ use App\Domain\Identity\UserRepository;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\FreezesClock;
 use Doctrine\ORM\EntityManagerInterface;
+use Mossyleaf\SignIn\Application\SignIn;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class AccountUseCasesTest extends KernelTestCase
@@ -35,7 +35,7 @@ final class AccountUseCasesTest extends KernelTestCase
 
     public function testAFirstSignInCreatesTheUserAndTheirPlayer(): void
     {
-        $user = $this->signIn(new SignIn('account-1', 'Louis@Example.com', 'Louis', 'Asia/Tokyo'));
+        $user = $this->signIn(new SignIn('account-1', 'Louis@Example.com', 'Louis', timezone: 'Asia/Tokyo'));
 
         self::assertSame(['account-1', 'louis@example.com', 'Louis', 'Asia/Tokyo', null], [$user->accountId(), $user->email(), $user->displayName(), $user->timezone(), $user->language()]);
         $player = self::getContainer()->get(PlayerRepository::class)->of($user);
@@ -52,7 +52,7 @@ final class AccountUseCasesTest extends KernelTestCase
 
     public function testAFirstSignInFallsBackOnTheEmailAndParis(): void
     {
-        $user = $this->signIn(new SignIn('account-1', 'fern@example.com', '  ', 'Mars/Olympus'));
+        $user = $this->signIn(new SignIn('account-1', 'fern@example.com', '  ', timezone: 'Mars/Olympus'));
 
         self::assertSame(['fern', 'Europe/Paris'], [$user->displayName(), $user->timezone()]);
     }
@@ -68,7 +68,7 @@ final class AccountUseCasesTest extends KernelTestCase
     {
         $existing = self::createUserFromBeforeAccounts('louis@example.com');
 
-        $user = $this->signIn(new SignIn('account-1', ' LOUIS@example.com', 'Somebody else', 'Asia/Tokyo'));
+        $user = $this->signIn(new SignIn('account-1', ' LOUIS@example.com', 'Somebody else', timezone: 'Asia/Tokyo'));
 
         self::assertSame($existing->id()->toBase32(), $user->id()->toBase32());
         self::assertSame(['account-1', 'Louis', 'Europe/Paris'], [$user->accountId(), $user->displayName(), $user->timezone()]);

@@ -1,5 +1,9 @@
 problem:
     business_rule: 'Not possible'
+    unknown_operation: 'Unknown operation: use create, edit, complete, reopen or delete.'
+    unexpected:
+        title: 'Something went wrong'
+        detail: 'This operation failed and was not saved.'
     cross_origin:
         title: 'Request refused'
         detail: 'MossyDew refused this request because it came from another website.'

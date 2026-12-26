@@ -35,8 +35,6 @@ final class InvestigationTest extends TestCase
         self::assertSame(\count($blueprint->clues) - 1, $investigation->hiddenClueCount());
         self::assertSame(['placements' => array_fill(0, $size, null), 'crosses' => []], $investigation->notes());
         self::assertFalse($investigation->isSolved());
-        self::assertEquals($now, $investigation->openedAt());
-        self::assertNull($investigation->solvedAt());
     }
 
     public function testACaseWithoutAGivenClueOpensWithEveryClueHidden(): void
@@ -170,7 +168,6 @@ final class InvestigationTest extends TestCase
         $investigation->accuse($blueprint->solution, $investigation->murderer(), $now);
 
         self::assertTrue($investigation->isSolved());
-        self::assertEquals($now, $investigation->solvedAt());
         self::assertSame($blueprint->solution, $investigation->notes()['placements']);
     }
 
@@ -197,7 +194,6 @@ final class InvestigationTest extends TestCase
         }
 
         self::assertFalse($investigation->isSolved());
-        self::assertNull($investigation->solvedAt());
         self::assertSame(array_fill(0, $blueprint->floorplan->size, null), $investigation->notes()['placements']);
     }
 

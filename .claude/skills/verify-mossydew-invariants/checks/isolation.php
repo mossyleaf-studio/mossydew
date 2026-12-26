@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require __DIR__.'/bootstrap.php';
 
-use App\Application\Identity\CreateAccessToken\CreateAccessTokenHandler;
+use App\Application\Identity\CreateApiToken\CreateApiTokenHandler;
 use App\Application\Identity\IssueDeviceToken\IssueDeviceTokenHandler;
 use App\Domain\Gamification\Greenhouse\Greenhouse;
 use App\Domain\Gamification\Herbarium\SpeciesCatalog;
@@ -13,7 +13,6 @@ use App\Domain\Gamification\Player;
 use App\Domain\Identity\User;
 use App\Domain\Mystery\CaseGenerator;
 use App\Domain\Mystery\Investigation;
-use App\Domain\Planning\Injust\InjustLink;
 use App\Domain\Planning\Project;
 use App\Domain\Planning\ProjectColor;
 use App\Domain\Planning\Quadrant;
@@ -56,19 +55,18 @@ $newPerson = static function (string $name) use ($em, $services, $now, $newUser,
     $done->complete($now);
     $goal = SharedGoal::set($user, $name.' goal', 5, $now->modify('+9 days'), [$friend], $now);
     $open = Investigation::open($user, $case, $now);
-    $linked = Task::create($user, $name.' linked', $now);
-    $linked->linkTo('injust:step:'.$name, 'aaaa');
     array_map($em->persist(...), [
-        $project, $task, $filed, $done, $linked, $goal, $open, InjustLink::open($user), Friendship::between($user, $friend, $now),
+        $project, $task, $filed, $done, $goal, $open, Friendship::between($user, $friend, $now),
         Specimen::collect($user, SpeciesCatalog::all()[SECRET === $name ? 0 : 1], $now), FriendInvite::send($user, bin2hex(random_bytes(24)), $now),
     ]);
     $em->flush();
     actAs($services, (string) $user->id());
+    $api = $services->get(CreateApiTokenHandler::class)($name.' app');
 
     return [
         'user' => $user,
         'device' => $services->get(IssueDeviceTokenHandler::class)(),
-        'token' => $services->get(CreateAccessTokenHandler::class)(),
+        'apiSecret' => $api->token, 'apiToken' => $api->apiToken->id,
         'friend' => (string) $friend->id(), 'project' => (string) $project->id(), 'task' => (string) $task->id(), 'filed' => (string) $filed->id(),
         'done' => (string) $done->id(), 'goal' => (string) $goal->id(), 'case' => (string) $open->id(), 'species' => SpeciesCatalog::all()[SECRET === $name ? 0 : 1]->slug,
     ];
@@ -121,24 +119,26 @@ $targeted = [
     'api_greenhouse_plant' => [static fn (array $theirs): array => [['pot' => 1], ['species' => $theirs['species']]]],
     'widget_tasks_complete' => [$id('task')],
     'widget_tasks_reopen' => [$id('done')],
-];
-
-$feed = [
-    'format' => 'injust-releases/task-feed', 'version' => 1, 'instance' => 'formal', 'seq' => 1, 'state' => 'on', 'journal' => ['epoch' => null, 'appliedThrough' => 99],
-    'open' => [], 'closed' => [['id' => 'step:'.SECRET, 'status' => 'done']],
+    'api_tokens_revoke' => [$id('apiToken')],
+    'api_v1_tasks_show' => [$id('task')],
+    'api_v1_tasks_edit' => [$id('task', ['title' => 'Mine']), static fn (array $theirs, array $own): array => [['id' => $own['task']], ['title' => 'Mine', 'projectId' => $theirs['project']]]],
+    'api_v1_tasks_patch' => [$id('task', ['title' => 'Mine']), static fn (array $theirs, array $own): array => [['id' => $own['task']], ['title' => 'Mine', 'projectId' => $theirs['project']]]],
+    'api_v1_tasks_delete' => [$id('task')],
+    'api_v1_tasks_create' => [static fn (array $theirs): array => [[], ['title' => 'Mine', 'projectId' => $theirs['project']]]],
+    'api_v1_tasks_complete' => [$id('task')],
+    'api_v1_tasks_reopen' => [$id('done')],
 ];
 
 $plain = [
     'api_achievements' => [], 'api_achievements_seen' => [], 'api_friends_list' => [], 'api_friends_invites_create' => [], 'api_greenhouse' => [],
     'api_greenhouse_expedition' => [], 'api_greenhouse_upgrade' => [], 'api_greenhouse_unplant' => [], 'api_herbarium' => [],
-    'api_imports_super_productivity' => ['task' => ['ids' => [], 'entities' => []]], 'api_integrations_injust' => [], 'api_integrations_injust_token_create' => [],
-    'api_integrations_injust_token_revoke' => [], 'api_matrix' => [], 'api_me_adhd_mode' => ['enabled' => true], 'api_me_design' => ['design' => 'cozy'],
+    'api_imports_super_productivity' => ['task' => ['ids' => [], 'entities' => []]], 'api_matrix' => [], 'api_me_adhd_mode' => ['enabled' => true], 'api_me_design' => ['design' => 'cozy'],
     'api_me_icons' => ['icons' => 'phosphor'], 'api_me_language' => ['language' => 'fr'], 'api_me_low_energy' => ['on' => true], 'api_me_mysteries' => ['enabled' => true],
     'api_me_theme' => ['background' => '#000000', 'accent' => '#ffffff'], 'api_me_timezone' => ['timezone' => 'UTC'], 'api_mystery' => [], 'api_mystery_open' => [],
     'api_player' => [], 'api_projects_create' => ['name' => 'New'], 'api_projects_list' => [], 'api_stats' => [], 'api_tasks_brain_dump' => ['text' => 'New'],
     'api_tasks_done' => [], 'api_tasks_earlier_spread' => [], 'api_tasks_inbox' => [], 'api_tasks_overdue_today' => [], 'api_tasks_today' => [],
-    'api_tasks_today_wrap_up' => [], 'api_tasks_upcoming' => [], 'api_widget_token_issue' => [], 'integrations_injust_feed' => $feed,
-    'integrations_injust_journal' => [], 'widget_today' => [], 'widget_token_revoke' => [],
+    'api_tasks_today_wrap_up' => [], 'api_tasks_upcoming' => [], 'api_widget_token_issue' => [], 'widget_today' => [], 'widget_token_revoke' => [],
+    'api_v1_tasks_batch' => ['operations' => [['op' => 'create', 'title' => 'New']]], 'api_tokens_create' => ['name' => 'New'], 'api_tokens_list' => [], 'api_v1_projects_create' => ['name' => 'New'], 'api_v1_projects_list' => [], 'api_v1_tasks_changes' => [], 'api_v1_tasks_list' => [],
 ];
 
 $notOwnerScoped = [
@@ -153,7 +153,7 @@ $ask = static function (array $person, string $method, string $url, ?array $body
     $client->getCookieJar()->clear();
     $bearer = match (true) {
         str_starts_with($url, '/widget') => $person['device'],
-        str_starts_with($url, '/integrations') => $person['token'],
+        str_starts_with($url, '/api/v1') => $person['apiSecret'],
         default => null,
     };
     if (null === $bearer) {
@@ -237,6 +237,32 @@ foreach (['/projects/%project%', '/focus/%task%'] as $page) {
 $owner = $newPerson(SECRET);
 $intruder = $newPerson('Mine');
 $attack('X-Refresh', 'POST', '/api/tasks/'.$intruder['task'].'/plan', ['when' => 'today'], $intruder, ['HTTP_X_REFRESH' => json_encode(['/api/projects/'.$owner['project'].'/tasks', '/api/tasks/'.$owner['task'], '/api/matrix'])]);
+
+$owner = $newPerson(SECRET);
+$attack('tasks of their project', 'GET', '/api/v1/tasks?project='.$owner['project'], null, $newPerson('Mine'));
+$owner = $newPerson(SECRET);
+$intruder = $newPerson('Mine');
+$batch = ['operations' => [
+    ['op' => 'edit', 'id' => $owner['task'], 'title' => 'Mine'],
+    ['op' => 'complete', 'id' => $owner['task']],
+    ['op' => 'reopen', 'id' => $owner['done']],
+    ['op' => 'delete', 'id' => $owner['task']],
+    ['op' => 'create', 'title' => 'Mine', 'projectId' => $owner['project']],
+    ['op' => 'edit', 'id' => $intruder['task'], 'title' => 'Mine', 'projectId' => $owner['project']],
+]];
+$attack('batch on their tasks', 'POST', '/api/v1/tasks/batch', $batch, $intruder);
+$results = json_decode((string) $ask($intruder, 'POST', '/api/v1/tasks/batch', $batch)->getContent(), true)['results'] ?? [];
+if (array_fill(0, count($batch['operations']), 404) !== array_column($results, 'status')) {
+    $fail('batch on their tasks: an operation does not answer 404');
+}
+$owner = $newPerson(SECRET);
+$em->clear();
+$em->remove($em->find(Task::class, Ulid::fromString($owner['task'])));
+$em->flush();
+++$probes;
+if (str_contains((string) $ask($newPerson('Mine'), 'GET', '/api/v1/tasks/changes?since=2000-01-01T00:00:00Z', null)->getContent(), $owner['task'])) {
+    $fail("deleted tasks: the answer shows another user's data");
+}
 
 foreach (array_diff_key($targeted + $plain, $seen) as $name => $_) {
     $fail("$name: this route is gone, take it off the list");

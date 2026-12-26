@@ -13,10 +13,12 @@ const { t } = useI18n();
 const actions = useTaskActions();
 const title = ref('');
 const saving = ref(false);
+const input = ref(null);
 
 async function submit() {
     const text = title.value.trim();
     if (!text || saving.value) return;
+    input.value.focus();
     saving.value = true;
     const created = await actions.create({ title: text, ...props.defaults });
     saving.value = false;
@@ -30,6 +32,7 @@ async function submit() {
         <label class="visually-hidden" for="task-composer-input">{{ t('tasks.composer.label') }}</label>
         <input
             id="task-composer-input"
+            ref="input"
             v-model="title"
             class="task-composer__input"
             type="text"

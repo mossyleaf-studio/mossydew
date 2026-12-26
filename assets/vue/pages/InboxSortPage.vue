@@ -18,6 +18,7 @@ import { addDays, isOverdue, nextMonday } from '../tasks/days.js';
 import { pendingDeletes } from '../tasks/pendingDeletes.js';
 import { QUADRANTS } from '../tasks/quadrants.js';
 import { putBack, sortQueue } from '../tasks/sortQueue.js';
+import { ignoreWhenUnavailable } from '../composables/unavailableClick.js';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -168,7 +169,7 @@ async function saveEstimate(task, minutes) {
                         <p class="sort__label">{{ t('inbox.sort.project') }}</p>
                         <ToggleGroupRoot type="single" :model-value="place" :aria-label="t('inbox.sort.project')" :disabled="busy" class="sort__chips" data-test="sort-project" @click.capture="remember" @update:model-value="move">
                             <ToggleGroupItem value="inbox" class="chip sort__chip"><span class="sort__chip-name">{{ t('inbox.sort.inbox') }}</span></ToggleGroupItem>
-                            <ToggleGroupItem v-for="project in projects" :key="project.id" :value="project.id" class="chip sort__chip sort__chip--dot" :style="{ '--dot': `var(--project-${project.color})` }"><span class="sort__chip-name">{{ project.name }}</span></ToggleGroupItem>
+                            <ToggleGroupItem v-for="project in projects" :key="project.id" :value="project.id" class="chip sort__chip sort__chip--dot" :style="{ '--dot': `var(--project-${project.color})` }"><span class="sort__chip-name" :title="project.name">{{ project.name }}</span></ToggleGroupItem>
                         </ToggleGroupRoot>
                     </div>
                     <div class="sort__row">
@@ -187,16 +188,16 @@ async function saveEstimate(task, minutes) {
                     <p class="sort__hint">{{ t('inbox.sort.whenHint') }}</p>
                 </div>
                 <div class="sort__grid">
-                    <button v-for="[when, key, day] in days" :key="when" type="button" class="sort__option" :disabled="busy" @click="plan(when)">
+                    <button v-for="[when, key, day] in days" :key="when" type="button" class="sort__option" :aria-disabled="busy || undefined" @click.capture="ignoreWhenUnavailable" @click="plan(when)">
                         <span class="sort__option-title">{{ t(`inbox.sort.${key}`) }}</span>
                         <span class="sort__option-hint">{{ dates.short(day) }}</span>
                     </button>
-                    <button type="button" class="sort__option" :disabled="busy" @click="someday">
+                    <button type="button" class="sort__option" :aria-disabled="busy || undefined" @click.capture="ignoreWhenUnavailable" @click="someday">
                         <span class="sort__option-title">{{ t('inbox.sort.someday') }}</span>
                         <span class="sort__option-hint">{{ t('inbox.sort.somedayHint') }}</span>
                     </button>
                 </div>
-                <button type="button" class="sort__option sort__option--danger sort__delete" :disabled="busy" @click="remove">
+                <button type="button" class="sort__option sort__option--danger sort__delete" :aria-disabled="busy || undefined" @click.capture="ignoreWhenUnavailable" @click="remove">
                     <span class="sort__option-title">{{ t('inbox.sort.delete') }}</span>
                 </button>
             </template>
@@ -217,9 +218,9 @@ async function saveEstimate(task, minutes) {
 .sort__heading { font-size: 1.25rem; }
 .sort__grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-2); max-width: 40rem; }
 .sort__option { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--space-1); width: 100%; min-height: 3.5rem; padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); font: inherit; text-align: left; cursor: pointer; transition: transform 120ms ease-out; }
-.sort__option:active:not(:disabled) { transform: scale(0.97); }
+.sort__option:active:not([aria-disabled="true"]) { transform: scale(0.97); }
 .sort__option:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.sort__option:disabled { cursor: default; }
+.sort__option[aria-disabled="true"] { cursor: default; }
 .sort__option-title { color: var(--color-ink); font-weight: 600; }
 .sort__option-hint { color: var(--color-muted); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
 .sort__option--danger { border-color: transparent; background: none; }
@@ -245,7 +246,7 @@ async function saveEstimate(task, minutes) {
 }
 
 @media (hover: hover) {
-    .sort__option:hover:not(:disabled) { background: var(--color-hover); }
+    .sort__option:hover:not([aria-disabled="true"]) { background: var(--color-hover); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -254,7 +255,7 @@ async function saveEstimate(task, minutes) {
 
 @media (prefers-reduced-motion: reduce) {
     .sort__option { transition: none; }
-    .sort__option:active:not(:disabled) { transform: none; }
+    .sort__option:active:not([aria-disabled="true"]) { transform: none; }
 }
 
 @keyframes sort-in { from { opacity: 0; transform: translateY(0.5rem); } }

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { freshAccount, parisDay } from './support/adhd.js';
 import { adhdOn, expectMainScrollsAlone, expectRailScrollsAlone, seedProjects, seedTasks } from './support/scroll.js';
 

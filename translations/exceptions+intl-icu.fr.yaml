@@ -1,5 +1,5 @@
 shared:
-    not_found: '{subject, select, task {Cette tâche n’existe} project {Ce projet n’existe} player {Ce profil de joueur n’existe} greenhouse {Cette serre n’existe} investigation {Cette enquête n’existe} critter {Cette bestiole n’existe} invite {Cette invitation n’existe} friend {Cet ami n’existe} goal {Cet objectif commun n’existe} other {Cet élément n’existe}} plus.'
+    not_found: '{subject, select, task {Cette tâche n’existe} project {Ce projet n’existe} player {Ce profil de joueur n’existe} greenhouse {Cette serre n’existe} investigation {Cette enquête n’existe} critter {Cette bestiole n’existe} invite {Cette invitation n’existe} friend {Cet ami n’existe} api_token {Ce jeton n’existe} goal {Cet objectif commun n’existe} other {Cet élément n’existe}} plus.'
     invalid_day: '« {day} » n’est pas une date valide.'
 user:
     invalid_email: '« {email} » n’est pas une adresse e-mail valide.'
@@ -10,9 +10,9 @@ project:
     empty_name: 'Donnez un nom au projet.'
     duplicate_name: 'Vous avez déjà un projet « {name} ».'
 task:
+    revision_without_external_id: 'Seule une tâche portant votre propre identifiant externe peut avoir une révision.'
     empty_title: 'Donnez un titre à la tâche.'
     unreadable_backup: 'Ce fichier n’est pas une sauvegarde Super Productivity. Exportez-en une depuis les réglages de Super Productivity.'
-    unreadable_feed: 'Injust Release a envoyé des tâches que MossyDew ne sait pas lire. Mettez les deux applications à jour.'
     already_done: '« {title} » est déjà faite.'
     not_done: '« {title} » n’est pas encore faite.'
     not_open: '« {title} » est faite : rouvrez-la avant de la déplacer dans la matrice.'
@@ -54,3 +54,6 @@ mystery:
     wrong_accusation: 'Pas tout à fait : quelqu’un n’est pas sur la bonne case, ou vous accusez la mauvaise personne. Relisez les indices et réessayez.'
     case_still_open: 'Terminez l’enquête en cours avant d’en ouvrir une nouvelle.'
     invalid_notes: 'Ces marques ne correspondent pas au plan. Rechargez la page et réessayez.'
+api_token:
+    empty_name: 'Donnez un nom au jeton.'
+    duplicate_name: 'Vous avez déjà un jeton nommé « {name} ».'

@@ -103,6 +103,7 @@
         "selectLabel": "Sélectionner « {title} »",
         "label": "Tâches sélectionnées",
         "selected": "{count} sélectionnée | {count} sélectionnées",
+        "dragging": "Déplacement d’une tâche | Déplacement de {count} tâches",
         "complete": "Terminer",
         "move": "Déplacer",
         "delete": "Supprimer les tâches sélectionnées",
@@ -120,5 +121,12 @@
         "hoursMinutes": "{hours} h {padded}",
         "halfDay": "Demi-journée",
         "takes": "Environ {duration}"
+    },
+    "dropZones": {
+        "label": "Zones de dépôt",
+        "quadrants": "Quadrants",
+        "projects": "Projets",
+        "noQuadrant": "Aucun quadrant",
+        "noProject": "Aucun projet"
     }
 }

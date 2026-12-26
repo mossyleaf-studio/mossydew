@@ -6,14 +6,12 @@ namespace App\Application\Planning\ReopenTask;
 
 use App\Application\AtomicChange;
 use App\Application\Identity\CurrentUser;
-use App\Application\Planning\Injust\InjustJournal;
 use App\Application\Planning\TaskView;
 use App\Application\Planning\Today;
 use App\Application\Transaction;
 use App\Domain\Gamification\Greenhouse\GreenhouseRepository;
 use App\Domain\Gamification\PlayerRepository;
 use App\Domain\Gamification\Reward;
-use App\Domain\Planning\Injust\InjustEventType;
 use App\Domain\Planning\Task;
 use App\Domain\Planning\TaskRepository;
 use App\Domain\Social\SharedGoalRepository;
@@ -30,7 +28,6 @@ final readonly class ReopenTaskHandler
         private Today $today,
         private Transaction $transaction,
         private AtomicChange $atomicChange,
-        private InjustJournal $injust,
     ) {
     }
 
@@ -53,7 +50,6 @@ final readonly class ReopenTaskHandler
                 ++$forfeited;
                 $reopened->forfeitReward();
             }
-            $this->injust->record($task, InjustEventType::Reopened);
             if ($forfeited > 0) {
                 $player->forfeit(new Reward($xp));
                 foreach ($this->goals->lockedOpenOf($user) as $goal) {

@@ -30,10 +30,13 @@ use Symfony\Component\Uid\Ulid;
 #[ORM\Index(name: 'task_owner_planned', columns: ['owner_id', 'planned_on'])]
 #[ORM\Index(name: 'task_owner_quadrant', columns: ['owner_id', 'quadrant', 'rank'])]
 #[ORM\Index(name: 'task_owner_completed', columns: ['owner_id', 'completed_at'])]
+#[ORM\Index(name: 'task_owner_updated', columns: ['owner_id', 'updated_at'])]
 #[ORM\UniqueConstraint(name: 'task_owner_external', columns: ['owner_id', 'external_id'])]
 class Task
 {
     public const int MAX_TITLE_LENGTH = 200;
+    public const int MAX_NOTES_LENGTH = 50000;
+    public const int MAX_REVISION_LENGTH = 16;
     public const array ESTIMATES = [5, 15, 30, 60, 120, 240];
 
     #[ORM\Id]
@@ -99,10 +102,13 @@ class Task
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
 
+    #[ORM\Column(type: 'datetime_immutable')]
+    private \DateTimeImmutable $updatedAt;
+
     #[ORM\Column(length: 120, nullable: true)]
     private ?string $externalId = null;
 
-    #[ORM\Column(length: 16, nullable: true)]
+    #[ORM\Column(length: self::MAX_REVISION_LENGTH, nullable: true)]
     private ?string $externalRevision = null;
 
     private function __construct(User $owner, string $title, \DateTimeImmutable $now)
@@ -111,6 +117,7 @@ class Task
         $this->owner = $owner;
         $this->title = self::validTitle($title);
         $this->createdAt = $now;
+        $this->updatedAt = $now;
         $this->subtasks = new ArrayCollection();
     }
 
@@ -157,9 +164,19 @@ class Task
         $this->parent = null;
     }
 
+    public function touch(\DateTimeImmutable $now): void
+    {
+        $this->updatedAt = $now;
+    }
+
     public function linkTo(string $externalId, ?string $revision = null): void
     {
         $this->externalId = $externalId;
+        $this->externalRevision = $revision;
+    }
+
+    public function revise(?string $revision): void
+    {
         $this->externalRevision = $revision;
     }
 
@@ -497,6 +514,11 @@ class Task
     public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    public function updatedAt(): \DateTimeImmutable
+    {
+        return $this->updatedAt;
     }
 
     private function move(?Project $project): void

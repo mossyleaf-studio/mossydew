@@ -23,7 +23,7 @@ Generic Symfony conventions: see `AGENTS.md` (this file wins when they disagree)
 ## Running things (always in Docker)
 
 ```bash
-make up              # php + database + node (Vite dev server :5174) + mock mossyleaf accounts (:8091) → http://localhost:8090
+make up              # php + database + node (Vite dev server, 127.0.0.1:5174 only) + mock mossyleaf accounts (:8091) → http://localhost:8090
 make db              # create + migrate dev DB
 make fixtures        # demo data (fixtures/Story)
 make migration       # doctrine:migrations:diff after mapping changes
@@ -43,7 +43,7 @@ Shared make targets (`common.mk`, `android.mk`), CI and the deptrac/PHPUnit conf
 | Layer | Contains | May depend on |
 |---|---|---|
 | `Domain/` | Entities (rich, **no setters**), value objects, domain services (`RewardPolicy`, `AchievementReferee`), repository **interfaces**, exceptions | nothing |
-| `Application/` | Use cases `<Context>/<UseCase>/{Command, Handler}`, views (`TaskView`, `PlayerView`), ports (`TaskQueries`, `PlayerStatsLedger`, `CurrentUser`, `Transaction`, `SingleSignOn`) | Domain |
+| `Application/` | Use cases `<Context>/<UseCase>/{Command, Handler}`, views (`TaskView`, `PlayerView`), ports (`TaskQueries`, `PlayerStatsLedger`, `CurrentUser`, `Transaction`) | Domain |
 | `Infrastructure/` | Doctrine repositories and read ports, security adapters (mossyleaf accounts OIDC client), console | Domain, Application |
 | `Presentation/` | `Api/` JSON controllers + payload DTOs, `Web/` Twig shells and auth pages | Application, Domain |
 
@@ -58,8 +58,9 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
 
 ## Accounts & security
 
-- **Sign-in = mossyleaf accounts** (Authentik at `accounts.mossyleaf.studio`, project `~/Sites/mossyleaf-studio/accounts`, shared with MossyTrunk): no password, sign-up or invitation code here. `/login` redirects there (OIDC code flow + PKCE, `OidcSingleSignOn`), `/login/check` (`AccountsAuthenticator`) exchanges the code, reads userinfo and runs `SignInHandler` (rules: `docs/business/accounts.md` A1, A1b). Config: `ACCOUNTS_URL`, `OIDC_*` env vars.
+- **Sign-in = mossyleaf accounts** (Authentik at `accounts.mossyleaf.studio`, project `~/Sites/mossyleaf-studio/accounts`, shared with MossyTrunk): no password, sign-up or invitation code here. `/login` redirects there (OIDC code flow + PKCE, `OidcSingleSignOn` of the bundle below), `/login/check` (`AccountsAuthenticator`) exchanges the code, reads userinfo and runs `SignInHandler` (rules: `docs/business/accounts.md` A1, A1b). Config: `ACCOUNTS_URL`, `OIDC_*` env vars.
 - Dev and e2e use a mock OIDC server (`oidc` service, http://localhost:8091): type `demo` (fixture account) or any name plus claims `{"email": "…", "name": "…"}` for a new account. PHPUnit uses `Tests\Support\FakeAccounts` (`https://accounts.test`).
+- The code shared with the other mossyleaf apps is the Composer package `mossyleaf-studio/sign-in-bundle` (namespace `Mossyleaf\SignIn`, repository https://github.com/mossyleaf-studio/sign-in-bundle, whose README says what an app must provide): change it there, release a version, then run `docker compose exec php composer update mossyleaf-studio/sign-in-bundle` here. `AccountsAuthenticator`, `UserProvider`, `SignInHandler`, `LoginController` and `AuthenticationEntryPoint` stay in `src`.
 - Session firewall with the `AccountsAuthenticator`, sessions in PostgreSQL (`PdoSessionHandler`), remember-me always on (so phones stay signed in), CSRF logout that also ends the mossyleaf session. The JSON API uses the session cookie; `SameOriginGuard` rejects cross-site writes.
 - Playwright signs in through the test-only `POST /login/e2e` (`Tests\Support\EndToEndSignInController`, routed under `when@test` only, so 404 in dev and prod); `auth.spec.js` keeps the real OIDC flow.
 - Sync between devices = same account; the server is the source of truth, the SPA refetches on focus and every minute while visible.
@@ -69,6 +70,7 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
 - `app.js` mounts the SPA in `templates/app.html.twig` (`#app-session`, `#app-preload` filled by `AppShellController` through `ApiPreload`). A new page that loads data on mount adds its URL to `AppShellController::pageUrls()`.
 - `vue/layouts/AppShell.vue` keeps the rail (with **PlayerProgress**: level, XP bar, herbarium link, streak) or the phone strip and tab bar mounted across routes. Pages are thin orchestrators.
 - Data goes through `composables/useApi.js` (`load` = stale-while-revalidate, writes send `X-Refresh`, see MossyTrunk). Task ordering on the client uses `vue/tasks/compareTasks.js`, which must match `DoctrineTaskQueries::ordered()` (Vitest covers it).
+- **Keyboard focus is never lost**: `composables/useKeptFocus.js` (called once in `AppShell`) gives it to the control that replaces a removed one, to the opener of a closed dialog, or to `main` on a new page. A button that saves stays focusable: `aria-disabled` and `ignoreWhenUnavailable`, as in `BaseButton` and `IconButton`, never `disabled`; a composer whose button hides when empty puts the focus back in its field.
 - Interactive widgets on **Reka UI**; icons imported from `assets/vue/icons.js`, never from `@lucide/vue` directly: each name renders Lucide or Phosphor (duotone for navigation/decoration, bold for actions) depending on the user's icon set (`size` in rem); a new icon is added there with both. No native select/checkbox/date inputs.
 - CSS: BEM, `<style scoped>`, tokens in `assets/styles/tokens.css`, **rem only** (except inside SVG drawings, whose transforms and font sizes are in viewBox user units). Same look as MossyTrunk: tokens derived from the user's theme (`--theme-background`, `--theme-accent` on `<html>`, chosen in Settings › Appearance, same five presets as MossyTrunk, default mossy green on light grey): never hardcode a colour outside SVG drawings. White surfaces, thin borders, `--radius` 0.5rem. Fonts: Patua One (display, lowercase `mossydew` wordmark), Inter (text), self-hosted via `@fontsource`. The optional **cozy design** (`data-design="cozy"` on `<html>`, muhmeal's look with the user's colours) only overrides tokens at the end of `tokens.css` (Fredoka/Nunito, `--radius`, `--border-width`, `--lip`, `--font-display-weight`): use those tokens instead of hardcoding border widths or display weights.
 - **Never hardcode a user-visible string**: vue-i18n keys from `assets/vue/i18n/<locale>/<namespace>.json` (same keys in every locale).
@@ -84,8 +86,9 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
 ## Testing expectations
 
 - Every `src` method keeps a CRAP score ≤ 10, checked by `make crap` (paratest in `PHPUNIT_PROCESSES` processes, default 4, each on its own `app_testN` database, with pcov coverage, then `bin/crap` on the Crap4J report; part of `make qa` and the CI checks job): a method above complexity 10 is split, a lower one gets tests. Wall-clock budgets carry `#[Group('timing')]` and run outside coverage (`make test-timing`).
-- PHPStan level 10 on `src`, `tests`, `fixtures`; ignores only in `phpstan.dist.neon`.
+- PHPStan level 10 on `src`, `tests`, `fixtures`, with the dead methods of `src` (a call from a test does not count); ignores only in `phpstan.dist.neon`.
 - Unit test every business rule; functional test every handler (KernelTestCase, real DB) and endpoint (WebTestCase); Playwright for user journeys.
+- Every Playwright spec imports `test` and `expect` from `e2e/tests/support/test.js`, whose `context` fails the test when the keyboard focus is lost to the page. A new page or dialog joins `layout.spec.js` with its long names.
 
 ## Differences from MossyTrunk
 

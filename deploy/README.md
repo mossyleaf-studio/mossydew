@@ -80,7 +80,7 @@ server {
 
 ## Update / rollback
 
-`main` only takes pull requests (a ruleset refuses direct pushes, allows squash merges only and requires the CI `gate` job); a push to `main` only warms the build cache. `make release` tags up-to-date origin/main `vYYYY.MM.DD.HHMM` and pushes the tag; its run builds the image and publishes `docker.io/injust/mossydew:<tag>` and `:latest` (GitHub Actions, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)). `make deploy` refuses an image that is not published, so only tested releases reach the server. The image is public: the server pulls it without `docker login`.
+`main` only takes pull requests (a ruleset refuses direct pushes, allows squash merges only and requires the CI `gate` job of [`pr.yml`](../.github/workflows/pr.yml), which runs only the tools that read what changed: `bin/ci_plan.py`); a push to `main` only warms the build cache ([`main.yml`](../.github/workflows/main.yml)). `make release` tags up-to-date origin/main `vYYYY.MM.DD.HHMM` and pushes the tag; its run builds the image and publishes `docker.io/injust/mossydew:<tag>` and `:latest` ([`release.yml`](../.github/workflows/release.yml)). `make deploy` refuses an image that is not published, so only tested releases reach the server. The image is public: the server pulls it without `docker login`.
 
 From a dev machine, once the Actions run for the tag is green:
 

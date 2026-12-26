@@ -12,7 +12,6 @@ use App\Application\Gamification\ShowPlayer\ShowPlayerHandler;
 use App\Application\Gamification\SpeciesView;
 use App\Application\Identity\CurrentUser;
 use App\Application\Mystery\RevealClues;
-use App\Application\Planning\Injust\InjustJournal;
 use App\Application\Planning\TaskView;
 use App\Application\Planning\Today;
 use App\Application\Social\AdvanceGoals;
@@ -22,7 +21,6 @@ use App\Domain\Gamification\Herbarium\Species;
 use App\Domain\Gamification\PlayerRepository;
 use App\Domain\Gamification\Reward;
 use App\Domain\Gamification\RewardPolicy;
-use App\Domain\Planning\Injust\InjustEventType;
 use App\Domain\Planning\Task;
 use App\Domain\Planning\TaskRepository;
 use Symfony\Component\Uid\Ulid;
@@ -42,7 +40,6 @@ final readonly class CompleteTaskHandler
         private CollectSpecies $collectSpecies,
         private GatherTaskDew $gatherTaskDew,
         private AtomicChange $atomicChange,
-        private InjustJournal $injust,
         private AdvanceGoals $advanceGoals,
         private RevealClues $revealClues,
     ) {
@@ -65,7 +62,6 @@ final readonly class CompleteTaskHandler
                 $rewarded = [];
                 foreach ($completed as $done) {
                     ($this->continueSeries)($done);
-                    $this->injust->record($done, InjustEventType::Done);
                     if (!$done->claimReward($this->today->now())) {
                         continue;
                     }

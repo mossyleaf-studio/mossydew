@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { row, signInFast, unique } from './support/session.js';
 
 test.beforeEach(async ({ page }) => {
@@ -21,7 +21,7 @@ test('selected tasks are sorted, planned and completed together', async ({ page 
     await page.keyboard.press('x');
     const bar = page.getByRole('toolbar', { name: 'Selected tasks' });
     await expect(bar).toContainText('3 selected');
-    await expect(row(page, tasks[0])).not.toHaveAttribute('draggable', 'true');
+    await expect(row(page, tasks[0])).toHaveAttribute('draggable', 'true');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     await bar.getByRole('button', { name: 'Matrix' }).click();

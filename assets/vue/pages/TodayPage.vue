@@ -23,6 +23,7 @@ import { useApi } from '../composables/useApi.js';
 import { readPick, savePick } from '../composables/useNextPick.js';
 import { useDates } from '../composables/useDates.js';
 import { useFocusTimer } from '../composables/useFocusTimer.js';
+import { focusPlaced } from '../composables/useKeptFocus.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
 import { useTodayPick } from '../composables/useTodayPick.js';
 import { calmToday } from '../tasks/calmToday.js';
@@ -166,11 +167,11 @@ async function placeFocus(event = null) {
 
 async function titleAfterWrapUp() {
     await nextTick();
-    if ([document.body, null].includes(document.activeElement)) header.value.title.focus();
+    if (!document.activeElement?.closest('input, textarea, [role="dialog"]')) header.value.title.focus();
 }
 
 watch(freshRunning, (running) => {
-    if (!running && [document.body, header.value?.title].includes(document.activeElement)) placeFocus();
+    if (!running && (!focusPlaced() || document.activeElement === header.value?.title)) placeFocus();
 });
 </script>
 

@@ -1,5 +1,9 @@
 problem:
     business_rule: 'Impossible'
+    unknown_operation: 'Opération inconnue : utilisez create, edit, complete, reopen ou delete.'
+    unexpected:
+        title: 'Une erreur est survenue'
+        detail: 'Cette opération a échoué et n’a pas été enregistrée.'
     cross_origin:
         title: 'Requête refusée'
         detail: 'MossyDew a refusé cette requête, envoyée depuis un autre site.'

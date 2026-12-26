@@ -24,6 +24,4 @@ interface SharedGoalRepository
      * @return list<SharedGoal>
      */
     public function lockedOpenOf(User $member): array;
-
-    public function reachedBy(User $member): int;
 }

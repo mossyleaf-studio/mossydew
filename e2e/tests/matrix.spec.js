@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { row, signIn, unique } from './support/session.js';
 
 test('a task sorted into Water moves above every other quadrant in today', async ({ page }) => {

@@ -12,6 +12,7 @@ import { adhdMode } from '../../composables/useAdhdMode.js';
 import { useCollapsed } from '../../composables/useCollapsed.js';
 import { useDates } from '../../composables/useDates.js';
 import { useDueLabel } from '../../composables/useDueLabel.js';
+import { useHoldToSelect } from '../../composables/useHoldToSelect.js';
 import { useProjects } from '../../composables/useProjects.js';
 import { useSelection } from '../../composables/useSelection.js';
 import { useSubtaskComposer } from '../../composables/useSubtaskComposer.js';
@@ -84,6 +85,9 @@ function select() {
     if (!done.value) selection.toggle(props.task);
 }
 
+const hold = useHoldToSelect(() => done.value, select);
+const { held } = hold;
+
 function onClick(event) {
     if (event.target.closest('.task-row') !== event.currentTarget) return;
     const onTitle = event.target.closest('.task-row__title') !== null;
@@ -97,8 +101,9 @@ function onClick(event) {
     }
 }
 
-onMounted(() => selection.show(props.task.id, () => props.task));
-onBeforeUnmount(() => selection.hide(props.task.id));
+const current = () => props.task;
+onMounted(() => selection.show(props.task.id, current));
+onBeforeUnmount(() => selection.hide(props.task.id, current));
 const parentLabel = computed(() => (props.nested ? null : props.task.parentTitle));
 const checkLabel = computed(() => {
     if (locked.value) return t('tasks.subtasks.locked', { title: props.task.title });
@@ -132,18 +137,24 @@ async function promote() {
     if (await actions.promote(props.task)) toast.success(t('tasks.subtasks.promoted', { title: props.task.title }));
 }
 
-const draggable = computed(() => props.nestable && !done.value && !selection.count.value && !selectMode.value);
-const dragged = computed(() => drag.state.task?.id === props.task.id);
+const draggable = computed(() => props.nestable && !done.value && (selection.count.value ? selected.value : !selectMode.value));
+const dragged = computed(() => drag.state.tasks.some((each) => each.id === props.task.id));
 
 function onDragStart(event) {
+    hold.lifted();
     if (!draggable.value) return;
-    drag.start(props.task);
+    drag.start(props.task, selected.value ? selection.tasks.value : null);
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', props.task.title);
 }
 
+function onDragEnd(event) {
+    hold.drop(event);
+    drag.end();
+}
+
 function onDragOver(event) {
-    if (!props.nestable || !canNest(drag.state.task, props.task)) return;
+    if (!props.nestable || drag.state.selection || !canNest(drag.state.task, props.task)) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
     dropping.value = true;
@@ -156,7 +167,7 @@ function onDragLeave(event) {
 async function onDrop(event) {
     dropping.value = false;
     const task = drag.state.task;
-    if (!props.nestable || !canNest(task, props.task)) return;
+    if (!props.nestable || drag.state.selection || !canNest(task, props.task)) return;
     event.preventDefault();
     drag.end();
     if (await actions.nest(task, props.task)) toast.success(t('tasks.subtasks.nested', { title: task.title, parent: props.task.title }));
@@ -199,11 +210,18 @@ function onKeydown(event) {
 
 <template>
     <li
-        :class="['task-row', `task-row--${task.quadrant ?? 'unsorted'}`, { 'task-row--done': done, 'task-row--compact': compact, 'task-row--nested': nested, 'task-row--dense': dense, 'task-row--drop': dropping, 'task-row--dragged': dragged, 'task-row--selected': selected, 'task-row--selectable': (selection.count.value > 0 || selectMode) && !done, 'task-row--quick': quick && !selectMode }]"
+        :class="['task-row', `task-row--${task.quadrant ?? 'unsorted'}`, { 'task-row--done': done, 'task-row--compact': compact, 'task-row--nested': nested, 'task-row--dense': dense, 'task-row--drop': dropping, 'task-row--dragged': dragged, 'task-row--selected': selected, 'task-row--held': held, 'task-row--pinned': selection.count.value > 0 && !selected, 'task-row--selectable': (selection.count.value > 0 || selectMode) && !done, 'task-row--quick': quick && !selectMode }]"
         tabindex="0"
         :draggable="draggable ? 'true' : undefined"
         @dragstart="onDragStart"
-        @dragend="drag.end()"
+        @dragend="onDragEnd"
+        @drag="hold.move"
+        @pointerdown="hold.press"
+        @pointermove="hold.move"
+        @pointerup="hold.release"
+        @pointercancel="hold.cancel"
+        @contextmenu="hold.menu"
+        @click.capture="hold.click"
         @dragover="onDragOver"
         @dragleave="onDragLeave"
         @drop="onDrop"
@@ -218,7 +236,7 @@ function onKeydown(event) {
             <p v-if="showQuadrant || parentLabel || (showProject && project) || task.subtaskCount || plannedLabel || dueLabel || repeatLabel || estimateLabel || task.notes" class="task-row__meta">
                 <QuadrantTag v-if="showQuadrant" :quadrant="task.quadrant" />
                 <span v-if="parentLabel" class="task-row__parent"><CornerDownRight size="0.875rem" aria-hidden="true" />{{ t('tasks.subtasks.of', { title: parentLabel }) }}</span>
-                <span v-if="showProject && project" class="task-row__project" :style="{ '--project': `var(--project-${project.color})` }">{{ project.name }}</span>
+                <span v-if="showProject && project" class="task-row__project" :style="{ '--project': `var(--project-${project.color})` }"><span class="task-row__project-name" :title="project.name">{{ project.name }}</span></span>
                 <span v-if="plannedLabel" class="task-row__planned">{{ plannedLabel }}</span>
                 <span v-if="dueLabel" :class="['task-row__due', { 'task-row__due--overdue': overdue && !adhdMode }]">{{ dueLabel }}</span>
                 <span v-if="repeatLabel" class="task-row__repeat"><Repeat size="0.875rem" aria-hidden="true" />{{ repeatLabel }}</span>
@@ -263,7 +281,7 @@ function onKeydown(event) {
     border-radius: var(--radius);
     background: var(--color-surface);
     outline: none;
-    transition: background var(--transition), opacity var(--transition);
+    transition: background var(--transition), opacity var(--transition), transform var(--transition), box-shadow var(--transition);
 }
 
 .task-row::before { content: ""; position: absolute; inset: calc(-1 * var(--border-width)); border-radius: var(--radius); background: linear-gradient(to right, var(--notch) 0.3125rem, transparent 0); pointer-events: none; }
@@ -281,8 +299,9 @@ function onKeydown(event) {
 .task-row__title { padding: 0; border: none; background: none; color: var(--color-ink); font-size: var(--font-size); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .task-row__title:hover { color: var(--color-accent-strong); }
 .task-row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); color: var(--color-muted); font-size: var(--font-size-sm); }
-.task-row__project { display: inline-flex; align-items: center; gap: var(--space-1); }
-.task-row__project::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--project); }
+.task-row__project { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.task-row__project-name { min-width: 0; overflow-wrap: anywhere; }
+.task-row__project::before { content: ""; flex-shrink: 0; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--project); }
 .task-row__due--overdue { color: var(--color-danger); font-weight: 600; }
 .task-row__repeat, .task-row__parent, .task-row__estimate { display: inline-flex; align-items: center; gap: var(--space-1); }
 .task-row__parent { min-width: 0; overflow-wrap: anywhere; }
@@ -301,6 +320,8 @@ function onKeydown(event) {
 .task-row--selected { border-color: var(--color-accent); background: var(--color-accent-soft); }
 .task-row--drop { border-color: var(--color-accent); background: var(--color-accent-soft); box-shadow: var(--focus-ring); }
 
+.task-row--held { z-index: 1; box-shadow: var(--shadow); transform: scale(1.02); }
+
 .task-row--compact { min-height: 3rem; gap: var(--space-2); padding-left: var(--space-3); cursor: grab; }
 .task-row--compact .task-row__title { font-size: var(--font-size-md); }
 
@@ -318,7 +339,16 @@ button.task-row__folder:hover { background: var(--color-hover); }
 .task-row--dense .task-row__main { flex-direction: row; align-items: center; gap: var(--space-3); }
 .task-row--dense .task-row__title { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
 .task-row--dense .task-row__meta { flex-shrink: 0; flex-wrap: nowrap; white-space: nowrap; }
+.task-row--dense .task-row__project-name { overflow: hidden; max-width: 8rem; text-overflow: ellipsis; white-space: nowrap; }
 .task-row--dense .task-row__actions { margin-block: calc(-1 * var(--space-1)); }
+
+@media (pointer: coarse) {
+    .task-row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .task-row { transition: background var(--transition), opacity var(--transition); }
+}
 
 @media (hover: hover) {
     html:not([data-adhd="on"]) .task-row--dense:not(:hover, :focus-within, :has([data-state="open"])) .task-row__actions > :deep(:not(.task-row__sun[aria-pressed="true"])) { display: none; }
@@ -330,7 +360,7 @@ html[data-adhd="on"] .task-row :deep(.drop-check) { position: relative; width: 2
 html[data-adhd="on"] .task-row :deep(.drop-check::before) { content: ""; position: absolute; inset: 0.375rem; border: 0.09375rem solid; border-color: inherit; border-style: inherit; border-radius: 50%; pointer-events: none; }
 html[data-adhd="on"] .task-row__actions :deep(.icon-button) { width: 2.75rem; height: 2.75rem; }
 html[data-adhd="on"] .task-row__quick.button { flex-shrink: 0; min-width: 2.75rem; min-height: 2.75rem; padding-inline: var(--space-2); }
-html[data-adhd="on"] .task-row__quick.button:active:not(:disabled) { color: var(--color-ink); }
+html[data-adhd="on"] .task-row__quick.button:active:not([aria-disabled="true"]) { color: var(--color-ink); }
 html[data-adhd="on"] .task-row__selector { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; padding: 0; border: none; border-radius: var(--radius); background: none; cursor: pointer; }
 html[data-adhd="on"] .task-row__selector:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 html[data-adhd="on"] .task-row__box { display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border: 0.09375rem solid var(--color-border-strong); border-radius: var(--radius-inner); background: var(--color-surface); color: var(--color-on-accent); }

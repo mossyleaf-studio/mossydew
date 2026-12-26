@@ -24,7 +24,7 @@ const panel = ref(null);
 function returnToPanel(event) {
     event.preventDefault();
     window.setTimeout(() => {
-        (panel.value?.querySelector('[data-test="expedition"]:not(:disabled)') ?? panel.value)?.focus();
+        (panel.value?.querySelector('[data-test="expedition"]:not([aria-disabled="true"])') ?? panel.value)?.focus();
         emit('returned');
     }, 0);
 }

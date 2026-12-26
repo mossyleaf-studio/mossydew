@@ -4,8 +4,8 @@ import { RouterLink } from 'vue-router';
 import { SwitchRoot, SwitchThumb } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import AdhdIntroSheet from '../components/settings/AdhdIntroSheet.vue';
+import ApiTokenSettings from '../components/settings/ApiTokenSettings.vue';
 import AppearanceSettings from '../components/settings/AppearanceSettings.vue';
-import InjustSettings from '../components/settings/InjustSettings.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseSelect from '../components/ui/BaseSelect.vue';
 import FormField from '../components/ui/FormField.vue';
@@ -13,6 +13,7 @@ import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
 import { adhdMode, chooseAdhdMode } from '../composables/useAdhdMode.js';
 import { useApi } from '../composables/useApi.js';
+import { dropZones } from '../composables/useDropZones.js';
 import { useInstall } from '../composables/useInstall.js';
 import { chooseMysteries, mysteriesEnabled } from '../composables/useMysteries.js';
 import { useSession } from '../composables/useSession.js';
@@ -109,6 +110,13 @@ function returnFromAdhdIntro(event) {
                     <span>{{ t('settings.sound') }}</span>
                 </label>
                 <div class="settings__switch settings__switch--hinted">
+                    <SwitchRoot id="settings-drop-zones" v-model="dropZones" class="switch" aria-describedby="settings-drop-zones-hint"><SwitchThumb class="switch__thumb" /></SwitchRoot>
+                    <span class="settings__switch-text">
+                        <label for="settings-drop-zones" class="settings__switch-label">{{ t('settings.dropZones') }}</label>
+                        <span id="settings-drop-zones-hint" class="settings__hint">{{ t('settings.dropZonesHint') }}</span>
+                    </span>
+                </div>
+                <div class="settings__switch settings__switch--hinted">
                     <SwitchRoot id="settings-mysteries" :model-value="mysteriesEnabled" class="switch" aria-describedby="settings-mysteries-hint" @update:model-value="toggleMysteries"><SwitchThumb class="switch__thumb" /></SwitchRoot>
                     <span class="settings__switch-text">
                         <label for="settings-mysteries" class="settings__switch-label">{{ t('settings.mysteries') }}</label>
@@ -136,8 +144,8 @@ function returnFromAdhdIntro(event) {
                 <BaseButton variant="secondary" @click="backupInput.click()">{{ t('settings.import.choose') }}</BaseButton>
             </div>
         </PageSection>
-        <PageSection :title="t('settings.injust.title')">
-            <InjustSettings />
+        <PageSection :title="t('settings.api.title')">
+            <ApiTokenSettings />
         </PageSection>
         <PageSection :title="t('settings.app.title')">
             <p class="settings__intro">{{ t(`settings.app.${installState}`) }}</p>

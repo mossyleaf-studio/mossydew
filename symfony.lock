@@ -83,6 +83,9 @@
             ".php-cs-fixer.dist.php"
         ]
     },
+    "mossyleaf-studio/sign-in-bundle": {
+        "version": "v1.0.0"
+    },
     "pentatrion/vite-bundle": {
         "version": "8.2",
         "recipe": {

@@ -12,9 +12,6 @@ use App\Application\Mystery\TakeNotes\TakeNotes;
 use App\Application\Mystery\TakeNotes\TakeNotesHandler;
 use App\Application\Planning\CompleteTask\CompleteTaskHandler;
 use App\Application\Planning\DeleteTask\DeleteTaskHandler;
-use App\Application\Planning\ReceiveInjustFeed\InjustFeed;
-use App\Application\Planning\ReceiveInjustFeed\ReceiveInjustFeed;
-use App\Application\Planning\ReceiveInjustFeed\ReceiveInjustFeedHandler;
 use App\Application\Planning\ReopenTask\ReopenTaskHandler;
 use App\Application\Social\AcceptInvite\AcceptInviteHandler;
 use App\Domain\Gamification\Greenhouse\Facility;
@@ -28,7 +25,6 @@ return [
     'upgrade' => static fn (ContainerInterface $c, string $facility) => $c->get(UpgradeFacilityHandler::class)(Facility::from($facility)),
     'expedition' => static fn (ContainerInterface $c) => $c->get(LaunchExpeditionHandler::class)(),
     'plant' => static fn (ContainerInterface $c, int $pot, string $species) => $c->get(PlantMossHandler::class)(new PlantMoss($pot, $species)),
-    'feed' => static fn (ContainerInterface $c, array $feed) => $c->get(ReceiveInjustFeedHandler::class)(new ReceiveInjustFeed(InjustFeed::read($feed))),
     'accept' => static fn (ContainerInterface $c, string $token) => $c->get(AcceptInviteHandler::class)($token),
     'accuse' => static fn (ContainerInterface $c, string $case, array $placements, int $murderer) => $c->get(AccuseHandler::class)(new Accuse(Ulid::fromString($case), $placements, $murderer)),
     'notes' => static fn (ContainerInterface $c, string $case, array $placements) => $c->get(TakeNotesHandler::class)(new TakeNotes(Ulid::fromString($case), $placements, [])),

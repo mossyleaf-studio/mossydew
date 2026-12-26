@@ -302,7 +302,7 @@ final class CaseGeneratorTest extends TestCase
         self::assertLessThan(0.4, \count($furniture) / \count($kinds));
         self::assertGreaterThan(0.3, $compounds / $clues);
         foreach (ClueKind::cases() as $kind) {
-            $retired = $kind->pointsAtFurniture() || \in_array($kind, [ClueKind::NorthOfFurniture, ClueKind::SouthOfFurniture, ClueKind::EastOfFurniture, ClueKind::WestOfFurniture], true);
+            $retired = \in_array($kind, [ClueKind::FurnitureNorth, ClueKind::FurnitureSouth, ClueKind::FurnitureEast, ClueKind::FurnitureWest, ClueKind::NorthOfFurniture, ClueKind::SouthOfFurniture, ClueKind::EastOfFurniture, ClueKind::WestOfFurniture], true);
             self::assertTrue($kind->isGiven() || $kind->isRule() || $retired || \in_array($kind, $kinds, true), $kind->value);
             self::assertFalse($retired && \in_array($kind, $kinds, true), $kind->value);
         }

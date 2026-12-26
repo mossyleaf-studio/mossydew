@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { row, signInFast, unique } from './support/session.js';
 import { parisDay, seedCardFirst } from './support/adhd.js';
 

@@ -1,6 +1,6 @@
 ---
 name: verify-mossydew-invariants
-description: Checks MossyDew's hardest promises - rewards are earned once when two requests arrive together, nobody reaches another user's data, repeating tasks land on the right day. Run it before finishing any change to completing, reopening, deleting or repeating a task, XP, dew, the greenhouse, shared goals, friend invites, Moss Mysteries, the Injust feed, a database lock or transaction, an owner filter, or a route under /api or /widget.
+description: Checks MossyDew's hardest promises - rewards are earned once when two requests arrive together, nobody reaches another user's data, repeating tasks land on the right day. Run it before finishing any change to completing, reopening, deleting or repeating a task, XP, dew, the greenhouse, shared goals, friend invites, Moss Mysteries, a database lock or transaction, an owner filter, or a route under /api or /widget.
 ---
 
 # Verify MossyDew's invariants
@@ -19,8 +19,8 @@ About 40 seconds. It needs Docker, and Java 11 or later for the model. It starts
 
 | Part | Promise | Harm if it breaks | How far it looks |
 | --- | --- | --- | --- |
-| `races` | Two requests at the same moment end as if one had come after the other. | Dew and XP paid twice or lost, a task that stays open, an error page. | 17 pairs of requests on the real handlers and a real Postgres. One request is stopped before each of its SQL statements in turn while the other runs. About 620 orders. |
-| `isolation` | No request shows or changes another user's data. | Somebody reads or edits a stranger's tasks. | 71 requests over every route of the app's own router. It searches each answer for the other user's data and compares the whole database before and after. |
+| `races` | Two requests at the same moment end as if one had come after the other. | Dew and XP paid twice or lost, a task that stays open, an error page. | 15 pairs of requests on the real handlers and a real Postgres. One request is stopped before each of its SQL statements in turn while the other runs. About 520 orders. |
+| `isolation` | No request shows or changes another user's data. | Somebody reads or edits a stranger's tasks. | 86 requests over every route of the app's own router. It searches each answer for the other user's data and compares the whole database before and after. |
 | `recurrence` | The next occurrence of a repeating task is after today, on the right step, with its deadline gap. | Rent or medicine shows up on the wrong day. | 119,280 cases: start days from 25 December to 4 March of a leap year, all units, six intervals, done early or late. |
 | `model` | Rewards stay right and nothing deadlocks, with four requests at once. | Same as `races`. | Every order of two completions of one task, one Undo and one friend reaching the shared goal. `today.cfg` lists the promises checked. |
 
@@ -32,7 +32,7 @@ What it does not cover: three or more real requests at once, a request stopped t
 | --- | --- |
 | `CompleteTaskHandler`, `ReopenTaskHandler`, `DeleteTaskHandler`, `ContinueSeries`, `GatherTaskDew`, `AdvanceGoals`, `RevealClues`, `CollectSpecies`, `AchievementCheck`, `Player`, `Task::claimReward()` and `forfeitReward()` | `races`, `model` |
 | `lockedOf()` of `DoctrinePlayerRepository` and `DoctrineGreenhouseRepository`, `lockedOpenOf()` of `DoctrineSharedGoalRepository`, `openLockedOf()` of `DoctrineInvestigationRepository`, `DoctrineAtomicChange` | `races`, `model` |
-| `UpgradeFacilityHandler`, `LaunchExpeditionHandler`, `PlantMossHandler`, `TakeNotesHandler`, `AccuseHandler`, `AcceptInviteHandler`, `ReceiveInjustFeedHandler` | `races` |
+| `UpgradeFacilityHandler`, `LaunchExpeditionHandler`, `PlantMossHandler`, `TakeNotesHandler`, `AccuseHandler`, `AcceptInviteHandler` | `races` |
 | any controller or route, `OwnerScope`, any Doctrine repository or `*Queries` | `isolation` |
 | `Recurrence`, `Task::nextOccurrence()` | `recurrence` |
 
@@ -48,8 +48,6 @@ Move that commit only after you have read that diff and checked that the scenari
 
 All of them happen on the real code.
 
-- **R5** A unique index turns the second request into an error page: an Injust event with the same number (the feed is lost until the next one).
-- **R6** The Injust feed deletes a task that was completed a moment before, because it decided on an older read. Breaks I5 of `docs/business/integrations.md`.
 - **R7** Two people accept the same invite link at once: both become friends. Breaks F2 of `docs/business/social.md`. `AcceptInviteHandler` reads the invite without a lock.
 - **R8** A task repeating on the 29th, 30th or 31st moves to an earlier day for good after a short month: 31 January, 28 February, 28 March. `Recurrence::next()` starts from the last occurrence. R3 of `docs/business/tasks.md` says months keep the day.
 
@@ -85,6 +83,5 @@ Before you trust a change to a check, break the real code once, see FAIL, and pu
 
 - **Moss Mysteries solver**: `SolverTest` already compares it with an exhaustive count.
 - **Dew amounts and streak rest days**: plain arithmetic, held by unit tests.
-- **Injust task sharing as a protocol**: the other half lives in Injust Release, whose own verify skill checks it.
 - **Super Productivity import**: runs once per user.
 - **Screens showing an older answer**: the next refresh, a minute at most, puts them right.
