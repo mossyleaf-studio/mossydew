@@ -18,6 +18,7 @@ use App\Domain\Planning\Recurrence;
 use App\Domain\Planning\RecurrenceUnit;
 use App\Domain\Planning\Task;
 use App\Domain\Shared\Day;
+use App\Domain\Shared\Exception\DayOutOfRange;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -509,6 +510,66 @@ final class TaskTest extends TestCase
             $task->repeat(null);
             $task->repeat(new Recurrence(1, RecurrenceUnit::Month));
         }, '2027-03-28'];
+    }
+
+    #[DataProvider('limits')]
+    public function testADayIsBetween2000And2099(string $day, bool $accepted): void
+    {
+        foreach (['planFor', 'dueBy'] as $method) {
+            $task = $this->task('Vet');
+            try {
+                $task->{$method}(Day::of($day));
+                self::assertTrue($accepted);
+            } catch (DayOutOfRange $refusal) {
+                self::assertFalse($accepted);
+                self::assertEquals(new DayOutOfRange($day), $refusal);
+                self::assertNull($task->plannedOn() ?? $task->dueOn());
+            }
+        }
+    }
+
+    /** @return iterable<array{string, bool}> */
+    public static function limits(): iterable
+    {
+        yield ['1999-12-31', false];
+        yield ['2000-01-01', true];
+        yield ['2099-12-31', true];
+        yield ['2100-01-01', false];
+    }
+
+    public function testADayAlreadyHeldOutOfRangeCanBeSavedAgainButNotChangedForAnother(): void
+    {
+        $task = $this->task('Vet');
+        new \ReflectionProperty(Task::class, 'plannedOn')->setValue($task, Day::of('9999-12-31'));
+
+        $task->planFor(Day::of('9999-12-31'));
+        self::assertNull($task->addSubtask('Booklet', new \DateTimeImmutable(self::NOW))->plannedOn());
+        $this->expectExceptionObject(new DayOutOfRange('9999-12-30'));
+        $task->planFor(Day::of('9999-12-30'));
+    }
+
+    #[DataProvider('seriesAtTheLimit')]
+    public function testASeriesEndsRatherThanLeaveTheRange(?string $plannedOn, ?string $dueOn, RecurrenceUnit $unit): void
+    {
+        $task = $this->task('Rent');
+        foreach (['plannedOn' => $plannedOn, 'dueOn' => $dueOn] as $property => $day) {
+            null === $day || new \ReflectionProperty(Task::class, $property)->setValue($task, Day::of($day));
+        }
+        $task->repeat(new Recurrence(1, $unit));
+        $task->complete(new \DateTimeImmutable(self::NOW));
+
+        self::assertNull($task->nextOccurrence(Day::of('2026-10-06'), new \DateTimeImmutable(self::NOW)));
+        self::assertNull($task->recurrence());
+    }
+
+    /** @return iterable<array{?string, ?string, RecurrenceUnit}> */
+    public static function seriesAtTheLimit(): iterable
+    {
+        yield 'daily from the last year there is' => ['9999-12-31', null, RecurrenceUnit::Day];
+        yield 'monthly' => ['9999-12-31', null, RecurrenceUnit::Month];
+        yield 'yearly' => [null, '9999-12-31', RecurrenceUnit::Year];
+        yield 'deadline past the range' => ['2026-10-06', '2099-12-31', RecurrenceUnit::Week];
+        yield 'deadline before the range' => ['2026-10-06', '1990-01-01', RecurrenceUnit::Week];
     }
 
     private function repeating(?string $plannedOn, ?string $dueOn = null, RecurrenceUnit $unit = RecurrenceUnit::Month): Task

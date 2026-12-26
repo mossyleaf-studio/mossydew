@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Domain\Social;
 
 use App\Domain\Identity\User;
 use App\Domain\Shared\Day;
+use App\Domain\Shared\Exception\DayOutOfRange;
 use App\Domain\Social\Exception\EmptyGoalTitle;
 use App\Domain\Social\Exception\GoalEndsInThePast;
 use App\Domain\Social\Exception\GoalNeedsFriends;
@@ -50,6 +51,14 @@ final class SharedGoalTest extends TestCase
 
         self::assertFalse($goal->contribute($louis, 1, Day::of('2026-10-07'), self::now()));
         self::assertFalse($goal->isActiveOn(Day::of('2026-10-07')));
+    }
+
+    public function testAGoalEndsAtTheLatestOn2099(): void
+    {
+        SharedGoal::set(self::user('louis'), 'Sprint', 5, Day::of('2099-12-31'), [self::user('mira')], self::now());
+
+        $this->expectExceptionObject(new DayOutOfRange('2100-01-01'));
+        SharedGoal::set(self::user('louis'), 'Sprint', 5, Day::of('2100-01-01'), [self::user('mira')], self::now());
     }
 
     public function testTheLastMemberLeavingEmptiesTheGoal(): void

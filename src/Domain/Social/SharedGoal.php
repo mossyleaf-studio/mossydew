@@ -67,7 +67,7 @@ class SharedGoal
         $this->id = new Ulid();
         $this->title = mb_substr($title, 0, self::MAX_TITLE_LENGTH);
         $this->target = $target;
-        $this->endsOn = Day::normalize($endsOn);
+        $this->endsOn = Day::accept($endsOn);
         $this->createdAt = $now;
         $this->members = new ArrayCollection();
         foreach ([$creator, ...$friends] as $member) {
