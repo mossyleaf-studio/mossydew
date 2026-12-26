@@ -98,8 +98,7 @@ function openSubtask(subtask) {
 }
 
 async function remove() {
-    await actions.remove(props.task);
-    open.value = false;
+    if (await actions.remove(props.task)) open.value = false;
 }
 </script>
 

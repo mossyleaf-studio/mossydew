@@ -130,8 +130,10 @@ export function useTaskActions() {
             try {
                 await api.del(`/api/tasks/${task.id}`);
                 toast.success(t('tasks.deleted', { title: task.title }));
+                return true;
             } catch (error) {
                 toast.error(error.message);
+                return false;
             }
         },
     };

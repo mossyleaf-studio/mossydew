@@ -29,6 +29,12 @@ for (const viewport of SIZES) {
         expect(await editor.locator('.modal__body').evaluate((body) => body.scrollHeight > body.clientHeight)).toBe(true);
         expect(await editor.evaluate((panel) => panel.scrollHeight <= panel.clientHeight)).toBe(true);
         for (const name of ['Delete task', 'Cancel', 'Save changes']) expect(await touchHeight(page, editor.getByRole('button', { name }))).toBeGreaterThanOrEqual(2.74);
+
+        await editor.getByLabel('Title').fill('Changed');
+        await page.keyboard.press('Escape');
+        if (viewport.width <= 768) {
+            for (const name of ['Keep editing', 'Discard changes']) expect(await touchHeight(page, question(page).getByRole('button', { name }))).toBeGreaterThanOrEqual(2.74);
+        }
     });
 }
 
@@ -90,6 +96,20 @@ test('a failed save keeps the form, and closing its message asks nothing', async
     await expect(editor.getByLabel('Title')).toHaveValue('Kept');
     await expect(question(page)).toHaveCount(0);
     await page.keyboard.press('Escape');
+    await question(page).getByRole('button', { name: 'Discard changes' }).click();
+});
+
+test('a failed delete keeps the changed form', async ({ page }) => {
+    const { editor } = await openEditor(page);
+    await page.route('**/api/tasks/*', (route) => (route.request().method() === 'DELETE' ? route.fulfill({ status: 500, contentType: 'application/problem+json', body: '{"detail":"Boom"}' }) : route.fallback()));
+    await editor.getByLabel('Notes').fill('Kept notes');
+    await editor.getByRole('button', { name: 'Delete task' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+
+    await expect(page.getByTestId('toast')).toBeVisible();
+    await expect(editor.getByLabel('Notes')).toHaveValue('Kept notes');
+    await page.getByTestId('toast').locator('.toast__close').click();
+    await editor.getByRole('button', { name: 'Close' }).click();
     await question(page).getByRole('button', { name: 'Discard changes' }).click();
 });
 

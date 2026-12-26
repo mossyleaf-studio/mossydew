@@ -115,9 +115,9 @@ html[data-adhd="on"] .popover__item { min-height: 2.75rem; }
 .modal__panel--sheet .modal__title { flex-shrink: 0; max-width: 100%; font-size: 1.25rem; }
 .modal__heading { display: flex; flex: 1; align-items: baseline; gap: var(--space-2); min-width: 0; }
 .modal__name { flex: 1; min-width: 0; margin: 0; overflow: hidden; color: var(--color-muted); text-overflow: ellipsis; white-space: nowrap; }
-.modal__footer { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-6); border-top: var(--border-width) solid var(--color-border); }
+.modal__footer { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-top: var(--border-width) solid var(--color-border); }
 .modal__footer-start { margin-inline-end: auto; }
-.modal__panel .modal__footer .button, .modal__answers .button { min-height: 2.75rem; }
+.modal__panel .modal__footer .button, .modal__panel .modal__answers .button { min-height: 2.75rem; }
 .modal__question { margin: 0; color: var(--color-muted); }
 .toast { pointer-events: auto; }
 
@@ -127,7 +127,7 @@ html[data-adhd="on"] .popover__item { min-height: 2.75rem; }
     .modal__panel--sheet .modal__header { padding-inline-start: var(--space-4); }
     .modal__body { padding: var(--space-4); }
     .modal__body:last-child { padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
-    .modal__footer { padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom)); }
+    .modal__footer { padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom)); }
 }
 
 @keyframes sheet-in { from { transform: translateY(100%); } }
