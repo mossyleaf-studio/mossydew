@@ -28,6 +28,7 @@ final class EarlierSpreadTest extends TestCase
         yield 'seventh three days on' => [6, '2026-10-06', null, '2026-10-09'];
         yield 'capped at the deadline' => [3, '2026-10-06', '2026-10-07', '2026-10-07'];
         yield 'deadline later, no cap' => [3, '2026-10-06', '2026-10-20', '2026-10-08'];
+        yield 'a deadline out of range does not cap' => [0, '2026-10-06', '1999-01-01', '2026-10-07'];
         yield 'month boundary' => [3, '2026-10-31', null, '2026-11-02'];
     }
 }

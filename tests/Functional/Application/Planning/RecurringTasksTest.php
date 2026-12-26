@@ -70,6 +70,18 @@ final class RecurringTasksTest extends KernelTestCase
         yield 'month end clamped' => ['2026-10-31', null, new Recurrence(1, RecurrenceUnit::Month), '2026-11-30', null];
     }
 
+    public function testCompletingAtTheLastAcceptedDayPaysAndEndsTheSeries(): void
+    {
+        $task = self::repeat(self::createTask('Water the ferns', planDate: '2099-12-31'), new Recurrence(1, RecurrenceUnit::Day));
+
+        $completion = self::completeTask($task);
+
+        self::assertTrue($completion->task->done);
+        self::assertNull($completion->task->recurrence);
+        self::assertNotNull($completion->reward);
+        self::assertSame([], self::open());
+    }
+
     public function testTodayIsTheUsersDay(): void
     {
         self::freezeAt('2026-10-06 22:30 UTC');

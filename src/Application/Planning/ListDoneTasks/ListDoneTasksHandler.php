@@ -24,7 +24,7 @@ final readonly class ListDoneTasksHandler
     public function __invoke(?\DateTimeImmutable $before = null): DoneView
     {
         $zone = $this->currentUser->get()->zone();
-        $until = null === $before ? $this->today->date()->modify('+1 day') : Day::normalize($before);
+        $until = null === $before ? $this->today->date()->modify('+1 day') : Day::accept($before);
         $from = $until->modify(\sprintf('-%d days', self::DAYS));
 
         $days = [];

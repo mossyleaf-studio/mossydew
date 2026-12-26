@@ -16,7 +16,7 @@ final class RecurrenceTest extends TestCase
     #[DataProvider('steps')]
     public function testNextDay(int $interval, RecurrenceUnit $unit, string $day, string $expected): void
     {
-        self::assertSame($expected, Day::format(new Recurrence($interval, $unit)->next(Day::of($day))));
+        self::assertSame($expected, Day::format(new Recurrence($interval, $unit)->nextAfter(Day::of($day), Day::of($day), (int) Day::of($day)->format('j'))));
     }
 
     /** @return iterable<array{int, RecurrenceUnit, string, string}> */
@@ -39,7 +39,7 @@ final class RecurrenceTest extends TestCase
 
     public function testIgnoresTheTimeOfTheDay(): void
     {
-        self::assertSame('2026-10-07', Day::format(new Recurrence(1, RecurrenceUnit::Day)->next(new \DateTimeImmutable('2026-10-06 23:30', new \DateTimeZone('Europe/Paris')))));
+        self::assertSame('2026-10-07', Day::format(new Recurrence(1, RecurrenceUnit::Day)->nextAfter(new \DateTimeImmutable('2026-10-06 23:30', new \DateTimeZone('Europe/Paris')), Day::of('2026-10-06'), 6)));
     }
 
     #[DataProvider('invalidIntervals')]
@@ -56,6 +56,24 @@ final class RecurrenceTest extends TestCase
         yield 'zero' => [0];
         yield 'negative' => [-2];
         yield 'over a year of days' => [366];
+    }
+
+    #[DataProvider('longOverdue')]
+    public function testAnOverdueSeriesLandsWhereSteppingOneByOneWould(int $interval, RecurrenceUnit $unit, string $anchor, int $dayOfMonth, string $today, string $expected): void
+    {
+        self::assertSame($expected, Day::format(new Recurrence($interval, $unit)->nextAfter(Day::of($anchor), Day::of($today), $dayOfMonth)));
+    }
+
+    /** @return iterable<string, array{int, RecurrenceUnit, string, int, string, string}> */
+    public static function longOverdue(): iterable
+    {
+        yield 'every day' => [1, RecurrenceUnit::Day, '0001-01-31', 31, '2026-10-06', '2026-10-07'];
+        yield 'every week' => [1, RecurrenceUnit::Week, '0001-01-31', 31, '2026-10-06', '2026-10-07'];
+        yield 'every month' => [1, RecurrenceUnit::Month, '0001-01-31', 31, '2026-10-06', '2026-10-31'];
+        yield 'every month, clamped' => [1, RecurrenceUnit::Month, '0001-01-31', 31, '2027-01-31', '2027-02-28'];
+        yield 'every 5 months' => [5, RecurrenceUnit::Month, '2000-01-31', 31, '2026-10-06', '2027-02-28'];
+        yield 'every year' => [1, RecurrenceUnit::Year, '0001-01-31', 31, '2026-10-06', '2027-01-31'];
+        yield 'due today' => [3, RecurrenceUnit::Day, '2026-10-03', 3, '2026-10-06', '2026-10-09'];
     }
 
     public function testBoundsAreAccepted(): void
