@@ -8,6 +8,7 @@ use App\Tests\Support\FreezesClock;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
 use App\Tests\Support\SuperProductivityBackups;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class ImportApiTest extends WebTestCase
@@ -32,16 +33,18 @@ final class ImportApiTest extends WebTestCase
         self::assertStringContainsString('Book the vet', (string) $client->getResponse()->getContent());
     }
 
-    public function testADayOutOfRangeRefusesTheWholeImport(): void
+    #[TestWith(['dueDay', '"9999-12-31"', '9999-12-31'])]
+    #[TestWith(['dueWithTime', '316516636800000', '12000-01-06'])]
+    public function testADayOutOfRangeRefusesTheWholeImport(string $field, string $value, string $day): void
     {
         $client = self::signedInClient();
         $backup = json_encode(SuperProductivityBackups::sample(), \JSON_THROW_ON_ERROR);
-        $broken = preg_replace('/"dueDay":"[^"]*"/', '"dueDay":"9999-12-31"', $backup, 1, $replaced);
+        $broken = preg_replace('/"'.$field.'":("[^"]*"|\d+)/', '"'.$field.'":'.$value, $backup, 1, $replaced);
         self::assertSame(1, $replaced);
 
         $client->jsonRequest('POST', '/api/imports/super-productivity', Json::decode((string) $broken));
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('“9999-12-31” is out of range: pick a day from 2000-01-01 to 2099-12-31.', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
+        self::assertSame("“{$day}” is out of range: pick a day from 2000-01-01 to 2099-12-31.", Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
 
         $client->jsonRequest('GET', '/api/tasks/inbox');
         self::assertSame([], Json::decode((string) $client->getResponse()->getContent()));

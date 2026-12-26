@@ -25,7 +25,12 @@ final class Day
 
     public static function at(\DateTimeImmutable $instant, \DateTimeZone $zone): \DateTimeImmutable
     {
-        return self::of($instant->setTimezone($zone)->format(self::FORMAT));
+        $day = $instant->setTimezone($zone)->format(self::FORMAT);
+        if (\strlen($day) !== \strlen(self::LAST)) {
+            throw new DayOutOfRange($day);
+        }
+
+        return self::of($day);
     }
 
     public static function normalize(\DateTimeImmutable $day): \DateTimeImmutable

@@ -224,6 +224,13 @@ final class PublicApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSame(['Vet', null, null], [Json::at(self::stored($task), 'title'), Json::at(self::stored($task), 'plannedOn'), Json::at(self::stored($task), 'dueOn')]);
 
+        $before = self::stored($task);
+        foreach ([['plannedOn' => '2100-01-01'], ['plannedOn' => '2026-10-07', 'dueOn' => '9999-12-31']] as $days) {
+            self::call($client, $token, 'PUT', "/api/v1/tasks/$task", ['title' => 'Renamed', 'notes' => 'New', ...$days]);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame($before, self::stored($task));
+        }
+
         self::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement("UPDATE task SET planned_on = '9999-12-31', due_on = '0001-01-01' WHERE id = ?", [Ulid::fromString($task)->toRfc4122()]);
         self::call($client, $token, 'PATCH', "/api/v1/tasks/$task", ['title' => 'Renamed', 'plannedOn' => '9999-12-31', 'dueOn' => '0001-01-01']);
         self::assertResponseIsSuccessful();

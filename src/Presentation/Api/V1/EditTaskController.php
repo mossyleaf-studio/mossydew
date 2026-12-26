@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace App\Presentation\Api\V1;
 
-use App\Application\Planning\EditTask\EditTask;
-use App\Application\Planning\EditTask\EditTaskHandler;
-use App\Application\Planning\PlanTask\PlanTask;
-use App\Application\Planning\PlanTask\PlanTaskHandler;
+use App\Application\Planning\PatchTask\PatchTask;
+use App\Application\Planning\PatchTask\PatchTaskHandler;
 use App\Application\Planning\ShowApiTask\ShowApiTaskHandler;
-use App\Domain\Planning\PlanShortcut;
 use App\Presentation\Api\DayParameter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -24,13 +21,18 @@ final class EditTaskController extends AbstractController
     public function __invoke(
         Ulid $id,
         #[MapRequestPayload] EditTaskPayload $payload,
-        EditTaskHandler $editTask,
-        PlanTaskHandler $planTask,
+        PatchTaskHandler $patchTask,
         ShowApiTaskHandler $showTask,
     ): JsonResponse {
-        $plannedOn = DayParameter::of($payload->plannedOn);
-        $editTask(new EditTask($id, $payload->title, $payload->notes, $payload->projectId, DayParameter::of($payload->dueOn), null, keepRecurrence: true));
-        $planTask(new PlanTask($id, null === $plannedOn ? PlanShortcut::None : PlanShortcut::Date, $plannedOn));
+        $patchTask(new PatchTask(
+            $id,
+            ['title', 'notes', 'projectId', 'plannedOn', 'dueOn'],
+            $payload->title,
+            $payload->notes,
+            $payload->projectId,
+            DayParameter::of($payload->plannedOn),
+            DayParameter::of($payload->dueOn),
+        ));
 
         return $this->json($showTask($id));
     }
