@@ -33,7 +33,8 @@ make test-js         # Vitest
 make deptrac / make cs / make cs-fix / make phpstan   # keep all at 0
 make e2e             # Playwright against php-e2e (APP_ENV=test), 4 lanes: one FrankenPHP worker and one database per lane (E2E_LANES=1 for one, 4 at most)
 make audit           # composer audit + npm audit (high and above)
-make qa              # the gate: the checks and e2e at the same time
+make gate            # before the pull request: the checks its CI runs for what the branch changed, the invariants when src, config or migrations changed; a step that passed on the same files is not run again
+make qa              # every check and e2e at the same time, whatever changed
 ```
 
 Shared make targets (`common.mk`, `android.mk`), CI and the deptrac/PHPUnit configs are synced from `~/Sites/mossyleaf-studio/toolchain`: change them there and run its `./sync`, never edit the copies here.
@@ -89,6 +90,7 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
 - PHPStan level 10 on `src`, `tests`, `fixtures`, with the dead methods of `src` (a call from a test does not count); ignores only in `phpstan.dist.neon`.
 - Unit test every business rule; functional test every handler (KernelTestCase, real DB) and endpoint (WebTestCase); Playwright for user journeys.
 - Every Playwright spec imports `test` and `expect` from `e2e/tests/support/test.js`, whose `context` fails the test when the keyboard focus is lost to the page. A new page or dialog joins `layout.spec.js` with its long names.
+- **`make gate`** (`bin/gate.py`, tested by `tests/test_gate.py`) picks its steps with the map of CI (`READS` in `bin/ci_plan.py`, plus `ci` in `rules.json`); a file no tool is known to read runs them all. `var/check/passed.json` keeps, for each step that passed, a hash of the files it reads, the Docker image and the day: the next gate runs only the steps whose hash changed, and starts no container when none did. Nothing is kept from a failed step or from a gate during which a file changed. Delete that file to run everything. Each step has its whole output in `var/check/<step>.log`. Playwright records traces in CI only: replay a failure with `make e2e PLAYWRIGHT_ARGS="tests/<spec>.spec.js:<line> --trace on"`.
 
 ## Differences from MossyTrunk
 

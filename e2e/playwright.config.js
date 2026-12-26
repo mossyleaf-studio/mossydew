@@ -10,7 +10,7 @@ export default defineConfig({
         testIdAttribute: 'data-test',
         locale: 'en-GB',
         timezoneId: 'Europe/Paris',
-        trace: 'retain-on-failure',
+        trace: process.env.CI ? 'retain-on-failure' : 'off',
     },
     projects: [
         { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }, testIgnore: /mobile\.spec\.js/ },
