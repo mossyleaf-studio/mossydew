@@ -54,7 +54,21 @@ ENTRYPOINT ["app-entrypoint"]
 CMD ["--config", "/etc/frankenphp/Caddyfile", "--adapter", "caddyfile"]
 
 
+FROM scratch AS turbofire-source
+
+ADD https://github.com/InjustFr/turbofire.git#bc1ea9248d24995885ec1eec57f587b17b52615b:extension /
+
+
+FROM base AS turbofire-build
+
+COPY --from=turbofire-source / /usr/src/php/ext/turbofire
+RUN docker-php-ext-install turbofire
+
+
 FROM base AS dev
+
+COPY --from=turbofire-build /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
+COPY docker/php/turbofire.ini $PHP_INI_DIR/conf.d/zz-turbofire.ini
 
 # Coverage for make crap, which turns it on (-d pcov.enabled=1): enabled, pcov slows all PHP 2x.
 RUN install-php-extensions pcov \
