@@ -18,6 +18,9 @@ final class AccountApiTest extends WebTestCase
         $client->jsonRequest('PUT', '/api/me/timezone', ['timezone' => 'Asia/Tokyo']);
         self::assertResponseStatusCodeSame(204);
 
+        $client->jsonRequest('PUT', '/api/me/timezone', ['timezone' => 'Asia/Calcutta']);
+        self::assertResponseStatusCodeSame(204);
+
         $client->jsonRequest('PUT', '/api/me/timezone', ['timezone' => 'Mars/Olympus']);
         self::assertResponseStatusCodeSame(422);
     }

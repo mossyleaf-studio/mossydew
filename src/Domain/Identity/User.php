@@ -96,6 +96,11 @@ class User
         $this->email = self::normalizeEmail($email);
     }
 
+    public static function knowsTimezone(string $timezone): bool
+    {
+        return \in_array($timezone, \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true);
+    }
+
     public function moveTo(string $timezone): void
     {
         $this->timezone = self::validTimezone($timezone);
@@ -223,7 +228,7 @@ class User
 
     private static function validTimezone(string $timezone): string
     {
-        if (!\in_array($timezone, \DateTimeZone::listIdentifiers(), true)) {
+        if (!self::knowsTimezone($timezone)) {
             throw new UnknownTimezone($timezone);
         }
 

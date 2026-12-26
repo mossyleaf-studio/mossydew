@@ -5,7 +5,7 @@ Everything the user chooses for their account: the day's time zone, language, so
 ## Sub-features
 
 - `account-email` the subtitle is the account e-mail.
-- `timezone` select `Time zone`: sets when the day starts for Today, streaks and deadlines. Saved with `Time zone saved.`
+- `timezone` select `Time zone`: sets when the day starts for Today, streaks and deadlines. Lists the browser's zones plus `UTC` and the account's own, which is always the selected one. Saved with `Time zone saved.`
 - `language` select `Language`: English or French, the whole UI.
 - `sound` switch `Dewdrop sound when a task is done` (browser storage only).
 - `drop-zones-switch` switch `Drop zones` with the hint `Drag a task onto a quadrant or a project from a side panel, on wide screens.`: on by default, hides the side section of drop zones, browser storage only.

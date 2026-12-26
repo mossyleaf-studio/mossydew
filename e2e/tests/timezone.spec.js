@@ -74,3 +74,60 @@ test('a new goal ends 14 days after today in the saved time zone', async ({ page
     await page.getByRole('dialog').getByRole('button', { name: 'Open the calendar' }).click();
     await expect(page.locator('[data-selected]')).toHaveAttribute('data-value', '2027-01-15');
 });
+
+const offered = async (page) => {
+    await page.getByRole('combobox').first().click();
+    const names = await page.getByRole('option').allTextContents();
+    await page.keyboard.press('Escape');
+    return names.map((name) => name.trim().replaceAll(' ', '_'));
+};
+
+test('every offered zone is saved, old names and UTC included', async ({ page }) => {
+    await gardenerInParis(page, 'Moss');
+    const zones = await offered(page);
+    expect(zones).toEqual([...new Set(zones)].sort());
+    expect(zones).toEqual(expect.arrayContaining(['UTC', 'Europe/Paris', 'Asia/Calcutta', 'Europe/Kiev', 'America/Buenos_Aires']));
+
+    const refused = [];
+    for (const timezone of zones) {
+        const response = await page.request.put('/api/me/timezone', { data: { timezone } });
+        if (!response.ok()) refused.push(timezone);
+    }
+    expect(refused).toEqual([]);
+});
+
+test('an old name chosen on a narrow screen with the keyboard stays selected', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await gardenerInParis(page, 'Sage');
+    const field = page.getByRole('combobox').first();
+    for (const zone of ['Asia/Calcutta', 'Europe/Kiev', 'America/Argentina/Rio Gallegos', 'America/Buenos Aires', 'UTC']) {
+        await field.focus();
+        await page.keyboard.press('Enter');
+        const option = page.getByRole('option', { name: zone, exact: true });
+        await expect(page.getByRole('option', { selected: true })).toBeFocused();
+        await option.focus();
+        await page.keyboard.press('Enter');
+        await expect(field).toHaveText(zone);
+        await expect(page.getByTestId('toast').filter({ hasText: 'Time zone saved.' }).last()).toBeVisible();
+        await page.reload();
+        await expect(field).toHaveText(zone);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    }
+});
+
+test('the account zone shows as selected when the browser does not list or read it', async ({ page }) => {
+    await page.addInitScript(() => {
+        const Native = Intl.DateTimeFormat;
+        Intl.DateTimeFormat = function (locales, options) {
+            if (options?.timeZone === 'Europe/Kyiv') throw new RangeError('unknown time zone');
+            return new Native(locales, options);
+        };
+    });
+    await gardenerInParis(page, 'Ivy');
+    for (const timezone of ['Asia/Kolkata', 'Europe/Kyiv', 'UTC']) {
+        expect((await page.request.put('/api/me/timezone', { data: { timezone } })).ok()).toBeTruthy();
+        await page.reload();
+        await expect(page.getByRole('combobox').first()).toHaveText(timezone);
+        expect(await offered(page)).toContain(timezone);
+    }
+});

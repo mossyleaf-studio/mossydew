@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useSession } from './useSession.js';
 
 function known(zone) {
@@ -10,4 +10,5 @@ function known(zone) {
     }
 }
 
-export const timezone = ref(known(useSession()?.timezone));
+export const savedTimezone = ref(useSession()?.timezone);
+export const timezone = computed(() => known(savedTimezone.value));

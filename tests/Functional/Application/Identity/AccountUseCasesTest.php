@@ -57,6 +57,13 @@ final class AccountUseCasesTest extends KernelTestCase
         self::assertSame(['fern', 'Europe/Paris'], [$user->displayName(), $user->timezone()]);
     }
 
+    public function testAFirstSignInKeepsAnOldTimezoneName(): void
+    {
+        $user = $this->signIn(new SignIn('account-1', 'fern@example.com', 'Fern', timezone: 'Asia/Calcutta'));
+
+        self::assertSame('Asia/Calcutta', $user->timezone());
+    }
+
     public function testAnAccountWithoutEmailCannotJoin(): void
     {
         $this->expectExceptionObject(new InvalidEmail(''));
