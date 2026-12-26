@@ -11,7 +11,7 @@
     "mysteries": "Mystères moussus",
     "mysteriesHint": "Une énigme de logique : chaque tâche terminée révèle un indice. La désactiver arrête les nouveaux indices et garde votre affaire en cours.",
     "adhdMode": "Mode TDAH",
-    "adhdModeHint": "À faire maintenant, un écran pour se concentrer, Vider ma tête, une journée plus légère et pas de culpabilité pour ce qui a glissé.",
+    "adhdModeHint": "À faire maintenant, un écran pour se concentrer, une journée plus légère et pas de culpabilité pour ce qui a glissé.",
     "adhdIntro": {
         "open": "Ce que change le mode TDAH",
         "title": "Le mode TDAH est activé",
@@ -23,10 +23,6 @@
             "focus": {
                 "lead": "Se concentrer",
                 "text": "Une seule tâche à l’écran, un minuteur dès 5 minutes, et Je bloque ou Découper en petits pas quand c’est trop gros."
-            },
-            "dump": {
-                "lead": "Vider ma tête",
-                "text": "Depuis Aujourd’hui ou la Boîte de réception, notez tout ce qui vous passe par la tête, puis triez une tâche à la fois."
             },
             "day": {
                 "lead": "Une journée plus légère",

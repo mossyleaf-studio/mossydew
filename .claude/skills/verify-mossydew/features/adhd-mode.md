@@ -4,7 +4,7 @@ A per-user switch in Settings, off by default. When on, Today becomes a calm scr
 
 ## Sub-features
 
-- `switch` Settings switch `ADHD mode`, saved at once; `<html>` gets `data-adhd="on"`. Switching on opens the sheet `ADHD mode is on` (Next up, Focus, Brain dump, A lighter day, No guilt) with `Got it`; the button `What ADHD mode changes` reopens it.
+- `switch` Settings switch `ADHD mode`, saved at once; `<html>` gets `data-adhd="on"`. Switching on opens the sheet `ADHD mode is on` (Next up, Focus, A lighter day, No guilt) with `Got it`; the button `What ADHD mode changes` reopens it.
 - `next-up` the card on Today: project, title, a reason line, `Start`, `Done`, `Tomorrow`, `Swap`. While a timer runs it shows the bar, the time left and `Back to it`.
 - `done-line` `N done today` under the card.
 - `pick-one` card `Pick one for today` with `Today` and `Not now` when nothing is planned, then `Open the inbox` or `Sort the inbox`.
@@ -13,7 +13,6 @@ A per-user switch in Settings, off by default. When on, Today becomes a calm scr
 - `low-energy` chip `Low energy today` in the header (pressed state), line `Low-energy day: small steps count.`, favours small tasks.
 - `wrap-up` `Wrap up the day` with the hint `N tasks move to tomorrow. Due tasks stay on today.`, toast `Day wrapped up: ...`.
 - `fresh-start` `Waiting from earlier days` with `Fresh start`: sheet with `Bring them all to today`, `Spread them over the next days`, `Unplan them`, each with a toast and `Undo`.
-- `brain-dump` button `Brain dump` (Today header, a floating pill on a phone, Inbox): dialog with `Your thoughts`, `Save N thoughts` (Cmd or Ctrl + Enter), then `Sort them now` or `Later`. Footer: `Cancel`, `Save N thoughts`; once saved `Later`, `Sort them now`. Closing never asks, the draft is kept.
 - `sort-duration` the `How long will it take?` row on the sorting page (see Today and Inbox).
 - `select-undo` in select mode (header button `Select`, see tasks.md), the bar's `Complete` keeps rows in place with an `Undo` toast.
 - `row-menu-extras` row menu `Focus`, `Make it smaller`, `Make it a subtask of…`.
@@ -29,9 +28,8 @@ A per-user switch in Settings, off by default. When on, Today becomes a calm scr
 ## How to get to it (user POV)
 
 - Switch: `/settings`, switch `ADHD mode`. Everything else needs it on.
-- Next up, calm list, wrap up, fresh start, low energy, brain dump: Today. Brain dump: also Inbox.
+- Next up, calm list, wrap up, fresh start, low energy: Today.
 - `Start` on Next up, `Focus` in a row menu, or `Start` after finishing a task opens Focus.
-- The sorting page: also `Sort them now` after a brain dump.
 - `Make it smaller`: the row menu or the Focus screen. The stuck sheet: `I'm stuck` on Focus.
 - `/focus/<id>` redirects when the mode is off. `Pick one for today` appears only when nothing is planned.
 
@@ -40,7 +38,7 @@ A per-user switch in Settings, off by default. When on, Today becomes a calm scr
 Preconditions: `verify reset`. Switch the mode on first.
 
 - **Recipe `adhd-mode.mjs`.** Switch on, dialog, Next up card, switch off, `app_user.adhd_mode` `f`, `t`, `f`.
-- **Tour.** Drives switch and both sheets, Next up and Swap, header buttons, low-energy pressed state, Fresh start sheet and undo, brain dump to Sort the inbox, the duration row of the sort page, the Inbox buttons, the row menu extras, the step sheet and parent sheet, an estimate and the budget line, select mode with `Undo`, Focus with timer, stuck sheet, `Not now` menu and `Done`, the missing-task page, then switches the mode off.
+- **Tour.** Drives switch and both sheets, Next up and Swap, header buttons, low-energy pressed state, Fresh start sheet and undo, the duration row of the sort page, the Inbox buttons, the row menu extras, the step sheet and parent sheet, an estimate and the budget line, select mode with `Undo`, Focus with timer, stuck sheet, `Not now` menu and `Done`, the missing-task page, then switches the mode off.
 - Handles: `.next-up`, `.bulk-bar`, sheets are dialogs; `data-adhd` on `<html>`.
 
 ## Gotchas
