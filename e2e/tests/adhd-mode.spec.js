@@ -142,7 +142,7 @@ for (const viewport of [{ width: 820, height: 1180 }, { width: 1180, height: 820
             await page.reload();
             await page.getByRole('button', { name: open }).click();
             await expect(intro(page, title)).toBeVisible();
-            const panel = page.locator('.modal__panel');
+            const panel = page.locator('.modal__body');
             expect(await panel.evaluate((element) => element.scrollHeight <= element.clientHeight)).toBe(true);
             const box = await panel.boundingBox();
             expect(box.x).toBeGreaterThanOrEqual(0);

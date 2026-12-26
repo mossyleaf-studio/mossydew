@@ -52,6 +52,9 @@ defineProps({
 .button--danger { background: var(--color-surface); border-color: var(--color-danger); color: var(--color-danger); }
 .button--danger:hover:not([aria-disabled="true"]) { background: var(--color-danger-soft); }
 
+.button--danger-text { background: none; box-shadow: none; color: var(--color-danger); }
+.button--danger-text:hover:not([aria-disabled="true"]) { background: var(--color-danger-soft); }
+
 .button--ghost { min-height: auto; padding: var(--space-1) var(--space-2); background: none; box-shadow: none; color: var(--color-muted); font-weight: 500; }
 .button--ghost:active:not([aria-disabled="true"]) { transform: none; }
 .button--ghost:hover:not([aria-disabled="true"]) { color: var(--color-ink); text-decoration: underline; text-underline-offset: 0.1875rem; }

@@ -1,7 +1,8 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, useId, watch } from 'vue';
 import { Trash2 } from '../../icons.js';
 import { useI18n } from 'vue-i18n';
+import { DialogClose } from 'reka-ui';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseModal from '../ui/BaseModal.vue';
@@ -13,8 +14,10 @@ import QuadrantPicker from './QuadrantPicker.vue';
 import SubtaskChecklist from './SubtaskChecklist.vue';
 import { adhdMode } from '../../composables/useAdhdMode.js';
 import { ApiError, useApi } from '../../composables/useApi.js';
+import { useChanged } from '../../composables/useChanged.js';
 import { useProjects } from '../../composables/useProjects.js';
 import { useTaskActions } from '../../composables/useTaskActions.js';
+import { useTaskEditor } from '../../composables/useTaskEditor.js';
 import { useToast } from '../../composables/useToast.js';
 import { RECURRENCE_UNITS, parseInterval, recurrenceLabel } from '../../tasks/recurrence.js';
 
@@ -32,6 +35,12 @@ const { projects } = useProjects();
 const form = reactive({ title: '', notes: '', projectId: null, dueOn: null, quadrant: null, estimateMinutes: null, repeatUnit: null, repeatInterval: '1' });
 const errors = ref({});
 const saving = ref(false);
+const step = ref('');
+const addingStep = ref(false);
+const modal = ref(null);
+const editor = useTaskEditor();
+const formId = useId();
+const { changed, take } = useChanged(() => ({ ...form, repeatInterval: form.repeatUnit ? form.repeatInterval : null, step: step.value.trim() }));
 
 watch(() => [open.value, props.task], () => {
     if (!open.value || !props.task) return;
@@ -46,6 +55,8 @@ watch(() => [open.value, props.task], () => {
         repeatInterval: String(props.task.recurrence?.interval ?? 1),
     });
     errors.value = {};
+    step.value = '';
+    take();
 }, { immediate: true });
 
 const projectOptions = computed(() => [
@@ -82,15 +93,18 @@ async function save() {
     }
 }
 
+function openSubtask(subtask) {
+    modal.value.leave(() => editor.edit(subtask));
+}
+
 async function remove() {
-    await actions.remove(props.task);
-    open.value = false;
+    if (await actions.remove(props.task)) open.value = false;
 }
 </script>
 
 <template>
-    <BaseModal v-model:open="open" :title="t('tasks.editor.title')">
-        <form v-if="task" class="task-editor" @submit.prevent="save">
+    <BaseModal ref="modal" v-model:open="open" :title="t('tasks.editor.title')" :name="task?.title" wide :changed="changed" :locked="saving || addingStep">
+        <form v-if="task" :id="formId" class="task-editor" @submit.prevent="save">
             <FormField :label="t('tasks.editor.name')" :error="errors.title">
                 <input v-model="form.title" type="text" maxlength="200" required>
             </FormField>
@@ -107,7 +121,7 @@ async function remove() {
                 </FormField>
             </div>
             <FormField v-if="!task.parentId" :label="t('tasks.subtasks.title')" as="div" :hint="t('tasks.subtasks.hint')">
-                <SubtaskChecklist :task="task" />
+                <SubtaskChecklist v-model:draft="step" v-model:saving="addingStep" :task="task" @edit="openSubtask" />
             </FormField>
             <FormField v-if="!task.done && !task.parentId" :label="t('tasks.editor.repeat')" as="div" :error="errors['recurrence.interval']" :hint="recurrenceLabel(recurrence, t)">
                 <div class="task-editor__repeat">
@@ -129,13 +143,12 @@ async function remove() {
             <FormField v-if="adhdMode" :label="t('tasks.estimate.label')" as="div" :hint="t('tasks.estimate.hint')">
                 <DurationChips v-model="form.estimateMinutes" :label="t('tasks.estimate.label')" />
             </FormField>
-            <div class="task-editor__actions">
-                <ConfirmButton :icon="Trash2" :label="t('tasks.editor.delete')" :message="t('tasks.editor.deleteMessage', { title: task.title })" @confirm="remove" />
-                <span class="task-editor__spacer" />
-                <BaseButton variant="ghost" @click="open = false">{{ t('common.cancel') }}</BaseButton>
-                <BaseButton type="submit" :loading="saving">{{ t('common.save') }}</BaseButton>
-            </div>
         </form>
+        <template v-if="task" #footer>
+            <span class="modal__footer-start"><ConfirmButton variant="danger-text" :icon="Trash2" :label="t('tasks.editor.delete')" :short-label="t('tasks.editor.deleteShort')" :message="t('tasks.editor.deleteMessage', { title: task.title })" @confirm="remove" /></span>
+            <DialogClose as-child><BaseButton variant="ghost">{{ t('common.cancel') }}</BaseButton></DialogClose>
+            <BaseButton type="submit" :form="formId" :loading="saving">{{ t('tasks.editor.save') }}</BaseButton>
+        </template>
     </BaseModal>
 </template>
 
@@ -145,6 +158,4 @@ async function remove() {
 .task-editor__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-4); }
 .task-editor__repeat { display: flex; gap: var(--space-2); }
 .task-editor__interval { flex: none; width: 4.5rem; text-align: center; font-variant-numeric: tabular-nums; }
-.task-editor__actions { display: flex; align-items: center; gap: var(--space-2); }
-.task-editor__spacer { flex: 1; }
 </style>

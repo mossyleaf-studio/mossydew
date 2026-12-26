@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { DialogClose } from 'reka-ui';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import { useStepSheet } from '../../composables/useStepSheet.js';
@@ -19,6 +20,7 @@ const saving = ref(false);
 const announcement = ref('');
 const input = ref(null);
 const doneButton = ref(null);
+const changed = computed(() => title.value.trim() !== '');
 
 const open = computed({
     get: () => sheet.state.task !== null,
@@ -54,9 +56,8 @@ async function add(text) {
 </script>
 
 <template>
-    <BaseModal v-model:open="open" :title="t('focus.steps.title')">
+    <BaseModal v-model:open="open" :title="t('focus.steps.title')" :name="sheet.state.task?.title" :changed="changed" :locked="saving">
         <div class="step-sheet">
-            <p class="step-sheet__task">{{ sheet.state.task?.title }}</p>
             <ol v-if="added.length" class="step-sheet__added">
                 <li v-for="(step, index) in added" :key="index">{{ step }}</li>
             </ol>
@@ -71,17 +72,16 @@ async function add(text) {
                     <BaseButton type="submit" :loading="saving" :disabled="!title.trim()">{{ t('focus.steps.add') }}</BaseButton>
                 </div>
             </form>
-            <div v-if="added.length" class="step-sheet__actions">
-                <BaseButton ref="doneButton" @click="open = false">{{ t('focus.steps.done') }}</BaseButton>
-            </div>
             <p class="visually-hidden" aria-live="polite">{{ announcement }}</p>
         </div>
+        <template v-if="added.length" #footer>
+            <DialogClose as-child><BaseButton ref="doneButton">{{ t('focus.steps.done') }}</BaseButton></DialogClose>
+        </template>
     </BaseModal>
 </template>
 
 <style scoped>
 .step-sheet { display: flex; flex-direction: column; gap: var(--space-4); }
-.step-sheet__task { margin: 0; color: var(--color-muted); overflow-wrap: anywhere; }
 .step-sheet__added { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding-inline-start: var(--space-5); overflow-wrap: anywhere; }
 .step-sheet__enough, .step-sheet__form { margin: 0; }
 .step-sheet__form { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -93,6 +93,5 @@ async function add(text) {
 .step-sheet__chip:focus-visible { outline: none; border-color: var(--color-accent); box-shadow: var(--focus-ring); }
 .step-sheet__row { display: flex; gap: var(--space-2); }
 .step-sheet__field { flex: 1; min-width: 0; min-height: 2.75rem; }
-.step-sheet__actions { display: flex; justify-content: flex-end; }
 .step-sheet :deep(.button) { min-height: 2.75rem; }
 </style>

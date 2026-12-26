@@ -1,43 +1,160 @@
 <script setup>
 import { X } from '../../icons.js';
-import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
+import {
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogOverlay,
+    AlertDialogPortal,
+    AlertDialogRoot,
+    AlertDialogTitle,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogOverlay,
+    DialogPortal,
+    DialogRoot,
+    DialogTitle,
+} from 'reka-ui';
+import { nextTick, onScopeDispose, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import BaseButton from './BaseButton.vue';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
+
+const CONTROLS = ':is(input, textarea, button, [role="combobox"]):not(:disabled, [aria-disabled="true"])';
 
 const { t } = useI18n();
 
 const props = defineProps({
     title: { type: String, required: true },
+    name: { type: String, default: null },
+    wide: { type: Boolean, default: false },
+    changed: { type: Boolean, default: false },
     locked: { type: Boolean, default: false },
 });
 const open = defineModel('open', { type: Boolean, required: true });
 const emit = defineEmits(['closeAutoFocus']);
+
+const asking = ref(false);
+const frame = ref({});
+let panel = null;
+let lastFocused = null;
+let onDiscard = null;
+let discarded = false;
+
+function close() {
+    open.value = false;
+}
+
+function leave(then) {
+    if (props.locked) return;
+    if (!props.changed) return then();
+    onDiscard = then;
+    asking.value = true;
+}
+
+function request(value) {
+    if (value) open.value = true;
+    else leave(close);
+}
+
+function discard() {
+    discarded = true;
+}
+
+function answered(event) {
+    event.preventDefault();
+    if (!discarded) {
+        (lastFocused?.isConnected ? lastFocused : panel)?.focus();
+        return;
+    }
+    discarded = false;
+    onDiscard();
+    if (onDiscard !== close) nextTick(() => panel?.querySelector(`.modal__body ${CONTROLS}`)?.focus());
+}
 
 function guard(event) {
     if (props.locked) event.preventDefault();
 }
 
 function focusFirstField(event) {
-    const field = event.target.querySelector('.modal__body :is(input, textarea, button, [role="combobox"]):not(:disabled, [aria-disabled="true"])');
+    panel = event.target;
+    const field = panel.querySelector(`.modal__body ${CONTROLS}`) ?? panel.querySelector(`.modal__footer ${CONTROLS}`);
     if (field) {
         event.preventDefault();
         field.focus();
     }
 }
+
+function follow() {
+    const { scale, offsetTop, height } = window.visualViewport;
+    frame.value = scale > 1.01 ? {} : { top: `${offsetTop}px`, height: `${height}px`, bottom: 'auto' };
+    nextTick(() => {
+        if (panel?.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'nearest' });
+    });
+}
+
+function unfollow() {
+    window.visualViewport?.removeEventListener('resize', follow);
+    window.visualViewport?.removeEventListener('scroll', follow);
+}
+
+watch(open, (value) => {
+    unfollow();
+    if (!value) {
+        asking.value = false;
+        return;
+    }
+    if (!window.visualViewport) return;
+    follow();
+    window.visualViewport.addEventListener('resize', follow);
+    window.visualViewport.addEventListener('scroll', follow);
+}, { immediate: true });
+
+onScopeDispose(unfollow);
+
+defineExpose({ leave });
 </script>
 
 <template>
-    <DialogRoot v-model:open="open">
+    <DialogRoot :open="open" @update:open="request">
         <DialogPortal>
-            <DialogOverlay class="modal">
-                <DialogContent class="modal__panel" :aria-describedby="undefined" @open-auto-focus="focusFirstField" @escape-key-down="guard" @interact-outside="guard" @close-auto-focus="emit('closeAutoFocus', $event)">
+            <DialogOverlay class="modal modal--sheet" :style="frame">
+                <DialogContent
+                    :class="['modal__panel', 'modal__panel--sheet', { 'modal__panel--wide': wide }]"
+                    v-bind="name ? {} : { 'aria-describedby': undefined }"
+                    @open-auto-focus="focusFirstField"
+                    @focusin="lastFocused = $event.target"
+                    @escape-key-down="guard"
+                    @interact-outside="guard"
+                    @close-auto-focus="emit('closeAutoFocus', $event)"
+                >
                     <header class="modal__header">
-                        <DialogTitle class="modal__title">{{ title }}</DialogTitle>
+                        <div class="modal__heading">
+                            <DialogTitle class="modal__title">{{ title }}</DialogTitle>
+                            <DialogDescription v-if="name" class="modal__name" :title="name">{{ name }}</DialogDescription>
+                        </div>
                         <DialogClose class="modal__close" :aria-disabled="locked || undefined" @click.capture="ignoreWhenUnavailable" :aria-label="t('common.close')"><X size="1.125rem" aria-hidden="true" /></DialogClose>
                     </header>
                     <div class="modal__body"><slot /></div>
+                    <footer v-if="$slots.footer" class="modal__footer"><slot name="footer" /></footer>
                 </DialogContent>
             </DialogOverlay>
         </DialogPortal>
     </DialogRoot>
+    <AlertDialogRoot v-model:open="asking">
+        <AlertDialogPortal>
+            <AlertDialogOverlay class="modal">
+                <AlertDialogContent class="modal__panel" @close-auto-focus="answered">
+                    <AlertDialogTitle class="modal__title">{{ t('ui.unsaved.title') }}</AlertDialogTitle>
+                    <AlertDialogDescription class="modal__question">{{ t('ui.unsaved.message', { name: name ?? title }) }}</AlertDialogDescription>
+                    <div class="actions-row modal__answers">
+                        <AlertDialogCancel as-child><BaseButton variant="secondary">{{ t('ui.unsaved.keep') }}</BaseButton></AlertDialogCancel>
+                        <AlertDialogAction as-child><BaseButton variant="danger" @click="discard">{{ t('ui.unsaved.discard') }}</BaseButton></AlertDialogAction>
+                    </div>
+                </AlertDialogContent>
+            </AlertDialogOverlay>
+        </AlertDialogPortal>
+    </AlertDialogRoot>
 </template>

@@ -50,7 +50,9 @@
         "matrix": "Matrix quadrant",
         "delete": "Delete task",
         "deleteMessage": "“{title}” will be deleted. XP already earned is kept.",
-        "repeat": "Repeat"
+        "repeat": "Repeat",
+        "save": "Save changes",
+        "deleteShort": "Delete"
     },
     "repeat": {
         "never": "Never",

@@ -171,7 +171,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         const dialog = page.getByRole('dialog', { name: 'Edit task' });
         for (const label of ['Title', 'Notes', 'Project', 'Deadline', 'Repeat', 'Subtasks', 'Matrix quadrant']) await expect(dialog.getByText(label, { exact: true }).first()).toBeVisible();
         await expect(dialog.getByRole('button', { name: 'Delete task' })).toBeVisible();
-        await expect(dialog.getByRole('button', { name: 'Save' })).toBeVisible();
+        await expect(dialog.getByRole('button', { name: 'Save changes' })).toBeVisible();
         await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();
     });
     await step('task-keys-edit-and-subtask', async () => {
@@ -462,7 +462,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         const dialog = page.getByRole('dialog', { name: 'Edit task' });
         await expect(dialog.getByText('Duration')).toBeVisible();
         await dialog.getByRole('radio', { name: /Half a day/ }).or(dialog.getByText('Half a day')).first().click();
-        await dialog.getByRole('button', { name: 'Save' }).click();
+        await dialog.getByRole('button', { name: 'Save changes' }).click();
         await expect(dialog).toBeHidden();
         await go('/');
         await expect(main.getByText(/About .* planned\./)).toBeVisible();
