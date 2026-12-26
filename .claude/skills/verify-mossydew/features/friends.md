@@ -19,6 +19,8 @@ Friends see each other's level, XP, streak and herbarium size, and can share goa
 
 ## Driving it with verify
 
+The new goal dialog has a fixed footer (`Cancel`, `Start the goal`) and asks `Leave without saving?` once changed.
+
 Preconditions: `verify reset` (no friends). Needs a second account: `session('fern-tour', { email, name })` in the steps.
 
 - **Tour.** Demo creates a link and reads it from the page, the second session opens it, checks `Friend invitation` and accepts, demo sees Fern in the list, opens `New goal`, fills it (date via `Open the calendar`; Fern is already pressed), starts it, leaves it, removes Fern.

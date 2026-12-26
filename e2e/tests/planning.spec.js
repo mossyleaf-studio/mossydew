@@ -83,7 +83,7 @@ test('a task with a deadline and no planned day waits on its deadline in upcomin
     const deadline = new Date(Date.now() + 2 * 86400000);
     await editor.getByRole('spinbutton').first().click();
     await page.keyboard.type(`${String(deadline.getDate()).padStart(2, '0')}${String(deadline.getMonth() + 1).padStart(2, '0')}${deadline.getFullYear()}`);
-    await editor.getByRole('button', { name: 'Save' }).click();
+    await editor.getByRole('button', { name: 'Save changes' }).click();
     await expect(editor).toBeHidden();
 
     await page.locator('.shell__rail').getByRole('link', { name: 'Tasks', exact: true }).click();

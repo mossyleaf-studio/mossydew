@@ -47,14 +47,14 @@ test.describe('Duration and day budget', () => {
         const chip = dialog.getByRole('group', { name: 'Duration' }).getByRole('button', { name: '1 h' });
         expect(await touchHeight(page, chip)).toBeGreaterThanOrEqual(2.74);
         await chip.click();
-        await dialog.getByRole('button', { name: 'Save' }).click();
+        await dialog.getByRole('button', { name: 'Save changes' }).click();
         await expect(row(page, title).getByRole('img', { name: 'Takes about 1 h' })).toBeVisible();
 
         const again = await edit();
         const selected = again.getByRole('group', { name: 'Duration' }).getByRole('button', { name: '1 h' });
         await expect(selected).toHaveAttribute('aria-pressed', 'true');
         await selected.click();
-        await again.getByRole('button', { name: 'Save' }).click();
+        await again.getByRole('button', { name: 'Save changes' }).click();
         await expect(row(page, title).getByRole('img', { name: /Takes about/ })).toHaveCount(0);
     });
 
