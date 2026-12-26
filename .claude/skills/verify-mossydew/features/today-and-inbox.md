@@ -4,19 +4,19 @@ Today gathers the tasks planned for the day from every project. The Inbox holds 
 
 ## Sub-features
 
-- `today-header` title `Today`, the date and `N tasks left` (in ADHD mode the date only).
+- `today-header` title `Today`, the date and `N tasks left` (in ADHD mode the date only), and `Select` while a task is open (see tasks.md).
 - `today-composer` field `New task` (placeholder `Add a task for today`) and button `Add` (Enter works).
 - `today-list` today's tasks ordered by quadrant, Water first, then Plant, Trim, Compost, unsorted.
 - `today-earlier` `Planned for earlier days` with the button `Move all to today`.
 - `today-done` `Done today`, tasks done today, still reopenable.
 - `today-empty` `Nothing planned today` with a hint about the sun button.
 - `complete` ticking the drop completes the task, shows the `+10 XP` burst and stores XP and dew once. Ticking again reopens it.
-- `inbox-page` title `Inbox`, `Tasks without a project.`, the composer, the list.
+- `inbox-page` title `Inbox`, `Tasks without a project.`, the composer, the list, and `Select` while a task is open (see tasks.md).
 - `drop-zones` the side section `Drop zones` (landmark), only on windows at least 80rem wide: lists `Quadrants` (Water, Plant, Trim, Compost, `No quadrant`) and `Projects` (every project, `No project`); drag a task onto a zone to classify or move it; dragging a selected task carries the whole selection (the selection bar reads `Moving N tasks`). Same on the Inbox, project pages and Upcoming; hidden elsewhere and below 80rem.
 - `inbox-empty` `Your inbox is empty`.
 - `adhd-today` the calm Today: see ADHD mode.
 - `sort-inbox` header button `Sort one at a time` (only when an inbox task has no day) opens `Sort the inbox`: `N of M`, the task card, `Optional` (`Project`, `Important?`, and `How long will it take?` in ADHD mode only), `When will you do it?` (`Today`, `Tomorrow`, `Next week`, `Someday`), `Delete` with undo, `Stop here`; `Nothing to sort` and `All sorted` with `Back to the inbox` and `See today`.
-- `inbox-adhd` the buttons `Select` and `Brain dump`: see ADHD mode.
+- `inbox-adhd` the button `Brain dump`: see ADHD mode.
 
 ## How to get to it (user POV)
 
