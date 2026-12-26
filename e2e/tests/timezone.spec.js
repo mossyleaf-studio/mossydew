@@ -131,3 +131,18 @@ test('the account zone shows as selected when the browser does not list or read 
         expect(await offered(page)).toContain(timezone);
     }
 });
+
+test('Settings opens without an error when the session has no zone', async ({ page }) => {
+    await gardenerInParis(page, 'Bryum');
+    await page.addInitScript(() => {
+        const parse = JSON.parse;
+        JSON.parse = (text, reviver) => {
+            const value = parse(text, reviver);
+            if (value?.email) delete value.timezone;
+            return value;
+        };
+    });
+    await page.reload();
+    await expect(page.getByRole('combobox').first()).toBeVisible();
+    expect(await offered(page)).toContain('UTC');
+});
