@@ -57,3 +57,9 @@ mystery:
 api_token:
     empty_name: 'Give the token a name.'
     duplicate_name: 'You already have a token called “{name}”.'
+conflict:
+    general: 'Something was saved twice at the same moment. Reload the page and try again.'
+    api_token_name: 'A token with this name has just been saved. Reload the page to see it.'
+    open_case: 'A case has just been opened. Reload the page to work on it.'
+    project_name: 'A project with this name has just been saved. Reload the page to see it.'
+    task_external_id: 'A task with this external id has just been saved. Send the request again to get it.'
