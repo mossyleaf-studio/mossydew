@@ -53,6 +53,11 @@ test('a cut element that only shows once the data arrives still fails the check'
     await authenticate(page, DEMO.account);
     await page.route('**/late-words', async (route) => {
         await page.locator('h1').first().waitFor();
+        await page.evaluate(() => new Promise((done) => {
+            let frames = 120;
+            const next = () => (frames-- ? requestAnimationFrame(next) : done());
+            next();
+        }));
         await route.fulfill({ body: 'late words that do not fit' });
     });
     await page.addInitScript(() => document.addEventListener('DOMContentLoaded', async () => {
