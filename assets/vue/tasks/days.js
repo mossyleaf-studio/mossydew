@@ -4,6 +4,12 @@ export function isoDay(date) {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+export function dayIn(instant, timeZone) {
+    const parts = new Intl.DateTimeFormat('en', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(instant);
+    const { year, month, day } = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+    return `${year}-${month}-${day}`;
+}
+
 export function parseDay(day) {
     const [year, month, date] = day.split('-').map(Number);
     return new Date(year, month - 1, date);
