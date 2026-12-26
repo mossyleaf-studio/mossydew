@@ -207,7 +207,7 @@ test.describe('phone', () => {
 test.describe('mode off', () => {
     test.use({ viewport: VIEWPORTS[0], hasTouch: true });
 
-    test('no quick buttons, no Select toggle, the menu Select keeps the old look', async ({ page }) => {
+    test('no quick buttons, the Select toggle is there, the menu Select keeps the old look', async ({ page }) => {
         await freshAccount(page);
         const projectId = await project(page, unique('Garden'));
         const [t, i, p] = [unique('Today'), unique('Inbox'), unique('Proj')];
@@ -220,7 +220,7 @@ test.describe('mode off', () => {
             await page.goto(path);
             await expect(page.locator('.shell__main .task-row').first()).toBeVisible();
             await expect(page.getByRole('button', { name: /” next$|to tomorrow$/ })).toHaveCount(0);
-            await expect(selectToggle(page)).toHaveCount(0);
+            await expect(selectToggle(page)).toBeVisible();
         }
 
         await page.goto('/inbox');

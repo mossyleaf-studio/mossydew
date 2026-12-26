@@ -132,7 +132,8 @@ class Task
     public function addSubtask(string $title, \DateTimeImmutable $now): self
     {
         $subtask = new self($this->owner, $title, $now);
-        $subtask->plannedOn = $this->plannedOn;
+        $plannedOn = $this->plannedOn();
+        $subtask->plannedOn = null !== $plannedOn && Day::isAccepted($plannedOn) ? $plannedOn : null;
         $subtask->nestUnder($this);
 
         return $subtask;
@@ -196,7 +197,7 @@ class Task
     public function planFor(\DateTimeImmutable $day): void
     {
         $anchor = $this->anchor();
-        $this->plannedOn = Day::normalize($day);
+        $this->plannedOn = Day::accept($day, $this->plannedOn());
         $this->forgetSeriesDayIfMovedFrom($anchor);
     }
 
@@ -210,7 +211,7 @@ class Task
     public function dueBy(\DateTimeImmutable $day): void
     {
         $anchor = $this->anchor();
-        $this->dueOn = Day::normalize($day);
+        $this->dueOn = Day::accept($day, $this->dueOn());
         $this->forgetSeriesDayIfMovedFrom($anchor);
     }
 
@@ -299,11 +300,16 @@ class Task
         }
 
         $today = Day::normalize($today);
-        $plannedOn = $this->plannedOn();
-        $dueOn = $this->dueOn();
         $anchor = $this->anchor() ?? $today;
         $seriesDay = $this->seriesDay ?? (int) $anchor->format('j');
         $nextDay = $recurrence->nextAfter($anchor, $today, $seriesDay);
+        $plannedOn = null !== $this->plannedOn || null === $this->dueOn ? $nextDay : null;
+        $dueOn = $this->dueOn()?->modify(\sprintf('+%d days', (int) $anchor->diff($nextDay)->days));
+        if (!Day::isAccepted($nextDay) || (null !== $dueOn && !Day::isAccepted($dueOn))) {
+            $this->repeat(null);
+
+            return null;
+        }
 
         $occurrence = new self($this->owner, $this->title, $now);
         $occurrence->notes = $this->notes;
@@ -312,12 +318,8 @@ class Task
         $occurrence->rank = $this->rank;
         $occurrence->estimateMinutes = $this->estimateMinutes;
         $occurrence->seriesDay = $seriesDay;
-        if (null !== $plannedOn || null === $dueOn) {
-            $occurrence->plannedOn = $nextDay;
-        }
-        if (null !== $dueOn) {
-            $occurrence->dueOn = $dueOn->modify(\sprintf('%+d days', Day::daysBetween($anchor, $nextDay)));
-        }
+        $occurrence->plannedOn = $plannedOn;
+        $occurrence->dueOn = $dueOn;
         foreach ($this->subtasks as $subtask) {
             $copy = $occurrence->addSubtask($subtask->title, $now);
             $copy->describe($subtask->notes);

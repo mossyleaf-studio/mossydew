@@ -15,7 +15,7 @@ A per-user switch in Settings, off by default. When on, Today becomes a calm scr
 - `fresh-start` `Waiting from earlier days` with `Fresh start`: sheet with `Bring them all to today`, `Spread them over the next days`, `Unplan them`, each with a toast and `Undo`.
 - `brain-dump` button `Brain dump` (Today header, a floating pill on a phone, Inbox): dialog with `Your thoughts`, `Save N thoughts` (Cmd or Ctrl + Enter), then `Sort them now` or `Later`. Footer: `Cancel`, `Save N thoughts`; once saved `Later`, `Sort them now`. Closing never asks, the draft is kept.
 - `sort-duration` the `How long will it take?` row on the sorting page (see Today and Inbox).
-- `select-mode` header button `Select`: rows get square checkboxes, the bar's `Complete` keeps rows in place with an `Undo` toast.
+- `select-undo` in select mode (header button `Select`, see tasks.md), the bar's `Complete` keeps rows in place with an `Undo` toast.
 - `row-menu-extras` row menu `Focus`, `Make it smaller`, `Make it a subtask of…`.
 - `step-sheet` `Make it smaller`: `What's the very first step?`, chips (`Open the file`, `Gather what I need`, `Write one rough sentence`, `Send one message`, `Put it on my desk`, `Get my things out`), `Or type your own`, `Add`, `Done`, `That's plenty. Start with the first one.` `Done` sits in the footer; closing with a step typed and not added asks `Leave without saving?`.
 - `parent-sheet` `Make it a subtask of…` lists open tasks or `There's no other open task to put it under.`

@@ -16,7 +16,6 @@ final readonly class EditTask
         public ?Ulid $projectId,
         public ?\DateTimeImmutable $dueOn,
         public ?Recurrence $recurrence,
-        public bool $keepRecurrence = false,
     ) {
     }
 }

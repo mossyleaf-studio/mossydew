@@ -16,7 +16,8 @@ One task row is drawn the same way on every list. It carries the drop check, the
 - `subtask-move` dialog `Move the subtasks too?` with `Move them too` / `Leave them` when moving a task that has open subtasks.
 - `nest-by-drag` dragging a row onto another makes it a subtask.
 - `recurrence` completing a repeating task creates the next occurrence.
-- `selection` `Select` in the row menu, key `x`, the `Select` button (ADHD mode), or holding a row with a finger or pen for half a second and letting go (hold, then move = drag): checkboxes `Select “<title>”` and the selection bar `N selected` with `Complete`, `Plan`, `Matrix`, `Move`, delete (confirm) and `Deselect all`.
+- `selection` `Select` in the row menu, key `x`, the header `Select` button (Today, Inbox, a project), or holding a row with a finger or pen for half a second and letting go (hold, then move = drag): checkboxes `Select “<title>”` and the selection bar `N selected` with `Complete`, `Plan`, `Matrix`, `Move`, delete (confirm) and `Deselect all`.
+- `select-mode` header button `Select` on Today, the Inbox and a project, ADHD mode or not, while an open task is listed: it reads `Cancel`, open rows get a square checkbox `Select “<title>”` instead of the check and lose their actions, a tap anywhere on a row toggles it. `Cancel`, the bar's ✕, Escape, a bulk action or a page change ends it.
 - `delete` from the editor or the bar, with a toast `“<title>” deleted.` and XP already earned kept.
 - `row-keys` on a focused row: `t` today, `m` tomorrow, `n` next week, `d` pick a date, `e` or Enter edit, `s` add subtask, `x` select, Space complete, left and right arrows fold.
 
@@ -24,12 +25,12 @@ One task row is drawn the same way on every list. It carries the drop check, the
 
 - Every list: Today, Inbox, a project page, Matrix, Upcoming, All tasks, Done (read-only apart from reopen).
 - Keyboard: Tab to a row (rows have tabindex 0), then the keys above.
-- Row menu items `Focus`, `Make it smaller` and `Make it a subtask of…`, the `Duration` chips and the `Select` header button appear only with ADHD mode on.
+- Row menu items `Focus`, `Make it smaller` and `Make it a subtask of…` and the `Duration` chips appear only with ADHD mode on.
 - The sun button hides on done rows.
 
 ## Driving it with verify
 
-Preconditions: `verify reset`. The tour covers the row parts, the plan popover, the row menu, the editor, `e` and `s`, folding on All tasks, selection with the bar and `Esc`, and delete with its toast.
+Preconditions: `verify reset`. The tour covers the row parts, the plan popover, the row menu, the editor, `e` and `s`, folding on All tasks, selection with the bar and `Esc`, the header `Select` button, and delete with its toast.
 
 - **Row.** `.shell__main .task-row` filtered by `hasText`; buttons by name; the popover of `Plan` is not a menu: assert `Plan it for…` and buttons.
 - **Editor.** `getByRole('dialog', { name: 'Edit task' })` with the labels above.

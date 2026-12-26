@@ -8,6 +8,7 @@ use App\Infrastructure\Security\SecurityUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -63,6 +64,34 @@ final class TaskApiTest extends WebTestCase
 
         $client->jsonRequest('GET', '/api/matrix');
         self::assertSame([], self::body($client));
+    }
+
+    #[DataProvider('outOfRange')]
+    public function testADayOutOfRangeIsRefusedInTheUsersLanguage(string $locale, string $day, string $message): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('PUT', '/api/me/language', ['language' => $locale]);
+
+        foreach ([['plan' => 'date', 'planDate' => $day], ['dueOn' => $day]] as $days) {
+            $client->jsonRequest('POST', '/api/tasks', ['title' => 'Vet'] + $days);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame($message, Json::string(self::body($client), 'detail'));
+        }
+        $client->jsonRequest('GET', '/api/tasks/inbox');
+        self::assertSame([], self::body($client));
+
+        foreach (["/api/tasks/upcoming?from=$day", "/api/tasks/done?before=$day"] as $url) {
+            $client->jsonRequest('GET', $url);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame($message, Json::string(self::body($client), 'detail'));
+        }
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function outOfRange(): iterable
+    {
+        yield 'english' => ['en', '9999-12-31', '“9999-12-31” is out of range: pick a day from 2000-01-01 to 2099-12-31.'];
+        yield 'french' => ['fr', '1999-12-31', '« 1999-12-31 » est hors limites : choisissez un jour du 2000-01-01 au 2099-12-31.'];
     }
 
     public function testSubtasks(): void

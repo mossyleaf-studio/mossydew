@@ -22,7 +22,7 @@ final readonly class ListUpcomingTasksHandler
     public function __invoke(?\DateTimeImmutable $from = null): UpcomingView
     {
         $today = $this->today->date();
-        $first = null === $from ? $today : Day::normalize($from);
+        $first = null === $from ? $today : Day::accept($from);
         $last = $first->modify(\sprintf('+%d days', self::DAYS - 1));
         $days = [];
         for ($day = $first; $day <= $last; $day = $day->modify('+1 day')) {

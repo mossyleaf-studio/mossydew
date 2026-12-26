@@ -11,7 +11,7 @@ Tasks live in the inbox or in a project. A project has a name and one of eight c
 - `project-edit` pencil `Edit project`, same dialog, the project name in the header; footer `Cancel`, `Save`. A changed form asks before closing (see `popin` in tasks.md).
 - `project-delete` bin `Delete project`, confirm `“<name>” will be deleted. Its tasks move to the inbox.`
 - `project-drop-zones` the side section of quadrant and project zones also sits beside a project page (see Today and Inbox); dropping a task on a project zone moves it there with its subtasks, a subtask is refused.
-- `project-select` the `Select` button on the page (ADHD mode).
+- `project-select` the `Select` button on the page (select mode, see tasks.md).
 
 ## How to get to it (user POV)
 
