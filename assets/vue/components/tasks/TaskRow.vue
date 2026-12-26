@@ -250,7 +250,7 @@ function onKeydown(event) {
                 </span>
             </p>
         </div>
-        <div v-if="!done && !selectMode" class="task-row__actions">
+        <div v-if="!done && !(adhdMode && selectMode)" :class="['task-row__actions', { 'task-row__actions--reserved': selectMode }]">
             <template v-if="quick">
                 <BaseButton v-if="quick.pickable(task)" variant="ghost" class="task-row__quick" :aria-label="t('today.next.pickLabel', { title: task.title })" :title="t('today.next.pick')" @click="quick.pick(task)"><Target size="1.125rem" aria-hidden="true" /></BaseButton>
                 <BaseButton variant="ghost" class="task-row__quick" :loading="postponing" :aria-label="t('today.budget.moveLabel', { title: task.title })" :title="t('tasks.plan.tomorrow')" @click="postpone"><Sunrise size="1.125rem" aria-hidden="true" /></BaseButton>
@@ -307,6 +307,7 @@ function onKeydown(event) {
 .task-row__parent { min-width: 0; overflow-wrap: anywhere; }
 .task-row__notes { color: var(--color-subtle); }
 .task-row__actions { display: flex; align-items: center; flex-shrink: 0; }
+.task-row__actions--reserved { visibility: hidden; }
 .task-row__sun[aria-pressed="true"] { color: var(--color-warning); }
 
 .task-row--done { border-color: transparent; background: transparent; }
@@ -320,10 +321,10 @@ function onKeydown(event) {
 .task-row--selected { border-color: var(--color-accent); background: var(--color-accent-soft); }
 .task-row--drop { border-color: var(--color-accent); background: var(--color-accent-soft); box-shadow: var(--focus-ring); }
 
-.task-row__selector { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; margin-block: -0.25rem; padding: 0; border: none; border-radius: var(--radius); background: none; cursor: pointer; }
+.task-row__selector { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; margin: -0.25rem -0.5625rem; padding: 0; border: none; border-radius: var(--radius); background: none; cursor: pointer; }
 .task-row__box { display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border: 0.09375rem solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-on-accent); }
 .task-row__selector[aria-checked="true"] .task-row__box { border-color: var(--color-accent); background: var(--color-accent); }
-html[data-adhd="on"] .task-row__selector { margin-block: 0; }
+html[data-adhd="on"] .task-row__selector { margin: 0; }
 
 .task-row--held { z-index: 1; box-shadow: var(--shadow); transform: scale(1.02); }
 

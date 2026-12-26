@@ -51,7 +51,7 @@ for (const { name, options } of SIZES) {
                 await expect(selectToggle(page, 'Cancel')).toBeFocused();
                 await expect(selector(page, first)).toHaveAttribute('aria-checked', 'false');
                 await expect(check(page, first)).toHaveCount(0);
-                await expect(row(page, first).locator('.task-row__actions')).toHaveCount(0);
+                await expect(row(page, first).locator('.task-row__actions')).toBeHidden();
                 await expect(bar(page)).toHaveCount(0);
                 await expectTouch(page, selector(page, first));
                 expect(await height(row(page, first))).toBe(before);
@@ -111,6 +111,23 @@ test.describe('rows and header', () => {
         await page.keyboard.press('Escape');
         await expect(row(page, late).locator('.task-row__actions')).toBeVisible();
         await expect(selectToggle(page)).toBeVisible();
+    });
+
+    test('a row whose meta wraps keeps its size', async ({ page }) => {
+        await freshAccount(page);
+        const projectId = await seedProject(page, 'Garden maintenance');
+        const title = 'Water the ferns';
+        await seedTask(page, title, { plan: 'today', projectId, dueOn: parisDay(3) });
+        await page.goto('/');
+        const size = () => row(page, title).evaluate((element) => [element.offsetHeight, element.querySelector('.task-row__main').offsetWidth]);
+        const before = await size();
+
+        await selectToggle(page).tap();
+        await expect(selector(page, title)).toBeVisible();
+        expect(await size()).toEqual(before);
+        await selectToggle(page, 'Cancel').tap();
+        await expect(check(page, title)).toBeVisible();
+        expect(await size()).toEqual(before);
     });
 
     test('goes away with the last open task and leaves no gap', async ({ page }) => {
