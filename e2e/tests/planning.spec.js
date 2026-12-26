@@ -1,5 +1,6 @@
 import { expect, test } from './support/test.js';
 import { row, signIn, unique } from './support/session.js';
+import { freshAccount, seedTask, switchAdhdOn } from './support/adhd.js';
 
 test.beforeEach(async ({ page }) => {
     await signIn(page);
@@ -109,6 +110,69 @@ test('a date picked on the calendar plans the task', async ({ page }) => {
     await page.getByRole('button', { name: 'Next month' }).click();
     await page.locator('.plan-menu__calendar .calendar__day:not([data-outside-view])', { hasText: /^15$/ }).click();
     await expect(row(page, task)).toHaveCount(0);
+});
+
+test('the plan menu of a mid-height row stays on screen with its calendar open', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await freshAccount(page);
+    const titles = Array.from({ length: 10 }, (_, index) => `Errand ${index}`);
+    for (const title of titles) {
+        expect((await page.request.post('/api/tasks', { data: { title } })).ok()).toBeTruthy();
+    }
+    await page.goto('/inbox');
+    await expect(row(page, titles[9])).toBeVisible();
+    const distances = await page.locator('.shell__main .task-row').evaluateAll((rows) => rows.map((element) => {
+        const box = element.getBoundingClientRect();
+        return Math.abs(box.y + box.height / 2 - window.innerHeight / 2);
+    }));
+    const middle = page.locator('.shell__main .task-row').nth(distances.indexOf(Math.min(...distances)));
+
+    await middle.getByRole('button', { name: 'Plan' }).click();
+    await page.getByRole('button', { name: 'Pick a date' }).click();
+    const menu = page.locator('.plan-menu');
+    await expect(menu.locator('.calendar__day').first()).toBeVisible();
+    await expect(menu).toBeInViewport({ ratio: 1 });
+
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await middle.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await middle.getByRole('button', { name: 'Plan' }).click();
+    await page.getByRole('button', { name: 'Pick a date' }).click();
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    for (const target of [
+        menu.getByRole('button', { name: /^Today/ }),
+        menu.getByRole('button', { name: 'Next month' }),
+        menu.locator('.calendar__day').last(),
+        menu.getByRole('button', { name: 'Not planned' }),
+    ]) {
+        await target.scrollIntoViewIfNeeded();
+        await expect(target).toBeInViewport({ ratio: 1 });
+    }
+
+    for (const key of ['Tab', 'Shift+Tab']) {
+        for (let press = 0; press < 10; press++) {
+            await page.keyboard.press(key);
+            await expect(menu.locator(':focus')).toBeInViewport({ ratio: 1 });
+        }
+    }
+});
+
+test('the deadline calendar of the task editor stays on screen in a short window', async ({ page }) => {
+    await freshAccount(page);
+    await switchAdhdOn(page);
+    const task = unique('Deadline');
+    await seedTask(page, task);
+    await page.goto('/inbox');
+    await row(page, task).getByRole('button', { name: `More actions for “${task}”` }).click();
+    await page.getByRole('menuitem', { name: 'Edit' }).click();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.getByRole('dialog', { name: 'Edit task' }).getByRole('button', { name: 'Open the calendar' }).click();
+
+    const calendar = page.locator('.date-field__content');
+    await expect(calendar).toBeInViewport({ ratio: 1 });
+    await calendar.locator('.calendar__day').last().scrollIntoViewIfNeeded();
+    await expect(calendar.locator('.calendar__day').last()).toBeInViewport({ ratio: 1 });
 });
 
 test('keyboard shortcut t brings a task back to today', async ({ page }) => {
