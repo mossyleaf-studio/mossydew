@@ -72,4 +72,27 @@ describe('useDates', () => {
         expect(dates.today.value).toBe('2026-12-26');
         expect(dates.time(new Date())).toMatch(/30/);
     });
+
+    it.each([
+        ['Asia/Tokyo', '2026-12-26T23:00:00+00:00', '2026-12-27'],
+        ['America/New_York', '2026-12-27T02:00:00+00:00', '2026-12-26'],
+    ])('gives the day of a timestamp in %s', async (timezone, timestamp, day) => {
+        const dates = await open({ timezone }, '2026-12-28T12:00:00Z');
+
+        expect(dates.dayOf(timestamp)).toBe(day);
+    });
+
+    it('formats timestamps in the zone chosen afterwards', async () => {
+        const dates = await open({ timezone: 'America/New_York' }, '2026-12-28T12:00:00Z');
+        const { savedTimezone } = await import('./useTimezone.js');
+        const timestamp = '2026-12-26T23:00:00+00:00';
+        expect(dates.date(timestamp)).toMatch(/26/);
+        expect(dates.dateTime(timestamp)).toMatch(/26.*18:00/);
+
+        savedTimezone.value = 'Asia/Tokyo';
+
+        expect(dates.dayOf(timestamp)).toBe('2026-12-27');
+        expect(dates.date(timestamp)).toMatch(/27/);
+        expect(dates.dateTime(timestamp)).toMatch(/27.*08:00/);
+    });
 });

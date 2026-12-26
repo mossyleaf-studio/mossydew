@@ -23,6 +23,9 @@ export function useDates() {
         time: (moment) => format({ hour: 'numeric', minute: '2-digit', timeZone: timezone.value }).format(moment),
         dayMonth: (day) => format({ day: 'numeric', month: 'short' }).format(parseDay(day)),
         dayNumber: (day) => format({ day: 'numeric' }).format(parseDay(day)),
+        dayOf: (timestamp) => dayIn(new Date(timestamp), timezone.value),
+        date: (timestamp) => format({ dateStyle: 'medium', timeZone: timezone.value }).format(new Date(timestamp)),
+        dateTime: (timestamp) => format({ dateStyle: 'medium', timeStyle: 'short', timeZone: timezone.value }).format(new Date(timestamp)),
         relative: (day) => relativeDay(day, today.value),
     };
 }

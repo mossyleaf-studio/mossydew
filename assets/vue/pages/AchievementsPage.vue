@@ -29,7 +29,7 @@ const unlockedCount = computed(() => (achievements.value ?? []).filter((achievem
                 <span class="badges__text">
                     <strong>{{ t(`achievements.${achievement.id}.title`) }}</strong>
                     <span class="badges__description">{{ t(`achievements.${achievement.id}.description`) }}</span>
-                    <span v-if="achievement.unlockedAt" class="badges__date">{{ t('achievements.unlockedOn', { date: dates.short(achievement.unlockedAt.slice(0, 10)) }) }}</span>
+                    <span v-if="achievement.unlockedAt" class="badges__date">{{ t('achievements.unlockedOn', { date: dates.short(dates.dayOf(achievement.unlockedAt)) }) }}</span>
                 </span>
             </li>
         </ul>

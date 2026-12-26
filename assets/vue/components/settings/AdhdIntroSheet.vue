@@ -5,7 +5,7 @@ import BaseModal from '../ui/BaseModal.vue';
 
 const open = defineModel('open', { type: Boolean, required: true });
 const { t } = useI18n();
-const LINES = ['next', 'focus', 'dump', 'day', 'guilt'];
+const LINES = ['next', 'focus', 'day', 'guilt'];
 </script>
 
 <template>

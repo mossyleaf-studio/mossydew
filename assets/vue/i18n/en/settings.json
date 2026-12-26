@@ -11,7 +11,7 @@
     "mysteries": "Moss Mysteries",
     "mysteriesHint": "A logic puzzle: each task you complete reveals one clue. Turning it off stops new clues and keeps your open case.",
     "adhdMode": "ADHD mode",
-    "adhdModeHint": "Next up, a Focus screen, Brain dump, a lighter day and no guilt for what slipped.",
+    "adhdModeHint": "Next up, a Focus screen, a lighter day and no guilt for what slipped.",
     "adhdIntro": {
         "open": "What ADHD mode changes",
         "title": "ADHD mode is on",
@@ -23,10 +23,6 @@
             "focus": {
                 "lead": "Focus",
                 "text": "One task alone on screen, a timer from 5 minutes, and I'm stuck or Make it smaller when it feels too big."
-            },
-            "dump": {
-                "lead": "Brain dump",
-                "text": "On Today and the Inbox, type everything on your mind, then sort it one task at a time."
             },
             "day": {
                 "lead": "A lighter day",
