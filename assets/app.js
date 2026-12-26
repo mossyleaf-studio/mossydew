@@ -1,3 +1,4 @@
+import './vue/device/claimDevice.js';
 import { createApp } from 'vue';
 import './styles/fonts.css';
 import './styles/tokens.css';

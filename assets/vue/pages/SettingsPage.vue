@@ -21,6 +21,7 @@ import { useSound } from '../composables/useSound.js';
 import { savedTimezone } from '../composables/useTimezone.js';
 import { useToast } from '../composables/useToast.js';
 import { LANGUAGES, currentLanguage } from '../i18n/locale.js';
+import { forgetAccount } from '../device/accountStorage.js';
 
 const { t } = useI18n();
 const api = useApi();
@@ -93,6 +94,14 @@ function returnFromAdhdIntro(event) {
     event.preventDefault();
     document.getElementById(adhdIntroFrom.value)?.focus();
 }
+
+function signOut() {
+    try {
+        forgetAccount(window.localStorage);
+    } catch {
+        return;
+    }
+}
 </script>
 
 <template>
@@ -155,7 +164,7 @@ function returnFromAdhdIntro(event) {
         <PageSection :title="t('settings.account')">
             <div class="settings__account">
                 <BaseButton v-if="session?.accountsUrl" :href="session.accountsUrl" variant="secondary">{{ t('settings.manageAccount') }}</BaseButton>
-                <form method="post" action="/logout">
+                <form method="post" action="/logout" @submit="signOut">
                     <input type="hidden" name="_csrf_token" :value="session?.logoutToken">
                     <BaseButton type="submit" variant="secondary">{{ t('settings.logout') }}</BaseButton>
                 </form>
