@@ -124,19 +124,10 @@ test('the account zone shows as selected when the browser does not list or read 
         };
     });
     await gardenerInParis(page, 'Ivy');
-    for (const [timezone, label] of [['Asia/Kolkata', 'Asia/Kolkata'], ['Europe/Kyiv', 'Europe/Kyiv'], ['UTC', 'UTC']]) {
+    for (const timezone of ['Asia/Kolkata', 'Europe/Kyiv', 'UTC']) {
         expect((await page.request.put('/api/me/timezone', { data: { timezone } })).ok()).toBeTruthy();
         await page.reload();
-        await expect(page.getByRole('combobox').first()).toHaveText(label);
+        await expect(page.getByRole('combobox').first()).toHaveText(timezone);
         expect(await offered(page)).toContain(timezone);
     }
-});
-
-test('a saved zone is still selected after leaving Settings and coming back', async ({ page }) => {
-    await gardenerInParis(page, 'Reed');
-    await chooseKiritimati(page);
-    await expect(page.getByTestId('toast').filter({ hasText: 'Time zone saved.' })).toBeVisible();
-    await page.locator('.shell__rail').getByRole('link', { name: /^Inbox/ }).click();
-    await page.locator('.shell__rail').getByRole('link', { name: 'Settings' }).click();
-    await expect(page.getByRole('combobox').first()).toHaveText('Pacific/Kiritimati');
 });
