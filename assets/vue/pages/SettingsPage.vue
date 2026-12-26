@@ -44,7 +44,7 @@ async function importBackup(event) {
     }
 }
 
-const timezones = computed(() => [...new Set([...Intl.supportedValuesOf('timeZone'), 'UTC', savedTimezone.value])]
+const timezones = computed(() => [...new Set([...Intl.supportedValuesOf('timeZone'), 'UTC', savedTimezone.value])].filter(Boolean)
     .sort()
     .map((zone) => ({ value: zone, label: zone.replaceAll('_', ' ') })));
 const language = ref(currentLanguage());
