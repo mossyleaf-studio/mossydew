@@ -81,7 +81,7 @@ async function remove(friend) {
                     <p class="goals__meta">
                         <span v-for="member in goal.members" :key="member.id">{{ t('friends.goals.member', { name: member.me ? t('friends.goals.you') : member.displayName, count: member.contributed }) }}</span>
                     </p>
-                    <p class="goals__meta">{{ goal.reachedAt ? t('friends.goals.reached', { date: dates.short(goal.reachedAt.slice(0, 10)) }) : (goal.active ? t('friends.goals.until', { date: dates.short(goal.endsOn) }) : t('friends.goals.ended', { date: dates.short(goal.endsOn) })) }}</p>
+                    <p class="goals__meta">{{ goal.reachedAt ? t('friends.goals.reached', { date: dates.short(dates.dayOf(goal.reachedAt)) }) : (goal.active ? t('friends.goals.until', { date: dates.short(goal.endsOn) }) : t('friends.goals.ended', { date: dates.short(goal.endsOn) })) }}</p>
                 </li>
             </ul>
             <GoalDialog v-model:open="goalOpen" :friends="page.friends" />

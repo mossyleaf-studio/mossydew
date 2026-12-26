@@ -19,3 +19,18 @@ test('a token is shown once and revoked from Settings', async ({ page }) => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click();
     await expect(page.locator('.api-tokens__item')).toHaveCount(0);
 });
+
+test('the token dates follow the time zone saved in Settings, without a reload', async ({ page }) => {
+    await freshAccount(page);
+    expect((await page.request.put('/api/me/timezone', { data: { timezone: 'Pacific/Kiritimati' } })).ok()).toBeTruthy();
+    await page.goto('/settings');
+    await page.getByLabel('App name').fill('MossyTrunk');
+    await page.getByRole('button', { name: 'Add a token' }).click();
+    const since = page.locator('.api-tokens__item .api-tokens__since');
+    const before = await since.innerText();
+
+    await page.getByRole('combobox').filter({ hasText: 'Pacific/Kiritimati' }).click();
+    await page.getByRole('option', { name: 'Pacific/Pago Pago' }).click();
+
+    await expect(since).not.toHaveText(before);
+});

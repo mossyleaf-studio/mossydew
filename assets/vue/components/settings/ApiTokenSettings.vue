@@ -7,12 +7,13 @@ import FormField from '../ui/FormField.vue';
 import { useApi } from '../../composables/useApi.js';
 import { useClipboard } from '../../composables/useClipboard.js';
 import { useToast } from '../../composables/useToast.js';
-import { intlLocale } from '../../i18n/locale.js';
+import { useDates } from '../../composables/useDates.js';
 
 const URL = '/api/tokens';
 
 const { t } = useI18n();
 const api = useApi();
+const dates = useDates();
 const toast = useToast();
 const { copy } = useClipboard();
 const tokens = ref(null);
@@ -20,8 +21,6 @@ const created = ref(null);
 const name = ref('');
 const error = ref(null);
 const saving = ref(false);
-const moment = new Intl.DateTimeFormat(intlLocale(), { dateStyle: 'medium' });
-const lastUse = new Intl.DateTimeFormat(intlLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
 api.load(URL, tokens).catch(() => {});
 
@@ -59,8 +58,8 @@ async function revoke(token) {
         <ul v-if="tokens?.length" class="api-tokens__list">
             <li v-for="token in tokens" :key="token.id" class="api-tokens__item">
                 <span class="api-tokens__name">{{ token.name }}</span>
-                <span class="api-tokens__since">{{ t('settings.api.since', { moment: moment.format(new Date(token.createdAt)) }) }}</span>
-                <span class="api-tokens__used">{{ token.lastUsedAt ? t('settings.api.lastUsed', { moment: lastUse.format(new Date(token.lastUsedAt)) }) : t('settings.api.neverUsed') }}</span>
+                <span class="api-tokens__since">{{ t('settings.api.since', { moment: dates.date(token.createdAt) }) }}</span>
+                <span class="api-tokens__used">{{ token.lastUsedAt ? t('settings.api.lastUsed', { moment: dates.dateTime(token.lastUsedAt) }) : t('settings.api.neverUsed') }}</span>
                 <ConfirmButton :label="t('settings.api.revoke')" :title="t('settings.api.revokeTitle', { name: token.name })" :message="t('settings.api.revokeMessage', { name: token.name })" :confirm-label="t('settings.api.revoke')" variant="secondary" @confirm="revoke(token)" />
             </li>
         </ul>
