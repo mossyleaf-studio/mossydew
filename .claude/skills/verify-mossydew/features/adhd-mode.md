@@ -11,7 +11,6 @@ A per-user switch in Settings, off by default. When on, Today becomes a calm scr
 - `calm-list` the other tasks of today with the quick buttons `Do next` and `Tomorrow` on each row, and the fold `Everything else today (N)`.
 - `day-budget` `About 2 h planned.`, `N tasks have no duration`, `A full day.`, `Move something?`, `Maybe “<title>” (<duration>)?`, `Move to tomorrow`, `No, keep my day`.
 - `low-energy` chip `Low energy today` in the header (pressed state), line `Low-energy day: small steps count.`, favours small tasks.
-- `wrap-up` `Wrap up the day` with the hint `N tasks move to tomorrow. Due tasks stay on today.`, toast `Day wrapped up: ...`.
 - `fresh-start` `Waiting from earlier days` with `Fresh start`: sheet with `Bring them all to today`, `Spread them over the next days`, `Unplan them`, each with a toast and `Undo`.
 - `sort-duration` the `How long will it take?` row on the sorting page (see Today and Inbox).
 - `select-undo` in select mode (header button `Select`, see tasks.md), the bar's `Complete` keeps rows in place with an `Undo` toast.
@@ -28,7 +27,7 @@ A per-user switch in Settings, off by default. When on, Today becomes a calm scr
 ## How to get to it (user POV)
 
 - Switch: `/settings`, switch `ADHD mode`. Everything else needs it on.
-- Next up, calm list, wrap up, fresh start, low energy: Today.
+- Next up, calm list, fresh start, low energy: Today.
 - `Start` on Next up, `Focus` in a row menu, or `Start` after finishing a task opens Focus.
 - `Make it smaller`: the row menu or the Focus screen. The stuck sheet: `I'm stuck` on Focus.
 - `/focus/<id>` redirects when the mode is off. `Pick one for today` appears only when nothing is planned.
@@ -46,5 +45,5 @@ Preconditions: `verify reset`. Switch the mode on first.
 - State changes make later steps fail: a run that stops halfway leaves the mode on. Run `verify reset`.
 - The Next up reason line can be replaced by `Due today`.
 - `Complete` on a task that has subtasks is refused: use a plain task.
-- Not driven: the pick card, `Wrap up the day` to its end, `Spread them`, `Unplan them`, `Keep going` after the timer, the widget, the French wording.
+- Not driven: the pick card, `Spread them`, `Unplan them`, `Keep going` after the timer, the widget, the French wording.
 - Starting a timer from the stuck sheet (`It's boring`) starts it at once.

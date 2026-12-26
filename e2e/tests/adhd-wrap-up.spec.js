@@ -43,18 +43,6 @@ test.describe('Wrap up the day', () => {
         await expect(page.getByText('4 tasks move to tomorrow. Due tasks stay on today.')).toBeVisible();
     });
 
-    test('is absent with the mode off', async ({ page }) => {
-        await freshAccount(page);
-        await todayTask(page, unique('Water the ferns'));
-        await page.goto('/');
-        await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
-        await expect(button(page)).toHaveCount(0);
-
-        await switchAdhdOn(page);
-        await page.goto('/');
-        await expect(button(page)).toBeVisible();
-    });
-
     test('is absent when only due or earlier tasks are left', async ({ page }) => {
         await freshAccount(page);
         await switchAdhdOn(page);

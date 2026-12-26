@@ -8,6 +8,7 @@ Today gathers the tasks planned for the day from every project. The Inbox holds 
 - `today-composer` field `New task` (placeholder `Add a task for today`) and button `Add` (Enter works).
 - `today-list` today's tasks ordered by quadrant, Water first, then Plant, Trim, Compost, unsorted.
 - `today-earlier` `Planned for earlier days` with the button `Move all to today`.
+- `wrap-up` `Wrap up the day` with the hint `N tasks move to tomorrow. Due tasks stay on today.`, with ADHD mode on or off: after today's list (after the calm list and its fold in ADHD mode), only while a task can move; toast `Day wrapped up: ...` with `Undo`.
 - `today-done` `Done today`, tasks done today, still reopenable.
 - `today-empty` `Nothing planned today` with a hint about the sun button.
 - `complete` ticking the drop completes the task, shows the `+10 XP` burst and stores XP and dew once. Ticking again reopens it.
@@ -22,6 +23,7 @@ Today gathers the tasks planned for the day from every project. The Inbox holds 
 
 - Today: rail link `Today`, tab `Today`, the logo, `/`, `/today`, `Back to today` on the not-found page, `Back to Today` after Focus.
 - Inbox: rail link or tab `Inbox`, the `Open the inbox` button on an empty Today.
+- `Wrap up the day`: Today, while it holds an open task planned today with no deadline or a later one.
 - `Move all to today`: only while earlier days hold planned tasks (ADHD mode off).
 - Sorting: `Sort one at a time` on the Inbox, `Sort them now` after a brain dump, or the address `/inbox/sort`.
 - Brain dump: the button `Brain dump` on Today or the Inbox.
@@ -33,12 +35,13 @@ Preconditions: `verify reset`.
 
 - **Recipe `complete-task.mjs`.** Adds a task with `New task`, ticks `Complete “<title>”`, checks the rail burst, the row now reading `Reopen “<title>”`, and `task` plus `player` in the database (`t|10|1`, XP 235 to 245).
 - **Lists.** `.shell__main .task-row` filtered by title. Section titles `Planned for earlier days`, `Done today` are text.
+- **Wrap up.** `/`, `Wrap up the day`, then read `planned_on` in `task`; `Undo` in the toast brings the tasks back.
 - **Move all.** Click `Move all to today`: the section disappears.
 - **Inbox.** `/inbox`, add a task, the row shows with no project name.
 - **Sort.** `/inbox`, `Sort one at a time`, press a day, read `planned_on` in `task`. The card is `getByTestId('sort-card')`, the count `sort-progress`.
 - **Brain dump.** ADHD mode off, `/`, `Brain dump`, fill `Your thoughts` with one line each, `Save N thoughts`, `Sort them now`; read `task` in the database. A phone pill is `getByTestId('brain-dump')`.
 - **Drop zones.** Open `/` at 1440 px wide: `.drop-zone` items inside the `Drop zones` aside, `.drop-zone--drop` under the pointer while dragging. Needs real drag and drop (`dragTo`), which the tour does not drive; e2e `drop-zones.spec.js` does.
-- The tour covers the header, the composer, the earlier section, `Move all`, the Inbox, and the brain dump and sorting with ADHD mode off.
+- The tour covers the header, the composer, the earlier section, `Wrap up the day` (shown, not pressed), `Move all`, the Inbox, and the brain dump and sorting with ADHD mode off.
 
 ## Gotchas
 
