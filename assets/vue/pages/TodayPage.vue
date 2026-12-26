@@ -85,7 +85,9 @@ const pickCard = ref(null);
 const planning = ref(false);
 const nextUp = ref(null);
 const listed = computed(() => [...(view.value?.today ?? []), ...(view.value?.earlier ?? [])]);
-const selectable = computed(() => Boolean(calm.value && (calmList.value.visible.length || calmList.value.folded.length || view.value.earlier.length)));
+const selectable = computed(() => (calm.value
+    ? Boolean(calmList.value.visible.length || calmList.value.folded.length || view.value.earlier.length)
+    : listed.value.some((task) => !task.done)));
 
 function choose(id) {
     shownId.value = id;
@@ -177,7 +179,7 @@ watch(freshRunning, (running) => {
 
 <template>
     <div class="page">
-        <PageHeader ref="header" :title="t('today.title')" :subtitle="subtitle"><template v-if="adhdMode" #default><SelectToggle :available="selectable" /><LowEnergyChip v-if="calm" v-model="lowEnergy" /><BrainDumpButton header /></template></PageHeader>
+        <PageHeader ref="header" :title="t('today.title')" :subtitle="subtitle"><SelectToggle :available="selectable" /><LowEnergyChip v-if="calm" v-model="lowEnergy" /><BrainDumpButton v-if="adhdMode" header /></PageHeader>
         <p v-if="calm" aria-live="polite" :class="['today__low-energy', { 'visually-hidden': !lowEnergy }]">{{ lowEnergy ? t('today.lowEnergy.line') : '' }}</p>
         <template v-if="card">
             <NextUpCard ref="nextUp" :entry="card" :timer="running?.timer ?? null" :now="now" :today="view.date" :listed="listed" :swappable="view.next.length > 1" @swap="choose(swapTo(view.next, entry.task.id))" />

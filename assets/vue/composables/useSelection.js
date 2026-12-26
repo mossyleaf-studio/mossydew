@@ -28,6 +28,7 @@ export function useSelection() {
     return {
         tasks: computed(() => [...selected.values()].map((task) => shown.get(task.id)?.() ?? task)),
         count: computed(() => selected.size),
+        active: computed(() => active.value),
         selecting: computed(() => active.value || selected.size > 0),
         start: () => { active.value = true; },
         has: (task) => selected.has(task.id),

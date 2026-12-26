@@ -72,7 +72,7 @@ const plannedLabel = computed(() => {
 
 const locked = computed(() => hasOpenSubtasks(props.task));
 const selected = computed(() => selection.has(props.task));
-const selectMode = computed(() => adhdMode.value && selection.selecting.value && !done.value);
+const selectMode = computed(() => (selection.active.value || (adhdMode.value && selection.selecting.value)) && !done.value);
 const postponing = ref(false);
 
 async function postpone() {
@@ -320,6 +320,12 @@ function onKeydown(event) {
 .task-row--selected { border-color: var(--color-accent); background: var(--color-accent-soft); }
 .task-row--drop { border-color: var(--color-accent); background: var(--color-accent-soft); box-shadow: var(--focus-ring); }
 
+.task-row__selector { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; margin-block: -0.25rem; padding: 0; border: none; border-radius: var(--radius); background: none; cursor: pointer; }
+.task-row__selector:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.task-row__box { display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border: 0.09375rem solid var(--color-border-strong); border-radius: var(--radius-inner); background: var(--color-surface); color: var(--color-on-accent); }
+.task-row__selector[aria-checked="true"] .task-row__box { border-color: var(--color-accent); background: var(--color-accent); }
+html[data-adhd="on"] .task-row__selector { margin-block: 0; }
+
 .task-row--held { z-index: 1; box-shadow: var(--shadow); transform: scale(1.02); }
 
 .task-row--compact { min-height: 3rem; gap: var(--space-2); padding-left: var(--space-3); cursor: grab; }
@@ -361,10 +367,6 @@ html[data-adhd="on"] .task-row :deep(.drop-check::before) { content: ""; positio
 html[data-adhd="on"] .task-row__actions :deep(.icon-button) { width: 2.75rem; height: 2.75rem; }
 html[data-adhd="on"] .task-row__quick.button { flex-shrink: 0; min-width: 2.75rem; min-height: 2.75rem; padding-inline: var(--space-2); }
 html[data-adhd="on"] .task-row__quick.button:active:not([aria-disabled="true"]) { color: var(--color-ink); }
-html[data-adhd="on"] .task-row__selector { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; padding: 0; border: none; border-radius: var(--radius); background: none; cursor: pointer; }
-html[data-adhd="on"] .task-row__selector:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-html[data-adhd="on"] .task-row__box { display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border: 0.09375rem solid var(--color-border-strong); border-radius: var(--radius-inner); background: var(--color-surface); color: var(--color-on-accent); }
-html[data-adhd="on"] .task-row__selector[aria-checked="true"] .task-row__box { border-color: var(--color-accent); background: var(--color-accent); }
 html[data-adhd="on"] button.task-row__folder { justify-content: center; min-width: 2.75rem; min-height: 2.75rem; }
 html[data-adhd="on"] .task-row--dense .task-row__main { flex-direction: column; align-items: stretch; gap: 0; }
 html[data-adhd="on"] .task-row--dense .task-row__title { flex: none; }

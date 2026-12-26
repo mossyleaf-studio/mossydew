@@ -27,6 +27,6 @@ defineExpose({ title: heading });
 .page-header__title:focus { outline: none; }
 .page-header__title--toned { color: var(--tone); }
 .page-header__subtitle { color: var(--color-muted); overflow-wrap: anywhere; }
-.page-header__actions { display: flex; align-items: center; gap: var(--space-1); }
-html[data-adhd="on"] .page-header__actions { flex-wrap: wrap; justify-content: flex-end; }
+.page-header__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-1); }
+.page-header__actions:empty { display: none; }
 </style>
