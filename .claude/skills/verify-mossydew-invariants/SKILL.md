@@ -19,7 +19,7 @@ About 40 seconds. It needs Docker, and Java 11 or later for the model. It starts
 
 | Part | Promise | Harm if it breaks | How far it looks |
 | --- | --- | --- | --- |
-| `races` | Two requests at the same moment end as if one had come after the other. | Dew and XP paid twice or lost, a task that stays open, an error page. | 15 pairs of requests on the real handlers and a real Postgres. One request is stopped before each of its SQL statements in turn while the other runs. About 520 orders. |
+| `races` | Two requests at the same moment end as if one had come after the other. | Dew and XP paid twice or lost, a task that stays open, an error page. | 18 pairs of requests on the real handlers and a real Postgres. One request is stopped before each of its SQL statements in turn while the other runs. About 750 orders. |
 | `isolation` | No request shows or changes another user's data. | Somebody reads or edits a stranger's tasks. | 86 requests over every route of the app's own router. It searches each answer for the other user's data and compares the whole database before and after. |
 | `recurrence` | The next occurrence of a repeating task is after today, on the right step, with its deadline gap. | Rent or medicine shows up on the wrong day. | 119,280 cases: start days from 25 December to 4 March of a leap year, all units, six intervals, done early or late. |
 | `model` | Rewards stay right and nothing deadlocks, with four requests at once. | Same as `races`. | Every order of two completions of one task, one Undo and one friend reaching the shared goal. `today.cfg` lists the promises checked. |

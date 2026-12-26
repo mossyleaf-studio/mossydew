@@ -57,8 +57,6 @@ final readonly class CompleteTaskHandler
                 $completed = $task->complete($this->today->now());
 
                 $reward = null;
-                $leveledUpTo = null;
-                $newSpecies = [];
                 $rewarded = [];
                 foreach ($completed as $done) {
                     ($this->continueSeries)($done);
@@ -71,14 +69,10 @@ final readonly class CompleteTaskHandler
                     $done->creditXp($earned->xp);
                     $reward = null === $reward ? $earned : $reward->plus($earned);
                 }
-                if (null !== $reward) {
-                    $levelBefore = $player->highestLevel();
-                    $leveledUpTo = $player->earn($reward);
-                    if (null !== $leveledUpTo) {
-                        $newSpecies = ($this->collectSpecies)($player->owner(), $leveledUpTo - $levelBefore);
-                    }
-                }
+                $levelBefore = $player->highestLevel();
+                $leveledUpTo = null === $reward ? null : $player->earn($reward);
                 $goalsReached = ($this->advanceGoals)($user, \count($rewarded));
+                $newSpecies = null === $leveledUpTo ? [] : ($this->collectSpecies)($player->owner(), $leveledUpTo - $levelBefore);
                 $dew = ($this->gatherTaskDew)($user, $rewarded);
                 $cluesRevealed = ($this->revealClues)($user, $rewarded);
                 $this->transaction->commit();

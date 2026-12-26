@@ -184,6 +184,29 @@ $scenarios = [
             return [$by($user, 'expedition'), $by($user, 'complete', (string) $task->id()), $look($user)];
         },
     ],
+    'an expedition while a task is completed for a new level, one moss left to find' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $save($task = $newTask($user = $newUser(xp: 145, dew: 400, species: count(SpeciesCatalog::all()) - 1), 'Water'));
+
+            return [$by($user, 'expedition'), $by($user, 'complete', (string) $task->id()), $look($user)];
+        },
+    ],
+    'a friend on an expedition while a shared goal is reached, one moss left to find' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $newGoal): array {
+            $newGoal(1, $user = $newUser(), $friend = $newUser(dew: 400, species: count(SpeciesCatalog::all()) - 1));
+            $save($task = $newTask($user, 'Mine'));
+
+            return [$by($user, 'complete', (string) $task->id()), $by($friend, 'expedition'), $look($user, $friend)];
+        },
+    ],
+    'a friend completes a task for a new level while a shared goal is reached, one moss left to find' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $newGoal): array {
+            $newGoal(1, $user = $newUser(), $friend = $newUser(xp: 145, species: count(SpeciesCatalog::all()) - 1));
+            $save($mine = $newTask($user, 'Mine'), $theirs = $newTask($friend, 'Theirs'));
+
+            return [$by($user, 'complete', (string) $mine->id()), $by($friend, 'complete', (string) $theirs->id()), $look($user, $friend)];
+        },
+    ],
     'two expeditions with the dew for one' => [
         'set' => static function () use ($newUser, $by, $look): array {
             $user = $newUser(dew: 160);

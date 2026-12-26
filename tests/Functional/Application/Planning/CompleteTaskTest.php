@@ -308,6 +308,22 @@ final class CompleteTaskTest extends KernelTestCase
         }
     }
 
+    public function testALevelAndASharedGoalReachedTogetherNeverDrawTheSameMoss(): void
+    {
+        $manager = self::getContainer()->get(EntityManagerInterface::class);
+        self::getContainer()->get(PlayerRepository::class)->of($this->user)->earn(new Reward(140));
+        foreach (\array_slice(SpeciesCatalog::all(), 1) as $species) {
+            $manager->persist(Specimen::collect($this->user, $species, Clock::get()->now()));
+        }
+        self::getContainer()->get(SharedGoalRepository::class)->add(SharedGoal::set($this->user, 'Together', 1, new \DateTimeImmutable('2026-10-31'), [self::createUser()], Clock::get()->now()));
+        $manager->flush();
+
+        $completion = self::completeTask(self::createTask('Vet', quadrant: Quadrant::Schedule));
+
+        self::assertSame(['Together'], $completion->goalsReached);
+        self::assertSame(\count(SpeciesCatalog::all()), $completion->player->speciesCollected);
+    }
+
     private function useAdhdMode(): void
     {
         $this->user->useAdhdMode(true);
