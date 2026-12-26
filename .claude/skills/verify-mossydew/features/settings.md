@@ -13,7 +13,7 @@ Everything the user chooses for their account: the day's time zone, language, so
 - `adhd-switch` switch `ADHD mode`, the sheet `ADHD mode is on`, the button `What ADHD mode changes` (see ADHD mode).
 - `appearance` `Theme` (Moss, Terracotta, Fjord, Plum, Night), `Design` (Classic, Cozy), `Icons` (Lucide, Phosphor); saved with `Appearance saved.` and applied on all devices.
 - `import` `Import from Super Productivity`: `Choose a backup file…`, result `Imported: N · New projects: N · Already there: N`, `This file is not a Super Productivity backup.`
-- `api-tokens` `API access`: field `App name`, `Add a token`, the token shown once with `Copy`, one line per token with `Created <date>`, a muted `Never used` or `Last used <date, time>`, and `Revoke` (confirmed in a dialog `Revoke the token of <name>`); `You already have a token called “<name>”.`
+- `api-tokens` `API access`: field `App name`, `Add a token`, the token shown once with `Copy` (toast `Copied.`, or when the browser refuses the copy the error toast `Couldn’t copy. Select the text and copy it yourself.` with the token still on screen), one line per token with `Created <date>`, a muted `Never used` or `Last used <date, time>`, and `Revoke` (confirmed in a dialog `Revoke the token of <name>`); `You already have a token called “<name>”.`
 - `install` `Install MossyDew` button, or the manual hint for Safari, Chrome and Edge; `MossyDew is installed on this device.`
 - `manage-account` link `Manage my mossyleaf account`.
 - `sign-out` button `Sign out`, which also ends the mossyleaf session.
@@ -38,5 +38,6 @@ Preconditions: `verify reset`. The tour covers all of it except the file chooser
 ## Gotchas
 
 - An API token is shown once; the tour revokes it again.
+- To see the copy failure: `page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new DOMException('denied', 'NotAllowedError')); })` before pressing `Copy`.
 - Switching the language changes the UI at once but not the URLs.
 - `Choose a backup file…`, a real import, `Sign out`, `Manage my mossyleaf account` (leaves the app) and `Install MossyDew` are listed but not driven.

@@ -14,6 +14,6 @@ final class EarlierSpread
     {
         $slot = Day::normalize($today)->modify(\sprintf('+%d days', 1 + intdiv($position, self::PER_DAY)));
 
-        return null !== $dueOn && $dueOn < $slot ? $dueOn : $slot;
+        return null !== $dueOn && $dueOn < $slot && Day::isAccepted($dueOn) ? $dueOn : $slot;
     }
 }

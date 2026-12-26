@@ -3,5 +3,6 @@
     "save": "Save",
     "close": "Close",
     "choose": "Choose…",
-    "error": "Something went wrong. Try again."
+    "error": "Something went wrong. Try again.",
+    "copyFailed": "Couldn’t copy. Select the text and copy it yourself."
 }

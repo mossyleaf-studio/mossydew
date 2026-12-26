@@ -1,6 +1,7 @@
 shared:
     not_found: '{subject, select, task {Cette tâche n’existe} project {Ce projet n’existe} player {Ce profil de joueur n’existe} greenhouse {Cette serre n’existe} investigation {Cette enquête n’existe} critter {Cette bestiole n’existe} invite {Cette invitation n’existe} friend {Cet ami n’existe} api_token {Ce jeton n’existe} goal {Cet objectif commun n’existe} other {Cet élément n’existe}} plus.'
     invalid_day: '« {day} » n’est pas une date valide.'
+    day_out_of_range: '« {day} » est hors limites : choisissez un jour du {first} au {last}.'
 user:
     invalid_email: '« {email} » n’est pas une adresse e-mail valide.'
     empty_display_name: 'Dites-nous comment vous appeler.'
@@ -57,3 +58,9 @@ mystery:
 api_token:
     empty_name: 'Donnez un nom au jeton.'
     duplicate_name: 'Vous avez déjà un jeton nommé « {name} ».'
+conflict:
+    general: 'La même chose a été enregistrée deux fois au même moment. Rechargez la page et réessayez.'
+    api_token_name: 'Un jeton de ce nom vient d’être enregistré. Rechargez la page pour le voir.'
+    open_case: 'Une enquête vient d’être ouverte. Rechargez la page pour la reprendre.'
+    project_name: 'Un projet de ce nom vient d’être enregistré. Rechargez la page pour le voir.'
+    task_external_id: 'Une tâche avec cet identifiant externe vient d’être enregistrée. Renvoyez la requête pour l’obtenir.'

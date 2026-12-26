@@ -9,6 +9,7 @@ use App\Application\Identity\CurrentUser;
 use App\Application\Social\FriendCard;
 use App\Application\Social\FriendView;
 use App\Application\Transaction;
+use App\Domain\Gamification\PlayerRepository;
 use App\Domain\Social\Exception\AlreadyFriends;
 use App\Domain\Social\FriendInviteRepository;
 use App\Domain\Social\Friendship;
@@ -20,6 +21,7 @@ final readonly class AcceptInviteHandler
     public function __construct(
         private FriendInviteRepository $invites,
         private FriendshipRepository $friendships,
+        private PlayerRepository $players,
         private CurrentUser $currentUser,
         private ClockInterface $clock,
         private AtomicChange $atomicChange,
@@ -35,6 +37,9 @@ final readonly class AcceptInviteHandler
         $friendship = $this->atomicChange->apply(function () use ($token, $me, $now): Friendship {
             $invite = $this->invites->lockedWithSecret($token);
             $invite->check($me, $now);
+            foreach (Friendship::ordered($me, $invite->inviter()) as $user) {
+                $this->players->lockedOf($user);
+            }
             if (null !== $this->friendships->between($me, $invite->inviter())) {
                 throw new AlreadyFriends($invite->inviter()->displayName());
             }

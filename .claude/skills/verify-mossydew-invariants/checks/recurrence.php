@@ -45,14 +45,19 @@ for ($anchor = new DateTimeImmutable('2027-12-25', $utc); $anchor < new DateTime
                     $task->repeat(new Recurrence($interval, $unit));
                     $task->complete($today);
                     $next = $task->nextOccurrence($today, $today);
-                    $day = $planned ? $next->plannedOn() : $next->dueOn();
-                    $story = static fn (): string => sprintf('every %d %s from %s, completed on %s: next on %s', $interval, $unit->value, $anchor->format('Y-m-d'), $today->format('Y-m-d'), $day?->format('Y-m-d') ?? 'no day');
-
                     $steps = 1;
                     while ($stepsAfter($anchor, $interval, $unit, $steps) <= $today) {
                         ++$steps;
                     }
                     $expected = $stepsAfter($anchor, $interval, $unit, $steps);
+                    $deadline = $due ? $expected->modify(sprintf('%+d days', $planned ? $gap : 0)) : $expected;
+                    $story = static fn (): string => sprintf('every %d %s from %s, completed on %s: next on %s', $interval, $unit->value, $anchor->format('Y-m-d'), $today->format('Y-m-d'), ($planned ? $next?->plannedOn() : $next?->dueOn())?->format('Y-m-d') ?? 'no day');
+                    $ends = max($expected, $deadline) > new DateTimeImmutable('2099-12-31', $utc);
+                    $check('a series ends only past 2099', $ends === (null === $next) && (!$ends || null === $task->recurrence()), $story);
+                    if (null === $next) {
+                        continue;
+                    }
+                    $day = $planned ? $next->plannedOn() : $next->dueOn();
                     $monthly = in_array($unit, [RecurrenceUnit::Month, RecurrenceUnit::Year], true);
                     $check('the next one is after today', $day > $today, $story);
                     $check('no step is skipped or added', $monthly ? $day?->format('Y-m') === $expected->format('Y-m') : $day == $expected, $story);
@@ -67,7 +72,7 @@ for ($anchor = new DateTimeImmutable('2027-12-25', $utc); $anchor < new DateTime
 }
 
 $failures = 0;
-foreach (['the next one is after today', 'no step is skipped or added', 'the day of the month is kept', 'the deadline keeps its gap with the planned day', 'a day is only set where there was one', 'only the open occurrence goes on repeating'] as $promise) {
+foreach (['a series ends only past 2099', 'the next one is after today', 'no step is skipped or added', 'the day of the month is kept', 'the deadline keeps its gap with the planned day', 'a day is only set where there was one', 'only the open occurrence goes on repeating'] as $promise) {
     $known = KNOWN[$promise] ?? null;
     $asExpected = isset($broken[$promise]) === (null !== $known);
     $failures += $asExpected ? 0 : 1;
