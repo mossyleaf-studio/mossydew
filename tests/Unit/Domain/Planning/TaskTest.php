@@ -406,6 +406,130 @@ final class TaskTest extends TestCase
         self::assertSame([15], array_map(static fn (Task $subtask): ?int => $subtask->estimateMinutes(), $next->subtasks()));
     }
 
+    /** @param list<string> $expected */
+    #[DataProvider('monthEndSeries')]
+    public function testASeriesKeepsItsDayThroughShortMonths(string $start, RecurrenceUnit $unit, array $expected): void
+    {
+        $task = $this->repeating($start, null, $unit);
+        $days = [];
+        foreach ($expected as $ignored) {
+            $task = $this->completedOn($task, $task->plannedOn() ?? Day::of($start));
+            $days[] = Day::format($task->plannedOn());
+        }
+
+        self::assertSame($expected, $days);
+    }
+
+    /** @return iterable<array{string, RecurrenceUnit, list<string>}> */
+    public static function monthEndSeries(): iterable
+    {
+        yield 'the 31st' => ['2027-01-31', RecurrenceUnit::Month, ['2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31']];
+        yield 'the 29th' => ['2027-01-29', RecurrenceUnit::Month, ['2027-02-28', '2027-03-29']];
+        yield 'the 30th in a leap year' => ['2028-01-30', RecurrenceUnit::Month, ['2028-02-29', '2028-03-30']];
+        yield 'the leap day every year' => ['2028-02-29', RecurrenceUnit::Year, ['2029-02-28', '2030-02-28', '2031-02-28', '2032-02-29']];
+    }
+
+    public function testSkippingAShortMonthKeepsTheDay(): void
+    {
+        $next = $this->completedOn($this->repeating('2027-01-31'), Day::of('2027-03-05'));
+
+        self::assertSame('2027-03-31', Day::format($next->plannedOn()));
+    }
+
+    public function testADeadlineAloneKeepsItsDay(): void
+    {
+        $task = $this->repeating(null, '2027-01-31');
+        $february = $this->completedOn($task, Day::of('2027-01-31'));
+        $march = $this->completedOn($february, Day::of('2027-02-28'));
+
+        self::assertSame([null, '2027-03-31'], [Day::format($march->plannedOn()), Day::format($march->dueOn())]);
+    }
+
+    public function testATaskWithoutADateKeepsTheDayItWasCompleted(): void
+    {
+        $february = $this->completedOn($this->repeating(null), Day::of('2027-01-31'));
+        $march = $this->completedOn($february, Day::of('2027-02-28'));
+
+        self::assertSame('2027-03-31', Day::format($march->plannedOn()));
+    }
+
+    public function testTheDeadlineKeepsItsGapWithThePlannedDay(): void
+    {
+        $february = $this->completedOn($this->repeating('2027-01-31', '2027-02-02'), Day::of('2027-01-31'));
+        $march = $this->completedOn($february, Day::of('2027-02-28'));
+
+        self::assertSame(['2027-03-31', '2027-04-02'], [Day::format($march->plannedOn()), Day::format($march->dueOn())]);
+    }
+
+    /**
+     * @param \Closure(Task): void $change
+     */
+    #[DataProvider('changes')]
+    public function testWhichChangesKeepTheDayOfTheSeries(?string $planned, ?string $due, \Closure $change, string $expected): void
+    {
+        $start = $this->repeating(null === $planned ? null : '2027-01-31', null === $planned ? '2027-01-31' : null);
+        $task = $this->completedOn($start, Day::of('2027-01-31'));
+        if (null !== $planned && null !== $due) {
+            $task->dueBy(Day::of($due));
+        }
+
+        $change($task);
+        $next = $this->completedOn($task, Day::of('2027-02-01'));
+
+        self::assertSame($expected, Day::format($next->plannedOn() ?? $next->dueOn()));
+    }
+
+    /** @return iterable<string, array{?string, ?string, \Closure(Task): void, string}> */
+    public static function changes(): iterable
+    {
+        $plan = static fn (string $day): \Closure => static function (Task $task) use ($day): void { $task->planFor(Day::of($day)); };
+        $due = static fn (string $day): \Closure => static function (Task $task) use ($day): void { $task->dueBy(Day::of($day)); };
+        $every = static fn (RecurrenceUnit ...$units): \Closure => static function (Task $task) use ($units): void {
+            foreach ($units as $unit) {
+                $task->repeat(new Recurrence(1, $unit));
+            }
+        };
+
+        yield 'planned on another day' => ['planned', null, $plan('2027-02-15'), '2027-03-15'];
+        yield 'planned on the same day' => ['planned', null, $plan('2027-02-28'), '2027-03-31'];
+        yield 'deadline added to a planned task' => ['planned', null, $due('2027-03-02'), '2027-03-31'];
+        yield 'deadline of a planned task removed' => ['planned', '2027-03-02', static function (Task $task): void { $task->clearDeadline(); }, '2027-03-31'];
+        yield 'unplanned, the deadline takes over' => ['planned', '2027-02-15', static function (Task $task): void { $task->unplan(); }, '2027-03-15'];
+        yield 'deadline alone moved' => [null, null, $due('2027-02-15'), '2027-03-15'];
+        yield 'deadline alone saved again' => [null, null, $due('2027-02-28'), '2027-03-31'];
+        yield 'deadline alone removed then set' => [null, null, static function (Task $task): void {
+            $task->clearDeadline();
+            $task->dueBy(Day::of('2027-02-28'));
+        }, '2027-03-28'];
+        yield 'another interval' => ['planned', null, static function (Task $task): void { $task->repeat(new Recurrence(2, RecurrenceUnit::Month)); }, '2027-04-30'];
+        yield 'months to years and back' => ['planned', null, $every(RecurrenceUnit::Year, RecurrenceUnit::Month), '2027-03-31'];
+        yield 'weeks and back' => ['planned', null, $every(RecurrenceUnit::Week, RecurrenceUnit::Month), '2027-03-28'];
+        yield 'days and back' => ['planned', null, $every(RecurrenceUnit::Day, RecurrenceUnit::Month), '2027-03-28'];
+        yield 'never and back' => ['planned', null, static function (Task $task): void {
+            $task->repeat(null);
+            $task->repeat(new Recurrence(1, RecurrenceUnit::Month));
+        }, '2027-03-28'];
+    }
+
+    private function repeating(?string $plannedOn, ?string $dueOn = null, RecurrenceUnit $unit = RecurrenceUnit::Month): Task
+    {
+        $task = $this->task('Rent');
+        null === $plannedOn || $task->planFor(Day::of($plannedOn));
+        null === $dueOn || $task->dueBy(Day::of($dueOn));
+        $task->repeat(new Recurrence(1, $unit));
+
+        return $task;
+    }
+
+    private function completedOn(Task $task, \DateTimeImmutable $today): Task
+    {
+        $task->complete($today);
+        $next = $task->nextOccurrence($today, $today);
+        self::assertNotNull($next);
+
+        return $next;
+    }
+
     private function task(string $title): Task
     {
         return Task::create($this->user('louis@example.com'), $title, new \DateTimeImmutable(self::NOW));

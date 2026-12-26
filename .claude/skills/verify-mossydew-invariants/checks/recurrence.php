@@ -9,7 +9,7 @@ use App\Domain\Planning\Recurrence;
 use App\Domain\Planning\RecurrenceUnit;
 use App\Domain\Planning\Task;
 
-const KNOWN = ['the day of the month is kept' => 'R8'];
+const KNOWN = [];
 
 $utc = new DateTimeZone('UTC');
 $user = User::join('formal', 'formal@mossydew.test', 'Louis', 'Europe/Paris', new DateTimeImmutable());
