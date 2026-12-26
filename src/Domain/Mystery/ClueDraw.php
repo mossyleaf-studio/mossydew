@@ -218,15 +218,18 @@ final readonly class ClueDraw
         $used = self::used($clues);
         $open = self::unanchored($facts['people'], $clues);
         $narrowing = null;
+        $tried = [];
         for ($try = 0; $try < self::TRIES; ++$try) {
             $first = $this->pick($open, $used);
             if (null === $first) {
                 break;
             }
             $clue = $this->extend($plan, $first, $facts, $used);
-            if (\in_array($clue, $clues, false)) {
+            $key = serialize($clue);
+            if (isset($tried[$key]) || \in_array($clue, $clues, false)) {
                 continue;
             }
+            $tried[$key] = true;
             $further = clone $deduction;
             $further->learn($clue);
             if ($further->placesTheVictimTooSoon()) {
