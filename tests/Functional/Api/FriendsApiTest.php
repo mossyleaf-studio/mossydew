@@ -95,6 +95,8 @@ final class FriendsApiTest extends WebTestCase
 
         $client->jsonRequest('GET', '/api/friends/invites/'.str_repeat('a', 48));
         self::assertResponseStatusCodeSame(404);
+        $client->jsonRequest('POST', '/api/friends/invites/'.str_repeat('a', 48).'/accept');
+        self::assertResponseStatusCodeSame(404);
     }
 
     /**

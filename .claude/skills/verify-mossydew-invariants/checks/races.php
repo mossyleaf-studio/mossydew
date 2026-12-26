@@ -231,12 +231,20 @@ $scenarios = [
         },
     ],
     'two people accept the same invite' => [
-        'known' => ['answers' => 'R7', 'friends' => 'R7'],
         'set' => static function () use ($newUser, $save, $by, $look, $now): array {
             $secret = bin2hex(random_bytes(24));
             $save(FriendInvite::send($inviter = $newUser(), $secret, $now));
 
             return [$by($one = $newUser(), 'accept', $secret), $by($two = $newUser(), 'accept', $secret), $look($inviter, $one, $two)];
+        },
+    ],
+    'one person accepts the same invite twice' => [
+        'set' => static function () use ($newUser, $save, $by, $look, $now): array {
+            $secret = bin2hex(random_bytes(24));
+            $save(FriendInvite::send($inviter = $newUser(), $secret, $now));
+            $user = $newUser();
+
+            return [$by($user, 'accept', $secret), $by($user, 'accept', $secret), $look($inviter, $user)];
         },
     ],
 ];
