@@ -1,6 +1,6 @@
 import { expect, test } from './support/test.js';
 import { row, signIn, unique } from './support/session.js';
-import { freshAccount } from './support/adhd.js';
+import { freshAccount, seedTask, switchAdhdOn } from './support/adhd.js';
 
 test.beforeEach(async ({ page }) => {
     await signIn(page);
@@ -149,6 +149,30 @@ test('the plan menu of a mid-height row stays on screen with its calendar open',
         await target.scrollIntoViewIfNeeded();
         await expect(target).toBeInViewport({ ratio: 1 });
     }
+
+    for (const key of ['Tab', 'Shift+Tab']) {
+        for (let press = 0; press < 10; press++) {
+            await page.keyboard.press(key);
+            await expect(menu.locator(':focus')).toBeInViewport({ ratio: 1 });
+        }
+    }
+});
+
+test('the deadline calendar of the task editor stays on screen in a short window', async ({ page }) => {
+    await freshAccount(page);
+    await switchAdhdOn(page);
+    const task = unique('Deadline');
+    await seedTask(page, task);
+    await page.goto('/inbox');
+    await row(page, task).getByRole('button', { name: `More actions for “${task}”` }).click();
+    await page.getByRole('menuitem', { name: 'Edit' }).click();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.getByRole('dialog', { name: 'Edit task' }).getByRole('button', { name: 'Open the calendar' }).click();
+
+    const calendar = page.locator('.date-field__content');
+    await expect(calendar).toBeInViewport({ ratio: 1 });
+    await calendar.locator('.calendar__day').last().scrollIntoViewIfNeeded();
+    await expect(calendar.locator('.calendar__day').last()).toBeInViewport({ ratio: 1 });
 });
 
 test('keyboard shortcut t brings a task back to today', async ({ page }) => {
