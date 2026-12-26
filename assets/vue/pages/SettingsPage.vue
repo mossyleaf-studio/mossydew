@@ -18,6 +18,7 @@ import { useInstall } from '../composables/useInstall.js';
 import { chooseMysteries, mysteriesEnabled } from '../composables/useMysteries.js';
 import { useSession } from '../composables/useSession.js';
 import { useSound } from '../composables/useSound.js';
+import { timezone } from '../composables/useTimezone.js';
 import { useToast } from '../composables/useToast.js';
 import { LANGUAGES, currentLanguage } from '../i18n/locale.js';
 
@@ -45,7 +46,6 @@ async function importBackup(event) {
 
 const timezones = Intl.supportedValuesOf('timeZone').map((zone) => ({ value: zone, label: zone.replaceAll('_', ' ') }));
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const timezone = ref(session?.timezone ?? browserZone);
 const language = ref(currentLanguage());
 const languages = computed(() => LANGUAGES.map((known) => ({ value: known.value, label: known.label })));
 
@@ -100,7 +100,7 @@ function returnFromAdhdIntro(event) {
         <PageSection :title="t('settings.preferences')">
             <div class="settings">
                 <FormField :label="t('settings.timezone')" :hint="t('settings.timezoneHint')" as="div">
-                    <BaseSelect :model-value="timezone" :options="timezones" @update:model-value="saveTimezone" />
+                    <BaseSelect :model-value="timezone ?? browserZone" :options="timezones" @update:model-value="saveTimezone" />
                 </FormField>
                 <FormField :label="t('settings.language')" as="div">
                     <BaseSelect :model-value="language" :options="languages" @update:model-value="saveLanguage" />

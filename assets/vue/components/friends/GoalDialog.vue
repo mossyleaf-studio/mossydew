@@ -8,8 +8,9 @@ import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
 import { ApiError, useApi } from '../../composables/useApi.js';
 import { useChanged } from '../../composables/useChanged.js';
+import { useDates } from '../../composables/useDates.js';
 import { useToast } from '../../composables/useToast.js';
-import { addDays, isoDay } from '../../tasks/days.js';
+import { addDays } from '../../tasks/days.js';
 
 const props = defineProps({ friends: { type: Array, required: true } });
 const open = defineModel('open', { type: Boolean, required: true });
@@ -17,6 +18,7 @@ const open = defineModel('open', { type: Boolean, required: true });
 const { t } = useI18n();
 const api = useApi();
 const toast = useToast();
+const { today } = useDates();
 const saving = ref(false);
 const errors = ref({});
 const formId = useId();
@@ -25,7 +27,7 @@ const { changed, take } = useChanged(() => ({ ...form, friendIds: [...form.frien
 
 watch(open, (opened) => {
     if (!opened) return;
-    Object.assign(form, { title: '', target: '20', endsOn: addDays(isoDay(new Date()), 14), friendIds: props.friends.map((friend) => friend.id) });
+    Object.assign(form, { title: '', target: '20', endsOn: addDays(today.value, 14), friendIds: props.friends.map((friend) => friend.id) });
     errors.value = {};
     take();
 });

@@ -1,0 +1,75 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { isOverdue } from '../tasks/days.js';
+
+async function open(session, instant) {
+    vi.resetModules();
+    vi.setSystemTime(new Date(instant));
+    globalThis.document = { createElement: () => ({}), getElementById: () => ({ textContent: JSON.stringify(session) }) };
+
+    return (await import('./useDates.js')).useDates();
+}
+
+const task = (dueOn) => ({ done: false, dueOn });
+
+describe('useDates', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.stubEnv('TZ', 'UTC');
+        vi.stubGlobal('window', globalThis);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllEnvs();
+        vi.unstubAllGlobals();
+    });
+
+    it('takes today from the session zone when it is ahead of the device', async () => {
+        const dates = await open({ timezone: 'Asia/Tokyo' }, '2026-12-26T20:00:00Z');
+
+        expect(dates.today.value).toBe('2026-12-27');
+        expect(dates.relative('2026-12-27')).toBe('today');
+        expect(isOverdue(task('2026-12-26'), dates.today.value)).toBe(true);
+        expect(isOverdue(task('2026-12-27'), dates.today.value)).toBe(false);
+    });
+
+    it.each([
+        ['America/New_York', '2026-12-27T02:00:00Z', '2026-12-26'],
+        ['Pacific/Kiritimati', '2026-12-31T12:00:00Z', '2027-01-01'],
+    ])('takes today from %s', async (timezone, instant, day) => {
+        const dates = await open({ timezone }, instant);
+
+        expect(dates.today.value).toBe(day);
+    });
+
+    it('moves to the next day after midnight in the session zone', async () => {
+        const dates = await open({ timezone: 'Asia/Tokyo' }, '2026-12-26T14:59:30Z');
+        expect(dates.relative('2026-12-27')).toBe('tomorrow');
+
+        vi.advanceTimersByTime(60_000);
+
+        expect(dates.relative('2026-12-27')).toBe('today');
+    });
+
+    it('follows a zone chosen afterwards, days and clock times', async () => {
+        const dates = await open({ timezone: 'America/New_York' }, '2026-12-26T20:00:00Z');
+        const { timezone } = await import('./useTimezone.js');
+        const before = dates.time(new Date());
+
+        timezone.value = 'Asia/Tokyo';
+
+        expect(dates.today.value).toBe('2026-12-27');
+        expect(dates.time(new Date())).not.toBe(before);
+    });
+
+    it.each([
+        ['no zone', {}],
+        ['a zone the browser does not know', { timezone: 'Mars/Olympus_Mons' }],
+        ['no session', null],
+    ])('uses the device day with %s', async (_, session) => {
+        const dates = await open(session, '2026-12-26T23:30:00Z');
+
+        expect(dates.today.value).toBe('2026-12-26');
+        expect(dates.time(new Date())).toMatch(/30/);
+    });
+});
