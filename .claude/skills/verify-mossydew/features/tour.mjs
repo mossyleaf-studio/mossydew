@@ -200,6 +200,16 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await page.keyboard.press('Escape');
         await expect(bar).toBeHidden();
     });
+    await step('task-select-button', async () => {
+        await go('/');
+        const toggle = main.locator('.page-header').getByRole('button', { name: /^(Select|Cancel)$/ });
+        await toggle.click();
+        await main.getByRole('checkbox', { name: 'Select “Water the ferns”' }).click();
+        await expect(page.locator('.bulk-bar').getByText(/1 selected/)).toBeVisible();
+        await toggle.click();
+        await expect(page.locator('.bulk-bar')).toBeHidden();
+        await expect(main.getByRole('checkbox', { name: 'Select “Water the ferns”' })).toHaveCount(0);
+    });
     await step('task-drag-handle-present', async () => {
         await go('/');
         await expect(main.locator('.task-row[draggable=true]').first()).toBeVisible();

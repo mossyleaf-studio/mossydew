@@ -55,7 +55,7 @@ async function dump(page, lines) {
     await button(page, /^Save \d+ thoughts?$/).click();
 }
 
-test('with ADHD mode off, the Inbox offers sorting but no brain dump or selection, and Today is unchanged', async ({ page }) => {
+test('with ADHD mode off, the Inbox offers sorting and selection but no brain dump, and Today is unchanged', async ({ page }) => {
     await signInFresh(page);
     await seed(page, 'Loose thought');
 
@@ -63,13 +63,14 @@ test('with ADHD mode off, the Inbox offers sorting but no brain dump or selectio
     await expect(row(page, 'Loose thought')).toBeVisible();
     await expect(button(page, 'Sort one at a time')).toBeVisible();
     await expect(button(page, 'Brain dump')).toHaveCount(0);
-    await expect(button(page, 'Select')).toHaveCount(0);
+    await expect(button(page, 'Select')).toBeVisible();
 
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
     await expect(button(page, 'Brain dump')).toHaveCount(0);
     await expect(button(page, 'Sort one at a time')).toHaveCount(0);
-    await expect(page.locator('.page-header__actions')).toHaveCount(0);
+    await expect(button(page, 'Select')).toHaveCount(0);
+    await expect(page.locator('.page-header__actions')).toBeHidden();
 });
 
 test('with ADHD mode off, the sorting button follows the queue without a reload', async ({ page }) => {
@@ -77,14 +78,14 @@ test('with ADHD mode off, the sorting button follows the queue without a reload'
     await seed(page, 'Planned', { plan: 'today' });
     await page.goto('/inbox');
     await expect(row(page, 'Planned')).toBeVisible();
-    await expect(page.locator('.page-header__actions')).toHaveCount(0);
+    await expect(button(page, 'Sort one at a time')).toHaveCount(0);
 
     await page.getByLabel('New task').fill('Fresh one');
     await page.getByLabel('New task').press('Enter');
     await expect(button(page, 'Sort one at a time')).toBeVisible();
 
     await row(page, 'Fresh one').getByRole('button', { name: 'Add to today' }).click();
-    await expect(page.locator('.page-header__actions')).toHaveCount(0);
+    await expect(button(page, 'Sort one at a time')).toHaveCount(0);
 });
 
 test('with ADHD mode off, the inbox is sorted to the end by keyboard and shows no durations', async ({ page }) => {

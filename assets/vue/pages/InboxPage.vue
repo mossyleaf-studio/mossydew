@@ -25,11 +25,9 @@ const sortable = computed(() => tasks.value !== null && sortQueue(tasks.value).l
 <template>
     <div class="page">
         <PageHeader :title="t('inbox.title')" :subtitle="t('inbox.subtitle')">
-            <template v-if="adhdMode || sortable" #default>
-                <SelectToggle :available="tasks?.some((task) => !task.done) ?? false" />
-                <BaseButton v-if="sortable" variant="secondary" class="inbox__sort" @click="router.push({ name: 'inbox-sort' })"><ListChecks size="1rem" aria-hidden="true" />{{ t('inbox.sort.open') }}</BaseButton>
-                <BrainDumpButton v-if="adhdMode" header />
-            </template>
+            <SelectToggle :available="tasks?.some((task) => !task.done) ?? false" />
+            <BaseButton v-if="sortable" variant="secondary" class="inbox__sort" @click="router.push({ name: 'inbox-sort' })"><ListChecks size="1rem" aria-hidden="true" />{{ t('inbox.sort.open') }}</BaseButton>
+            <BrainDumpButton v-if="adhdMode" header />
         </PageHeader>
         <TaskComposer />
         <template v-if="tasks">

@@ -19,4 +19,23 @@ describe('useSelection', () => {
         expect(tasks.value[0].quadrant).toBe('schedule');
         selection.clear();
     });
+
+    it('knows a selection started by the button from one made row by row', () => {
+        const selection = useSelection();
+        const task = { id: 'a' };
+        selection.toggle(task);
+        expect(selection.selecting.value).toBe(true);
+        expect(selection.active.value).toBe(false);
+        selection.clear();
+
+        selection.start();
+        selection.toggle(task);
+        selection.toggle(task);
+        expect(selection.active.value).toBe(true);
+        expect(selection.selecting.value).toBe(true);
+
+        selection.clear();
+        expect(selection.active.value).toBe(false);
+        expect(selection.selecting.value).toBe(false);
+    });
 });
