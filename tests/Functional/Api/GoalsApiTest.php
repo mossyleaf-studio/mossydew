@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Api;
 
+use App\Domain\Gamification\Herbarium\SpeciesCatalog;
+use App\Domain\Gamification\Herbarium\Specimen;
 use App\Domain\Identity\User;
 use App\Domain\Social\Friendship;
 use App\Infrastructure\Security\SecurityUser;
@@ -11,6 +13,9 @@ use App\Tests\Support\FreezesClock;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
+use Random\Engine;
+use Random\Randomizer;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -86,6 +91,92 @@ final class GoalsApiTest extends WebTestCase
         $client->jsonRequest('GET', '/api/friends');
 
         self::assertSame(['First', 'Second', 'Third'], array_column(Json::array(self::body($client), 'goals'), 'title'));
+    }
+
+    #[TestWith([2, 2])]
+    #[TestWith([1, 1])]
+    #[TestWith([0, 0])]
+    public function testTwoGoalsReachedAtOncePayBoth(int $mossesLeft, int $mossesFound): void
+    {
+        [$client, $louis, $mira] = self::friendsOneTaskAwayFrom(['First', 'Second'], $mossesLeft);
+        $before = [self::dew($client, $louis), self::dew($client, $mira)];
+
+        self::as($client, $louis);
+        $completion = self::complete($client, 'Mine');
+
+        self::assertSame(['First', 'Second'], Json::array($completion, 'goalsReached'));
+        self::assertSame($before[0] + Json::int($completion, 'dew', 'amount') + 2, self::dew($client, $louis));
+        self::assertSame($before[1] + 2, self::dew($client, $mira));
+        foreach ([$louis, $mira] as $member) {
+            self::assertSame($mossesFound, self::mosses($client, $member) - (\count(SpeciesCatalog::all()) - $mossesLeft));
+        }
+        $client->jsonRequest('GET', '/api/friends');
+        self::assertSame([false, false], array_column(Json::array(self::body($client), 'goals'), 'active'));
+    }
+
+    #[TestWith([2, 1, 2])]
+    #[TestWith([1, 1, 1])]
+    public function testALevelUpAndAGoalReachedAtOnceFindDifferentMosses(int $mossesLeft, int $fromLevelUp, int $mossesFound): void
+    {
+        [$client, $louis] = self::friendsOneTaskAwayFrom(['Goal'], $mossesLeft);
+        self::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement('UPDATE player SET xp = 145 WHERE owner_id = ?', [$louis->id()->toRfc4122()]);
+        $before = self::dew($client, $louis);
+
+        self::as($client, $louis);
+        $completion = self::complete($client, 'Mine');
+
+        self::assertCount($fromLevelUp, Json::array($completion, 'newSpecies'));
+        self::assertSame($before + Json::int($completion, 'dew', 'amount') + 1, self::dew($client, $louis));
+        self::assertSame($mossesFound, self::mosses($client, $louis) - (\count(SpeciesCatalog::all()) - $mossesLeft));
+    }
+
+    /**
+     * @param list<string> $titles
+     *
+     * @return array{KernelBrowser, User, User}
+     */
+    private static function friendsOneTaskAwayFrom(array $titles, int $mossesLeft): array
+    {
+        $client = self::signedInClient();
+        $client->disableReboot();
+        self::getContainer()->set(Randomizer::class, new Randomizer(new class implements Engine {
+            public function generate(): string
+            {
+                return str_repeat("\0", 8);
+            }
+        }));
+        [$louis, $mira] = [self::createUser(), self::createUser()];
+        self::befriend($louis, $mira);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        foreach ([$louis, $mira] as $member) {
+            foreach (\array_slice(SpeciesCatalog::all(), $mossesLeft) as $species) {
+                $entityManager->persist(Specimen::collect($member, $species, new \DateTimeImmutable()));
+            }
+        }
+        $entityManager->flush();
+        self::as($client, $louis);
+        foreach ($titles as $title) {
+            $client->jsonRequest('POST', '/api/goals', ['title' => $title, 'target' => 1, 'endsOn' => '2026-10-31', 'friendIds' => [(string) $mira->id()]]);
+            self::assertResponseStatusCodeSame(201);
+        }
+
+        return [$client, $louis, $mira];
+    }
+
+    private static function dew(KernelBrowser $client, User $user): int
+    {
+        self::as($client, $user);
+        $client->jsonRequest('GET', '/api/greenhouse');
+
+        return Json::int(self::body($client), 'dew');
+    }
+
+    private static function mosses(KernelBrowser $client, User $user): int
+    {
+        self::as($client, $user);
+        $client->jsonRequest('GET', '/api/herbarium');
+
+        return \count(array_filter(Json::array(self::body($client), 'specimens')));
     }
 
     private static function befriend(User $one, User $other): void
