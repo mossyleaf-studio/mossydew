@@ -19,7 +19,7 @@ About 40 seconds. It needs Docker, and Java 11 or later for the model. It starts
 
 | Part | Promise | Harm if it breaks | How far it looks |
 | --- | --- | --- | --- |
-| `races` | Two requests at the same moment end as if one had come after the other. | Dew and XP paid twice or lost, a task that stays open, an error page. | 19 pairs of requests on the real handlers and a real Postgres. One request is stopped before each of its SQL statements in turn while the other runs. About 800 orders. |
+| `races` | Two requests at the same moment end as if one had come after the other. | Dew and XP paid twice or lost, a task that stays open, an error page. | 21 pairs of requests on the real handlers and a real Postgres. One request is stopped before each of its SQL statements in turn while the other runs. About 850 orders. |
 | `isolation` | No request shows or changes another user's data. | Somebody reads or edits a stranger's tasks. | 86 requests over every route of the app's own router. It searches each answer for the other user's data and compares the whole database before and after. |
 | `recurrence` | The next occurrence of a repeating task is after today, on the right step, with its deadline gap. | Rent or medicine shows up on the wrong day. | 119,280 cases: start days from 25 December to 4 March of a leap year, all units, six intervals, done early or late. |
 | `model` | Rewards stay right and nothing deadlocks, with four requests at once. | Same as `races`. | Every order of two completions of one task, one Undo and one friend reaching the shared goal. `today.cfg` lists the promises checked. |
@@ -74,6 +74,7 @@ Before you trust a change to a check, break the real code once, see FAIL, and pu
 | no lock in `lockedOpenOf()` | two friends complete the last task of a shared goal |
 | no lock in `openLockedOf()` | case notes saved while the case is solved |
 | no lock on the invite (`lockedWithSecret()`) | two people accept the same invite, one person accepts it twice |
+| no player locks in `AcceptInviteHandler` | two people accept each other's invite, one person accepts two invites from the same friend |
 | `OwnerScope::findOneBy()` without the owner, `DoctrineTaskQueries` without `restrict()` | `isolation` |
 | `<` for `<=`, a fixed gap, weeks of eight days in the recurrence code | `recurrence` |
 

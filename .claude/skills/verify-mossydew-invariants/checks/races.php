@@ -90,6 +90,7 @@ $look = static function (User ...$users) use ($em): Closure {
             'next occurrences' => $ask('SELECT count(*) FROM task WHERE owner_id = :u AND recurrence_unit IS NOT NULL'),
             'case' => $ask('SELECT solved_at IS NOT NULL AS solved, notes FROM investigation WHERE owner_id = :u'),
             'friends' => $ask('SELECT count(*) FROM friendship WHERE first_id = :u OR second_id = :u'),
+            'invites used' => $ask('SELECT count(*) FROM friend_invite WHERE inviter_id = :u AND accepted_by_id IS NOT NULL'),
         ];
     };
 };
@@ -245,6 +246,24 @@ $scenarios = [
             $user = $newUser();
 
             return [$by($user, 'accept', $secret), $by($user, 'accept', $secret), $look($inviter, $user)];
+        },
+    ],
+    'two people accept each other\'s invite' => [
+        'set' => static function () use ($newUser, $save, $by, $look, $now): array {
+            [$hers, $his] = [bin2hex(random_bytes(24)), bin2hex(random_bytes(24))];
+            $save(FriendInvite::send($one = $newUser(), $hers, $now), FriendInvite::send($two = $newUser(), $his, $now));
+
+            return [$by($two, 'accept', $hers), $by($one, 'accept', $his), $look($one, $two)];
+        },
+    ],
+    'one person accepts two invites from the same friend' => [
+        'set' => static function () use ($newUser, $save, $by, $look, $now): array {
+            [$first, $second] = [bin2hex(random_bytes(24)), bin2hex(random_bytes(24))];
+            $inviter = $newUser();
+            $save(FriendInvite::send($inviter, $first, $now), FriendInvite::send($inviter, $second, $now));
+            $user = $newUser();
+
+            return [$by($user, 'accept', $first), $by($user, 'accept', $second), $look($inviter, $user)];
         },
     ],
 ];

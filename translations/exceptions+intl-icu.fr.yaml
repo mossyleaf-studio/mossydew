@@ -57,3 +57,9 @@ mystery:
 api_token:
     empty_name: 'Donnez un nom au jeton.'
     duplicate_name: 'Vous avez déjà un jeton nommé « {name} ».'
+conflict:
+    general: 'La même chose a été enregistrée deux fois au même moment. Rechargez la page et réessayez.'
+    api_token_name: 'Un jeton de ce nom vient d’être enregistré. Rechargez la page pour le voir.'
+    open_case: 'Une enquête vient d’être ouverte. Rechargez la page pour la reprendre.'
+    project_name: 'Un projet de ce nom vient d’être enregistré. Rechargez la page pour le voir.'
+    task_external_id: 'Une tâche avec cet identifiant externe vient d’être enregistrée. Renvoyez la requête pour l’obtenir.'
