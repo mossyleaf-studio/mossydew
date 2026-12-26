@@ -167,8 +167,11 @@ test.describe('rows and header', () => {
             await page.goto(path);
             await expect(selectToggle(page, 'Sélectionner')).toBeVisible();
             await expectNoOverflow(page);
+            const rowTop = () => page.locator('.task-row').first().evaluate((element) => element.getBoundingClientRect().top);
+            const before = await rowTop();
             await selectToggle(page, 'Sélectionner').tap();
             await expect(selectToggle(page, 'Annuler')).toBeVisible();
+            expect(await rowTop()).toBe(before);
             await expectNoOverflow(page);
         }
     });

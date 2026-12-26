@@ -14,9 +14,14 @@ watch(() => props.available, (on) => {
 </script>
 
 <template>
-    <BaseButton v-if="available" variant="ghost" class="select-toggle" @click="selection.selecting.value ? selection.clear() : selection.start()">{{ t(selection.selecting.value ? 'common.cancel' : 'tasks.menu.select') }}</BaseButton>
+    <BaseButton v-if="available" variant="ghost" class="select-toggle" @click="selection.selecting.value ? selection.clear() : selection.start()">
+        <span class="select-toggle__label" :class="{ 'select-toggle__label--hidden': selection.selecting.value }">{{ t('tasks.menu.select') }}</span>
+        <span class="select-toggle__label" :class="{ 'select-toggle__label--hidden': !selection.selecting.value }">{{ t('common.cancel') }}</span>
+    </BaseButton>
 </template>
 
 <style scoped>
-.select-toggle.button { min-height: 2.75rem; }
+.select-toggle.button { display: inline-grid; justify-items: center; min-height: 2.75rem; }
+.select-toggle__label { grid-area: 1 / 1; }
+.select-toggle__label--hidden { visibility: hidden; }
 </style>

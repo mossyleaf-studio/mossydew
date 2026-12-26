@@ -321,8 +321,7 @@ function onKeydown(event) {
 .task-row--drop { border-color: var(--color-accent); background: var(--color-accent-soft); box-shadow: var(--focus-ring); }
 
 .task-row__selector { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; margin-block: -0.25rem; padding: 0; border: none; border-radius: var(--radius); background: none; cursor: pointer; }
-.task-row__selector:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.task-row__box { display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border: 0.09375rem solid var(--color-border-strong); border-radius: var(--radius-inner); background: var(--color-surface); color: var(--color-on-accent); }
+.task-row__box { display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border: 0.09375rem solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-on-accent); }
 .task-row__selector[aria-checked="true"] .task-row__box { border-color: var(--color-accent); background: var(--color-accent); }
 html[data-adhd="on"] .task-row__selector { margin-block: 0; }
 
