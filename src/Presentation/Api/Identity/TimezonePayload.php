@@ -9,7 +9,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 final readonly class TimezonePayload
 {
     public function __construct(
-        #[Assert\Timezone(message: 'timezone.invalid')]
+        #[Assert\Timezone(zone: \DateTimeZone::ALL_WITH_BC, message: 'timezone.invalid')]
         public string $timezone = 'UTC',
     ) {
     }

@@ -92,6 +92,6 @@ final readonly class SignInHandler
 
     private function timezone(SignIn $command): string
     {
-        return \in_array($command->timezone, \DateTimeZone::listIdentifiers(), true) ? (string) $command->timezone : self::DEFAULT_TIMEZONE;
+        return User::knowsTimezone((string) $command->timezone) ? (string) $command->timezone : self::DEFAULT_TIMEZONE;
     }
 }
