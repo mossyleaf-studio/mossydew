@@ -1,5 +1,5 @@
 import { expect, test } from './support/test.js';
-import { row, unique } from './support/session.js';
+import { holdToasts, row, unique, written } from './support/session.js';
 import { MIN_TOUCH_REM, freshAccount, parisDay, switchAdhdOn, touchHeight } from './support/adhd.js';
 
 async function todayTask(page, title, data = {}) {
@@ -28,16 +28,21 @@ test.describe('Wrap up the day', () => {
         expect(await touchHeight(page, button(page))).toBeGreaterThanOrEqual(MIN_TOUCH_REM - 0.01);
 
         await button(page).focus();
+        const wrapped = written(page, '/wrap-up');
         await button(page).press('Enter');
+        await wrapped;
         const toast = page.getByTestId('toast').filter({ hasText: 'Day wrapped up: 4 tasks moved to tomorrow. 1 due task stays on today.' });
         await expect(toast).toBeVisible();
+        await holdToasts(page);
         await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeFocused();
         await expect(button(page)).toHaveCount(0);
         await expect(page.getByRole('region', { name: 'Next up' })).toContainText(rent);
         for (const chore of chores) await expect(row(page, chore)).toHaveCount(0);
         expect(await plannedDays(page, chores)).toEqual(Array(4).fill(parisDay(1)));
 
+        const undone = written(page, '/plan', 4);
         await toast.getByRole('button', { name: 'Undo' }).click();
+        await undone;
         await expect(page.getByTestId('toast').filter({ hasText: 'Back as before.' })).toBeVisible();
         await expect.poll(() => plannedDays(page, chores)).toEqual(Array(4).fill(parisDay(0)));
         await expect(page.getByText('4 tasks move to tomorrow. Due tasks stay on today.')).toBeVisible();
@@ -95,7 +100,9 @@ test.describe('Wrap up the day', () => {
         await button(page).click();
         await expect(button(page)).toBeDisabled();
         await expect(button(page)).toHaveAttribute('aria-busy', 'true');
+        const wrapped = written(page, '/wrap-up');
         release();
+        await wrapped;
         await expect(page.getByTestId('toast').filter({ hasText: 'Day wrapped up: 1 task moved to tomorrow.' })).toBeVisible();
     });
 
@@ -105,9 +112,12 @@ test.describe('Wrap up the day', () => {
         const titles = [1, 2, 3].map((n) => unique(`Chore ${n}`));
         for (const title of titles) await todayTask(page, title);
         await page.goto('/');
+        const wrapped = written(page, '/wrap-up');
         await button(page).click();
+        await wrapped;
         const toast = page.getByTestId('toast').filter({ hasText: 'Day wrapped up: 3 tasks moved to tomorrow.' });
         await expect(toast).toBeVisible();
+        await holdToasts(page);
         await expect(button(page)).toHaveCount(0);
 
         let release;
@@ -117,11 +127,13 @@ test.describe('Wrap up the day', () => {
             if (++plans > 1) await gate;
             await route.continue();
         });
+        const undone = written(page, '/plan', 3);
         await toast.getByRole('button', { name: 'Undo' }).click();
         await expect(button(page)).toBeVisible();
         await expect(button(page)).toBeDisabled();
         await expect(button(page)).toHaveAttribute('aria-busy', 'true');
         release();
+        await undone;
         await expect(page.getByTestId('toast').filter({ hasText: 'Back as before.' })).toBeVisible();
         await expect(button(page)).toBeEnabled();
         await expect.poll(() => plannedDays(page, titles)).toEqual(Array(3).fill(parisDay(0)));

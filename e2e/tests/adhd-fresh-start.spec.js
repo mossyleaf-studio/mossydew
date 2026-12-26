@@ -1,5 +1,5 @@
 import { expect, test } from './support/test.js';
-import { row, signInFast, unique } from './support/session.js';
+import { holdToasts, row, signInFast, unique, written } from './support/session.js';
 import { parisDay, seedCardFirst } from './support/adhd.js';
 
 async function signInFresh(page) {
@@ -19,8 +19,6 @@ async function adhdOn(page) {
     expect((await page.request.put('/api/me/adhd-mode', { data: { enabled: true } })).ok()).toBeTruthy();
     await page.goto('/');
 }
-
-const holdToasts = (page) => page.evaluate(() => window.dispatchEvent(new Event('blur')));
 
 const waiting = (page, count) => page.getByRole('button', { name: `Waiting from earlier days, ${count}` });
 
@@ -106,16 +104,21 @@ test('Waiting from earlier days is folded below today and brings them all to tod
         expect(box.height).toBeGreaterThanOrEqual(44);
     }
 
+    const brought = written(page, '/plan-today');
     await page.keyboard.press('Enter');
     await expect(dialog).toBeHidden();
+    await brought;
     await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeFocused();
     const toast = page.getByTestId('toast');
     await expect(toast).toContainText('2 tasks brought to today.');
+    await holdToasts(page);
     await expect(toggle).toHaveCount(0);
     await expect(row(page, 'Old 1')).toBeVisible();
     await expect(row(page, 'Old 2')).toBeVisible();
 
+    const undone = written(page, '/plan', 2);
     await toast.getByRole('button', { name: 'Undo' }).click();
+    await undone;
     await expect(page.getByTestId('toast').filter({ hasText: 'Back as before.' })).toBeVisible();
     await expect(waiting(page, 2)).toBeVisible();
     await expect(waiting(page, 2)).toHaveAttribute('aria-expanded', 'false');
@@ -129,7 +132,9 @@ test('Spread plans three a day from tomorrow, with undo', async ({ page }) => {
     await seed(page, 'S4', { ...earlier, quadrant: 'eliminate' });
     await adhdOn(page);
 
+    const spread = written(page, '/earlier/spread');
     await freshStart(page, /^Spread them over the next days/);
+    await spread;
     const toast = page.getByTestId('toast').filter({ hasText: '4 tasks spread over the next days, from tomorrow.' });
     await expect(toast).toBeVisible();
     await holdToasts(page);
@@ -140,7 +145,9 @@ test('Spread plans three a day from tomorrow, with undo', async ({ page }) => {
     for (const title of ['S1', 'S2', 'S3']) await expect(days.nth(1).locator('.task-row', { hasText: title })).toBeVisible();
     await expect(days.nth(2).locator('.task-row', { hasText: 'S4' })).toBeVisible();
 
+    const undone = written(page, '/plan', 4);
     await toast.getByRole('button', { name: 'Undo' }).click();
+    await undone;
     await expect(page.getByTestId('toast').filter({ hasText: 'Back as before.' })).toBeVisible();
     await expect(days.nth(1).locator('.task-row', { hasText: 'S1' })).toHaveCount(0);
     await page.getByRole('link', { name: /^Today/ }).first().click();
@@ -153,7 +160,9 @@ test('Unplan removes their day, keeps them in the inbox, with undo', async ({ pa
     await seed(page, 'U2', earlier);
     await adhdOn(page);
 
+    const unplanned = written(page, '/plan', 2);
     await freshStart(page, /^Unplan them/);
+    await unplanned;
     const toast = page.getByTestId('toast').filter({ hasText: '2 tasks now have no day.' });
     await expect(toast).toBeVisible();
     await holdToasts(page);
@@ -163,7 +172,9 @@ test('Unplan removes their day, keeps them in the inbox, with undo', async ({ pa
     await expect(row(page, 'U1')).toBeVisible();
     await expect(row(page, 'U2')).toBeVisible();
 
+    const undone = written(page, '/plan', 2);
     await toast.getByRole('button', { name: 'Undo' }).click();
+    await undone;
     await expect(page.getByTestId('toast').filter({ hasText: 'Back as before.' })).toBeVisible();
     await page.getByRole('link', { name: /^Today/ }).first().click();
     await expect(waiting(page, 2)).toBeVisible();
@@ -186,10 +197,14 @@ test('B2: Fresh start runs one at a time', async ({ page }) => {
     await expect(fresh).toBeDisabled();
     await expect(fresh).toHaveAttribute('aria-busy', 'true');
 
+    const unplanned = written(page, '/plan', 2);
     release();
+    await unplanned;
     const toast = page.getByTestId('toast').filter({ hasText: '2 tasks now have no day.' });
     await expect(toast).toBeVisible();
+    const undone = written(page, '/plan', 2);
     await toast.getByRole('button', { name: 'Undo' }).click();
+    await undone;
     await expect(waiting(page, 2)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Fresh start' })).toBeEnabled();
 });
@@ -203,12 +218,17 @@ test('B3: a partial Unplan keeps its Undo for the tasks that went through', asyn
     let calls = 0;
     await page.route('**/api/tasks/*/plan', (route) => (++calls === 2 ? route.fulfill({ status: 500 }) : route.continue()));
 
+    const unplanned = written(page, '/plan', 3);
     await freshStart(page, /^Unplan them/);
+    await unplanned;
     await expect(page.getByTestId('toast').filter({ hasText: 'Applied to 2, failed for 1' })).toBeVisible();
     const toast = page.getByTestId('toast').filter({ hasText: '2 tasks now have no day.' });
     await expect(toast).toBeVisible();
 
+    await holdToasts(page);
+    const undone = written(page, '/plan', 2);
     await toast.getByRole('button', { name: 'Undo' }).click();
+    await undone;
     await expect(page.getByTestId('toast').filter({ hasText: 'Back as before.' })).toBeVisible();
     await expect(waiting(page, 3)).toBeVisible();
 });

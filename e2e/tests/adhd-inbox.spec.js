@@ -1,5 +1,5 @@
 import { expect, test } from './support/test.js';
-import { row, signInFast, unique } from './support/session.js';
+import { holdToasts, row, signInFast, unique, written } from './support/session.js';
 import { parisDay, seedCardFirst } from './support/adhd.js';
 import { expectCleanLayout, SIZES } from './support/layout.js';
 
@@ -358,6 +358,8 @@ test('Delete waits for its toast and can be undone', async ({ page }) => {
     await adhdOn(page, '/inbox/sort');
 
     await button(page, /^Delete/).click();
+    await expect(page.getByTestId('toast')).toBeVisible();
+    await holdToasts(page);
     await expect(progress(page)).toHaveText('2 of 2');
     await page.getByTestId('toast').getByRole('button', { name: 'Undo' }).click();
     await expect(card(page)).toHaveText('D1');
@@ -385,6 +387,8 @@ test('a pending delete is hidden from the Inbox until Undo', async ({ page }) =>
     });
 
     await button(page, /^Delete/).click();
+    await expect(page.getByTestId('toast')).toBeVisible();
+    await holdToasts(page);
     await page.getByTestId('sort-stop').click();
     await expect(page).toHaveURL(/\/inbox$/);
     await expect(row(page, 'D2')).toBeVisible();
@@ -404,6 +408,8 @@ test('deleting the last undecided task hides Sort one at a time, also after its 
     await adhdOn(page, '/inbox/sort');
 
     await button(page, /^Delete/).click();
+    await expect(page.getByTestId('toast')).toBeVisible();
+    await holdToasts(page);
     await page.getByTestId('sort-stop').click();
     await expect(button(page, 'Sort one at a time')).toHaveCount(0);
     await expect(row(page, 'Only one')).toHaveCount(0);
@@ -447,9 +453,11 @@ test('Stop here keeps what was decided and finishing shows All sorted', async ({
     await seed(page, 'S2');
     await adhdOn(page, '/inbox/sort');
 
+    const planned = written(page, '/plan');
     await button(page, /^Today/).click();
     await button(page, 'Stop here').click();
     await expect(page).toHaveURL(/\/inbox$/);
+    await planned;
     expect((await inboxTask(page, 'S1')).plannedOn).toBe(parisDay(0));
 
     await button(page, 'Sort one at a time').click();
