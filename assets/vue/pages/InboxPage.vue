@@ -19,16 +19,16 @@ const router = useRouter();
 const tasks = ref(null);
 useApi().load('/api/tasks/inbox', tasks);
 
-const sortable = computed(() => adhdMode.value && tasks.value !== null && sortQueue(tasks.value).length > 0);
+const sortable = computed(() => tasks.value !== null && sortQueue(tasks.value).length > 0);
 </script>
 
 <template>
     <div class="page">
         <PageHeader :title="t('inbox.title')" :subtitle="t('inbox.subtitle')">
-            <template v-if="adhdMode" #default>
+            <template v-if="adhdMode || sortable" #default>
                 <SelectToggle :available="tasks?.some((task) => !task.done) ?? false" />
                 <BaseButton v-if="sortable" variant="secondary" class="inbox__sort" @click="router.push({ name: 'inbox-sort' })"><ListChecks size="1rem" aria-hidden="true" />{{ t('inbox.sort.open') }}</BaseButton>
-                <BrainDumpButton header />
+                <BrainDumpButton v-if="adhdMode" header />
             </template>
         </PageHeader>
         <TaskComposer />

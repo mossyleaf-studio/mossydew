@@ -86,8 +86,6 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await expect(page).toHaveURL(`${base}/`);
     });
     await step('shell-guarded-routes', async () => {
-        await go('/inbox/sort');
-        await expect(page).toHaveURL(`${base}/inbox`);
         await go('/focus/01J00000000000000000000000');
         await expect(page).toHaveURL(`${base}/`);
     });
@@ -121,6 +119,17 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await page.getByLabel('New task').fill(title);
         await page.getByLabel('New task').press('Enter');
         await expect(row(title)).toBeVisible();
+    });
+    await step('inbox-sort-without-adhd', async () => {
+        await go('/inbox');
+        await main.getByRole('button', { name: 'Sort one at a time' }).click();
+        await expect(page).toHaveURL(`${base}/inbox/sort`);
+        await heading('Sort the inbox');
+        await expect(page.getByTestId('sort-progress')).toBeVisible();
+        await expect(page.getByText('How long will it take?')).toHaveCount(0);
+        await page.getByRole('button', { name: /^Someday/ }).click();
+        await page.getByRole('button', { name: /^(Stop here|Back to the inbox)$/ }).first().click();
+        await expect(page).toHaveURL(`${base}/inbox`);
     });
 
     await step('task-row-parts', async () => {

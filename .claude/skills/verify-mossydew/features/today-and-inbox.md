@@ -15,13 +15,15 @@ Today gathers the tasks planned for the day from every project. The Inbox holds 
 - `drop-zones` the side section `Drop zones` (landmark), only on windows at least 80rem wide: lists `Quadrants` (Water, Plant, Trim, Compost, `No quadrant`) and `Projects` (every project, `No project`); drag a task onto a zone to classify or move it; dragging a selected task carries the whole selection (the selection bar reads `Moving N tasks`). Same on the Inbox, project pages and Upcoming; hidden elsewhere and below 80rem.
 - `inbox-empty` `Your inbox is empty`.
 - `adhd-today` the calm Today: see ADHD mode.
-- `inbox-adhd` the buttons `Sort one at a time` and `Brain dump`: see ADHD mode.
+- `sort-inbox` header button `Sort one at a time` (only when an inbox task has no day) opens `Sort the inbox`: `N of M`, the task card, `Optional` (`Project`, `Important?`, and `How long will it take?` in ADHD mode only), `When will you do it?` (`Today`, `Tomorrow`, `Next week`, `Someday`), `Delete` with undo, `Stop here`; `Nothing to sort` and `All sorted` with `Back to the inbox` and `See today`.
+- `inbox-adhd` the buttons `Select` and `Brain dump`: see ADHD mode.
 
 ## How to get to it (user POV)
 
 - Today: rail link `Today`, tab `Today`, the logo, `/`, `/today`, `Back to today` on the not-found page, `Back to Today` after Focus.
 - Inbox: rail link or tab `Inbox`, the `Open the inbox` button on an empty Today.
 - `Move all to today`: only while earlier days hold planned tasks (ADHD mode off).
+- Sorting: `Sort one at a time` on the Inbox, or the address `/inbox/sort`.
 - A task without a project is created in the Inbox when added from there.
 
 ## Driving it with verify
@@ -32,8 +34,9 @@ Preconditions: `verify reset`.
 - **Lists.** `.shell__main .task-row` filtered by title. Section titles `Planned for earlier days`, `Done today` are text.
 - **Move all.** Click `Move all to today`: the section disappears.
 - **Inbox.** `/inbox`, add a task, the row shows with no project name.
+- **Sort.** `/inbox`, `Sort one at a time`, press a day, read `planned_on` in `task`. The card is `getByTestId('sort-card')`, the count `sort-progress`.
 - **Drop zones.** Open `/` at 1440 px wide: `.drop-zone` items inside the `Drop zones` aside, `.drop-zone--drop` under the pointer while dragging. Needs real drag and drop (`dragTo`), which the tour does not drive; e2e `drop-zones.spec.js` does.
-- The tour covers the header, the composer, the earlier section, `Move all`, and the Inbox.
+- The tour covers the header, the composer, the earlier section, `Move all`, the Inbox, and the sorting with ADHD mode off.
 
 ## Gotchas
 
