@@ -7,6 +7,7 @@ import {
     CalendarHeader, CalendarHeading, CalendarNext, CalendarPrev, CalendarRoot, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger,
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import { useDates } from '../../composables/useDates.js';
 
 const props = defineProps({
     task: { type: Object, required: true },
@@ -15,6 +16,7 @@ const emit = defineEmits(['plan']);
 const open = defineModel('open', { type: Boolean, default: false });
 
 const { t } = useI18n();
+const { today } = useDates();
 const picking = ref(false);
 
 const selected = computed({
@@ -57,7 +59,7 @@ const SHORTCUTS = [
                 <button type="button" class="popover__item plan-menu__item" :aria-expanded="picking" @click="picking = !picking">
                     {{ t('tasks.plan.pick') }}<kbd class="popover__hint">d</kbd>
                 </button>
-                <CalendarRoot v-if="picking" v-slot="{ weekDays, grid }" v-model="selected" class="plan-menu__calendar" :week-starts-on="1" fixed-weeks initial-focus>
+                <CalendarRoot v-if="picking" v-slot="{ weekDays, grid }" v-model="selected" class="plan-menu__calendar" :default-placeholder="selected ?? parseDate(today)" :week-starts-on="1" fixed-weeks initial-focus>
                     <CalendarHeader class="calendar__header">
                         <CalendarPrev class="calendar__nav" :aria-label="t('ui.date.previousMonth')"><ChevronLeft size="1rem" aria-hidden="true" /></CalendarPrev>
                         <CalendarHeading class="calendar__heading" />
@@ -70,7 +72,7 @@ const SHORTCUTS = [
                         <CalendarGridBody>
                             <CalendarGridRow v-for="(week, index) in month.rows" :key="index">
                                 <CalendarCell v-for="day in week" :key="day.toString()" :date="day" class="calendar__cell">
-                                    <CalendarCellTrigger :day="day" :month="month.value" class="calendar__day" />
+                                    <CalendarCellTrigger :day="day" :month="month.value" class="calendar__day" :data-today="day.toString() === today ? '' : undefined" />
                                 </CalendarCell>
                             </CalendarGridRow>
                         </CalendarGridBody>

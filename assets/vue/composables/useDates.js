@@ -1,10 +1,11 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { intlLocale } from '../i18n/locale.js';
-import { useSession } from './useSession.js';
-import { isoDay, parseDay, relativeDay } from '../tasks/days.js';
+import { timezone } from './useTimezone.js';
+import { dayIn, parseDay, relativeDay } from '../tasks/days.js';
 
-const today = ref(isoDay(new Date()));
-window.setInterval(() => { today.value = isoDay(new Date()); }, 60_000);
+const now = ref(new Date());
+window.setInterval(() => { now.value = new Date(); }, 60_000);
+const today = computed(() => dayIn(now.value, timezone.value));
 
 const formats = new Map();
 function format(options) {
@@ -19,7 +20,7 @@ export function useDates() {
         weekday: (day) => format({ weekday: 'long' }).format(parseDay(day)),
         short: (day) => format({ weekday: 'short', day: 'numeric', month: 'short' }).format(parseDay(day)),
         long: (day) => format({ weekday: 'long', day: 'numeric', month: 'long' }).format(parseDay(day)),
-        time: (moment) => format({ hour: 'numeric', minute: '2-digit', timeZone: useSession()?.timezone }).format(moment),
+        time: (moment) => format({ hour: 'numeric', minute: '2-digit', timeZone: timezone.value }).format(moment),
         dayMonth: (day) => format({ day: 'numeric', month: 'short' }).format(parseDay(day)),
         dayNumber: (day) => format({ day: 'numeric' }).format(parseDay(day)),
         relative: (day) => relativeDay(day, today.value),

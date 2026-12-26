@@ -20,6 +20,8 @@ async function adhdOn(page) {
     await page.goto('/');
 }
 
+const holdToasts = (page) => page.evaluate(() => window.dispatchEvent(new Event('blur')));
+
 const waiting = (page, count) => page.getByRole('button', { name: `Waiting from earlier days, ${count}` });
 
 async function freshStart(page, option) {
@@ -130,6 +132,7 @@ test('Spread plans three a day from tomorrow, with undo', async ({ page }) => {
     await freshStart(page, /^Spread them over the next days/);
     const toast = page.getByTestId('toast').filter({ hasText: '4 tasks spread over the next days, from tomorrow.' });
     await expect(toast).toBeVisible();
+    await holdToasts(page);
 
     await page.locator('.shell__rail').getByRole('link', { name: 'Tasks', exact: true }).click();
     await page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Upcoming', exact: true }).click();
@@ -153,6 +156,7 @@ test('Unplan removes their day, keeps them in the inbox, with undo', async ({ pa
     await freshStart(page, /^Unplan them/);
     const toast = page.getByTestId('toast').filter({ hasText: '2 tasks now have no day.' });
     await expect(toast).toBeVisible();
+    await holdToasts(page);
     await expect(page.getByRole('button', { name: /^Waiting from earlier days/ })).toHaveCount(0);
 
     await page.getByRole('link', { name: /^Inbox/ }).first().click();
