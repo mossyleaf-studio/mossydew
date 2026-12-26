@@ -6,6 +6,7 @@
 | Project | `Domain\Planning\Project` | [tasks.md](tasks.md) |
 | Subtask | `Domain\Planning\Task` (`parent`) | [tasks.md](tasks.md) |
 | Today, Upcoming, Inbox | `Application\Planning\List*TasksHandler` | [tasks.md](tasks.md) |
+| Sort one at a time | `assets/vue/pages/InboxSortPage.vue`, `assets/vue/tasks/sortQueue.js` | [tasks.md](tasks.md) |
 | All tasks | `assets/vue/pages/AllTasksPage.vue`, `assets/vue/tasks/overview.js` | [tasks.md](tasks.md) |
 | Matrix: Water / Plant / Trim / Compost | `Domain\Planning\Quadrant` (`DoFirst`, `Schedule`, `Delegate`, `Eliminate`) | [tasks.md](tasks.md) |
 | XP, level, streak | `Domain\Gamification\{Player, LevelCurve, RewardPolicy, Streak}` | [gamification.md](gamification.md) |
@@ -13,7 +14,7 @@
 | Greenhouse, pot, dew, facility, expedition | `Domain\Gamification\Greenhouse\{Greenhouse, Pot, Facility, DewPolicy}` | [greenhouse.md](greenhouse.md) |
 | Achievements | `Domain\Gamification\Achievement\*` | [gamification.md](gamification.md) |
 | Moss Mysteries, case, clue, accusation | `Domain\Mystery\{Investigation, CaseGenerator, Solver}` | [mysteries.md](mysteries.md) |
-| ADHD mode, Focus, Next up, Fresh start, Brain dump, Sort one at a time, Make it smaller, I'm stuck, Low energy today, Wrap up the day, Do next, intro sheet | `Domain\Identity\User::usesAdhdMode()`, `assets/vue/composables/useAdhdMode.js`, `assets/vue/components/settings/AdhdIntroSheet.vue` | [adhd.md](adhd.md) |
+| ADHD mode, Focus, Next up, Fresh start, Brain dump, Make it smaller, I'm stuck, Low energy today, Wrap up the day, Do next, intro sheet | `Domain\Identity\User::usesAdhdMode()`, `assets/vue/composables/useAdhdMode.js`, `assets/vue/components/settings/AdhdIntroSheet.vue` | [adhd.md](adhd.md) |
 | Done, statistics | `Application\Planning\{ListDoneTasks, ShowStatistics}\*` | [history.md](history.md) |
 | Account, sign-in, theme | `Domain\Identity\*` | [accounts.md](accounts.md) |
 | Import from Super Productivity | `Application\Planning\ImportSuperProductivity\*` | [tasks.md](tasks.md) |

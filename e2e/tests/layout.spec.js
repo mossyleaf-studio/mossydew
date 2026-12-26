@@ -3,7 +3,7 @@ import { parisDay, seedStep, seedTask, switchAdhdOn } from './support/adhd.js';
 import { row, signIn, signInFast } from './support/session.js';
 import { expectCleanLayout, expectCleanWidths } from './support/layout.js';
 
-const PAGES = ['/', '/upcoming', '/all', '/inbox', '/matrix', '/done', '/projects', '/herbarium', '/greenhouse', '/mysteries', '/achievements', '/friends', '/stats', '/settings', '/credits'];
+const PAGES = ['/', '/upcoming', '/all', '/inbox', '/inbox/sort', '/matrix', '/done', '/projects', '/herbarium', '/greenhouse', '/mysteries', '/achievements', '/friends', '/stats', '/settings', '/credits'];
 const longName = (label, length) => `${label}${Date.now().toString(36)}`.padEnd(length, '_repotting_the_ferns');
 
 async function post(page, url, data = {}) {
@@ -52,7 +52,7 @@ for (const path of PAGES) {
 test('nothing is cut off on the pages of an account with long names', async ({ page }) => {
     test.slow();
     await signInLong(page);
-    for (const path of ['/', '/upcoming', '/all', '/inbox', '/matrix', '/done', '/projects', `/projects/${long.project.id}`, '/friends', '/stats', '/settings']) {
+    for (const path of ['/', '/upcoming', '/all', '/inbox', '/inbox/sort', '/matrix', '/done', '/projects', `/projects/${long.project.id}`, '/friends', '/stats', '/settings']) {
         await expectCleanLayout(page, path);
     }
 });

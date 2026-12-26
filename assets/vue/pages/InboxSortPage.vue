@@ -7,6 +7,7 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import DurationChips from '../components/tasks/DurationChips.vue';
+import { adhdMode } from '../composables/useAdhdMode.js';
 import { useApi } from '../composables/useApi.js';
 import { useDates } from '../composables/useDates.js';
 import { useDueLabel } from '../composables/useDueLabel.js';
@@ -178,7 +179,7 @@ async function saveEstimate(task, minutes) {
                             <ToggleGroupItem v-for="{ value } in QUADRANTS" :key="value" :value="value" class="chip sort__chip sort__chip--dot" :style="{ '--dot': `var(--quadrant-${value.replace('_', '-')})` }"><span class="sort__chip-name">{{ t(`matrix.quadrants.${value}.plain`) }}</span></ToggleGroupItem>
                         </ToggleGroupRoot>
                     </div>
-                    <div class="sort__row">
+                    <div v-if="adhdMode" class="sort__row">
                         <p class="sort__label">{{ t('inbox.sort.estimate') }}</p>
                         <DurationChips :model-value="estimateShown" :label="t('inbox.sort.estimate')" :disabled="busy" @update:model-value="estimate" />
                     </div>

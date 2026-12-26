@@ -15,7 +15,7 @@ The frame around every page: the left rail on wide screens, the strip and tab ba
 - `skip-link` `Skip to content`, reachable with Tab.
 - `toasts` at the bottom: message, an action such as `Undo`, a close button.
 - `not-found` `Page not found` with `Back to today`.
-- `redirects` `/today` goes to `/`; `/inbox/sort` and `/focus/<id>` go back while ADHD mode is off.
+- `redirects` `/today` goes to `/`; `/focus/<id>` goes back while ADHD mode is off.
 - `shortcut-n` `n` outside a field focuses the add-a-task field of the page. `Esc` outside a field clears a selection.
 - `kept-focus` with the keyboard: closing a dialog returns to its opener, deleting a row goes to the next one, a link goes to `main`, and a button that saves keeps the focus and ignores a second press (`aria-disabled`).
 - `sign-in` a signed-out visit goes to mossyleaf accounts; the first sign-in of an unknown account creates an empty account.
@@ -40,7 +40,7 @@ Preconditions: stack up, `verify reset`. The tour (`tour.mjs`) drives all of thi
 - **Rail.** Links by role and exact name inside `.shell__rail`; `[data-test=species]`, `[data-test=dew]`, `[data-test=streak]` for the progress; project links `.nav-menu__link--project` (4 on the demo account).
 - **Section tabs.** `getByRole('navigation', { name: 'Task views' | 'Garden' | 'Progress' })`.
 - **Phone.** `page.setViewportSize({ width: 390, height: 800 })`, tabs in `.shell__tabs`, drawer is a dialog with a `Close` button.
-- **Not found and redirects.** Visit `/no-such-page`, `/today`, `/inbox/sort`: assert the text, the URL.
+- **Not found and redirects.** Visit `/no-such-page`, `/today`, `/focus/<id>`: assert the text, the URL.
 - **Toasts.** `getByTestId('toast')`.
 - **Sign-in.** The helper's own sign-in goes through the OIDC mock and proves the redirect follows the port. A second account is opened with `session(name, claims)`.
 
