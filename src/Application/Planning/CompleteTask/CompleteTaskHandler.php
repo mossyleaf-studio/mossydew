@@ -23,6 +23,7 @@ use App\Domain\Gamification\Reward;
 use App\Domain\Gamification\RewardPolicy;
 use App\Domain\Planning\Task;
 use App\Domain\Planning\TaskRepository;
+use App\Domain\Social\SharedGoalRepository;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class CompleteTaskHandler
@@ -42,6 +43,7 @@ final readonly class CompleteTaskHandler
         private AtomicChange $atomicChange,
         private AdvanceGoals $advanceGoals,
         private RevealClues $revealClues,
+        private SharedGoalRepository $goals,
     ) {
     }
 
@@ -71,8 +73,11 @@ final readonly class CompleteTaskHandler
                 }
                 $levelBefore = $player->highestLevel();
                 $leveledUpTo = null === $reward ? null : $player->earn($reward);
-                $goalsReached = ($this->advanceGoals)($user, \count($rewarded));
+                if (null !== $leveledUpTo) {
+                    $this->goals->lockedOpenOf($user);
+                }
                 $newSpecies = null === $leveledUpTo ? [] : ($this->collectSpecies)($player->owner(), $leveledUpTo - $levelBefore);
+                $goalsReached = ($this->advanceGoals)($user, \count($rewarded));
                 $dew = ($this->gatherTaskDew)($user, $rewarded);
                 $cluesRevealed = ($this->revealClues)($user, $rewarded);
                 $this->transaction->commit();
