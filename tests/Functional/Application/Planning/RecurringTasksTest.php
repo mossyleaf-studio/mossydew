@@ -150,6 +150,20 @@ final class RecurringTasksTest extends KernelTestCase
         self::assertSame([], self::open());
     }
 
+    public function testAMonthlySeriesKeepsItsDayAcrossSavesAndUnchangedEdits(): void
+    {
+        self::freezeAt('2027-01-31 08:00 UTC');
+        self::completeTask(self::repeat(self::createTask('Rent', planDate: '2027-01-31'), new Recurrence(1, RecurrenceUnit::Month)));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $february = self::repeat(self::single(self::open()), new Recurrence(1, RecurrenceUnit::Month), 'Saved again');
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::freezeAt('2027-02-28 08:00 UTC');
+
+        self::completeTask($february);
+
+        self::assertSame('2027-03-31', self::single(self::open())->plannedOn);
+    }
+
     private static function repeat(TaskView $task, Recurrence $recurrence, ?string $notes = null): TaskView
     {
         return self::getContainer()->get(EditTaskHandler::class)(new EditTask(

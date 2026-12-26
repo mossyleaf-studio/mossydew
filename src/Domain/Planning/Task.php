@@ -87,6 +87,9 @@ class Task
     #[ORM\Column(type: 'smallint', nullable: true)]
     private ?int $recurrenceInterval = null;
 
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private ?int $seriesDay = null;
+
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $completedAt = null;
 
@@ -192,22 +195,30 @@ class Task
 
     public function planFor(\DateTimeImmutable $day): void
     {
+        $anchor = $this->anchor();
         $this->plannedOn = Day::normalize($day);
+        $this->forgetSeriesDayIfMovedFrom($anchor);
     }
 
     public function unplan(): void
     {
+        $anchor = $this->anchor();
         $this->plannedOn = null;
+        $this->forgetSeriesDayIfMovedFrom($anchor);
     }
 
     public function dueBy(\DateTimeImmutable $day): void
     {
+        $anchor = $this->anchor();
         $this->dueOn = Day::normalize($day);
+        $this->forgetSeriesDayIfMovedFrom($anchor);
     }
 
     public function clearDeadline(): void
     {
+        $anchor = $this->anchor();
         $this->dueOn = null;
+        $this->forgetSeriesDayIfMovedFrom($anchor);
     }
 
     public function fileUnder(Project $project): void
@@ -272,6 +283,9 @@ class Task
         }
         $this->recurrenceUnit = $recurrence?->unit;
         $this->recurrenceInterval = $recurrence?->interval;
+        if (true !== $recurrence?->keepsDayOfMonth()) {
+            $this->seriesDay = null;
+        }
     }
 
     public function nextOccurrence(\DateTimeImmutable $today, \DateTimeImmutable $now): ?self
@@ -287,11 +301,9 @@ class Task
         $today = Day::normalize($today);
         $plannedOn = $this->plannedOn();
         $dueOn = $this->dueOn();
-        $anchor = $plannedOn ?? $dueOn ?? $today;
-        $nextDay = $anchor;
-        do {
-            $nextDay = $recurrence->next($nextDay);
-        } while ($nextDay <= $today);
+        $anchor = $this->anchor() ?? $today;
+        $seriesDay = $this->seriesDay ?? (int) $anchor->format('j');
+        $nextDay = $recurrence->nextAfter($anchor, $today, $seriesDay);
 
         $occurrence = new self($this->owner, $this->title, $now);
         $occurrence->notes = $this->notes;
@@ -299,6 +311,7 @@ class Task
         $occurrence->quadrant = $this->quadrant;
         $occurrence->rank = $this->rank;
         $occurrence->estimateMinutes = $this->estimateMinutes;
+        $occurrence->seriesDay = $seriesDay;
         if (null !== $plannedOn || null === $dueOn) {
             $occurrence->plannedOn = $nextDay;
         }
@@ -519,6 +532,18 @@ class Task
     public function updatedAt(): \DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    private function anchor(): ?\DateTimeImmutable
+    {
+        return $this->plannedOn() ?? $this->dueOn();
+    }
+
+    private function forgetSeriesDayIfMovedFrom(?\DateTimeImmutable $anchor): void
+    {
+        if (Day::format($anchor) !== Day::format($this->anchor())) {
+            $this->seriesDay = null;
+        }
     }
 
     private function move(?Project $project): void

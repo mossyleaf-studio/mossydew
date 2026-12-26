@@ -49,7 +49,6 @@ Move that commit only after you have read that diff and checked that the scenari
 All of them happen on the real code.
 
 - **R7** Two people accept the same invite link at once: both become friends. Breaks F2 of `docs/business/social.md`. `AcceptInviteHandler` reads the invite without a lock.
-- **R8** A task repeating on the 29th, 30th or 31st moves to an earlier day for good after a short month: 31 January, 28 February, 28 March. `Recurrence::next()` starts from the last occurrence. R3 of `docs/business/tasks.md` says months keep the day.
 
 When you fix one, the run says FAIL with "right in every order now". Take it off: the `known` line of the scenario in `checks/races.php` or `KNOWN` in `checks/recurrence.php`. Then delete it here.
 
