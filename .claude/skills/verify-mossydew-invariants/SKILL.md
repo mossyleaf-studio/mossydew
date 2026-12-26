@@ -19,7 +19,7 @@ About 40 seconds. It needs Docker, and Java 11 or later for the model. It starts
 
 | Part | Promise | Harm if it breaks | How far it looks |
 | --- | --- | --- | --- |
-| `races` | Two requests at the same moment end as if one had come after the other. | Dew and XP paid twice or lost, a task that stays open, an error page. | 18 pairs of requests on the real handlers and a real Postgres. One request is stopped before each of its SQL statements in turn while the other runs. About 750 orders. |
+| `races` | Two requests at the same moment end as if one had come after the other. | Dew and XP paid twice or lost, a task that stays open, an error page. | 19 pairs of requests on the real handlers and a real Postgres. One request is stopped before each of its SQL statements in turn while the other runs. About 800 orders. |
 | `isolation` | No request shows or changes another user's data. | Somebody reads or edits a stranger's tasks. | 86 requests over every route of the app's own router. It searches each answer for the other user's data and compares the whole database before and after. |
 | `recurrence` | The next occurrence of a repeating task is after today, on the right step, with its deadline gap. | Rent or medicine shows up on the wrong day. | 119,280 cases: start days from 25 December to 4 March of a leap year, all units, six intervals, done early or late. |
 | `model` | Rewards stay right and nothing deadlocks, with four requests at once. | Same as `races`. | Every order of two completions of one task, one Undo and one friend reaching the shared goal. `today.cfg` lists the promises checked. |
@@ -31,7 +31,7 @@ What it does not cover: three or more real requests at once, a request stopped t
 | Changed code | Part |
 | --- | --- |
 | `CompleteTaskHandler`, `ReopenTaskHandler`, `DeleteTaskHandler`, `ContinueSeries`, `GatherTaskDew`, `AdvanceGoals`, `RevealClues`, `CollectSpecies`, `AchievementCheck`, `Player`, `Task::claimReward()` and `forfeitReward()` | `races`, `model` |
-| `lockedOf()` of `DoctrinePlayerRepository` and `DoctrineGreenhouseRepository`, `lockedOpenOf()` of `DoctrineSharedGoalRepository`, `openLockedOf()` of `DoctrineInvestigationRepository`, `DoctrineAtomicChange` | `races`, `model` |
+| `lockedOf()` of `DoctrinePlayerRepository` and `DoctrineGreenhouseRepository`, `lockedOpenOf()` of `DoctrineSharedGoalRepository`, `openLockedOf()` of `DoctrineInvestigationRepository`, `lockedWithSecret()` of `DoctrineFriendInviteRepository`, `DoctrineAtomicChange` | `races`, `model` |
 | `UpgradeFacilityHandler`, `LaunchExpeditionHandler`, `PlantMossHandler`, `TakeNotesHandler`, `AccuseHandler`, `AcceptInviteHandler` | `races` |
 | any controller or route, `OwnerScope`, any Doctrine repository or `*Queries` | `isolation` |
 | `Recurrence`, `Task::nextOccurrence()` | `recurrence` |
@@ -46,11 +46,9 @@ Move that commit only after you have read that diff and checked that the scenari
 
 ## Known bugs
 
-All of them happen on the real code.
+None.
 
-- **R7** Two people accept the same invite link at once: both become friends. Breaks F2 of `docs/business/social.md`. `AcceptInviteHandler` reads the invite without a lock.
-
-When you fix one, the run says FAIL with "right in every order now". Take it off: the `known` line of the scenario in `checks/races.php` or `KNOWN` in `checks/recurrence.php`. Then delete it here.
+When a part finds a bug that is left unfixed, list it here and mark it: a `known` line on the scenario in `checks/races.php`, or `KNOWN` in `checks/recurrence.php`. Once it is fixed, the run says FAIL with "right in every order now": take both off.
 
 ## Reading a FAIL
 
@@ -75,6 +73,7 @@ Before you trust a change to a check, break the real code once, see FAIL, and pu
 | no lock in `lockedOf()` | facility upgraded twice, expeditions, and more |
 | no lock in `lockedOpenOf()` | two friends complete the last task of a shared goal |
 | no lock in `openLockedOf()` | case notes saved while the case is solved |
+| no lock on the invite (`lockedWithSecret()`) | two people accept the same invite, one person accepts it twice |
 | `OwnerScope::findOneBy()` without the owner, `DoctrineTaskQueries` without `restrict()` | `isolation` |
 | `<` for `<=`, a fixed gap, weeks of eight days in the recurrence code | `recurrence` |
 

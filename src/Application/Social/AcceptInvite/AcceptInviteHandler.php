@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Social\AcceptInvite;
 
+use App\Application\AtomicChange;
 use App\Application\Identity\CurrentUser;
 use App\Application\Social\FriendCard;
 use App\Application\Social\FriendView;
@@ -21,6 +22,7 @@ final readonly class AcceptInviteHandler
         private FriendshipRepository $friendships,
         private CurrentUser $currentUser,
         private ClockInterface $clock,
+        private AtomicChange $atomicChange,
         private Transaction $transaction,
         private FriendCard $card,
     ) {
@@ -30,15 +32,19 @@ final readonly class AcceptInviteHandler
     {
         $me = $this->currentUser->get();
         $now = $this->clock->now();
-        $invite = $this->invites->withSecret($token);
-        $invite->check($me, $now);
-        if (null !== $this->friendships->between($me, $invite->inviter())) {
-            throw new AlreadyFriends($invite->inviter()->displayName());
-        }
-        $invite->accept($me, $now);
-        $friendship = Friendship::between($me, $invite->inviter(), $now);
-        $this->friendships->add($friendship);
-        $this->transaction->commit();
+        $friendship = $this->atomicChange->apply(function () use ($token, $me, $now): Friendship {
+            $invite = $this->invites->lockedWithSecret($token);
+            $invite->check($me, $now);
+            if (null !== $this->friendships->between($me, $invite->inviter())) {
+                throw new AlreadyFriends($invite->inviter()->displayName());
+            }
+            $invite->accept($me, $now);
+            $friendship = Friendship::between($me, $invite->inviter(), $now);
+            $this->friendships->add($friendship);
+            $this->transaction->commit();
+
+            return $friendship;
+        });
 
         return ($this->card)($friendship, $me);
     }
