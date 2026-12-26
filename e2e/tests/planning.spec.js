@@ -1,5 +1,6 @@
 import { expect, test } from './support/test.js';
 import { row, signIn, unique } from './support/session.js';
+import { freshAccount } from './support/adhd.js';
 
 test.beforeEach(async ({ page }) => {
     await signIn(page);
@@ -109,6 +110,45 @@ test('a date picked on the calendar plans the task', async ({ page }) => {
     await page.getByRole('button', { name: 'Next month' }).click();
     await page.locator('.plan-menu__calendar .calendar__day:not([data-outside-view])', { hasText: /^15$/ }).click();
     await expect(row(page, task)).toHaveCount(0);
+});
+
+test('the plan menu of a mid-height row stays on screen with its calendar open', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await freshAccount(page);
+    const titles = Array.from({ length: 10 }, (_, index) => `Errand ${index}`);
+    for (const title of titles) {
+        expect((await page.request.post('/api/tasks', { data: { title } })).ok()).toBeTruthy();
+    }
+    await page.goto('/inbox');
+    await expect(row(page, titles[9])).toBeVisible();
+    const distances = await page.locator('.shell__main .task-row').evaluateAll((rows) => rows.map((element) => {
+        const box = element.getBoundingClientRect();
+        return Math.abs(box.y + box.height / 2 - window.innerHeight / 2);
+    }));
+    const middle = page.locator('.shell__main .task-row').nth(distances.indexOf(Math.min(...distances)));
+
+    await middle.getByRole('button', { name: 'Plan' }).click();
+    await page.getByRole('button', { name: 'Pick a date' }).click();
+    const menu = page.locator('.plan-menu');
+    await expect(menu.locator('.calendar__day').first()).toBeVisible();
+    await expect(menu).toBeInViewport({ ratio: 1 });
+
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await middle.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await middle.getByRole('button', { name: 'Plan' }).click();
+    await page.getByRole('button', { name: 'Pick a date' }).click();
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    for (const target of [
+        menu.getByRole('button', { name: /^Today/ }),
+        menu.getByRole('button', { name: 'Next month' }),
+        menu.locator('.calendar__day').last(),
+        menu.getByRole('button', { name: 'Not planned' }),
+    ]) {
+        await target.scrollIntoViewIfNeeded();
+        await expect(target).toBeInViewport({ ratio: 1 });
+    }
 });
 
 test('keyboard shortcut t brings a task back to today', async ({ page }) => {

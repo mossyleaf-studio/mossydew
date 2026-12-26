@@ -76,6 +76,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
     animation: pop-in var(--transition);
 }
 
+.popover--bounded { max-height: calc(100dvh - 1rem); overflow-y: auto; overscroll-behavior: contain; }
+.popover--bounded > * { flex-shrink: 0; }
+
 .popover__item {
     display: flex;
     align-items: center;
