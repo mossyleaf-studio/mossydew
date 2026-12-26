@@ -29,4 +29,8 @@ defineExpose({ title: heading });
 .page-header__subtitle { color: var(--color-muted); overflow-wrap: anywhere; }
 .page-header__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-1); }
 .page-header__actions:empty { display: none; }
+
+@media (max-width: 48rem) {
+    .page-header__actions:not(:has(> :not([data-wide-only]))) { display: none; }
+}
 </style>

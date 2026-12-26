@@ -63,7 +63,7 @@ function sortNow() {
 </script>
 
 <template>
-    <BaseButton v-if="header || !selection.selecting.value" :variant="header ? 'secondary' : 'primary'" :class="['brain-dump', header ? 'brain-dump--header' : 'brain-dump--floating']" :data-test="header ? undefined : 'brain-dump'" @click="open = true">
+    <BaseButton v-if="header || !selection.selecting.value" :variant="header ? 'secondary' : 'primary'" :class="['brain-dump', header ? 'brain-dump--header' : 'brain-dump--floating']" :data-test="header ? undefined : 'brain-dump'" :data-wide-only="header || undefined" @click="open = true">
         <Brain :size="header ? '1rem' : '1.25rem'" aria-hidden="true" />{{ t('inbox.brainDump.button') }}
     </BaseButton>
     <BaseModal v-model:open="open" :title="t('inbox.brainDump.title')" :locked="saving">

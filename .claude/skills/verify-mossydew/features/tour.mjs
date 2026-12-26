@@ -132,6 +132,21 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await expect(page).toHaveURL(`${base}/inbox`);
     });
 
+    await step('brain-dump-without-adhd', async () => {
+        await go('/');
+        await main.getByRole('button', { name: 'Brain dump' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Brain dump' });
+        await dialog.getByLabel('Your thoughts').fill('Oil the gate\nRing the bank');
+        await dialog.getByRole('button', { name: 'Save 2 thoughts' }).click();
+        await dialog.getByRole('button', { name: 'Sort them now' }).click();
+        await expect(page).toHaveURL(`${base}/inbox/sort`);
+        for (const progress of ['1 of 2', '2 of 2']) {
+            await expect(page.getByTestId('sort-progress')).toHaveText(progress);
+            await page.getByRole('button', { name: /^Someday/ }).click();
+        }
+        await expect(page.getByText('All sorted', { exact: true })).toBeVisible();
+    });
+
     await step('task-row-parts', async () => {
         await go('/');
         const r = row('Water the ferns');
@@ -368,7 +383,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await toggle.click();
         await saved;
         const dialog = page.getByRole('dialog', { name: 'ADHD mode is on' });
-        for (const lead of ['Next up', 'Focus', 'Brain dump', 'A lighter day', 'No guilt']) await expect(dialog.getByText(lead, { exact: true })).toBeVisible();
+        for (const lead of ['Next up', 'Focus', 'A lighter day', 'No guilt']) await expect(dialog.getByText(lead, { exact: true })).toBeVisible();
         await dialog.getByRole('button', { name: 'Got it' }).click();
         await expect(main.getByRole('button', { name: 'What ADHD mode changes' })).toBeVisible();
         await main.getByRole('button', { name: 'What ADHD mode changes' }).click();

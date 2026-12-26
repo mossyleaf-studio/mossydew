@@ -179,7 +179,7 @@ watch(freshRunning, (running) => {
 
 <template>
     <div class="page">
-        <PageHeader ref="header" :title="t('today.title')" :subtitle="subtitle"><SelectToggle :available="selectable" /><LowEnergyChip v-if="calm" v-model="lowEnergy" /><BrainDumpButton v-if="adhdMode" header /></PageHeader>
+        <PageHeader ref="header" :title="t('today.title')" :subtitle="subtitle"><SelectToggle :available="selectable" /><LowEnergyChip v-if="calm" v-model="lowEnergy" /><BrainDumpButton header /></PageHeader>
         <p v-if="calm" aria-live="polite" :class="['today__low-energy', { 'visually-hidden': !lowEnergy }]">{{ lowEnergy ? t('today.lowEnergy.line') : '' }}</p>
         <template v-if="card">
             <NextUpCard ref="nextUp" :entry="card" :timer="running?.timer ?? null" :now="now" :today="view.date" :listed="listed" :swappable="view.next.length > 1" @swap="choose(swapTo(view.next, entry.task.id))" />
@@ -230,7 +230,7 @@ watch(freshRunning, (running) => {
             </PageSection>
             <FreshStartSheet v-if="adhdMode" v-model:open="freshStart" v-model:running="freshRunning" :tasks="view.earlier" @close-auto-focus="placeFocus" />
         </template>
-        <BrainDumpButton v-if="adhdMode" />
+        <BrainDumpButton />
     </div>
 </template>
 

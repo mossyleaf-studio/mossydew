@@ -35,7 +35,7 @@ test('ADHD mode is off until switched on in Settings and stays as chosen after a
     await expect(html).not.toHaveAttribute('data-adhd');
 });
 
-const HINT = 'Next up, a Focus screen, Brain dump, a lighter day and no guilt for what slipped.';
+const HINT = 'Next up, a Focus screen, a lighter day and no guilt for what slipped.';
 const intro = (page, name = 'ADHD mode is on') => page.getByRole('dialog', { name });
 const gotIt = (page) => intro(page).getByRole('button', { name: 'Got it' });
 const modeSaved = (page) => page.waitForResponse((response) => response.url().endsWith('/api/me/adhd-mode'));
@@ -54,7 +54,7 @@ test.describe('ADHD mode intro (AD16)', () => {
         await toggle.click();
         const dialog = intro(page);
         await expect(dialog).toBeVisible();
-        for (const lead of ['Next up', 'Focus', 'Brain dump', 'A lighter day', 'No guilt']) await expect(dialog.locator('strong', { hasText: new RegExp(`^${lead}$`) })).toBeVisible();
+        for (const lead of ['Next up', 'Focus', 'A lighter day', 'No guilt']) await expect(dialog.locator('strong', { hasText: new RegExp(`^${lead}$`) })).toBeVisible();
         await expect(dialog).toContainText('Today and the home-screen widget start with one task to do now.');
         await expect(dialog).toContainText('Rows and buttons are bigger for touch. Switch it off here and everything goes back to how it was.');
         await expect(gotIt(page)).toBeFocused();
