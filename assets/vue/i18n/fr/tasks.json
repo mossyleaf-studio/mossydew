@@ -50,7 +50,9 @@
         "matrix": "Quadrant de la matrice",
         "delete": "Supprimer la tâche",
         "deleteMessage": "« {title} » sera supprimée. L’XP déjà gagnée est conservée.",
-        "repeat": "Répéter"
+        "repeat": "Répéter",
+        "save": "Enregistrer les modifications",
+        "deleteShort": "Supprimer"
     },
     "repeat": {
         "never": "Jamais",

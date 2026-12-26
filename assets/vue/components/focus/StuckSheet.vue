@@ -109,11 +109,6 @@ async function plan(when) {
             <template v-else-if="view === 'scary'">
                 <p ref="lead" tabindex="-1" class="stuck-sheet__lead stuck-sheet__reframe">{{ t('focus.stuck.reframe') }}</p>
                 <p class="stuck-sheet__muted">{{ t('focus.stuck.fine') }}</p>
-                <div class="stuck-sheet__actions">
-                    <BaseButton @click="smallest">{{ t(splittable ? 'focus.stuck.smallest' : 'focus.stuck.fiveMinutes') }}</BaseButton>
-                    <BaseButton variant="secondary" @click="stop">{{ t('focus.stuck.stop') }}</BaseButton>
-                    <BaseButton variant="ghost" @click="back">{{ t('focus.stuck.back') }}</BaseButton>
-                </div>
             </template>
             <template v-else>
                 <p ref="lead" tabindex="-1" class="stuck-sheet__lead">{{ t('focus.stuck.when', { title: whole.title }) }}</p>
@@ -124,25 +119,24 @@ async function plan(when) {
                         <span v-if="planning === when" class="spinner" aria-hidden="true" />
                     </button>
                 </div>
-                <BaseButton variant="ghost" :disabled="planning !== null" @click="back">{{ t('focus.stuck.back') }}</BaseButton>
             </template>
         </div>
+        <template v-if="view !== 'options'" #footer>
+            <BaseButton variant="ghost" :disabled="planning !== null" @click="back">{{ t('focus.stuck.back') }}</BaseButton>
+            <template v-if="view === 'scary'">
+                <BaseButton variant="secondary" @click="stop">{{ t('focus.stuck.stop') }}</BaseButton>
+                <BaseButton @click="smallest">{{ t(splittable ? 'focus.stuck.smallest' : 'focus.stuck.fiveMinutes') }}</BaseButton>
+            </template>
+        </template>
     </BaseModal>
 </template>
 
 <style scoped>
 .stuck-sheet { display: flex; flex-direction: column; gap: var(--space-3); }
-.stuck-sheet :deep(.button) { min-height: 2.75rem; }
 .stuck-sheet__muted { margin: 0; color: var(--color-muted); }
 .stuck-sheet__options { display: flex; flex-direction: column; gap: var(--space-2); }
 .stuck-sheet__lead { margin: 0; color: var(--color-ink); overflow-wrap: anywhere; }
 .stuck-sheet__lead:focus { outline: none; }
 .stuck-sheet__reframe { font-size: 1.25rem; }
-.stuck-sheet__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.stuck-sheet__actions :deep(.button) { flex: 1 1 auto; }
 .stuck-sheet__choice { flex-direction: row; align-items: center; justify-content: space-between; }
-
-@media (max-width: 30rem) {
-    .stuck-sheet__actions { flex-direction: column; }
-}
 </style>

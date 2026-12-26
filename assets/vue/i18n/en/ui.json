@@ -12,5 +12,11 @@
     "toast": {
         "label": "Notifications",
         "undo": "Undo"
+    },
+    "unsaved": {
+        "title": "Leave without saving?",
+        "message": "What you typed in “{name}” will be lost.",
+        "keep": "Keep editing",
+        "discard": "Discard changes"
     }
 }

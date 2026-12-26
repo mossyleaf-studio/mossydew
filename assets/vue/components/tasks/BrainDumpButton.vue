@@ -5,9 +5,10 @@ const draft = ref('');
 </script>
 
 <script setup>
-import { computed, nextTick, watch } from 'vue';
+import { computed, nextTick, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import { DialogClose } from 'reka-ui';
 import { Brain } from '../../icons.js';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
@@ -27,6 +28,7 @@ const saving = ref(false);
 const error = ref(null);
 const saved = ref(null);
 const sortNowButton = ref(null);
+const formId = useId();
 
 const count = computed(() => draft.value.split(/\r\n|\r|\n/).filter((line) => line.trim() !== '').length);
 
@@ -65,14 +67,8 @@ function sortNow() {
         <Brain :size="header ? '1rem' : '1.25rem'" aria-hidden="true" />{{ t('inbox.brainDump.button') }}
     </BaseButton>
     <BaseModal v-model:open="open" :title="t('inbox.brainDump.title')" :locked="saving">
-        <template v-if="saved">
-            <p>{{ t('inbox.brainDump.saved', saved.length) }}</p>
-            <div class="brain-dump__options">
-                <BaseButton ref="sortNowButton" @click="sortNow">{{ t('inbox.brainDump.sortNow', saved.length) }}</BaseButton>
-                <BaseButton variant="secondary" @click="open = false">{{ t('inbox.brainDump.later') }}</BaseButton>
-            </div>
-        </template>
-        <form v-else class="brain-dump__form" @submit.prevent="save">
+        <p v-if="saved">{{ t('inbox.brainDump.saved', saved.length) }}</p>
+        <form v-else :id="formId" class="brain-dump__form" @submit.prevent="save">
             <p class="brain-dump__intro">{{ t('inbox.brainDump.intro') }}</p>
             <textarea
                 v-model="draft"
@@ -88,8 +84,17 @@ function sortNow() {
                 @keydown.enter.ctrl.prevent="save"
             />
             <FieldError v-if="error">{{ error }}</FieldError>
-            <BaseButton type="submit" class="brain-dump__save" :disabled="!count" :loading="saving">{{ t('inbox.brainDump.save', count) }}</BaseButton>
         </form>
+        <template #footer>
+            <template v-if="saved">
+                <BaseButton variant="secondary" @click="open = false">{{ t('inbox.brainDump.later') }}</BaseButton>
+                <BaseButton ref="sortNowButton" @click="sortNow">{{ t('inbox.brainDump.sortNow', saved.length) }}</BaseButton>
+            </template>
+            <template v-else>
+                <DialogClose as-child><BaseButton variant="ghost" :disabled="saving">{{ t('common.cancel') }}</BaseButton></DialogClose>
+                <BaseButton type="submit" :form="formId" :disabled="!count" :loading="saving">{{ t('inbox.brainDump.save', count) }}</BaseButton>
+            </template>
+        </template>
     </BaseModal>
 </template>
 
@@ -108,10 +113,9 @@ function sortNow() {
 .brain-dump--floating.button:active:not([aria-disabled="true"]) { transform: scale(0.97); box-shadow: var(--shadow); }
 .brain-dump--floating.button:focus-visible { outline: none; box-shadow: var(--shadow), var(--focus-ring); }
 .brain-dump--header.button { min-height: 2.75rem; }
-.brain-dump__form, .brain-dump__options { display: flex; flex-direction: column; gap: var(--space-3); }
+.brain-dump__form { display: flex; flex-direction: column; gap: var(--space-3); }
 .brain-dump__intro { color: var(--color-muted); }
 .brain-dump__text { min-height: 14rem; font-size: 1.125rem; resize: vertical; }
-.brain-dump__save.button, .brain-dump__options :deep(.button) { min-height: 3.5rem; }
 
 @media (max-width: 48rem) {
     .brain-dump--floating.button { bottom: calc(5rem + env(safe-area-inset-bottom)); }

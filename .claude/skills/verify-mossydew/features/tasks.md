@@ -10,7 +10,8 @@ One task row is drawn the same way on every list. It carries the drop check, the
 - `row-sun` `Add to today` / `Remove from today`.
 - `row-plan` button `Plan`: `Today`, `Tomorrow`, `Next week`, `Pick a date` (calendar), `Not planned`.
 - `row-menu` button `More actions for “<title>”`: `Edit`, `Add a subtask`, `Make it a standalone task` (subtasks), `Select` / `Deselect`, and the Matrix radios Water, Plant, Trim, Compost, Unsorted. In ADHD mode also `Focus`, `Make it smaller`, `Make it a subtask of…`.
-- `editor` dialog `Edit task`: `Title`, `Notes`, `Project`, `Deadline` (date picker with `Clear the date`), `Subtasks` checklist with `New subtask`, `Repeat` (number and unit day, week, month, year, or `Never`), `Matrix quadrant`, `Duration` chips (ADHD mode), `Delete task` (confirm), `Cancel`, `Save`.
+- `popin` every pop-in: fixed header (close button, the saved task or project name after `Edit task`, `Edit project`, `Make it smaller`) and fixed footer, only the body scrolls; a bottom sheet on a phone. Closing a changed form asks `Leave without saving?` with `Keep editing` and `Discard changes`. Editor footer: `Delete task` (`Delete` on a phone), `Cancel`, `Save changes`.
+- `editor` dialog `Edit task`: `Title`, `Notes`, `Project`, `Deadline` (date picker with `Clear the date`), `Subtasks` checklist with `New subtask`, `Repeat` (number and unit day, week, month, year, or `Never`), `Matrix quadrant`, `Duration` chips (ADHD mode), `Delete task` (confirm), `Cancel`, `Save changes`.
 - `subtasks` inline `Add a subtask` under a row, folding with the chip (`Hide/Show the subtasks of “<title>”`), left and right arrows. Each subtask earns its own reward; the parent completes when the last one is done.
 - `subtask-move` dialog `Move the subtasks too?` with `Move them too` / `Leave them` when moving a task that has open subtasks.
 - `nest-by-drag` dragging a row onto another makes it a subtask.
