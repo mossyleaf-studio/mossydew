@@ -3,5 +3,6 @@
     "save": "Enregistrer",
     "close": "Fermer",
     "choose": "Choisir…",
-    "error": "Une erreur est survenue. Réessayez."
+    "error": "Une erreur est survenue. Réessayez.",
+    "copyFailed": "Copie impossible. Sélectionnez le texte et copiez-le vous-même."
 }

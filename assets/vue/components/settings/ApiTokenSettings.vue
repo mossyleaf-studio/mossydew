@@ -5,6 +5,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import FormField from '../ui/FormField.vue';
 import { useApi } from '../../composables/useApi.js';
+import { useClipboard } from '../../composables/useClipboard.js';
 import { useToast } from '../../composables/useToast.js';
 import { intlLocale } from '../../i18n/locale.js';
 
@@ -13,6 +14,7 @@ const URL = '/api/tokens';
 const { t } = useI18n();
 const api = useApi();
 const toast = useToast();
+const { copy } = useClipboard();
 const tokens = ref(null);
 const created = ref(null);
 const name = ref('');
@@ -49,11 +51,6 @@ async function revoke(token) {
         toast.error(failure.message);
     }
 }
-
-async function copy(value) {
-    await navigator.clipboard.writeText(value);
-    toast.success(t('settings.api.copied'));
-}
 </script>
 
 <template>
@@ -70,7 +67,7 @@ async function copy(value) {
         <div v-if="created" class="api-tokens__secret">
             <span class="api-tokens__since">{{ t('settings.api.token', { name: created.apiToken.name }) }}</span>
             <code>{{ created.token }}</code>
-            <BaseButton variant="secondary" @click="copy(created.token)">{{ t('settings.api.copy') }}</BaseButton>
+            <BaseButton variant="secondary" @click="copy(created.token, t('settings.api.copied'))">{{ t('settings.api.copy') }}</BaseButton>
             <span class="api-tokens__since">{{ t('settings.api.once') }}</span>
         </div>
         <form class="api-tokens__form" @submit.prevent="create">

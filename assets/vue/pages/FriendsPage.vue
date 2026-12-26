@@ -9,12 +9,14 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
 import { useApi } from '../composables/useApi.js';
+import { useClipboard } from '../composables/useClipboard.js';
 import { useDates } from '../composables/useDates.js';
 import { useToast } from '../composables/useToast.js';
 
 const { t } = useI18n();
 const api = useApi();
 const toast = useToast();
+const { copy } = useClipboard();
 const page = ref(null);
 const invite = ref(null);
 const goalOpen = ref(false);
@@ -28,11 +30,6 @@ async function createInvite() {
     } catch (error) {
         toast.error(error.message);
     }
-}
-
-async function copyInvite() {
-    await navigator.clipboard.writeText(invite.value);
-    toast.success(t('friends.copied'));
 }
 
 async function leave(goal) {
@@ -61,7 +58,7 @@ async function remove(friend) {
             <p class="friends__intro">{{ t('friends.invite.intro') }}</p>
             <div v-if="invite" class="friends__invite">
                 <code>{{ invite }}</code>
-                <BaseButton variant="secondary" @click="copyInvite">{{ t('friends.invite.copy') }}</BaseButton>
+                <BaseButton variant="secondary" @click="copy(invite, t('friends.copied'))">{{ t('friends.invite.copy') }}</BaseButton>
             </div>
             <div v-else><BaseButton @click="createInvite">{{ t('friends.invite.create') }}</BaseButton></div>
         </PageSection>
