@@ -53,10 +53,10 @@ describe('useDates', () => {
 
     it('follows a zone chosen afterwards, days and clock times', async () => {
         const dates = await open({ timezone: 'America/New_York' }, '2026-12-26T20:00:00Z');
-        const { timezone } = await import('./useTimezone.js');
+        const { savedTimezone } = await import('./useTimezone.js');
         const before = dates.time(new Date());
 
-        timezone.value = 'Asia/Tokyo';
+        savedTimezone.value = 'Asia/Tokyo';
 
         expect(dates.today.value).toBe('2026-12-27');
         expect(dates.time(new Date())).not.toBe(before);

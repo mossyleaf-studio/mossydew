@@ -42,6 +42,13 @@ final class UserTest extends TestCase
         $user->moveTo('Mars/Olympus');
     }
 
+    public function testAnOldTimezoneNameKeepsTheDayOfItsCurrentName(): void
+    {
+        $lateEvening = new \DateTimeImmutable('2026-12-31 18:45 UTC');
+
+        self::assertEquals($this->user(timezone: 'Asia/Kolkata')->today($lateEvening), $this->user(timezone: 'Asia/Calcutta')->today($lateEvening));
+    }
+
     public function testDisplayNameIsRequired(): void
     {
         $this->expectExceptionObject(new EmptyDisplayName());
