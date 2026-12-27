@@ -174,7 +174,8 @@ function ownStack() {
 }
 
 function underLock() {
-    const r = spawnSync('lockf', ['-k', '-t', '0', lock, process.execPath, fileURLToPath(import.meta.url), cmd, ...args], { stdio: 'inherit', env: { ...process.env, VERIFY_LOCKED: project } });
+    process.on('SIGINT', () => {});
+    const r = spawnSync('lockf', ['-s', '-k', '-t', '0', lock, process.execPath, fileURLToPath(import.meta.url), cmd, ...args], { stdio: 'inherit', env: { ...process.env, VERIFY_LOCKED: project } });
     if (r.error) console.error(r.error.message);
     if (r.status === 75) {
         const holder = existsSync(`${lock}.folder`) ? readFileSync(`${lock}.folder`, 'utf8') : 'an unknown folder';
