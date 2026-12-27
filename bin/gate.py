@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 import hashlib
 import json
+import posixpath
+import re
 import subprocess
 import sys
 import time
@@ -15,6 +17,11 @@ INVARIANTS = ".claude/skills/verify-mossydew-invariants/"
 COVERED = ["src/*", "config/*", "migrations/*", INVARIANTS + "*"]
 INVARIANTS_READ = ci_plan.APP + [".env", ".env.test", INVARIANTS + "*"]
 INVARIANTS_COMMAND = ["sh", "-c", "exec lockf -k -t 1800 ${TMPDIR:-/tmp}/ticket-verify-mossydew.lock %srun" % INVARIANTS]
+SPECS = ["e2e/tests/*.spec.js"]
+LAYOUT_SPEC = "e2e/tests/layout.spec.js"
+FRONT = ("assets/", "templates/")
+EVERY_SPEC_NEEDS = ["fixtures/*", ".env.test", "tests/Support/EndToEnd*.php", "tests/Support/FakeAccounts.php"]
+RELATIVE_PATH = re.compile(r"""['"](\.\.?/[^'"\n]+)['"]""")
 
 
 def git(*args):
@@ -36,17 +43,51 @@ def is_unit_test(path):
     return path.startswith("assets/") and ".test." in path
 
 
-def steps(changed, checks, after, extra):
+def users_of(path, root):
+    references = {}
+    for file in root.glob("e2e/tests/**/*.js"):
+        name = file.relative_to(root).as_posix()
+        for target in RELATIVE_PATH.findall(file.read_text()):
+            references.setdefault(posixpath.normpath(posixpath.join(posixpath.dirname(name), target)), set()).add(name)
+    found, left = set(), [path]
+    while left:
+        new = references.get(left.pop(), set()) - found
+        found |= new
+        left += new
+    return found
+
+
+def browser_specs(changed, known, root):
+    if not changed or any(ci_plan.matches(path, EVERY_SPEC_NEEDS) or not ci_plan.matches(path, known) for path in changed):
+        return None
+    specs = set()
+    for path in changed:
+        if ci_plan.matches(path, SPECS):
+            specs.add(path)
+        elif path.startswith("e2e/"):
+            users = {user for user in users_of(path, root) if ci_plan.matches(user, SPECS)}
+            if not users:
+                return None
+            specs |= users
+        elif path.startswith(FRONT) and not is_unit_test(path):
+            specs.add(LAYOUT_SPEC)
+    return sorted(spec for spec in specs if (root / spec).is_file())
+
+
+def steps(changed, checks, after, extra, root=Path(".")):
     planned = ci_plan.plan(checks, changed, extra)
     names = ["rules"] + [job["id"] for job in planned["jobs"].values()]
-    served = [path for path in changed if not is_unit_test(path)]
-    if not changed or served and ci_plan.plan([], served, extra)["e2e"]:
-        names.append("e2e")
     known = [glob for globs in ci_plan.READS.values() for glob in globs] + ci_plan.READ_BY_NO_TOOL
+    commands = {"invariants": INVARIANTS_COMMAND}
+    specs = browser_specs(changed, known, root)
+    if specs is None or specs:
+        names.append("e2e")
+    if specs:
+        commands["e2e"] = ["make", "e2e", "PLAYWRIGHT_ARGS=" + " ".join(spec.removeprefix("e2e/") for spec in specs)]
     if any(ci_plan.matches(path, COVERED) or not ci_plan.matches(path, known) for path in changed):
         names.append("invariants")
     last = [(name, ["make", name], tuple(names)) for name in after if "crap" in names]
-    return [(name, INVARIANTS_COMMAND if name == "invariants" else ["make", name], ()) for name in names] + last
+    return [(name, commands.get(name, ["make", name]), ()) for name in names] + last
 
 
 def fingerprints(planned, files, extra, around):
@@ -73,6 +114,17 @@ def surroundings(base):
 def left_to_run(planned, prints, passed):
     left = {name for name, _, _ in planned if passed.get(name) != prints[name]}
     return [(name, command, tuple(needed for needed in after if needed in left)) for name, command, after in planned if name in left]
+
+
+def browser_report(planned, left, changed, extra):
+    if any(name == "e2e" for name, _, _ in left):
+        command = next(command for name, command, _ in left if name == "e2e")
+        if len(command) == 2:
+            return "e2e runs all the browser specs"
+        return "e2e runs %s (CI runs the rest)" % command[2].removeprefix("PLAYWRIGHT_ARGS=")
+    if all(name != "e2e" for name, _, _ in planned) and ci_plan.plan([], changed, extra)["e2e"]:
+        return "no browser test here, the pull request's CI runs them"
+    return None
 
 
 def run(step):
@@ -117,6 +169,9 @@ def main(base):
     print("%d files changed since %s" % (len(changed), base), flush=True)
     for name in [name for name, _, _ in planned if name not in names]:
         print("%-11s ok       0s  (passed before on the same files)" % name, flush=True)
+    report = browser_report(planned, left, changed, extra)
+    if report:
+        print(report, flush=True)
     if set(names) - {"rules"} and not prepare():
         print("make gate: FAILED (prepare)")
         return 1
