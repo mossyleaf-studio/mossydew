@@ -40,6 +40,8 @@ final class PublicApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         $client->jsonRequest('POST', '/api/tokens', ['name' => '  ']);
         self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('POST', '/api/tokens', ['name' => "\u{00A0}"]);
+        self::assertResponseStatusCodeSame(422);
 
         $client->jsonRequest('GET', '/api/tokens');
         self::assertSame(['MossyTrunk', 'Script'], array_column(self::body($client), 'name'));

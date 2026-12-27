@@ -74,6 +74,9 @@ final class TaskTest extends TestCase
 
         $task->describe('   ');
         self::assertNull($task->notes());
+
+        $task->describe("\u{00A0}\u{3000}");
+        self::assertNull($task->notes());
     }
 
     public function testPlanningAndDeadlineAreDays(): void
