@@ -3,7 +3,7 @@ set -e
 
 if [ "$1" = "frankenphp" ] || [ "${1#-}" != "$1" ]; then
     attempts=0
-    until php bin/console dbal:run-sql -q "SELECT 1" >/dev/null 2>&1; do
+    until SENTRY_DSN= php bin/console dbal:run-sql -q "SELECT 1" >/dev/null 2>&1; do
         attempts=$((attempts + 1))
         if [ "$attempts" -ge 30 ]; then
             echo "Database unreachable, giving up." >&2

@@ -30,6 +30,7 @@ Fill `.env`:
 | `POSTGRES_PASSWORD` | `openssl rand -hex 24` (`POSTGRES_DB` / `POSTGRES_USER` can stay `app`) |
 | `OIDC_CLIENT_SECRET` | Client secret of the `mossydew` application in mossyleaf accounts (`MOSSYDEW_CLIENT_SECRET` in its `.env`) |
 | `ACCOUNTS_URL` | Optional, defaults to `https://accounts.mossyleaf.studio`; the `OIDC_*_URL` endpoints derive from it (override `OIDC_TOKEN_URL`/`OIDC_USERINFO_URL` to reach Authentik through an internal URL) |
+| `SENTRY_DSN` | Optional, empty = error reporting off. The DSN of your Sentry-compatible error tracker (see [Operations](#operations)) |
 
 Never change `APP_SECRET` or `POSTGRES_PASSWORD` after the first start: sessions, remember-me cookies and the database depend on them. Keep a copy of `.env` with your backups.
 
@@ -108,6 +109,8 @@ TAG=<tag> docker compose pull app && TAG=<tag> docker compose up -d
 `latest` is the most recent release; rolling back means starting a previous tag. Migrations only move forward: restore a backup before rolling back across a schema change.
 
 ## Operations
+
+With `SENTRY_DSN` set, a failed request or console command and every log of level `error` or above are sent to the error tracker, with the environment `prod` and the release (`SENTRY_RELEASE`, which `compose.yaml` sets to `TAG`). Refusals the app answers itself are not sent: broken business rules, sign-in and access refusals, values saved twice at the same moment, HTTP errors under 500. An event holds the exception or log message, the stack trace without variable values, and the route or command name; never the user, IP address, address visited, headers, cookies, query string, request body, command line or log context, nor the message of a database or HTTP client exception. The filter is `src/Infrastructure/Monitoring/ErrorEventFilter.php`. Each report is sent before the answer, with a 1 second timeout: a tracker that hangs slows down failing requests only.
 
 ```bash
 docker compose ps
