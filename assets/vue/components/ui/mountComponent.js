@@ -30,7 +30,7 @@ export async function mount(component, props = {}, { slots = {}, path = '/' } = 
     });
     app.use(i18n).use(router).mount(document.body.appendChild(document.createElement('div')));
     apps.push(app);
-    await nextTick();
+    await new Promise((resolve) => setTimeout(resolve, 5));
 
     return state;
 }

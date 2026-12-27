@@ -29,8 +29,8 @@ describe('IconButton', () => {
         expect(onClick).not.toHaveBeenCalled();
     });
 
-    it.each([[true, 'true'], [false, 'false'], [undefined, null]])('says its pressed state when %s', async (pressed, attribute) => {
-        await mount(IconButton, { icon: Plus, label: 'Pin', pressed });
+    it.each([[{ pressed: true }, 'true'], [{ pressed: false }, 'false'], [{}, null]])('says its pressed state when %j', async (props, attribute) => {
+        await mount(IconButton, { icon: Plus, label: 'Pin', ...props });
 
         expect(button('Pin').getAttribute('aria-pressed')).toBe(attribute);
     });
