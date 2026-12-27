@@ -1,0 +1,28 @@
+when@prod:
+    sentry: &sentry
+        dsn: '%env(default::SENTRY_DSN)%'
+        tracing: false
+        options: &options
+            error_types: 'E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR | E_USER_ERROR | E_RECOVERABLE_ERROR'
+            ignore_exceptions: ['Symfony\Component\ErrorHandler\Error\FatalError']
+            max_request_body_size: never
+            max_value_length: 1024
+            http_connect_timeout: 1
+            http_timeout: 1
+            data_collection:
+                user_info: false
+                cookies: { mode: off }
+                http_bodies: []
+                gen_ai: { inputs: false, outputs: false }
+                database_query_data: false
+                queues: false
+                stack_frame_variables: false
+            before_send: App\Infrastructure\Monitoring\ErrorEventFilter
+
+when@test:
+    sentry:
+        <<: *sentry
+        register_error_handler: false
+        options:
+            <<: *options
+            transport: App\Tests\Support\FakeErrorTransport
