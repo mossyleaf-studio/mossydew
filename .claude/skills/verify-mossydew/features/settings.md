@@ -16,7 +16,7 @@ Everything the user chooses for their account: the day's time zone, language, so
 - `api-tokens` `API access`: field `App name`, `Add a token`, the token shown once with `Copy` (toast `Copied.`, or when the browser refuses the copy the error toast `Couldn’t copy. Select the text and copy it yourself.` with the token still on screen), one line per token with `Created <date>`, a muted `Never used` or `Last used <date, time>`, and `Revoke` (confirmed in a dialog `Revoke the token of <name>`); `You already have a token called “<name>”.`
 - `install` `Install MossyDew` button, or the manual hint for Safari, Chrome and Edge; `MossyDew is installed on this device.`
 - `manage-account` link `Manage my mossyleaf account`.
-- `sign-out` button `Sign out`, which also ends the mossyleaf session.
+- `sign-out` button `Sign out`, which also ends the mossyleaf session and clears the account from the device (accounts.md A2b).
 - `credits` link `Credits and licences` opens `/credits`: fonts, icons, libraries, the sound note, and a licence line per moss photo (`Moss photos`). The rail keeps Settings lit.
 
 ## How to get to it (user POV)

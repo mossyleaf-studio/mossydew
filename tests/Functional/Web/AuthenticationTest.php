@@ -175,6 +175,28 @@ final class AuthenticationTest extends WebTestCase
         self::assertResponseRedirects('https://accounts.test/end-session?client_id=mossydew');
     }
 
+    public function testSignedInPagesAndDataAreNeverStoredByTheBrowser(): void
+    {
+        $client = self::createClient();
+        $client->loginUser(SecurityUser::fromUser(self::createUser()));
+
+        foreach (['/', '/inbox', '/api/player', '/api/tasks/inbox'] as $url) {
+            $client->request('GET', $url);
+            self::assertTrue($client->getResponse()->headers->hasCacheControlDirective('no-store'), $url);
+        }
+    }
+
+    public function testThePageNamesItsOwnerWithoutTheEmail(): void
+    {
+        $client = self::createClient();
+        $user = self::createUser();
+        $client->loginUser(SecurityUser::fromUser($user));
+
+        $client->request('GET', '/');
+
+        self::assertSame((string) $user->id(), Json::string(Json::decode((string) $client->getCrawler()->filter('#app-session')->text()), 'id'));
+    }
+
     private function logoutToken(KernelBrowser $client): string
     {
         $client->request('GET', '/settings');
