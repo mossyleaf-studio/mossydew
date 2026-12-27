@@ -1,44 +1,6 @@
 import type { CountTranslate } from '../i18n/index.ts';
 import { columnLetter } from './board.ts';
-
-type ClueKind =
-    | 'in_room'
-    | 'on_furniture'
-    | 'beside_furniture'
-    | 'in_row'
-    | 'in_column'
-    | 'same_room'
-    | 'north_of'
-    | 'west_of'
-    | 'empty_room'
-    | 'room_holds'
-    | 'alone_with_murderer'
-    | 'north_by'
-    | 'west_by'
-    | 'furniture_north'
-    | 'furniture_south'
-    | 'furniture_east'
-    | 'furniture_west'
-    | 'alone'
-    | 'alone_with'
-    | 'grid_corner'
-    | 'room_corner'
-    | 'only_on'
-    | 'room_has'
-    | 'not_beside'
-    | 'someone_on'
-    | 'someone_beside'
-    | 'same_diagonal'
-    | 'room_at_least'
-    | 'north_of_furniture'
-    | 'south_of_furniture'
-    | 'east_of_furniture'
-    | 'west_of_furniture'
-    | 'seat_count'
-    | 'every_room_occupied'
-    | 'room_cap'
-    | 'gender_seated'
-    | 'pairing';
+import type { ClueKind } from './clueKind.ts';
 
 interface Fact {
     kind: ClueKind;
