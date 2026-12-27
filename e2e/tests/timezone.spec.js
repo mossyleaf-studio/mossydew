@@ -33,7 +33,7 @@ test('the day follows a time zone saved in Settings, and only a saved one', asyn
 
     await page.route('**/api/me/timezone', (route) => route.abort());
     await chooseKiritimati(page);
-    await expect(page.getByTestId('toast').filter({ hasText: 'Failed to fetch' })).toBeVisible();
+    await expect(page.getByTestId('toast').filter({ hasText: 'The server could not be reached. Check your connection and try again.' })).toBeVisible();
     await expect(page.getByRole('combobox').filter({ hasText: 'Europe/Paris' })).toBeVisible();
 
     await page.unroute('**/api/me/timezone');

@@ -14,6 +14,7 @@ The frame around every page: the left rail on wide screens, the strip and tab ba
 - `drawer` opened by `Menu`: the same links as the rail, a close button, closes on every route change.
 - `skip-link` `Skip to content`, reachable with Tab.
 - `toasts` at the bottom: message, an action such as `Undo`, a close button.
+- `unreachable` a request with no answer shows `The server could not be reached. Check your connection and try again.` (French in the French app): a toast, or in place under the field or in the dialog (Brain dump, project name, move-into sheet); a friend invitation shows a toast on `Accept` and keeps the button; Focus keeps its own screen with `Try again`; a background refresh shows nothing.
 - `not-found` `Page not found` with `Back to today`.
 - `redirects` `/today` goes to `/`; `/focus/<id>` goes back while ADHD mode is off.
 - `shortcut-n` `n` outside a field focuses the add-a-task field of the page. `Esc` outside a field clears a selection.
@@ -42,6 +43,7 @@ Preconditions: stack up, `verify reset`. The tour (`tour.mjs`) drives all of thi
 - **Phone.** `page.setViewportSize({ width: 390, height: 800 })`, tabs in `.shell__tabs`, drawer is a dialog with a `Close` button.
 - **Not found and redirects.** Visit `/no-such-page`, `/today`, `/focus/<id>`: assert the text, the URL.
 - **Toasts.** `getByTestId('toast')`.
+- **Unreachable.** `page.route('**/api/**', (route) => route.abort())` or `page.context().setOffline(true)`, then make a change.
 - **Sign-in.** The helper's own sign-in goes through the OIDC mock and proves the redirect follows the port. A second account is opened with `session(name, claims)`.
 
 ## Gotchas
