@@ -29,7 +29,7 @@ const subtitle = computed(() => (greenhouse.value
         level: glasshouse.value,
         pots: t('greenhouse.potCount', greenhouse.value.pots.length),
         yield: yieldOf(greenhouse.value.yieldTenths),
-    })
+    }, greenhouse.value.yieldTenths / 10)
     : null));
 
 const busy = ref(false);
