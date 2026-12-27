@@ -132,7 +132,7 @@ final class GreenhouseUseCasesTest extends KernelTestCase
     {
         $this->credit(100);
 
-        self::getContainer()->get(UpgradeFacilityHandler::class)(Facility::Glasshouse);
+        self::getContainer()->get(UpgradeFacilityHandler::class)(Facility::Glasshouse, 2);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
 
         $greenhouse = $this->greenhouse();
@@ -144,7 +144,7 @@ final class GreenhouseUseCasesTest extends KernelTestCase
     {
         $this->expectExceptionObject(new NotEnoughDew(150, 0));
 
-        self::getContainer()->get(UpgradeFacilityHandler::class)(Facility::RainBarrel);
+        self::getContainer()->get(UpgradeFacilityHandler::class)(Facility::RainBarrel, 1);
     }
 
     public function testAnExpeditionFindsANewMossForDew(): void
@@ -201,12 +201,12 @@ final class GreenhouseUseCasesTest extends KernelTestCase
         $this->credit(950);
         $upgrade = self::getContainer()->get(UpgradeFacilityHandler::class);
 
-        $upgrade(Facility::Glasshouse);
-        $upgrade(Facility::Glasshouse);
-        $upgrade(Facility::Glasshouse);
+        $upgrade(Facility::Glasshouse, 2);
+        $upgrade(Facility::Glasshouse, 3);
+        $upgrade(Facility::Glasshouse, 4);
         self::assertSame([], $this->unlocked());
 
-        $upgrade(Facility::Glasshouse);
+        $upgrade(Facility::Glasshouse, 5);
         self::assertSame(['glasshouse_5'], $this->unlocked());
     }
 
@@ -263,7 +263,7 @@ final class GreenhouseUseCasesTest extends KernelTestCase
 
         self::assertTrue($this->locksTheGreenhouse(static fn () => self::getContainer()->get(PlantMossHandler::class)(new PlantMoss(1, 'polytrichum-commune'))));
         self::assertTrue($this->locksTheGreenhouse(static fn () => self::getContainer()->get(UnplantMossHandler::class)(1)));
-        self::assertTrue($this->locksTheGreenhouse(static fn () => self::getContainer()->get(UpgradeFacilityHandler::class)(Facility::Glasshouse)));
+        self::assertTrue($this->locksTheGreenhouse(static fn () => self::getContainer()->get(UpgradeFacilityHandler::class)(Facility::Glasshouse, 2)));
         self::assertTrue($this->locksTheGreenhouse(static fn () => self::getContainer()->get(LaunchExpeditionHandler::class)()));
         self::assertTrue($this->locksTheGreenhouse(static fn () => self::completeTask($task)));
         self::assertFalse($this->locksTheGreenhouse(fn () => $this->greenhouse()));

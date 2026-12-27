@@ -67,10 +67,11 @@ const moving = computed(() => (tasks.value ? open.value.length : project.value?.
 
 async function remove() {
     const { name } = project.value;
+    const moved = moving.value;
     removing.value = true;
     try {
         await projects.remove(props.id);
-        toast.success(t('projects.deleted', { name }));
+        toast.success(t(moved ? 'projects.deletedMoved' : 'projects.deleted', { name }));
         router.push('/');
     } catch (error) {
         removing.value = false;

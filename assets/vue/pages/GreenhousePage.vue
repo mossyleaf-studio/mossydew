@@ -76,9 +76,9 @@ function returnToPot(event) {
     window.setTimeout(() => potTable.value?.focusPot(pot), 0);
 }
 
-async function upgrade(id) {
-    const facility = greenhouse.value.facilities.find((candidate) => candidate.id === id);
-    await act(() => api.post(`/api/greenhouse/facilities/${id}/upgrade`), () => t(`greenhouse.facilities.${id}.upgraded`, { level: facility.level + 1 }));
+async function upgrade(id, level) {
+    const upgraded = await act(() => api.post(`/api/greenhouse/facilities/${id}/upgrade`, { level }), () => t(`greenhouse.facilities.${id}.upgraded`, { level }));
+    if (!upgraded) await api.refreshAll();
     await nextTick();
     facilityTable.value?.focusFacility(id);
 }

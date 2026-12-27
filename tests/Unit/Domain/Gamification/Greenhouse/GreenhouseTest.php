@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Domain\Gamification\Greenhouse;
 
 use App\Domain\Gamification\Exception\FacilityAtMaxLevel;
+use App\Domain\Gamification\Exception\GreenhouseChanged;
 use App\Domain\Gamification\Exception\MossAlreadyPlanted;
 use App\Domain\Gamification\Exception\MossNotCollected;
 use App\Domain\Gamification\Exception\NotEnoughDew;
@@ -17,6 +18,7 @@ use App\Domain\Gamification\Greenhouse\Pot;
 use App\Domain\Gamification\Herbarium\SpeciesCatalog;
 use App\Domain\Gamification\Herbarium\Specimen;
 use App\Domain\Identity\User;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class GreenhouseTest extends TestCase
@@ -134,7 +136,7 @@ final class GreenhouseTest extends TestCase
     {
         $this->greenhouse->receive(new DewGain(80));
 
-        $this->greenhouse->upgrade(Facility::Glasshouse);
+        $this->greenhouse->upgrade(Facility::Glasshouse, 2);
 
         self::assertSame([[1, null], [2, null], [3, null]], $this->pots());
         self::assertSame([0, 2, 80], [$this->greenhouse->dew(), $this->greenhouse->facilities()->glasshouse, $this->greenhouse->dewGathered()]);
@@ -145,10 +147,10 @@ final class GreenhouseTest extends TestCase
         $this->plant(1, self::COMMON);
         $this->greenhouse->receive(new DewGain(280));
 
-        $this->greenhouse->upgrade(Facility::Misters);
+        $this->greenhouse->upgrade(Facility::Misters, 1);
         self::assertSame(22, $this->greenhouse->yieldTenths());
 
-        $this->greenhouse->upgrade(Facility::Misters);
+        $this->greenhouse->upgrade(Facility::Misters, 2);
         self::assertSame(24, $this->greenhouse->yieldTenths());
     }
 
@@ -156,7 +158,7 @@ final class GreenhouseTest extends TestCase
     {
         $this->greenhouse->receive(new DewGain(150));
 
-        $this->greenhouse->upgrade(Facility::RainBarrel);
+        $this->greenhouse->upgrade(Facility::RainBarrel, 1);
 
         self::assertSame(3, $this->greenhouse->wateringMultiplier());
     }
@@ -167,7 +169,7 @@ final class GreenhouseTest extends TestCase
         $this->greenhouse->receive(new DewGain(79));
 
         try {
-            $this->greenhouse->upgrade(Facility::Glasshouse);
+            $this->greenhouse->upgrade(Facility::Glasshouse, 2);
             self::fail('The upgrade should have been refused.');
         } catch (NotEnoughDew $refused) {
             self::assertEquals(new NotEnoughDew(80, 79), $refused);
@@ -181,12 +183,50 @@ final class GreenhouseTest extends TestCase
     {
         $this->greenhouse->receive(new DewGain(10_000));
         foreach (range(1, 4) as $level) {
-            $this->greenhouse->upgrade(Facility::RainBarrel);
+            $this->greenhouse->upgrade(Facility::RainBarrel, $level);
         }
 
         $this->expectExceptionObject(new FacilityAtMaxLevel(Facility::RainBarrel));
 
-        $this->greenhouse->upgrade(Facility::RainBarrel);
+        $this->greenhouse->upgrade(Facility::RainBarrel, 5);
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function levelsThatAreNotTheNext(): iterable
+    {
+        yield 'negative' => [-1];
+        yield 'zero' => [0];
+        yield 'current' => [1];
+        yield 'two ahead' => [3];
+    }
+
+    #[DataProvider('levelsThatAreNotTheNext')]
+    public function testAnUpgradeToAnotherLevelThanTheNextSpendsNothing(int $level): void
+    {
+        $this->greenhouse->receive(new DewGain(1000));
+
+        try {
+            $this->greenhouse->upgrade(Facility::Glasshouse, $level);
+            self::fail('The upgrade should have been refused.');
+        } catch (GreenhouseChanged $refused) {
+            self::assertSame('game.greenhouse_changed', $refused->getMessage());
+        }
+
+        self::assertSame([1000, 1, 2], [$this->greenhouse->dew(), $this->greenhouse->facilities()->glasshouse, \count($this->greenhouse->pots())]);
+    }
+
+    public function testAConfirmedLevelReachedMeanwhileIsAChangeEvenAtTheLastLevel(): void
+    {
+        $this->greenhouse->receive(new DewGain(10_000));
+        foreach (range(1, 4) as $level) {
+            $this->greenhouse->upgrade(Facility::RainBarrel, $level);
+        }
+
+        $this->expectExceptionObject(new GreenhouseChanged());
+
+        $this->greenhouse->upgrade(Facility::RainBarrel, 4);
     }
 
     public function testExpeditionsCostMoreEachTime(): void

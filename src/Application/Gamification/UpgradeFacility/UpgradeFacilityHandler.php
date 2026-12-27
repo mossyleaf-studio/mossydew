@@ -22,10 +22,10 @@ final readonly class UpgradeFacilityHandler
     ) {
     }
 
-    public function __invoke(Facility $facility): void
+    public function __invoke(Facility $facility, int $level): void
     {
-        $this->atomicChange->apply(function () use ($facility): void {
-            $this->greenhouses->lockedOf($this->currentUser->get())->upgrade($facility);
+        $this->atomicChange->apply(function () use ($facility, $level): void {
+            $this->greenhouses->lockedOf($this->currentUser->get())->upgrade($facility, $level);
             $this->transaction->commit();
         });
         ($this->achievements)();

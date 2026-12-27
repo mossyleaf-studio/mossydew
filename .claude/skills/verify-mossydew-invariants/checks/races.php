@@ -240,11 +240,11 @@ $scenarios = [
             return [$by($user, 'token', 'Script'), $by($user, 'token', 'script'), $look($user)];
         },
     ],
-    'a facility upgraded twice with the dew for one' => [
+    'a facility level confirmed twice with the dew for two' => [
         'set' => static function () use ($newUser, $by, $look): array {
-            $user = $newUser(dew: 120);
+            $user = $newUser(dew: 300);
 
-            return [$by($user, 'upgrade', 'misters'), $by($user, 'upgrade', 'misters'), $look($user)];
+            return [$by($user, 'upgrade', 'misters', 1), $by($user, 'upgrade', 'misters', 1), $look($user)];
         },
     ],
     'an expedition while a task is completed' => [

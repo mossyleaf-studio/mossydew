@@ -37,6 +37,7 @@ game:
     unknown_species: 'Cette mousse n’est pas dans l’herbier.'
     not_enough_dew: 'Cela coûte {cost, plural, one {# goutte} other {# gouttes}} et vous en avez {dew, number}.'
     facility_at_max_level: '{facility, select, glasshouse {La verrière est déjà à son plus haut niveau} misters {Les brumisateurs sont déjà à leur plus haut niveau} rain_barrel {Le récupérateur d’eau de pluie est déjà à son plus haut niveau} other {Cette installation est déjà à son plus haut niveau}}.'
+    greenhouse_changed: 'Votre serre a changé : rien n’a été dépensé.'
     unknown_pot: 'Votre serre n’a pas encore de pot {pot}.'
     pot_is_empty: 'Le pot {pot} est déjà vide.'
     moss_not_collected: 'Trouvez cette mousse pour votre herbier avant de la planter.'

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { ArrowRight, CloudDrizzle, CloudRain, Warehouse } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import ConfirmButton from '../ui/ConfirmButton.vue';
@@ -26,15 +26,32 @@ function focusFacility(id) {
 
 defineExpose({ focusFacility });
 
+const asked = ref(null);
+
+async function closed(id) {
+    const last = props.facilities.find((facility) => facility.id === id).cost === null;
+    asked.value = null;
+    if (!last) return;
+    await nextTick();
+    focusFacility(id);
+}
+
 const effect = (id, value) => t(`greenhouse.facilities.${id}.effect`, { n: number(value) }, value);
+
+const offerOf = (facility) => ({
+    id: facility.id,
+    level: facility.level + 1,
+    cost: facility.cost,
+    brings: facility.nextEffect === null ? null : t(`greenhouse.facilities.${facility.id}.brings`, { n: number(facility.nextEffect) }),
+});
 
 const rows = computed(() => props.facilities.map((facility) => ({
     ...facility,
+    offer: asked.value?.id === facility.id ? asked.value : offerOf(facility),
     icon: ICONS[facility.id],
     name: t(`greenhouse.facilities.${facility.id}.name`),
     now: effect(facility.id, facility.effect),
     next: facility.nextEffect === null ? null : effect(facility.id, facility.nextEffect),
-    brings: facility.nextEffect === null ? null : t(`greenhouse.facilities.${facility.id}.brings`, { n: number(facility.nextEffect) }),
     missing: facility.cost === null ? 0 : Math.max(0, facility.cost - props.dew),
 })));
 </script>
@@ -75,18 +92,20 @@ const rows = computed(() => props.facilities.map((facility) => ({
                     </td>
                     <td class="facilities__cost facilities__numeric tabular">{{ facility.cost === null ? '' : dewAmount(facility.cost) }}</td>
                     <td class="facilities__action">
-                        <span v-if="facility.cost === null" class="facilities__max">{{ t('greenhouse.facilities.max') }}</span>
+                        <span v-if="facility.offer.cost === null" class="facilities__max">{{ t('greenhouse.facilities.max') }}</span>
                         <template v-else>
                             <ConfirmButton
                                 :label="t('greenhouse.facilities.upgrade')"
-                                :title="t(`greenhouse.facilities.${facility.id}.upgradeTo`, { level: facility.level + 1 })"
-                                :consequence="`${t('greenhouse.facilities.spent', { amount: dewAmount(facility.cost) }, facility.cost)} · ${facility.brings}`"
+                                :title="t(`greenhouse.facilities.${facility.id}.upgradeTo`, { level: facility.offer.level })"
+                                :consequence="`${t('greenhouse.facilities.spent', { amount: dewAmount(facility.offer.cost) }, facility.offer.cost)} · ${facility.offer.brings}`"
                                 :message="t('greenhouse.facilities.confirm')"
-                                :confirm-label="t('greenhouse.facilities.upgradeFor', { amount: dewAmount(facility.cost) })"
+                                :confirm-label="t('greenhouse.facilities.upgradeFor', { amount: dewAmount(facility.offer.cost) })"
                                 :variant="facility.missing ? 'secondary' : 'primary'"
                                 confirm-variant="primary"
                                 :disabled="busy || facility.missing > 0"
-                                @confirm="emit('upgrade', facility.id)"
+                                @open="asked = offerOf(facility)"
+                                @confirm="emit('upgrade', facility.id, facility.offer.level)"
+                                @close-auto-focus="closed(facility.id)"
                             />
                             <span v-if="facility.missing" class="facilities__short">{{ t('greenhouse.facilities.short', { n: number(facility.missing) }, facility.missing) }}</span>
                         </template>

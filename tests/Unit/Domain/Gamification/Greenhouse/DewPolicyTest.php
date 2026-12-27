@@ -101,7 +101,7 @@ final class DewPolicyTest extends TestCase
         $greenhouse->receive(new DewGain(1_000_000));
         foreach ([[Facility::Glasshouse, max(0, $pots - 2)], [Facility::Misters, $misters], [Facility::RainBarrel, $rainBarrel]] as [$facility, $upgrades]) {
             for ($upgrade = 0; $upgrade < $upgrades; ++$upgrade) {
-                $greenhouse->upgrade($facility);
+                $greenhouse->upgrade($facility, $greenhouse->facilities()->levelOf($facility) + 1);
             }
         }
         foreach (\array_slice(SpeciesCatalog::all(), 0, $pots) as $index => $species) {

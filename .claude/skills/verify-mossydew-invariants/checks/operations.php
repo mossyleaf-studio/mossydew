@@ -59,7 +59,7 @@ return [
     'import' => static fn (ContainerInterface $c, array $backup) => $c->get(ImportSuperProductivityHandler::class)(new ImportSuperProductivity(SuperProductivityBackup::read($backup))),
     'project' => static fn (ContainerInterface $c, string $name) => $c->get(CreateProjectHandler::class)(new CreateProject($name, ProjectColor::Moss)),
     'token' => static fn (ContainerInterface $c, string $name) => $c->get(CreateApiTokenHandler::class)($name),
-    'upgrade' => static fn (ContainerInterface $c, string $facility) => $c->get(UpgradeFacilityHandler::class)(Facility::from($facility)),
+    'upgrade' => static fn (ContainerInterface $c, string $facility, int $level) => $c->get(UpgradeFacilityHandler::class)(Facility::from($facility), $level),
     'expedition' => static fn (ContainerInterface $c) => $c->get(LaunchExpeditionHandler::class)(),
     'plant' => static fn (ContainerInterface $c, int $pot, string $species) => $c->get(PlantMossHandler::class)(new PlantMoss($pot, $species)),
     'leave' => static fn (ContainerInterface $c, string $goal) => $c->get(LeaveGoalHandler::class)(Ulid::fromString($goal)),

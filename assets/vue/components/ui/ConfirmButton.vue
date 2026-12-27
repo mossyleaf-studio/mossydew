@@ -10,7 +10,7 @@ import {
     AlertDialogRoot,
     AlertDialogTitle,
 } from 'reka-ui';
-import { ref, type Component } from 'vue';
+import { ref, watch, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from './BaseButton.vue';
 import IconButton from './IconButton.vue';
@@ -29,9 +29,10 @@ withDefaults(defineProps<{
     confirmVariant?: ButtonVariant;
     disabled?: boolean;
 }>(), { title: undefined, consequence: undefined, icon: null, shortLabel: undefined, variant: 'ghost', confirmVariant: 'danger' });
-const emit = defineEmits<{ confirm: []; closeAutoFocus: [event: Event] }>();
+const emit = defineEmits<{ open: []; confirm: []; closeAutoFocus: [event: Event] }>();
 
 const open = ref(false);
+watch(open, (opened) => { if (opened) emit('open'); });
 </script>
 
 <template>
