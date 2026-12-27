@@ -19,7 +19,7 @@
 
 ## Unsaved text
 
-- **T13** Typed text is only lost when the user says so. Closing a changed form (Escape, the close button, Cancel, a click outside) asks *Leave without saving?* with *Keep editing* and *Discard changes*: the task editor, the project editor, the new shared goal and Make it smaller. Opening a subtask from a changed task asks first too. A value put back, and values the form fills in itself (a new project's colour; a new goal's target, end date and friends), are not changes; text typed in *New subtask* or in the step field and not added is one. The brain dump keeps its draft and never asks (T18). Saving or deleting closes without asking, and while a save is in flight the pop-in cannot be closed. Reloading or leaving the page is not covered. — `BaseModal`, `useChanged`
+- **T20** Typed text is only lost when the user says so. Closing a changed form (Escape, the close button, Cancel, a click outside) asks *Leave without saving?* with *Keep editing* and *Discard changes*: the task editor, the project editor, the new shared goal and Make it smaller. Opening a subtask from a changed task asks first too. A value put back, and values the form fills in itself (a new project's colour; a new goal's target, end date and friends), are not changes; text typed in *New subtask* or in the step field and not added is one. The brain dump keeps its draft and never asks (T18). Saving or deleting closes without asking, and while a save is in flight the pop-in cannot be closed. Reloading or leaving the page is not covered. — `BaseModal`, `useChanged`
 
 ## Subtasks
 

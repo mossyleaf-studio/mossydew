@@ -3,6 +3,8 @@ import os
 import re
 import subprocess
 
+from rules import read_text
+
 ROUTE = re.compile(r"#\[Route\((.*?)\)\]\s*\n", re.S)
 METHODS = re.compile(r"methods:\s*(\[[^\]]*\]|['\"]\w+['\"])")
 USED = re.compile(r"^use App\\(Application\\[\w\\]+)", re.M)
@@ -155,5 +157,35 @@ def rule_untyped_front(root, files, config):
             yield "rules.json", 1, "%s is new in untypedFront: the list only shrinks, write the file in TypeScript" % path
 
 
+def rule_claude_guide(root, files, config):
+    text = read_text(root, "CLAUDE.md")
+    limit = config.get("claudeMdMaxBytes")
+    size = len(text.encode("utf-8"))
+    if limit is not None and size > limit:
+        yield "CLAUDE.md", 1, "%d bytes, %d allowed: move the rules a ticket rarely needs into docs/guides/" % (size, limit)
+    folder = os.path.join(root, "docs", "guides")
+    names = sorted(name for name in os.listdir(folder) if name.endswith(".md")) if os.path.isdir(folder) else []
+    for name in names:
+        if "docs/guides/%s" % name not in text:
+            yield "docs/guides/" + name, 1, "link it from CLAUDE.md with when to read it"
+
+
+def rule_business_numbers(root, files, config):
+    seen = {}
+    for folder, folders, names in os.walk(os.path.join(root, "docs", "business")):
+        folders.sort()
+        for name in sorted(names):
+            if not name.endswith(".md"):
+                continue
+            path = os.path.relpath(os.path.join(folder, name), root)
+            text = read_text(root, path)
+            for match in BUSINESS_RULE.finditer(text):
+                line = text.count("\n", 0, match.start()) + 1
+                first = seen.setdefault(match.group(1), "%s:%d" % (path, line))
+                if first != "%s:%d" % (path, line):
+                    yield path, line, "%s is already the rule of %s: give this one a free number" % (match.group(1), first)
+
+
+BUSINESS_RULE = re.compile(r"^- \*\*([A-Z]+\d+[a-z]?)\*\*", re.M)
 PER_FILE = {"unique-order": rule_unique_order}
-PER_REPO = {"get-route-writes": rule_get_route_writes, "untyped-front": rule_untyped_front}
+PER_REPO = {"get-route-writes": rule_get_route_writes, "untyped-front": rule_untyped_front, "claude-guide": rule_claude_guide, "business-numbers": rule_business_numbers}
