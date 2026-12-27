@@ -7,7 +7,7 @@ The frame around every page: the left rail on wide screens, the strip and tab ba
 - `rail` shows the logo `mossydew`, links Today, Inbox, Tasks, the project list, `All projects`, and below them Garden, Progress, Friends, Settings.
 - `rail-projects` lists each project with a colour dot and its open-task count. The `Projects` fold toggle hides all but the open project. `+` (`New project`) opens the New project dialog.
 - `no-projects-hint` reads `Group tasks by theme with a project.` when there are no projects.
-- `player-progress` shows the level, the XP bar and `N XP to level N+1`, `N of 48 mosses` (link to Herbarium), the dew count (link to Greenhouse) and the streak.
+- `player-progress` shows the level, the XP bar and `N XP to level N+1`, `N of 48 mosses` (link to Herbarium), the dew count (link to Greenhouse) and the streak. In the phone strip the moss count reads `N/48` (same link name), a zero streak in ADHD mode reads `Fresh start` (screen readers get `Fresh start today`), and the XP and dew message opens under the bar from its left edge.
 - `xp-burst` shows `+10 XP` and `+N dew` on the rail after a task is completed.
 - `section-tabs` under the page title: Matrix, Upcoming, All tasks, Done (Tasks); Greenhouse, Herbarium, Mysteries (Garden, Mysteries only while it is on); Statistics, Achievements (Progress).
 - `phone-tab-bar` at the bottom under 48 rem: Today, Inbox, Tasks, Garden, Menu. `phone-strip` shows the player progress on top.

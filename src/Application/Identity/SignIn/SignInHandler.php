@@ -88,7 +88,7 @@ final readonly class SignInHandler
     {
         $name = trim(PlainText::of($command->name ?? $command->username ?? ''));
 
-        return '' === $name ? (string) strstr($email, '@', true) : $name;
+        return PlainText::isBlank($name) ? (string) strstr($email, '@', true) : $name;
     }
 
     private function timezone(SignIn $command): string

@@ -220,7 +220,7 @@ class User
     private static function validDisplayName(string $displayName): string
     {
         $displayName = trim(PlainText::of($displayName));
-        if ('' === $displayName) {
+        if (PlainText::isBlank($displayName)) {
             throw new EmptyDisplayName();
         }
 

@@ -568,7 +568,7 @@ class Task
     private static function validTitle(string $title): string
     {
         $title = trim(preg_replace('/\s+/u', ' ', PlainText::of($title)) ?? '');
-        if ('' === $title) {
+        if (PlainText::isBlank($title)) {
             throw new EmptyTaskTitle();
         }
 

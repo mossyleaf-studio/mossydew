@@ -379,5 +379,6 @@ html[data-adhd="on"] .task-row--dense .task-row__meta { flex-wrap: wrap; white-s
     html[data-adhd="on"] .task-row--quick .task-row__actions { flex-basis: 100%; justify-content: flex-end; }
     .task-row--dense .task-row__main { flex-wrap: wrap; gap: 0 var(--space-3); }
     .task-row--dense .task-row__title { display: -webkit-box; flex-basis: 9rem; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .task-row--dense .task-row__meta { flex-shrink: 1; flex-wrap: wrap; min-width: 0; white-space: normal; }
 }
 </style>

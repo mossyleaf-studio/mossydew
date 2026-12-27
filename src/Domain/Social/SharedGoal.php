@@ -53,7 +53,7 @@ class SharedGoal
     private function __construct(User $creator, string $title, int $target, \DateTimeImmutable $endsOn, array $friends, \DateTimeImmutable $now)
     {
         $title = trim((string) preg_replace('/\s+/', ' ', PlainText::of($title)));
-        if ('' === $title) {
+        if (PlainText::isBlank($title)) {
             throw new EmptyGoalTitle();
         }
         if ($target < 1 || $target > self::MAX_TARGET) {

@@ -130,4 +130,9 @@ const locked = computed(() => (props.pots.length < props.maxPots ? { number: pro
     .pots__empty { grid-area: moss; }
     .pots__row--empty, .pots__row--locked { grid-template-areas: "number moss moss moss" "number actions actions actions"; }
 }
+
+@container (max-width: 22rem) {
+    .pots__row:not(.pots__row--empty, .pots__row--locked) { grid-template-areas: "number moss moss moss" "number rarity yield yield" "number since since since" "number actions actions actions"; }
+    .pots__since { text-align: left; }
+}
 </style>

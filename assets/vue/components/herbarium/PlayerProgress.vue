@@ -9,7 +9,7 @@ import { useCelebration } from '../../composables/useCelebration.js';
 import { useDew } from '../../composables/useDew.js';
 import { usePlayer } from '../../composables/usePlayer.js';
 
-defineProps({
+const props = defineProps({
     compact: { type: Boolean, default: false },
 });
 
@@ -18,6 +18,9 @@ const { player, progress } = usePlayer();
 const { state } = useCelebration();
 const { number } = useDew();
 const freshStart = computed(() => adhdMode.value && player.value?.streak === 0);
+const collected = computed(() => t('herbarium.collected', { collected: player.value.speciesCollected, total: player.value.speciesTotal }, player.value.speciesCollected));
+const streak = computed(() => (freshStart.value ? t('herbarium.freshStart') : t('herbarium.days', player.value.streak)));
+const shortened = computed(() => props.compact && freshStart.value);
 </script>
 
 <template>
@@ -35,7 +38,12 @@ const freshStart = computed(() => adhdMode.value && player.value?.streak === 0);
         </div>
         <div class="player-progress__links">
             <RouterLink to="/herbarium" class="player-progress__herbarium" data-test="species">
-                <Leaf size="1rem" :stroke-width="1.75" aria-hidden="true" />{{ t('herbarium.collected', { collected: player.speciesCollected, total: player.speciesTotal }, player.speciesCollected) }}
+                <Leaf size="1rem" :stroke-width="1.75" aria-hidden="true" />
+                <template v-if="compact">
+                    <span class="tabular" aria-hidden="true">{{ player.speciesCollected }}/{{ player.speciesTotal }}</span>
+                    <span class="visually-hidden">{{ collected }}</span>
+                </template>
+                <template v-else>{{ collected }}</template>
             </RouterLink>
             <span class="player-progress__meta">
                 <RouterLink to="/greenhouse" class="player-progress__dew" data-test="dew">
@@ -45,7 +53,9 @@ const freshStart = computed(() => adhdMode.value && player.value?.streak === 0);
                 </RouterLink>
                 <span :class="['player-progress__streak', { 'player-progress__streak--cold': player.streak === 0 && !freshStart }]" data-test="streak">
                     <Droplets size="1rem" :stroke-width="1.75" aria-hidden="true" />
-                    <span class="visually-hidden">{{ t('herbarium.streak') }}</span>{{ freshStart ? t('herbarium.freshStart') : t('herbarium.days', player.streak) }}
+                    <span class="visually-hidden">{{ t('herbarium.streak') }}</span>
+                    <span v-if="shortened" aria-hidden="true">{{ t('stats.freshStart') }}</span>
+                    <span :class="{ 'visually-hidden': shortened }">{{ streak }}</span>
                 </span>
             </span>
         </div>
@@ -89,7 +99,8 @@ const freshStart = computed(() => adhdMode.value && player.value?.streak === 0);
 
 .player-progress--compact { flex-direction: row; align-items: center; gap: var(--space-4); padding: 0; }
 .player-progress--compact .player-progress__bar { flex: 1; min-width: 0; }
-.player-progress--compact .player-progress__burst { top: 100%; bottom: auto; }
-.player-progress--compact .player-progress__links { align-items: flex-end; gap: var(--space-1); }
-.player-progress--compact .player-progress__meta { justify-content: flex-end; gap: var(--space-3); }
+.player-progress--compact .player-progress__burst { top: 100%; right: auto; bottom: auto; left: 0; align-items: flex-start; }
+.player-progress--compact .player-progress__links { display: grid; grid-template-columns: auto auto; justify-content: end; justify-items: end; gap: var(--space-1) var(--space-3); }
+.player-progress--compact .player-progress__meta { display: contents; }
+.player-progress--compact .player-progress__streak { grid-column: 1 / -1; }
 </style>
