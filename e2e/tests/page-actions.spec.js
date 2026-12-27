@@ -202,14 +202,13 @@ for (const [language, texts] of Object.entries(DELETIONS)) {
     test(`deleting a project says what moves, with 0, 1 and 3 open tasks, ${language}`, async ({ page }) => {
         const none = await project(page, 'Pond', []);
         const one = await project(page, 'Shed', ['Sweep']);
-        const several = await project(page, 'Barn', ['Rake', 'Mulch', 'Stack']);
+        const several = await project(page, 'Barn', ['Mulch', 'Stack']);
         const projectId = several.split('/').pop();
         const done = await seedTask(page, 'Already swept', { projectId });
         expect((await page.request.post(`/api/tasks/${done}/complete`)).ok()).toBeTruthy();
         const [parent] = (await (await page.request.get(`/api/projects/${projectId}/tasks`)).json()).filter((task) => task.title === 'Stack');
         await seedStep(page, parent.id, 'Stack the pots');
         expect((await page.request.post('/api/achievements/seen')).ok()).toBeTruthy();
-        expect((await page.request.delete(`/api/tasks/${(await (await page.request.get(`/api/projects/${projectId}/tasks`)).json()).find((task) => task.title === 'Rake').id}`)).ok()).toBeTruthy();
         await choose(page, { language });
 
         const confirmation = page.getByRole('alertdialog');

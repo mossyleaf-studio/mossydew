@@ -45,6 +45,10 @@ test('friends reach a shared goal together', async ({ browser }) => {
     await ivy.getByRole('dialog').getByLabel('Tasks to complete together').fill('2');
     await ivy.getByRole('button', { name: 'Start the goal' }).click();
     await expect(ivy.locator('.goals__card', { hasText: goal })).toContainText('0 of 2 tasks');
+    const running = ivy.getByRole('alertdialog');
+    await ivy.getByRole('button', { name: `Leave “${goal}”` }).click();
+    await expect(running.locator('.modal__consequence')).toHaveText('Your next tasks no longer count for it');
+    await running.getByRole('button', { name: 'Cancel' }).click();
 
     for (const page of [fern, ivy]) {
         const task = unique('Sweep');
