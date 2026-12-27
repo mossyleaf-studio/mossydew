@@ -11,7 +11,7 @@ import SelectToggle from '../components/tasks/SelectToggle.vue';
 import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
 import { useApi } from '../composables/useApi.js';
-import { sortQueue } from '../tasks/sortQueue.js';
+import { sortQueue } from '../tasks/sortQueue.ts';
 
 const { t } = useI18n();
 const router = useRouter();

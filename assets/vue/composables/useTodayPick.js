@@ -1,8 +1,8 @@
 import { computed, effectScope, onScopeDispose, ref, watch } from 'vue';
 import { useApi } from './useApi.js';
-import { SWAP_COUNT } from '../tasks/nextUp.js';
-import { sortQueue } from '../tasks/sortQueue.js';
-import { pickQueue } from '../tasks/todayPick.js';
+import { SWAP_COUNT } from '../tasks/nextUp.ts';
+import { sortQueue } from '../tasks/sortQueue.ts';
+import { pickQueue } from '../tasks/todayPick.ts';
 
 export function useTodayPick(clear, date) {
     const api = useApi();

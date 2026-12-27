@@ -7,7 +7,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import { adhdMode } from '../../composables/useAdhdMode.js';
 import { useTaskActions } from '../../composables/useTaskActions.js';
 import { withStorage } from '../../device/storage.js';
-import { dayBudget, durationWords } from '../../tasks/estimates.js';
+import { dayBudget, durationWords } from '../../tasks/estimates.ts';
 
 const KEY = 'mossydew.dayBudget';
 

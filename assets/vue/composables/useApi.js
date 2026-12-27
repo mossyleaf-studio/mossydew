@@ -1,6 +1,6 @@
 import { getCurrentScope, onScopeDispose, ref, watch } from 'vue';
 import { t } from '../i18n/index.js';
-import { pendingDeletes, withoutPending } from '../tasks/pendingDeletes.js';
+import { pendingDeletes, withoutPending } from '../tasks/pendingDeletes.ts';
 
 export class ApiError extends Error {
     constructor(message, status, violations = []) {

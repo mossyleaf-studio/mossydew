@@ -16,9 +16,9 @@ import { useSelection } from '../../composables/useSelection.js';
 import { settling, useTaskActions } from '../../composables/useTaskActions.js';
 import { useTaskDrag } from '../../composables/useTaskDrag.js';
 import { useToast } from '../../composables/useToast.js';
-import { runEach, stillThere, subtasksDeletedToo, subtasksFirst } from '../../tasks/bulk.js';
-import { pendingDeletes } from '../../tasks/pendingDeletes.js';
-import { QUADRANTS } from '../../tasks/quadrants.js';
+import { runEach, stillThere, subtasksDeletedToo, subtasksFirst } from '../../tasks/bulk.ts';
+import { pendingDeletes } from '../../tasks/pendingDeletes.ts';
+import { QUADRANTS } from '../../tasks/quadrants.ts';
 
 const { t } = useI18n();
 const api = useApi();

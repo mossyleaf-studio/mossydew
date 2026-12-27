@@ -20,10 +20,10 @@ import { settling, useTaskActions } from '../../composables/useTaskActions.js';
 import { useTaskDrag } from '../../composables/useTaskDrag.js';
 import { useTaskEditor } from '../../composables/useTaskEditor.js';
 import { useToast } from '../../composables/useToast.js';
-import { isOverdue, isPlannedFor } from '../../tasks/days.js';
-import { durationLabel } from '../../tasks/estimates.js';
-import { recurrenceLabel } from '../../tasks/recurrence.js';
-import { canNest, hasOpenSubtasks } from '../../tasks/subtasks.js';
+import { isOverdue, isPlannedFor } from '../../tasks/days.ts';
+import { durationLabel } from '../../tasks/estimates.ts';
+import { recurrenceLabel } from '../../tasks/recurrence.ts';
+import { canNest, hasOpenSubtasks } from '../../tasks/subtasks.ts';
 import { progressChoice } from '../../i18n/progressChoice.js';
 
 const props = defineProps({

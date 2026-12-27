@@ -19,7 +19,7 @@ import { useProjects } from '../../composables/useProjects.js';
 import { useTaskActions } from '../../composables/useTaskActions.js';
 import { useTaskEditor } from '../../composables/useTaskEditor.js';
 import { useToast } from '../../composables/useToast.js';
-import { RECURRENCE_UNITS, parseInterval, recurrenceLabel } from '../../tasks/recurrence.js';
+import { RECURRENCE_UNITS, parseInterval, recurrenceLabel } from '../../tasks/recurrence.ts';
 
 const props = defineProps({
     task: { type: Object, default: null },

@@ -5,7 +5,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import { useDates } from '../../composables/useDates.js';
 import { useTaskActions } from '../../composables/useTaskActions.js';
-import { canMakeSmaller, hasOpenSubtasks } from '../../tasks/subtasks.js';
+import { canMakeSmaller, hasOpenSubtasks } from '../../tasks/subtasks.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
 
 const OPTIONS = ['big', 'start', 'boring', 'scary', 'notToday'];

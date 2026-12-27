@@ -1,5 +1,5 @@
 import { onBeforeUnmount, ref } from 'vue';
-import { holdGesture } from '../tasks/holdGesture.js';
+import { holdGesture } from '../tasks/holdGesture.ts';
 
 export function useHoldToSelect(disabled, select) {
     const held = ref(false);

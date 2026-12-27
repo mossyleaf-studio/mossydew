@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue';
 import { intlLocale } from '../i18n/locale.js';
 import { timezone } from './useTimezone.js';
-import { dayIn, parseDay, relativeDay } from '../tasks/days.js';
+import { dayIn, parseDay, relativeDay } from '../tasks/days.ts';
 
 const now = ref(new Date());
 window.setInterval(() => { now.value = new Date(); }, 60_000);

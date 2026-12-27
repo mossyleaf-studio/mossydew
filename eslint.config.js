@@ -1,4 +1,6 @@
+import tseslint from 'typescript-eslint';
 import base from './eslint.base.js';
+import rules from './rules.json' with { type: 'json' };
 
 const inputLike = '^(input|select|textarea|Base(Select|DatePicker)|(Autocomplete|ColorField|Combobox|Editable|TagsInput|PinInput)(Root|Input)|(Checkbox|Switch|RadioGroup|ToggleGroup|Select|Slider|NumberField|DatePicker|DateRangePicker|DateField|DateRangeField|TimeField|TimeRangeField|ColorSlider|ColorArea|MonthPicker|MonthRangePicker|YearPicker|YearRangePicker|Rating|CheckboxGroup|Listbox)Root|NumberFieldInput|Toggle|SubtaskChecklist|QuadrantPicker|DurationChips|TaskComposer|SubtaskComposer)$';
 const indexKeyedRow = "VElement:has(> VStartTag:has(VAttribute[key.name.name='for']):has(VAttribute[key.argument.name='key'][value.expression.name=/^(i|idx|index|.*Index)$/]))";
@@ -38,8 +40,11 @@ const currentTime = {
 };
 
 const testFiles = {
-    'assets/**/*.test.js': 'tests stub the network, the storage and the clock',
+    'assets/**/*.test.{js,ts}': 'tests stub the network, the storage and the clock',
 };
+
+const untypedComponents = rules.untypedFront.filter((file) => file.endsWith('.vue'));
+const uncheckedByVueTsc = { 'no-undef': 'error', 'no-redeclare': 'error', 'getter-return': 'error' };
 
 const restrictions = ({ requests = true, stored = true, clock = true } = {}) => {
     const guarded = [requests && network, stored && storage].filter(Boolean);
@@ -56,8 +61,9 @@ const restrictions = ({ requests = true, stored = true, clock = true } = {}) => 
 const exempt = (files, options) => Object.keys(files).map((file) => ({ files: [file], rules: restrictions(options) }));
 
 export default [
-    ...base(),
-    { files: ['assets/**/*.{js,vue}'], rules: restrictions() },
+    ...base(tseslint),
+    ...(untypedComponents.length ? [{ files: untypedComponents, rules: uncheckedByVueTsc }] : []),
+    { files: ['assets/**/*.{js,ts,vue}'], rules: restrictions() },
     ...exempt(rawNetwork, { requests: false }),
     ...exempt(rawStorage, { stored: false }),
     ...exempt(currentTime, { clock: false }),

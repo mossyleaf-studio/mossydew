@@ -11,8 +11,8 @@ import { showFocused } from '../../composables/showFocused.js';
 import { adhdMode } from '../../composables/useAdhdMode.js';
 import { useParentSheet } from '../../composables/useParentSheet.js';
 import { useStepSheet } from '../../composables/useStepSheet.js';
-import { QUADRANTS } from '../../tasks/quadrants.js';
-import { canMakeSmaller } from '../../tasks/subtasks.js';
+import { QUADRANTS } from '../../tasks/quadrants.ts';
+import { canMakeSmaller } from '../../tasks/subtasks.ts';
 
 const props = defineProps({
     task: { type: Object, required: true },
