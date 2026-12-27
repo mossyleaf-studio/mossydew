@@ -4,7 +4,8 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../.." && pwd)
 skill=${here#"$root"/}
-name=formal-mossydew
+label=formal-mossydew.root=$root
+name=formal-mossydew-$(printf %s "$root" | cksum | cut -d' ' -f1)-$$
 jar=$HOME/.cache/tla/tla2tools-1.7.4.jar
 sum=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
 
@@ -17,7 +18,7 @@ failed=0
 down() {
     docker rm -f "$name-db" "$name-php" >/dev/null 2>&1 || true
     docker network rm "$name" >/dev/null 2>&1 || true
-    rm -rf "$out"
+    rm -rf "$out" "$jar.$$"
 }
 trap down EXIT
 
@@ -25,14 +26,24 @@ php() {
     docker exec "$name-php" sh -c "$1"
 }
 
+sweep() {
+    local found run
+    for found in $(docker ps -a --filter "label=$label" --format '{{.Names}}'); do
+        run=${found%-*}
+        kill -0 "${run##*-}" 2>/dev/null || docker rm -f "$found" >/dev/null 2>&1 || true
+    done
+    for found in $(docker network ls --filter "label=$label" --format '{{.Name}}'); do
+        kill -0 "${found##*-}" 2>/dev/null || docker network rm "$found" >/dev/null 2>&1 || true
+    done
+}
+
 up() {
-    docker rm -f "$name-db" "$name-php" >/dev/null 2>&1 || true
-    docker network rm "$name" >/dev/null 2>&1 || true
+    sweep
     docker image inspect mossydew-dev >/dev/null 2>&1 || docker build -q --target dev -t mossydew-dev "$root" >/dev/null
-    docker network create "$name" >/dev/null
-    docker run -d --name "$name-db" --network "$name" --tmpfs /var/lib/postgresql -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app -e POSTGRES_DB=app_test \
+    docker network create --label "$label" "$name" >/dev/null
+    docker run -d --name "$name-db" --label "$label" --network "$name" --tmpfs /var/lib/postgresql -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app -e POSTGRES_DB=app_test \
         postgres:18-alpine -c fsync=off -c deadlock_timeout=100ms >/dev/null
-    docker run -d --name "$name-php" --network "$name" -v "$root:/app" -w /app -e APP_ENV=test -e APP_DEBUG=0 -e APP_CACHE_DIR=/tmp/cache -e APP_BUILD_DIR=/tmp/cache -e APP_LOG_DIR=/tmp/log \
+    docker run -d --name "$name-php" --label "$label" --network "$name" -v "$root:/app" -w /app -e APP_ENV=test -e APP_DEBUG=0 -e APP_CACHE_DIR=/tmp/cache -e APP_BUILD_DIR=/tmp/cache -e APP_LOG_DIR=/tmp/log \
         -e "DATABASE_URL=postgresql://app:app@$name-db:5432/app?serverVersion=18&charset=utf8" --entrypoint sleep mossydew-dev infinity >/dev/null
     [ -d "$root/vendor" ] || php 'composer install --no-interaction --prefer-dist --no-progress --quiet'
     until docker exec "$name-db" pg_isready -q -h 127.0.0.1 -U app -d app_test; do sleep 0.3; done
@@ -56,7 +67,7 @@ report() {
 model() {
     if [ ! -f "$jar" ]; then
         mkdir -p "$(dirname "$jar")"
-        curl -fsSL -o "$jar" https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
+        curl -fsSL -o "$jar.$$" https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar && mv "$jar.$$" "$jar"
     fi
     echo "$sum  $jar" | shasum -a 256 -c - >/dev/null || { echo "FAIL  $jar is not TLC 1.7.4; delete it and run again."; return 1; }
     local status=0 promise said
@@ -66,7 +77,7 @@ model() {
         cp "$here/model/Rewards.tla" "$dir"
         sed "/^INVARIANTS/,\$d" "$here/model/today.cfg" >"$dir/Rewards.cfg"
         echo "INVARIANT $promise" >>"$dir/Rewards.cfg"
-        ( cd "$dir" && java -XX:+UseSerialGC -cp "$jar" tlc2.TLC -nowarning -workers 1 Rewards.tla >log 2>&1 ) || true
+        ( cd "$dir" && java -XX:+UseSerialGC -Djava.io.tmpdir="$dir" -cp "$jar" tlc2.TLC -nowarning -workers 1 Rewards.tla >log 2>&1 ) || true
         if grep -q 'No error has been found' "$dir/log"; then said=holds
         elif grep -q "Invariant $promise is violated" "$dir/log"; then said=broken
         else said="not checked: $(grep -m1 Error "$dir/log" || tail -1 "$dir/log")"; fi
