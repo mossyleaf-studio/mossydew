@@ -22,6 +22,7 @@ RULES_BEFORE ?=
 QA_BEFORE ?=
 QA_AFTER ?= :
 QA_ENV ?=
+LINT_JS_PATHS ?= assets e2e
 PHPUNIT = php bin/phpunit
 PHPUNIT_ARGS ?=
 CRAP_MAX ?= 10
@@ -43,7 +44,7 @@ OUTPUT_SYNC = $(if $(filter output-sync,$(.FEATURES)),--output-sync=target)
 BUILD = docker buildx build --platform $(PLATFORM) --target prod -t $(IMAGE):$(TAG) -t $(IMAGE):latest
 NEEDS_DEPLOY_TARGET = @test -n "$(DEPLOY_HOST)" -a -n "$(DEPLOY_DIR)" || { echo "Set DEPLOY_HOST and DEPLOY_DIR (e.g. in .deploy.env)"; exit 1; }
 
-.PHONY: rules up down build install assets assets-e2e db db-test fixtures migration test crap test-unit test-functional test-js deptrac phpstan cs cs-fix audit audit-php audit-js e2e e2e-run qa ci ci-up ci-deps ci-node ci-assets ci-lint ci-build ci-warmup ci-checks ci-e2e image push release deploy deploy-files
+.PHONY: rules up down build install assets assets-e2e db db-test fixtures migration test crap test-unit test-functional test-js lint-js deptrac phpstan cs cs-fix audit audit-php audit-js e2e e2e-run qa ci ci-up ci-deps ci-node ci-assets ci-lint ci-build ci-warmup ci-checks ci-e2e image push release deploy deploy-files
 
 up: ## Start the dev stack (URLs at the top of the Makefile)
 	$(DC) up -d --wait $(UP_SERVICES)
@@ -94,6 +95,12 @@ test-functional: db-test
 
 test-js: ## Vitest (pure JS modules)
 	$(RUN) --no-deps node npx vitest run
+
+ifeq ($(shell grep -E '^lint-js[[:space:]]*:' $(firstword $(MAKEFILE_LIST))),)
+lint-js: ## ESLint on LINT_JS_PATHS, then vue-tsc when the app has a tsconfig.json
+	$(RUN) --no-deps node npx --no-install eslint --max-warnings 0 $(LINT_JS_PATHS)
+	$(if $(wildcard tsconfig.json),$(RUN) --no-deps node npx --no-install vue-tsc --noEmit)
+endif
 
 deptrac: ## Check onion layer dependencies
 	$(PHP) vendor/bin/deptrac analyse --no-progress
