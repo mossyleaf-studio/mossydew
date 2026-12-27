@@ -40,8 +40,7 @@
         "tests/Functional/Infrastructure/Monitoring/ExceptionReportingTest.php": 317,
         "tests/Unit/Domain/Mystery/CaseGeneratorTest.php": 532,
         "tests/Unit/Domain/Planning/SubtaskTest.php": 318,
-        "tests/Unit/Domain/Planning/TaskTest.php": 613,
-        "tests/test_gate.py": 411
+        "tests/Unit/Domain/Planning/TaskTest.php": 613
     },
     "paramLimits": {
         "src/Application/Gamification/AchievementCheck.php::__construct": 8,
