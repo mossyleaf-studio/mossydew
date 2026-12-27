@@ -8,6 +8,7 @@ use App\Domain\Identity\Exception\EmptyDisplayName;
 use App\Domain\Identity\Exception\InvalidEmail;
 use App\Domain\Identity\Exception\UnknownTimezone;
 use App\Domain\Shared\Day;
+use App\Domain\Shared\PlainText;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -218,7 +219,7 @@ class User
 
     private static function validDisplayName(string $displayName): string
     {
-        $displayName = trim($displayName);
+        $displayName = trim(PlainText::of($displayName));
         if ('' === $displayName) {
             throw new EmptyDisplayName();
         }

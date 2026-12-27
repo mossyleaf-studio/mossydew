@@ -107,6 +107,8 @@ while (false !== $line = fgets(\STDIN)) {
         $answer = 'ok';
     } catch (App\Domain\Shared\Exception\DomainException $refusal) {
         $answer = 'refused';
+    } catch (Doctrine\DBAL\Exception\UniqueConstraintViolationException $violation) {
+        $answer = preg_match('/"(project|api_token)_owner_name"/', $violation->getMessage()) ? 'refused' : 'crashed: '.strtok($violation->getMessage(), "\n");
     } catch (Throwable $failure) {
         $answer = 'crashed: '.strtok($failure->getMessage(), "\n");
     }

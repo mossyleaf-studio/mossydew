@@ -19,6 +19,7 @@ use App\Domain\Planning\Exception\TaskWithSubtasksCannotBeNested;
 use App\Domain\Planning\Exception\UnknownEstimate;
 use App\Domain\Shared\Day;
 use App\Domain\Shared\OptionalText;
+use App\Domain\Shared\PlainText;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -566,7 +567,7 @@ class Task
 
     private static function validTitle(string $title): string
     {
-        $title = trim(preg_replace('/\s+/u', ' ', $title) ?? '');
+        $title = trim(preg_replace('/\s+/u', ' ', PlainText::of($title)) ?? '');
         if ('' === $title) {
             throw new EmptyTaskTitle();
         }

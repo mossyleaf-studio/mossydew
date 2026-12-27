@@ -32,7 +32,12 @@ final readonly class DomainExceptionListener
         $event->setResponse(new ProblemResponse(
             $this->translator->trans('problem.business_rule'),
             $status,
-            $this->translator->trans($exception->getMessage(), $exception->parameters(), 'exceptions'),
+            $this->translator->trans($exception->getMessage(), array_map(self::utf8(...), $exception->parameters()), 'exceptions'),
         ));
+    }
+
+    private static function utf8(string|int|float|\DateTimeInterface $value): mixed
+    {
+        return \is_string($value) ? json_decode((string) json_encode($value, \JSON_INVALID_UTF8_SUBSTITUTE)) : $value;
     }
 }

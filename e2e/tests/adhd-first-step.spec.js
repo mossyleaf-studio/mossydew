@@ -184,7 +184,7 @@ test.describe('Make it smaller', () => {
         await dialog.getByRole('button', { name: 'Done' }).click();
 
         await expect(page.locator('.focus__step-title')).toHaveText('Open the file');
-        await expect(page.getByText('0 / 1 steps done')).toBeVisible();
+        await expect(page.getByText('0 / 1 step done')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Make it smaller' })).toHaveCount(0);
 
         await page.goto(`/focus/${data.id}`);

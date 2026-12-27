@@ -24,6 +24,7 @@ import { isOverdue, isPlannedFor } from '../../tasks/days.js';
 import { durationLabel } from '../../tasks/estimates.js';
 import { recurrenceLabel } from '../../tasks/recurrence.js';
 import { canNest, hasOpenSubtasks } from '../../tasks/subtasks.js';
+import { progressChoice } from '../../i18n/progressChoice.js';
 
 const props = defineProps({
     task: { type: Object, required: true },
@@ -245,7 +246,7 @@ function onKeydown(event) {
                 <button v-if="task.subtaskCount && foldable" type="button" :class="['task-row__folder', { 'task-row__folder--open': unfolded }]" :aria-expanded="unfolded" :aria-label="t(unfolded ? 'tasks.subtasks.hide' : 'tasks.subtasks.show', { title: task.title })" @click="fold(!unfolded)">
                     <ListChecks size="0.875rem" aria-hidden="true" /><span>{{ task.subtasksDone }}/{{ task.subtaskCount }}</span><ChevronRight size="0.75rem" class="task-row__folder-chevron" aria-hidden="true" />
                 </button>
-                <span v-else-if="task.subtaskCount" class="task-row__folder" role="img" :aria-label="t('tasks.subtasks.progress', { done: task.subtasksDone, total: task.subtaskCount })">
+                <span v-else-if="task.subtaskCount" class="task-row__folder" role="img" :aria-label="t('tasks.subtasks.progress', { done: task.subtasksDone, total: task.subtaskCount }, progressChoice(task.subtasksDone, task.subtaskCount))">
                     <ListChecks size="0.875rem" aria-hidden="true" /><span aria-hidden="true">{{ task.subtasksDone }}/{{ task.subtaskCount }}</span>
                 </span>
             </p>

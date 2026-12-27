@@ -8,6 +8,7 @@ use App\Domain\Identity\User;
 use App\Domain\Planning\Project;
 use App\Domain\Planning\ProjectColor;
 use App\Domain\Planning\ProjectRepository;
+use App\Domain\Shared\PlainText;
 
 final class ProjectsByName
 {
@@ -25,7 +26,7 @@ final class ProjectsByName
 
     public function named(string $projectName): Project
     {
-        $name = mb_substr(trim($projectName), 0, Project::MAX_NAME_LENGTH);
+        $name = mb_substr(trim(PlainText::of($projectName)), 0, Project::MAX_NAME_LENGTH);
         $key = mb_strtolower($name);
         if (!isset($this->named[$key])) {
             $this->named[$key] = $this->projects->named($name);

@@ -4,7 +4,9 @@ export default async ({ page, expect, shot, sql }) => {
     const before = dew();
 
     for (const title of ['Stretching, 15 minutes', 'Water the ferns']) {
+        const saved = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/complete'));
         await page.locator('.shell__main .task-row', { hasText: title }).getByRole('checkbox', { name: `Complete “${title}”` }).click();
+        await saved;
         await expect(page.locator('.shell__main .task-row', { hasText: title }).getByRole('checkbox', { name: /^Reopen/ })).toBeVisible();
     }
     await expect(railDew).toHaveText(String(dew()));

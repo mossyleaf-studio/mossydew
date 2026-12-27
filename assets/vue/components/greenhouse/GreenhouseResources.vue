@@ -36,7 +36,7 @@ const yieldFormula = computed(() => {
         <div class="resources__tile resources__tile--dew">
             <dt class="resources__label"><Droplet size="0.875rem" :stroke-width="2" aria-hidden="true" />{{ t('greenhouse.resources.dew') }}</dt>
             <dd class="resources__value tabular" data-test="dew-balance">{{ number(greenhouse.dew) }}</dd>
-            <dd class="resources__hint">{{ t('greenhouse.resources.gathered', { gathered: number(greenhouse.dewGathered) }) }}</dd>
+            <dd class="resources__hint">{{ t('greenhouse.resources.gathered', { gathered: number(greenhouse.dewGathered) }, greenhouse.dewGathered) }}</dd>
         </div>
         <div class="resources__tile">
             <dt class="resources__label"><Sprout size="0.875rem" :stroke-width="2" aria-hidden="true" />{{ t('greenhouse.resources.yield') }}</dt>

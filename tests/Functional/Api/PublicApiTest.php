@@ -483,6 +483,72 @@ final class PublicApiTest extends WebTestCase
         self::assertSame(['Water well', 'step'], [self::stored($id)['title'], self::stored($step)['title']]);
     }
 
+    public function testControlCharactersAreRemovedFromTitlesAndNames(): void
+    {
+        $client = self::signedInClient();
+        $token = Json::string(self::issue($client, "Mossy\0Trunk"), 'token');
+        $client->jsonRequest('GET', '/api/tokens');
+        self::assertSame(['MossyTrunk'], array_column(self::body($client), 'name'));
+        foreach (["Mossy\u{0001}Trunk", " \0 "] as $name) {
+            $client->jsonRequest('POST', '/api/tokens', ['name' => $name]);
+            self::assertResponseStatusCodeSame(422);
+        }
+
+        $client->jsonRequest('POST', '/api/projects', ['name' => "Fa\0ir", 'color' => 'berry']);
+        self::assertSame('Fair', Json::at(self::body($client), 'name'));
+        $id = Json::string(self::body($client), 'id');
+        $client->jsonRequest('POST', '/api/projects', ['name' => 'F', 'color' => 'berry']);
+        $short = Json::string(self::body($client), 'id');
+        foreach ([["F\0air", 'POST', '/api/projects'], ["Fair\0", 'PATCH', "/api/projects/$short"], [" \0 ", 'POST', '/api/projects'], ["\0", 'PATCH', "/api/projects/$id"]] as [$name, $method, $url]) {
+            $client->jsonRequest($method, $url, ['name' => $name, 'color' => 'berry']);
+            self::assertResponseStatusCodeSame(422, (string) json_encode($name));
+        }
+        $client->jsonRequest('PATCH', "/api/projects/$id", ['name' => "Fe\0rn", 'color' => 'berry']);
+        self::assertSame('Fern', Json::at(self::body($client), 'name'));
+        $client->getCookieJar()->clear();
+
+        self::assertSame($id, Json::string(self::call($client, $token, 'POST', '/api/v1/projects', ['name' => "F\0ern"]), 'id'));
+        self::assertSame(['Fern', 'F'], array_column(self::call($client, $token, 'GET', '/api/v1/projects'), 'name'));
+
+        $task = self::call($client, $token, 'POST', '/api/v1/tasks', ['title' => "a\0b", 'notes' => "n\0\n\tm"]);
+        $taskId = Json::string($task, 'id');
+        self::assertSame(['ab', "n\n\tm"], [Json::at($task, 'title'), Json::at($task, 'notes')]);
+        self::assertSame('ab', self::stored($taskId)['title']);
+        self::call($client, $token, 'PUT', "/api/v1/tasks/$taskId", ['title' => "c\0d"]);
+        self::assertSame('cd', self::stored($taskId)['title']);
+        self::call($client, $token, 'PATCH', "/api/v1/tasks/$taskId", ['title' => "e\0f"]);
+        self::assertSame('ef', self::stored($taskId)['title']);
+    }
+
+    public function testControlCharactersAreRefusedInExternalIdsAndRevisions(): void
+    {
+        $client = self::signedInClient();
+        $token = self::token($client);
+        $client->getCookieJar()->clear();
+        $id = Json::string(self::call($client, $token, 'POST', '/api/v1/tasks', ['title' => 'A', 'externalId' => 'x']), 'id');
+
+        $refused = [
+            ['POST', '/api/v1/tasks', ['title' => 'B', 'externalId' => "x\0y"]],
+            ['POST', '/api/v1/tasks', ['title' => 'B', 'externalId' => 'y', 'externalRevision' => "r\u{0001}"]],
+            ['PATCH', "/api/v1/tasks/$id", ['title' => 'B', 'externalRevision' => "r\0"]],
+            ['GET', '/api/v1/tasks?externalId=x%00y', null],
+            ['GET', '/api/v1/tasks?externalId=%FF', null],
+            ['GET', '/api/v1/tasks/changes?since=%FF', null],
+        ];
+        foreach ($refused as [$method, $url, $body]) {
+            self::call($client, $token, $method, $url, $body);
+            self::assertResponseStatusCodeSame(422, "$method $url ".json_encode($body));
+        }
+        $batch = self::call($client, $token, 'POST', '/api/v1/tasks/batch', ['operations' => [['op' => 'create', 'title' => 'B', 'externalId' => "x\0"]]]);
+        self::assertSame(422, Json::at($batch, 'results', 0, 'status'));
+
+        self::assertSame(['A'], array_column(self::call($client, $token, 'GET', '/api/v1/tasks'), 'title'));
+        foreach (['en' => 'Invalid identifier.', 'fr' => 'Identifiant invalide.'] as $locale => $message) {
+            $client->request('GET', '/api/v1/tasks?externalId=x%00', server: ['HTTP_AUTHORIZATION' => "Bearer $token", 'HTTP_ACCEPT' => 'application/json', 'HTTP_ACCEPT_LANGUAGE' => $locale]);
+            self::assertStringContainsString($message, Json::string(self::body($client), 'detail'));
+        }
+    }
+
     public function testNotesHaveAMaximumEverywhere(): void
     {
         $client = self::signedInClient();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Planning\ImportSuperProductivity;
 
 use App\Domain\Planning\Exception\UnreadableBackup;
+use App\Domain\Shared\PlainText;
 
 final readonly class SuperProductivityBackup
 {
@@ -126,7 +127,7 @@ final readonly class SuperProductivityBackup
 
     private static function text(mixed $value): ?string
     {
-        return is_string($value) && '' !== trim($value) ? $value : null;
+        return is_string($value) && '' !== trim(PlainText::of($value)) ? $value : null;
     }
 
     private static function day(mixed $value): ?string

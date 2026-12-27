@@ -36,7 +36,7 @@
         "created": "“{title}” has started.",
         "empty": "Set a number of tasks to complete together before a date. Every task a member completes counts. If the group reaches the number in time, everyone gets a new moss and some dew.",
         "needFriends": "Invite a friend first to share a goal.",
-        "progress": "{total} of {target} tasks",
+        "progress": "{total} of {target} task | {total} of {target} tasks",
         "member": "{name}: {count}",
         "you": "You",
         "until": "Until {date}",

@@ -27,7 +27,7 @@ An optional logic puzzle (Settings switch). Someone has been found dead in a hou
 
 Preconditions: `verify reset`. The tour switches the mode on and off through Settings.
 
-- **Tour.** Off-state, then on: `getByTestId('open-case')` opens a case; checks `board`, `person`, `cell`, `board-rule`, `N of M clues revealed`, the accusation refusal and the `rules` fold; places a person on a free cell (`[data-test=cell]:not([aria-disabled=true])`), crosses one, uses an arrow key, `Clear crosses`; completes a task and checks that a clue shows; switches the mode off and checks the off-state.
+- **Tour.** Off-state, then on: `getByTestId('open-case')` opens a case; checks `board`, `person`, `cell`, the `Board rules` section with one `board-rule` per rule of the case (no section for a case without), `N of M clues revealed`, the accusation refusal and the `rules` fold; places a person on a free cell (`[data-test=cell]:not([aria-disabled=true])`), crosses one, uses an arrow key, `Clear crosses`; completes a task and checks that a clue shows; switches the mode off and checks the off-state.
 - Other handles: `getByTestId('accuse' | 'suspect' | 'verdict' | 'board-status' | 'gender')`.
 
 ## Gotchas

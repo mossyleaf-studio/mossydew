@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Domain\Identity;
 
 use App\Domain\Identity\Exception\EmptyApiTokenName;
+use App\Domain\Shared\PlainText;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'api_token')]
-#[ORM\UniqueConstraint(name: 'api_token_owner_name', columns: ['owner_id', 'name'])]
+#[ORM\UniqueConstraint(name: 'api_token_owner_name', columns: ['owner_id', 'name_key'])]
 class ApiToken
 {
     public const string PREFIX = 'mdp_';
@@ -30,6 +31,9 @@ class ApiToken
     #[ORM\Column(length: self::MAX_NAME_LENGTH)]
     private string $name;
 
+    #[ORM\Column(length: 2 * self::MAX_NAME_LENGTH)]
+    private string $nameKey;
+
     #[ORM\Column(length: 64, unique: true)]
     private string $hash;
 
@@ -44,6 +48,7 @@ class ApiToken
         $this->id = new Ulid();
         $this->owner = $owner;
         $this->name = self::validName($name);
+        $this->nameKey = mb_strtolower($this->name);
         $this->hash = self::hash($secret);
         $this->createdAt = $now;
     }
@@ -60,7 +65,7 @@ class ApiToken
 
     public static function validName(string $name): string
     {
-        $name = trim($name);
+        $name = trim(PlainText::of($name));
         if ('' === $name) {
             throw new EmptyApiTokenName();
         }
@@ -70,7 +75,7 @@ class ApiToken
 
     public function externalIdPrefix(): string
     {
-        return 'api:'.substr(hash('sha256', mb_strtolower($this->name)), 0, 16).':';
+        return 'api:'.substr(hash('sha256', $this->nameKey), 0, 16).':';
     }
 
     public function markUsed(\DateTimeImmutable $now): void

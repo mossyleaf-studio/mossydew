@@ -7,8 +7,8 @@ Tasks live in the inbox or in a project. A project has a name and one of eight c
 - `projects-list` title `Projects`: every project in the user's order, an `Inbox` row at the end, open-task counts, `New project`, `No projects yet` when empty.
 - `project-reorder` drag a project, or `Alt` + up or down on a focused one. The rail follows.
 - `project-create` dialog `New project`: `Name`, `Colour` swatches Moss, Lichen, Fjord, Heather, Blossom, Berry, Rust, Honey, `Create project`. Opens the new project.
-- `project-page` title in the project colour, `N open tasks`, the composer `Add a task to <name>`, open tasks, `Done recently`, `No tasks yet`.
-- `project-missing` `Project not found` and an `All projects` button, for the address of an unknown, deleted or someone else's project.
+- `project-page` title in the project colour, `N open tasks` (no count while the tasks load), the composer `Add a task to <name>`, open tasks, `Done recently`, `No tasks yet`.
+- `project-missing` `Project not found` and an `All projects` button, for the address of an unknown, deleted or someone else's project; `Project not available` with the reason when a project not yet listed cannot be loaded.
 - `project-edit` pencil `Edit project`, same dialog, the project name in the header; footer `Cancel`, `Save`. A changed form asks before closing (see `popin` in tasks.md).
 - `project-delete` bin `Delete project`, confirm `“<name>” will be deleted. Its tasks move to the inbox.`
 - `project-drop-zones` the side section of quadrant and project zones also sits beside a project page (see Today and Inbox); dropping a task on a project zone moves it there with its subtasks, a subtask is refused.

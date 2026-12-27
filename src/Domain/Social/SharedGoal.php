@@ -6,6 +6,7 @@ namespace App\Domain\Social;
 
 use App\Domain\Identity\User;
 use App\Domain\Shared\Day;
+use App\Domain\Shared\PlainText;
 use App\Domain\Social\Exception\EmptyGoalTitle;
 use App\Domain\Social\Exception\GoalEndsInThePast;
 use App\Domain\Social\Exception\GoalNeedsFriends;
@@ -51,7 +52,7 @@ class SharedGoal
      */
     private function __construct(User $creator, string $title, int $target, \DateTimeImmutable $endsOn, array $friends, \DateTimeImmutable $now)
     {
-        $title = trim((string) preg_replace('/\s+/', ' ', $title));
+        $title = trim((string) preg_replace('/\s+/', ' ', PlainText::of($title)));
         if ('' === $title) {
             throw new EmptyGoalTitle();
         }

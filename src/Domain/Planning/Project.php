@@ -6,13 +6,14 @@ namespace App\Domain\Planning;
 
 use App\Domain\Identity\User;
 use App\Domain\Planning\Exception\EmptyProjectName;
+use App\Domain\Shared\PlainText;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'project')]
-#[ORM\UniqueConstraint(name: 'project_owner_name', columns: ['owner_id', 'name'])]
+#[ORM\UniqueConstraint(name: 'project_owner_name', columns: ['owner_id', 'name_key'])]
 class Project
 {
     public const int MAX_NAME_LENGTH = 60;
@@ -28,6 +29,9 @@ class Project
     #[ORM\Column(length: self::MAX_NAME_LENGTH)]
     private string $name;
 
+    #[ORM\Column(length: 2 * self::MAX_NAME_LENGTH)]
+    private string $nameKey;
+
     #[ORM\Column(length: 16, enumType: ProjectColor::class)]
     private ProjectColor $color;
 
@@ -41,7 +45,7 @@ class Project
     {
         $this->id = new Ulid();
         $this->owner = $owner;
-        $this->name = self::validName($name);
+        $this->rename($name);
         $this->color = $color;
         $this->createdAt = $now;
         $this->position = $position;
@@ -60,6 +64,7 @@ class Project
     public function rename(string $name): void
     {
         $this->name = self::validName($name);
+        $this->nameKey = mb_strtolower($this->name);
     }
 
     public function recolor(ProjectColor $color): void
@@ -89,7 +94,7 @@ class Project
 
     private static function validName(string $name): string
     {
-        $name = trim($name);
+        $name = trim(PlainText::of($name));
         if ('' === $name) {
             throw new EmptyProjectName();
         }

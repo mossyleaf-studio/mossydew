@@ -40,7 +40,9 @@ final class GoalsApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(404, 'only friends join a goal');
         $client->jsonRequest('POST', '/api/goals', ['title' => 'Two tasks', 'target' => 0, 'endsOn' => 'soon', 'friendIds' => []]);
         self::assertResponseStatusCodeSame(422);
-        $client->jsonRequest('POST', '/api/goals', ['title' => 'Two tasks', 'target' => 2, 'endsOn' => '2026-10-31', 'friendIds' => [(string) $mira->id()]]);
+        $client->jsonRequest('POST', '/api/goals', ['title' => " \0 ", 'target' => 2, 'endsOn' => '2026-10-31', 'friendIds' => [(string) $mira->id()]]);
+        self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('POST', '/api/goals', ['title' => "Two\0 tasks", 'target' => 2, 'endsOn' => '2026-10-31', 'friendIds' => [(string) $mira->id()]]);
         self::assertResponseStatusCodeSame(201);
         $goalId = Json::string(self::body($client), 'id');
 
