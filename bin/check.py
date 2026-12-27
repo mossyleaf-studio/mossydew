@@ -13,6 +13,7 @@ NODE = ["docker", "compose", "run", "-T", "--rm", "--no-deps", "node", "npx"]
 CONFIG = "var/check/phpunit.xml"
 STYLED = ("src/", "tests/", "fixtures/", "migrations/", "config/", "public/")
 ANALYSED = ("src/", "tests/", "fixtures/")
+LAYERS = ("Domain", "Application", "Infrastructure", "Presentation")
 
 
 def php(changed, folders):
@@ -43,15 +44,28 @@ def follow_file_limits(root, base="origin/main"):
     rules.write_bytes((before + opening + limits).encode())
 
 
+def mirrored_folders(root, source):
+    folders = list(Path(source).parts[1:-1])
+    while any(part not in LAYERS for part in folders):
+        for mirror in (folders, [part for part in folders if part not in LAYERS]):
+            found = [str(Path(suite, *mirror)) for suite in ("tests/Unit", "tests/Functional") if any(Path(root, suite, *mirror).rglob("*Test.php"))]
+            if found:
+                return found
+        folders.pop()
+    return ["tests"]
+
+
 def related_tests(root, changed):
-    sources = php(changed, "src/")
-    imports = {"use App\\%s;" % path[len("src/"):-len(".php")].replace("/", "\\") for path in sources}
-    names = {Path(path).stem + "Test.php" for path in sources}
     tests = {path for path in changed if path.startswith("tests/") and path.endswith("Test.php")}
-    for file in Path(root, "tests").rglob("*Test.php"):
-        if file.name in names or imports & set(file.read_text().splitlines()):
-            tests.add(str(file.relative_to(root)))
-    return sorted(tests)
+    files = {str(file.relative_to(root)): set(file.read_text().splitlines()) for file in Path(root, "tests").rglob("*Test.php")}
+    for source in php(changed, "src/"):
+        imported = "use App\\%s;" % source[len("src/"):-len(".php")].replace("/", "\\")
+        name = Path(source).stem + "Test.php"
+        found = {path for path, lines in files.items() if Path(path).name == name or imported in lines}
+        tests.update(found or mirrored_folders(root, source))
+    if any(path.startswith("translations/") for path in changed):
+        tests.add("tests/Functional")
+    return sorted(path for path in tests if not any(str(parent) in tests for parent in Path(path).parents))
 
 
 def phpunit_config(source, tests):
@@ -74,6 +88,7 @@ def main():
     changed = [path for path in gate.changed_files(options.base) if Path(path).is_file()]
     styled, analysed = php(changed, STYLED), php(changed, ANALYSED)
     linted, served = scripts(changed, ("assets/", "e2e/")), scripts(changed, "assets/")
+    served += [path for path in changed if path.startswith("assets/") and path.endswith(".json")]
     tests = sorted({*related_tests(".", changed), *options.tests})
     print("%d files changed since %s, %d PHPUnit files to run" % (len(changed), options.base, len(tests)), flush=True)
 

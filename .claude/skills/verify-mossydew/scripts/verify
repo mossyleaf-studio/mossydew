@@ -119,12 +119,12 @@ function helpers(page, expect, shot, journey) {
     };
 }
 
-async function run(file, account = 'demo') {
+async function run(file, account = 'demo', options = {}) {
     if (!file) throw new Error('usage: verify run <steps.mjs> [account]');
     const { chromium, expect, selectors } = await import(pathToFileURL(join(root, 'e2e/node_modules/@playwright/test/index.mjs')));
     mkdirSync(evidence, { recursive: true });
     selectors.setTestIdAttribute('data-test');
-    const browser = await chromium.launch({ executablePath: browserPath(), headless: true });
+    const browser = await chromium.launch({ executablePath: browserPath(), headless: true, ...options });
     const tabs = [];
     const open = async (name, claims) => {
         const context = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 900 }, locale: 'en-GB', timezoneId: 'Europe/Paris' });
@@ -159,6 +159,37 @@ async function run(file, account = 'demo') {
     }
 }
 
+const reset = () => dc(['exec', '-T', 'php', 'php', 'bin/console', 'doctrine:fixtures:load', '--purge-with-truncate', '--no-interaction']);
+
+async function journeys(files) {
+    let interrupted = false;
+    process.on('SIGINT', () => { interrupted = true; });
+    const goOn = async () => {
+        await new Promise((r) => setImmediate(r));
+        if (interrupted) throw new Error('interrupted');
+    };
+    const failed = [];
+    let skipped = [];
+    try {
+        await up();
+        for (const [i, file] of files.entries()) {
+            await goOn();
+            if (process.env.GATE_STOP && existsSync(resolve(root, process.env.GATE_STOP))) { skipped = files.slice(i); break; }
+            reset();
+            await goOn();
+            process.exitCode = 0;
+            try { await run(file, 'demo', { handleSIGINT: false }); } catch (e) { console.error(e.message); process.exitCode = 1; }
+            if (process.exitCode) { failed.push(file); console.log(`FAIL journey ${basename(file, '.mjs')}`); }
+        }
+        await goOn();
+    } finally {
+        dc(['down', '-v', '--remove-orphans']);
+    }
+    if (failed.length) console.log(`journeys failed: ${failed.join(' ')}`);
+    if (skipped.length) console.log(`journeys not replayed: ${skipped.join(' ')}`);
+    process.exitCode = failed.length ? 1 : skipped.length ? 3 : 0;
+}
+
 const real = (path) => { try { return realpathSync(path); } catch { return path; } };
 
 function ownStack() {
@@ -175,11 +206,11 @@ function ownStack() {
 
 function underLock() {
     process.on('SIGINT', () => {});
-    const r = spawnSync('lockf', ['-s', '-k', '-t', '0', lock, process.execPath, fileURLToPath(import.meta.url), cmd, ...args], { stdio: 'inherit', env: { ...process.env, VERIFY_LOCKED: project } });
+    const r = spawnSync('lockf', ['-s', '-k', '-t', cmd === 'journeys' ? '1800' : '0', lock, process.execPath, fileURLToPath(import.meta.url), cmd, ...args], { stdio: 'inherit', env: { ...process.env, VERIFY_LOCKED: project } });
     if (r.error) console.error(r.error.message);
     if (r.status === 75) {
         const holder = existsSync(`${lock}.folder`) ? readFileSync(`${lock}.folder`, 'utf8') : 'an unknown folder';
-        console.error(`stack ${project} is in use by ${holder}: wait for its up, run, reset or down to end`);
+        console.error(`stack ${project} is in use by ${holder}: wait for its up, run, reset, journeys or down to end`);
         process.exit(1);
     }
     process.exit(r.status ?? 1);
@@ -189,16 +220,24 @@ const [cmd, ...args] = process.argv.slice(2);
 const commands = {
     up, doctor,
     run: () => run(...args),
-    reset: () => dc(['exec', '-T', 'php', 'php', 'bin/console', 'doctrine:fixtures:load', '--purge-with-truncate', '--no-interaction']),
+    reset,
+    journeys: () => journeys(args),
     sql: () => { const r = sql(args.join(' ')); console.log(r.out); if (!r.ok) process.exit(1); },
     down: () => dc(['down', '-v', '--remove-orphans']),
 };
-if (!commands[cmd]) { console.error('usage: verify up | doctor | reset | run <steps.mjs> [account] | sql "<query>" | down'); process.exit(2); }
+if (!commands[cmd]) { console.error('usage: verify up | doctor | reset | run <steps.mjs> [account] | journeys <steps.mjs>... | sql "<query>" | down'); process.exit(2); }
+if (cmd === 'journeys') {
+    const missing = args.filter((file) => !existsSync(file));
+    if (!args.length || missing.length) {
+        console.error(args.length ? `no such journey: ${missing.join(' ')}` : 'no journey given: verify journeys <steps.mjs>...');
+        process.exit(1);
+    }
+}
 try {
-    if (['up', 'run', 'reset', 'down'].includes(cmd)) {
+    if (['up', 'run', 'reset', 'down', 'journeys'].includes(cmd)) {
         if (!locked) underLock();
         writeFileSync(`${lock}.folder`, root);
     }
-    if (ticket || cmd !== 'up') ownStack();
+    if (ticket || !['up', 'journeys'].includes(cmd)) ownStack();
     await commands[cmd]();
 } catch (e) { console.error(e.message); process.exit(1); }

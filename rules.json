@@ -5,6 +5,11 @@
             "command": "exec lockf -k -t 1800 ${TMPDIR:-/tmp}/ticket-verify-mossydew.lock .claude/skills/verify-mossydew-invariants/run",
             "folders": ["src/*", "config/*", "migrations/*", ".claude/skills/verify-mossydew-invariants/*"]
         },
+        "journeys": {
+            "command": ".claude/skills/verify-mossydew/scripts/verify journeys",
+            "scripts": ".claude/skills/verify-mossydew/steps/*.mjs",
+            "folders": [".claude/skills/verify-mossydew/scripts/*", ".claude/skills/verify-mossydew/compose.verify.yaml"]
+        },
         "frontSpecs": ["e2e/tests/layout.spec.js"],
         "everySpecNeeds": ["fixtures/*", ".env.test", "tests/Support/EndToEnd*.php", "tests/Support/FakeAccounts.php"]
     },
@@ -15,6 +20,13 @@
         "tests"
     ],
     "restricted": [
+        {
+            "pattern": "\\b(?:hrtime|microtime)\\s*\\(",
+            "paths": [
+                "tests/*"
+            ],
+            "reason": "a wall clock fails on a busy machine: count the queries, or measure the processor time (MeasuresProcessorTime) in the timing group"
+        },
         {
             "paths": [
                 "src/*"
@@ -390,14 +402,14 @@
         "src/Domain/Mystery/Search.php": 622,
         "src/Domain/Planning/Task.php": 587,
         "tests/Functional/Api/MysteryApiTest.php": 362,
-        "tests/Functional/Api/PublicApiTest.php": 796,
+        "tests/Functional/Api/PublicApiTest.php": 781,
         "tests/Functional/Api/TaskApiTest.php": 644,
         "tests/Functional/Api/UniqueViolationTest.php": 304,
         "tests/Functional/Application/Gamification/GreenhouseUseCasesTest.php": 334,
         "tests/Functional/Application/Mystery/MysteryUseCasesTest.php": 511,
         "tests/Functional/Application/Planning/CompleteTaskTest.php": 371,
         "tests/Functional/Infrastructure/Monitoring/ExceptionReportingTest.php": 317,
-        "tests/Unit/Domain/Mystery/CaseGeneratorTest.php": 532,
+        "tests/Unit/Domain/Mystery/CaseGeneratorTest.php": 521,
         "tests/Unit/Domain/Planning/SubtaskTest.php": 318,
         "tests/Unit/Domain/Planning/TaskTest.php": 613
     },
