@@ -201,6 +201,17 @@ for (const viewport of [{ width: 820, height: 1180 }, { width: 1440, height: 900
     });
 }
 
+test('Tab leaves a row button whose tooltip is showing', async ({ page }) => {
+    await longInbox(page, 2);
+    const row = rows(page).first();
+    await row.locator('.task-row__title').focus();
+    await page.keyboard.press('Tab');
+    await expect(row.getByRole('button', { name: 'Add to today' })).toBeFocused();
+    await expect(page.getByRole('tooltip')).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(row.locator('.plan-menu__trigger')).toBeFocused();
+});
+
 test('dragging the selection keeps the room it had', async ({ page }) => {
     await longInbox(page, 3);
     await select(rows(page).first());
