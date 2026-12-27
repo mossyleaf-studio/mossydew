@@ -1,5 +1,6 @@
 import { expect, test } from './support/test.js';
 import { parisDay, seedStep, switchAdhdOn } from './support/adhd.js';
+import { splitWords } from './support/measure.js';
 import { row, signInFast, unique } from './support/session.js';
 
 async function freshAccount(page, adhd = true) {
@@ -326,8 +327,7 @@ test.describe('Next up time', () => {
     });
 });
 
-const brokenButtons = (page) => page.locator('.next-up').evaluate(async (region) => {
-    await document.fonts.ready;
+const misplacedButtons = (page) => page.locator('.next-up').evaluate((region) => {
     const problems = [];
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const bounds = region.getBoundingClientRect();
@@ -336,15 +336,6 @@ const brokenButtons = (page) => page.locator('.next-up').evaluate(async (region)
     const lines = new Map();
     for (const button of buttons) {
         const name = button.textContent.trim();
-        const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
-        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            for (const word of node.textContent.matchAll(/\S+/g)) {
-                const range = document.createRange();
-                range.setStart(node, word.index);
-                range.setEnd(node, word.index + word[0].length);
-                if (new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1) problems.push(`split word ${word[0]}`);
-            }
-        }
         const box = button.getBoundingClientRect();
         if (box.left < bounds.left - 0.5 || box.right > bounds.right + 0.5) problems.push(`${name} leaves the card`);
         if (box.width < 2.75 * rem - 0.5 || box.height < 2.75 * rem - 0.5) problems.push(`${name} is ${box.width}x${box.height}`);
@@ -360,6 +351,11 @@ const brokenButtons = (page) => page.locator('.next-up').evaluate(async (region)
     }
     return problems;
 });
+
+async function brokenButtons(page) {
+    const misplaced = await misplacedButtons(page);
+    return [...misplaced, ...await page.locator('.next-up__actions button').evaluateAll(splitWords)];
+}
 
 async function expectWholeWords(page, count) {
     for (const language of ['en', 'fr']) {

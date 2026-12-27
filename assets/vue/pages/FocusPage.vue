@@ -320,7 +320,8 @@ function moved(when) {
 .focus-step-enter-active, .focus-step-leave-active { transition: opacity 150ms ease-out; }
 .focus-step-enter-from, .focus-step-leave-to { opacity: 0; }
 .focus__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: auto; padding-top: var(--space-5); }
-.focus__actions :deep(.button) { min-height: 3rem; }
+.focus__actions :deep(.button) { position: relative; min-height: 3rem; }
+.focus__actions :deep(.spinner) { position: absolute; inset-inline-start: 0.0625rem; }
 .focus__done { flex: auto; }
 @media (max-width: 30rem) {
     .focus__helpers { flex-direction: column; }

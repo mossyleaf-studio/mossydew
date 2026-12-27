@@ -1,7 +1,7 @@
 import { expect, test } from './support/test.js';
 import { authenticate, DEMO, written } from './support/session.js';
 import { freshAccount, MIN_TOUCH_REM, parisDay, seedStep, seedTask, touchHeight } from './support/adhd.js';
-import { measureLayout } from './support/measure.js';
+import { measureLayout, splitWords } from './support/measure.js';
 import { PAGES } from './support/pages.js';
 
 const LOOKS = [['en', 'classic'], ['en', 'cozy'], ['fr', 'classic'], ['fr', 'cozy']];
@@ -186,20 +186,7 @@ test('the demo greenhouse and tasks fit narrow phones', async ({ page }) => {
     expect(found).toEqual([]);
 });
 
-const labelFaults = () => [...document.querySelectorAll('.focus button')].flatMap((button) => {
-    const faults = [];
-    const texts = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
-    while (texts.nextNode()) {
-        for (const word of texts.currentNode.data.matchAll(/\S+/g)) {
-            const range = document.createRange();
-            range.setStart(texts.currentNode, word.index);
-            range.setEnd(texts.currentNode, word.index + word[0].length);
-            if (new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size > 1) faults.push(`“${word[0]}” split`);
-        }
-    }
-    if (button.scrollWidth > button.clientWidth) faults.push(`“${button.textContent.trim()}” cut off`);
-    return faults;
-});
+const cutOff = (buttons) => buttons.filter((button) => button.scrollWidth > button.clientWidth).map((button) => `“${button.textContent.trim()}” cut off`);
 
 async function focusFaults(page, where) {
     const found = [];
@@ -207,7 +194,8 @@ async function focusFaults(page, where) {
         await resize(page, width);
         const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         if (extra > 0) found.push(`${where} at ${width}px: ${extra}px too wide`);
-        found.push(...(await page.evaluate(labelFaults)).map((fault) => `${where} at ${width}px: ${fault}`));
+        const buttons = page.locator('.focus button');
+        found.push(...[...await buttons.evaluateAll(splitWords), ...await buttons.evaluateAll(cutOff)].map((fault) => `${where} at ${width}px: ${fault}`));
         if (width !== 320) continue;
         for (const button of await page.locator('.focus button').all()) {
             if (await button.isEnabled()) await button.click({ trial: true, timeout: 5000 });
@@ -233,6 +221,7 @@ for (const [language, design] of LOOKS) {
         for (const [name, id] of [['plain', plain], ['with a step', stepped]]) {
             await open(page, `/focus/${id}`);
             found.push(...await focusFaults(page, `${name}, idle`));
+            await resize(page, NARROW[0]);
             await page.locator('.focus__actions button[aria-haspopup]').click();
             await expect(page.getByRole('menu')).toBeInViewport({ ratio: 1 });
             await page.keyboard.press('Escape');
@@ -264,4 +253,28 @@ test('the three bottom buttons of Focus share one line when they fit', async ({ 
     const done = boxes.at(-1);
     const { x, width } = await bar.boundingBox();
     expect(Math.round(done.x + done.width)).toBe(Math.round(x + width));
+});
+
+const barBoxes = (page) => Promise.all(['Quitter', 'Pas maintenant', 'Étape faite'].map((name) => page.locator('.focus__actions').getByRole('button', { name }).boundingBox()));
+
+test('the bottom bar of Focus does not move while a step is being saved', async ({ page }) => {
+    await page.setViewportSize({ width: 400, height: 844 });
+    await freshAccount(page);
+    const id = await seedTask(page, 'Repot the ferns');
+    await seedStep(page, id, 'Buy potting soil');
+    await seedStep(page, id, 'Find a bigger pot');
+    await choose(page, { language: 'fr', adhd: true });
+    await open(page, `/focus/${id}`);
+    const { promise: held, resolve: release } = Promise.withResolvers();
+    await page.route('**/api/tasks/*/complete', async (route) => {
+        await held;
+        await route.continue();
+    });
+    const before = await barBoxes(page);
+    expect(new Set(before.map(({ y }) => y)).size).toBe(1);
+
+    await page.locator('.focus__done').click();
+    await expect(page.locator('.focus__done .spinner')).toBeVisible();
+    expect(await barBoxes(page)).toEqual(before);
+    release();
 });

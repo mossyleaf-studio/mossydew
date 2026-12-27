@@ -1,5 +1,22 @@
 export const WIDTHS = [{ width: 390, height: 844 }, { width: 1024, height: 768 }, { width: 1280, height: 900 }, { width: 1440, height: 900 }];
 
+export async function splitWords(buttons) {
+    await document.fonts.ready;
+    return buttons.flatMap((button) => {
+        const split = [];
+        const texts = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+        while (texts.nextNode()) {
+            for (const word of texts.currentNode.data.matchAll(/\S+/g)) {
+                const range = document.createRange();
+                range.setStart(texts.currentNode, word.index);
+                range.setEnd(texts.currentNode, word.index + word[0].length);
+                if (new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size > 1) split.push(`“${word[0]}” split`);
+            }
+        }
+        return split;
+    });
+}
+
 export function measureLayout() {
     const root = document.documentElement;
     const screen = root.clientWidth;
