@@ -268,3 +268,84 @@ for (const [language, design] of LOOKS) {
         }
     });
 }
+
+const arrow = (page, language, index) => main(page).getByRole('button', { name: { en: ARROWS, fr: ['Semaine précédente', 'Semaine suivante'] }[language][index], exact: true });
+const arrowBoxes = (page, language) => Promise.all([arrow(page, language, 0).boundingBox(), arrow(page, language, 1).boundingBox()]);
+const weeksFromToday = async (page, weeks) => {
+    const { today } = await (await page.request.get('/api/tasks/upcoming')).json();
+    const day = new Date(`${today}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() + 7 * weeks);
+    return day.toISOString().slice(0, 10);
+};
+
+for (const [index, width, weeks] of [[1, 390, 2], [0, 390, -2], [0, 1280, -2]]) {
+    test(`tapping the same place twice on ${ARROWS[index]} at ${width}px goes two weeks`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await open(page, '/upcoming');
+        const box = await arrow(page, 'en', index).boundingBox();
+        for (const step of [weeks / 2, weeks]) {
+            await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+            await expect(page).toHaveURL(new RegExp(`from=${await weeksFromToday(page, step)}$`));
+        }
+    });
+}
+
+for (const [language, design] of LOOKS) {
+    test(`the week arrows never move, ${language} ${design}`, async ({ page }) => {
+        await choose(page, { language, design });
+        await open(page, '/upcoming');
+        for (const width of [320, 390, 800, 1440]) {
+            await resize(page, width);
+            const here = await arrowBoxes(page, language);
+            await expect(actions(page)).toHaveCount(2);
+            await arrow(page, language, 1).click();
+            await expect(actions(page)).toHaveCount(3);
+            expect(await arrowBoxes(page, language)).toEqual(here);
+            const [previous, thisWeek, next] = await Promise.all((await actions(page).all()).map((button) => button.boundingBox()));
+            expect(previous.x + previous.width).toBeLessThanOrEqual(thisWeek.x);
+            expect(thisWeek.x + thisWeek.width).toBeLessThanOrEqual(next.x);
+            expect(Math.abs(thisWeek.y + thisWeek.height / 2 - next.y - next.height / 2)).toBeLessThan(1);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+            await arrow(page, language, 0).click();
+            await expect(actions(page)).toHaveCount(2);
+            expect(await arrowBoxes(page, language)).toEqual(here);
+        }
+    });
+}
+
+test('Tab follows the week actions on screen', async ({ page }) => {
+    await open(page, '/upcoming');
+    await expect(main(page).getByRole('button', { name: 'This week' })).toHaveCount(0);
+    await arrow(page, 'en', 0).focus();
+    await page.keyboard.press('Tab');
+    await expect(arrow(page, 'en', 1)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(actions(page)).toHaveCount(3);
+    await arrow(page, 'en', 0).focus();
+    await page.keyboard.press('Tab');
+    await expect(main(page).getByRole('button', { name: 'This week' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(arrow(page, 'en', 1)).toBeFocused();
+});
+
+for (const [from, index, target] of [[null, 1, null], ['2099-12-18', 1, '2099-12-25'], ['2000-01-14', 0, '2000-01-07']]) {
+    test(`a second tap before the week loads counts from the week asked for, ${from ?? 'today'}`, async ({ page }) => {
+        await open(page, from ? `/upcoming?from=${from}` : '/upcoming');
+        let release;
+        const held = new Promise((resolve) => { release = resolve; });
+        await page.route('**/api/tasks/upcoming?from=*', async (route) => {
+            await held;
+            await route.continue();
+        });
+        await arrow(page, 'en', index).click();
+        await expect(page).toHaveURL(new RegExp(`from=${target ?? await weeksFromToday(page, 1)}$`));
+        await arrow(page, 'en', index).click({ force: true });
+        const asked = target ?? await weeksFromToday(page, 2);
+        await expect(page).toHaveURL(new RegExp(`from=${asked}$`));
+        if (target) await expect(arrow(page, 'en', index)).toBeDisabled();
+        release();
+        const { days } = await (await page.request.get(`/api/tasks/upcoming?from=${asked}`)).json();
+        await expect(main(page).locator('.upcoming__date').first()).toHaveText(new RegExp(`(^|\\D)${Number(days[0].slice(8))}(\\D|$)`));
+        await expect(page).toHaveURL(new RegExp(`from=${asked}$`));
+    });
+}
