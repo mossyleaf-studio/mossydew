@@ -1,21 +1,12 @@
 import { ref, watch } from 'vue';
+import { withStorage } from '../device/storage.js';
 
 const KEY = 'mossydew.dropZones';
 
-function stored() {
-    try {
-        return window.localStorage.getItem(KEY) !== 'off';
-    } catch {
-        return true;
-    }
-}
+const stored = () => withStorage((storage) => storage.getItem(KEY) !== 'off', true);
 
 export const dropZones = ref(stored());
 
 watch(dropZones, (value) => {
-    try {
-        window.localStorage.setItem(KEY, value ? 'on' : 'off');
-    } catch {
-        return;
-    }
+    withStorage((storage) => storage.setItem(KEY, value ? 'on' : 'off'));
 });

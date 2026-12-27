@@ -106,7 +106,7 @@ const estimateCollapsed = computed(() => !estimateOpen.value && shownEstimate.va
 async function lookUp() {
     const mine = lookup;
     const item = task.value;
-    let found = null;
+    let found;
     let today = null;
     try {
         const steps = item.parentId ? await api.get(`/api/tasks/${item.parentId}/subtasks`) : [];

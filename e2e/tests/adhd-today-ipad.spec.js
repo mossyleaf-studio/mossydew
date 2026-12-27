@@ -1,5 +1,5 @@
 import { expect, test } from './support/test.js';
-import { row, unique } from './support/session.js';
+import { unique } from './support/session.js';
 import { MIN_TOUCH_REM, freshAccount, parisDay, seedCardFirst, touchHeight } from './support/adhd.js';
 
 const VIEWPORTS = [{ width: 820, height: 1180 }, { width: 1180, height: 820 }];

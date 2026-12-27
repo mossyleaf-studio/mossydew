@@ -16,6 +16,7 @@ function format(options) {
 
 export function useDates() {
     return {
+        now,
         today,
         weekday: (day) => format({ weekday: 'long' }).format(parseDay(day)),
         short: (day) => format({ weekday: 'short', day: 'numeric', month: 'short' }).format(parseDay(day)),
