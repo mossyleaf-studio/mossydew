@@ -1,11 +1,7 @@
-import json
-import os
-import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "bin"))
 import rules_local
@@ -51,44 +47,18 @@ class GetRouteWritesTest(unittest.TestCase):
 
 
 class UntypedFrontTest(unittest.TestCase):
-    def scan(self, files, listed=(), base=False):
-        with tempfile.TemporaryDirectory() as root:
-            def run(*args):
-                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=root, check=True, capture_output=True)
+    def refused(self, files, config=None):
+        return [(path, why) for path, _, why in rules_local.rule_untyped_front(".", list(files.items()), config or {})]
 
-            if base is not False:
-                Path(root, "rules.json").write_text(json.dumps({} if base is None else {"untypedFront": base}), encoding="utf-8")
-                run("init", "-q", "-b", "main")
-                run("add", "-A")
-                run("commit", "-qm", "base")
-            with mock.patch.dict(os.environ, {"RULES_BASE": "main", "GIT_CEILING_DIRECTORIES": os.path.dirname(root)}):
-                problems = rules_local.rule_untyped_front(root, list(files.items()), {"untypedFront": list(listed)})
-                return [(path, why) for path, _, why in problems]
-
-    def refused(self, files, listed=(), base=False):
-        return [path for path, _ in self.scan(files, listed, base)]
-
-    def test_an_untyped_file_of_assets_is_refused_unless_listed(self):
+    def test_an_untyped_file_of_assets_is_refused_even_when_listed(self):
         for path, text in (("assets/a.js", ""), ("assets/vue/a.test.js", ""), ("assets/vue/A.vue", "<script setup>\n</script>\n"), ("assets/vue/B.vue", "<template />\n")):
-            [(named, why)] = self.scan({path: text})
-            self.assertEqual(path, named)
-            self.assertIn("TypeScript", why)
-            self.assertEqual([], self.refused({path: text}, [path]))
+            for config in ({}, {"untypedFront": [path]}):
+                [(named, why)] = self.refused({path: text}, config)
+                self.assertEqual(path, named)
+                self.assertIn("TypeScript", why)
+
+    def test_a_typed_file_and_a_file_outside_assets_are_accepted(self):
         self.assertEqual([], self.refused({"assets/a.ts": "", "assets/A.vue": '<script setup lang="ts">\n</script>\n', "e2e/a.js": "", "eslint.config.js": ""}))
-
-    def test_a_listed_file_converted_renamed_or_deleted_leaves_no_entry(self):
-        for files in ({"assets/A.vue": '<script setup lang="ts">\n</script>\n'}, {}, {"assets/a.ts": ""}):
-            [(path, why)] = self.scan(files, ["assets/A.vue"])
-            self.assertEqual("rules.json", path)
-            self.assertIn("remove it", why)
-
-    def test_the_list_only_shrinks(self):
-        old, new = "assets/old.js", "assets/new.js"
-        [(path, why)] = self.scan({new: ""}, [new], base=[old])
-        self.assertEqual("rules.json", path)
-        self.assertIn(new, why)
-        self.assertEqual([], self.refused({old: ""}, [old], base=[old, new]))
-        self.assertEqual([], self.refused({new: ""}, [new], base=None))
 
 
 class GuideRulesTest(unittest.TestCase):
