@@ -37,6 +37,7 @@ const errors = ref({});
 const saving = ref(false);
 const step = ref('');
 const addingStep = ref(false);
+const checklist = ref(null);
 const modal = ref(null);
 const editor = useTaskEditor();
 const formId = useId();
@@ -93,6 +94,15 @@ async function save() {
     }
 }
 
+const deleteConsequence = computed(() => {
+    const count = checklist.value?.subtasks?.length ?? props.task?.subtaskCount;
+    const parts = [
+        count ? t('tasks.subtasks.deletedToo', { count }, count) : null,
+        props.task?.recurrence ? t('tasks.editor.noMoreRepeats') : null,
+    ].filter(Boolean).join(' · ');
+    return parts ? parts[0].toUpperCase() + parts.slice(1) : undefined;
+});
+
 function openSubtask(subtask) {
     modal.value.leave(() => editor.edit(subtask));
 }
@@ -121,7 +131,7 @@ async function remove() {
                 </FormField>
             </div>
             <FormField v-if="!task.parentId" :label="t('tasks.subtasks.title')" as="div" :hint="t('tasks.subtasks.hint')">
-                <SubtaskChecklist v-model:draft="step" v-model:saving="addingStep" :task="task" @edit="openSubtask" />
+                <SubtaskChecklist ref="checklist" v-model:draft="step" v-model:saving="addingStep" :task="task" @edit="openSubtask" />
             </FormField>
             <FormField v-if="!task.done && !task.parentId" :label="t('tasks.editor.repeat')" as="div" :error="errors['recurrence.interval']" :hint="recurrenceLabel(recurrence, t)">
                 <div class="task-editor__repeat">
@@ -145,7 +155,7 @@ async function remove() {
             </FormField>
         </form>
         <template v-if="task" #footer>
-            <span class="modal__footer-start"><ConfirmButton variant="danger-text" :icon="Trash2" :label="t('tasks.editor.delete')" :short-label="t('tasks.editor.deleteShort')" :message="t('tasks.editor.deleteMessage', { title: task.title })" @confirm="remove" /></span>
+            <span class="modal__footer-start"><ConfirmButton variant="danger-text" :icon="Trash2" :label="t('tasks.editor.delete')" :short-label="t('tasks.editor.deleteShort')" :title="t('tasks.editor.deleteTitle', { title: task.title })" :consequence="deleteConsequence" :message="t('tasks.editor.deleteMessage')" :confirm-label="t('tasks.editor.delete')" @confirm="remove" /></span>
             <DialogClose as-child><BaseButton variant="ghost">{{ t('common.cancel') }}</BaseButton></DialogClose>
             <BaseButton type="submit" :form="formId" :loading="saving">{{ t('tasks.editor.save') }}</BaseButton>
         </template>

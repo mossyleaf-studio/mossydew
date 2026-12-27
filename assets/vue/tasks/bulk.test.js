@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { movePayload, runEach, stillThere, subtasksFirst, undoOrder } from './bulk.js';
+import { movePayload, runEach, stillThere, subtasksDeletedToo, subtasksFirst, undoOrder } from './bulk.js';
 
 describe('bulk actions', () => {
     it('moves a task with the whole edit payload, so nothing else is cleared', () => {
@@ -7,6 +7,15 @@ describe('bulk actions', () => {
 
         expect(movePayload(task, 'b')).toEqual({ title: 'Mix', notes: 'Bus', projectId: 'b', dueOn: '2026-10-20', recurrence: { interval: 2, unit: 'week' } });
         expect(movePayload({ ...task, recurrence: null }, null).recurrence).toBeNull();
+    });
+
+    it('counts the subtasks a deletion takes along, not those selected themselves', () => {
+        const parent = { id: 'parent', parentId: null, subtaskCount: 3 };
+        const child = { id: 'child', parentId: 'parent', subtaskCount: 0 };
+        const other = { id: 'other', parentId: 'elsewhere', subtaskCount: 0 };
+
+        expect(subtasksDeletedToo([parent, child, other])).toBe(2);
+        expect(subtasksDeletedToo([child, other])).toBe(0);
     });
 
     it('completes subtasks before their parents', () => {

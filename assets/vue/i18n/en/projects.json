@@ -8,7 +8,7 @@
     "edit": "Edit project",
     "delete": "Delete project",
     "deleted": "“{name}” deleted. Its tasks moved to the inbox.",
-    "deleteMessage": "“{name}” will be deleted. Its tasks move to the inbox.",
+    "deleteMessage": "The project is removed for good; its completed tasks stay in Done.",
     "left": "Nothing open | 1 open task | {count} open tasks",
     "composer": "Add a task to {name}",
     "done": "Done recently",
@@ -36,5 +36,7 @@
         "berry": "Berry",
         "rust": "Rust",
         "honey": "Honey"
-    }
+    },
+    "deleteTitle": "Delete “{name}”",
+    "deleteMoves": "{count} open task moves to the inbox | {count} open tasks move to the inbox"
 }

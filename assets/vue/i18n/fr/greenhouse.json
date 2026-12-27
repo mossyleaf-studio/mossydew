@@ -54,30 +54,35 @@
         "then": "puis",
         "max": "Niveau max",
         "upgrade": "Améliorer",
-        "confirm": "Cela coûte {cost}. Un niveau ne redescend jamais : impossible d’annuler.",
+        "confirm": "Un niveau ne redescend jamais : impossible d’annuler.",
         "short": "Il manque {n} goutte | Il manque {n} gouttes",
         "glasshouse": {
             "name": "Verrière",
             "description": "Un pot de plus par niveau, donc plus de mousses pour le rendement",
             "effect": "{n} pot | {n} pots",
             "upgradeTo": "Passer la verrière au niveau {level}",
-            "upgraded": "La verrière passe au niveau {level}."
+            "upgraded": "La verrière passe au niveau {level}.",
+            "brings": "1 pot de plus"
         },
         "misters": {
             "name": "Brumisateurs",
             "description": "+10 % de rendement par niveau, ce qui augmente le bonus de chaque tâche",
             "effect": "+{n} % de rendement",
             "upgradeTo": "Passer les brumisateurs au niveau {level}",
-            "upgraded": "Les brumisateurs passent au niveau {level}."
+            "upgraded": "Les brumisateurs passent au niveau {level}.",
+            "brings": "rendement porté à +{n} %"
         },
         "rain_barrel": {
             "name": "Récupérateur d’eau de pluie",
             "description": "Augmente le multiplicateur d’arrosage de 1 par niveau : bonus plus gros sur les tâches Planter, moitié moins sur Arroser",
             "effect": "arrosage × {n}",
             "upgradeTo": "Passer le récupérateur d’eau de pluie au niveau {level}",
-            "upgraded": "Le récupérateur d’eau de pluie passe au niveau {level}."
+            "upgraded": "Le récupérateur d’eau de pluie passe au niveau {level}.",
+            "brings": "arrosage porté à × {n}"
         },
-        "hint": "Les améliorations sont immédiates et définitives. La verrière ajoute des pots, les brumisateurs augmentent le rendement, le récupérateur augmente le multiplicateur d’arrosage."
+        "hint": "Les améliorations sont immédiates et définitives. La verrière ajoute des pots, les brumisateurs augmentent le rendement, le récupérateur augmente le multiplicateur d’arrosage.",
+        "spent": "{amount} dépensée | {amount} dépensées",
+        "upgradeFor": "Améliorer pour {amount}"
     },
     "expedition": {
         "section": "Expédition",
