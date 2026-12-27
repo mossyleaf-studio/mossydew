@@ -69,7 +69,7 @@ const remove = () => run((task) => api.del(`/api/tasks/${task.id}`));
                 <DropdownMenuRoot :modal="false">
                     <DropdownMenuTrigger as-child><BaseButton variant="secondary"><CalendarDays size="1rem" aria-hidden="true" />{{ t('tasks.plan.open') }}</BaseButton></DropdownMenuTrigger>
                     <DropdownMenuPortal>
-                        <DropdownMenuContent class="popover" :side-offset="6" side="top">
+                        <DropdownMenuContent class="popover popover--bounded" :side-offset="6" :collision-padding="8" prioritize-position side="top">
                             <DropdownMenuItem v-for="when in PLANS" :key="when" class="popover__item" @select="plan(when)">{{ t(`tasks.plan.${when}`) }}</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenuPortal>
@@ -77,7 +77,7 @@ const remove = () => run((task) => api.del(`/api/tasks/${task.id}`));
                 <DropdownMenuRoot :modal="false">
                     <DropdownMenuTrigger as-child><BaseButton variant="secondary"><Grid2x2 size="1rem" aria-hidden="true" />{{ t('matrix.title') }}</BaseButton></DropdownMenuTrigger>
                     <DropdownMenuPortal>
-                        <DropdownMenuContent class="popover task-menu" :side-offset="6" side="top">
+                        <DropdownMenuContent class="popover popover--bounded task-menu" :side-offset="6" :collision-padding="8" prioritize-position side="top">
                             <DropdownMenuItem v-for="known in QUADRANTS" :key="known.value" class="popover__item" @select="classify(known.value)">
                                 <span :class="['task-menu__dot', `task-menu__dot--${known.value}`]" aria-hidden="true" />{{ t(`matrix.quadrants.${known.value}.name`) }}
                             </DropdownMenuItem>
@@ -88,7 +88,7 @@ const remove = () => run((task) => api.del(`/api/tasks/${task.id}`));
                 <DropdownMenuRoot :modal="false">
                     <DropdownMenuTrigger as-child><BaseButton variant="secondary"><FolderInput size="1rem" aria-hidden="true" />{{ t('tasks.bulk.move') }}</BaseButton></DropdownMenuTrigger>
                     <DropdownMenuPortal>
-                        <DropdownMenuContent class="popover" :side-offset="6" side="top">
+                        <DropdownMenuContent class="popover popover--bounded" :side-offset="6" :collision-padding="8" prioritize-position side="top">
                             <DropdownMenuItem class="popover__item" @select="move(null)">{{ t('nav.inbox') }}</DropdownMenuItem>
                             <DropdownMenuItem v-for="project in projects" :key="project.id" class="popover__item" @select="move(project.id)">{{ project.name }}</DropdownMenuItem>
                         </DropdownMenuContent>

@@ -97,6 +97,8 @@ async function send(method, url, body, refresh = []) {
                 ...(refresh.length > 0 ? { [REFRESH_HEADER]: JSON.stringify(refresh) } : {}),
             },
             body: json ? JSON.stringify(body) : undefined,
+        }).catch(() => {
+            throw new ApiError(t('common.unreachable'), 0);
         });
 
         if (response.status === 401) {
