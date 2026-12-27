@@ -28,7 +28,7 @@ final readonly class DoctrineInvestigationRepository implements InvestigationRep
         $investigations = $this->entityManager->getRepository(Investigation::class);
 
         return $investigations->findOneBy(['owner' => $owner, 'solvedAt' => null])
-            ?? $investigations->findOneBy(['owner' => $owner], ['solvedAt' => 'DESC']);
+            ?? $investigations->findOneBy(['owner' => $owner], ['solvedAt' => 'DESC', 'id' => 'DESC']);
     }
 
     public function openLockedOf(User $owner): ?Investigation

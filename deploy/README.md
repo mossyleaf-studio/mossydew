@@ -42,7 +42,7 @@ docker compose up -d
 docker compose logs -f app
 ```
 
-On every start the app waits for the database, runs pending migrations, warms the cache, then serves HTTP on `APP_PORT`.
+On every start the app waits for the database, runs pending migrations, warms the cache, then serves HTTP on `APP_PORT`. It refuses to start while `APP_SECRET`, `OIDC_CLIENT_SECRET` or `DEFAULT_URI` is empty: `docker compose logs app` names each one to set in `.env`.
 
 ## Accounts
 
