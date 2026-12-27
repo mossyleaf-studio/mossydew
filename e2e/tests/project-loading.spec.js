@@ -126,8 +126,9 @@ test('“not found” waits for a list asked for after the address was opened', 
     await expect(heading(page)).toBeVisible();
     await page.route('**/api/projects/*/tasks', (route) => route.fulfill({ json: [] }));
     const release = await held(page, '**/api/projects');
+    const listed = page.waitForResponse('**/api/projects/*/tasks');
     await visit(page, '/projects/01ARZ3NDEKTSV4RRFFQ69G5FAV');
-    await page.waitForResponse('**/api/projects/*/tasks');
+    await listed;
     await expect(refusal(page)).toHaveCount(0);
     release();
 
