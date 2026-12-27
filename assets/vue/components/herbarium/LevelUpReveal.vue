@@ -1,25 +1,27 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted } from 'vue';
 import { Sprout } from '../../icons.ts';
 import { DialogDescription, DialogTitle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import SpeciesCard from './SpeciesCard.vue';
+import type { Species } from '../../composables/useCelebration.ts';
+import type { Rarity } from '../../herbarium/catalog.ts';
 import { useSound } from '../../composables/useSound.ts';
 
-const RARITIES = ['common', 'uncommon', 'rare', 'very_rare'];
-const SPORES = { common: 22, uncommon: 28, rare: 38, very_rare: 50 };
+const RARITIES: readonly Rarity[] = ['common', 'uncommon', 'rare', 'very_rare'];
+const SPORES: Record<Rarity, number> = { common: 22, uncommon: 28, rare: 38, very_rare: 50 };
 
-const props = defineProps({
-    level: { type: Number, required: true },
-    species: { type: Array, required: true },
-});
+const props = defineProps<{
+    level: number;
+    species: readonly Species[];
+}>();
 
-const emit = defineEmits(['continue']);
+const emit = defineEmits<{ continue: [] }>();
 
 const { t } = useI18n();
 
-const rarest = computed(() => props.species.reduce((best, one) => (RARITIES.indexOf(one.rarity) > RARITIES.indexOf(best) ? one.rarity : best), 'common'));
+const rarest = computed(() => props.species.reduce<Rarity>((best, one) => (RARITIES.indexOf(one.rarity) > RARITIES.indexOf(best) ? one.rarity : best), 'common'));
 const spores = Array.from({ length: SPORES[rarest.value] }, () => {
     const angle = Math.random() * Math.PI * 2;
     const start = 2 + Math.random() * 4;
@@ -38,7 +40,7 @@ const spores = Array.from({ length: SPORES[rarest.value] }, () => {
 const message = computed(() => {
     if (props.species.length === 0) return t('celebration.herbariumComplete');
     if (props.species.length > 1) return t('celebration.newSpeciesMany', props.species.length);
-    return t(`celebration.newSpecies.${props.species[0].rarity}`);
+    return t(`celebration.newSpecies.${props.species[0]!.rarity}`);
 });
 
 onMounted(() => useSound().levelUp());

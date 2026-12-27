@@ -1,18 +1,27 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { CloudRain, Droplet, Sprout, Warehouse } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import { useDew } from '../../composables/useDew.ts';
 import { yieldBreakdown } from '../../greenhouse/formulas.ts';
+import type { Pot } from '../../greenhouse/pot.ts';
 
-const props = defineProps({
-    greenhouse: { type: Object, required: true },
-});
+const props = defineProps<{
+    greenhouse: {
+        dew: number;
+        dewGathered: number;
+        yieldTenths: number;
+        wateringMultiplier: number;
+        pots: readonly Pot[];
+        maxPots: number;
+        facilities: readonly { id: string; level: number; effect: number }[];
+    };
+}>();
 
 const { t } = useI18n();
 const { number, decimal, yieldOf } = useDew();
 
-const facility = (id) => props.greenhouse.facilities.find((candidate) => candidate.id === id);
+const facility = (id: string) => props.greenhouse.facilities.find((candidate) => candidate.id === id);
 const misters = computed(() => facility('misters')?.effect ?? 0);
 const rainBarrel = computed(() => facility('rain_barrel')?.level ?? 0);
 const usedPots = computed(() => props.greenhouse.pots.filter((pot) => pot.species).length);

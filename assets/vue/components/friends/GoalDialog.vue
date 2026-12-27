@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { reactive, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { DialogClose } from 'reka-ui';
@@ -12,17 +12,19 @@ import { useDates } from '../../composables/useDates.ts';
 import { useToast } from '../../composables/useToast.ts';
 import { addDays } from '../../tasks/days.ts';
 
-const props = defineProps({ friends: { type: Array, required: true } });
-const open = defineModel('open', { type: Boolean, required: true });
+const props = defineProps<{
+    friends: readonly { id: string; displayName: string }[];
+}>();
+const open = defineModel<boolean>('open', { required: true });
 
 const { t } = useI18n();
 const api = useApi();
 const toast = useToast();
 const { today } = useDates();
 const saving = ref(false);
-const errors = ref({});
+const errors = ref<ApiError['fieldErrors']>({});
 const formId = useId();
-const form = reactive({ title: '', target: '20', endsOn: null, friendIds: [] });
+const form = reactive<{ title: string; target: string; endsOn: string | null; friendIds: string[] }>({ title: '', target: '20', endsOn: null, friendIds: [] });
 const { changed, take } = useChanged(() => ({ ...form, friendIds: [...form.friendIds].sort() }));
 
 watch(open, (opened) => {
@@ -32,7 +34,7 @@ watch(open, (opened) => {
     take();
 });
 
-function toggle(id) {
+function toggle(id: string) {
     form.friendIds = form.friendIds.includes(id) ? form.friendIds.filter((other) => other !== id) : [...form.friendIds, id];
 }
 
@@ -44,7 +46,7 @@ async function save() {
         open.value = false;
     } catch (error) {
         if (error instanceof ApiError && error.violations.length) errors.value = error.fieldErrors;
-        else toast.error(error.message);
+        else toast.error((error as Error).message);
     } finally {
         saving.value = false;
     }
@@ -54,18 +56,18 @@ async function save() {
 <template>
     <BaseModal v-model:open="open" :title="t('friends.goals.new')" :changed="changed" :locked="saving">
         <form :id="formId" class="goal-dialog" @submit.prevent="save">
-            <FormField :label="t('friends.goals.name')" :error="errors.title">
+            <FormField :label="t('friends.goals.name')" :error="errors['title']">
                 <input v-model="form.title" type="text" maxlength="80" required>
             </FormField>
             <div class="goal-dialog__pair">
-                <FormField :label="t('friends.goals.target')" :error="errors.target">
+                <FormField :label="t('friends.goals.target')" :error="errors['target']">
                     <input v-model="form.target" type="text" inputmode="numeric" maxlength="4" class="control goal-dialog__target" required>
                 </FormField>
-                <FormField :label="t('friends.goals.endsOn')" as="div" :error="errors.endsOn">
+                <FormField :label="t('friends.goals.endsOn')" as="div" :error="errors['endsOn']">
                     <BaseDatePicker v-model="form.endsOn" />
                 </FormField>
             </div>
-            <FormField :label="t('friends.goals.with')" as="div" :error="errors.friendIds">
+            <FormField :label="t('friends.goals.with')" as="div" :error="errors['friendIds']">
                 <div class="goal-dialog__friends">
                     <button v-for="friend in friends" :key="friend.id" type="button" class="goal-dialog__friend" :aria-pressed="form.friendIds.includes(friend.id)" @click="toggle(friend.id)">{{ friend.displayName }}</button>
                 </div>

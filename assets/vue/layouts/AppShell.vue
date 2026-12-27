@@ -9,7 +9,7 @@ import PlayerProgress from '../components/herbarium/PlayerProgress.vue';
 import NavDrawer from '../components/nav/NavDrawer.vue';
 import NavMenu from '../components/nav/NavMenu.vue';
 import SectionTabs from '../components/nav/SectionTabs.vue';
-import { entryOf } from '../components/nav/sections.js';
+import { entryOf } from '../components/nav/sections.ts';
 import ProjectEditor from '../components/projects/ProjectEditor.vue';
 import BulkBar from '../components/tasks/BulkBar.vue';
 import DropZones from '../components/tasks/DropZones.vue';

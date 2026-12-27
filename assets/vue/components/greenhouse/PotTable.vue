@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Lock, Shovel, Sprout } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
@@ -6,23 +6,24 @@ import BaseButton from '../ui/BaseButton.vue';
 import IconButton from '../ui/IconButton.vue';
 import RarityMark from '../herbarium/RarityMark.vue';
 import { useDates } from '../../composables/useDates.ts';
+import type { Pot } from '../../greenhouse/pot.ts';
 import { speciesOf } from '../../herbarium/catalog.ts';
 
-const props = defineProps({
-    pots: { type: Array, required: true },
-    maxPots: { type: Number, required: true },
-    busy: { type: Boolean, default: false },
-});
-const emit = defineEmits(['plant', 'unplant']);
+const props = defineProps<{
+    pots: readonly Pot[];
+    maxPots: number;
+    busy?: boolean;
+}>();
+const emit = defineEmits<{ plant: [pot: number]; unplant: [pot: number] }>();
 
 const { t } = useI18n();
 const dates = useDates();
 
 const rows = computed(() => props.pots.map((pot) => ({ ...pot, moss: pot.species ? speciesOf(pot.species) : null, name: pot.species ? t(`species.${pot.species}`) : null })));
-const frame = ref(null);
+const frame = ref<HTMLElement | null>(null);
 
-function focusPot(number) {
-    frame.value?.querySelector(`[data-test="pot-${number}"] .pots__main`)?.focus();
+function focusPot(number: number) {
+    frame.value?.querySelector<HTMLElement>(`[data-test="pot-${number}"] .pots__main`)?.focus();
 }
 
 defineExpose({ focusPot });
@@ -51,7 +52,7 @@ const locked = computed(() => (props.pots.length < props.maxPots ? { number: pro
                             <span class="pots__specimen">
                                 <img v-if="pot.moss" class="pots__photo" :src="pot.moss.photo" alt="" loading="lazy" />
                                 <span class="pots__names">
-                                    <span class="pots__name" :title="pot.name">{{ pot.name }}</span>
+                                    <span class="pots__name" :title="pot.name ?? undefined">{{ pot.name }}</span>
                                     <span v-if="pot.moss && pot.moss.scientificName !== pot.name" class="pots__latin" :title="pot.moss.scientificName">{{ pot.moss.scientificName }}</span>
                                 </span>
                             </span>

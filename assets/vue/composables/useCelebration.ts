@@ -1,11 +1,12 @@
 import { computed, reactive } from 'vue';
 import { useSound } from './useSound.ts';
+import type { Rarity } from '../herbarium/catalog.ts';
 import type { Task } from '../tasks/task.ts';
 import type { Player } from './usePlayer.ts';
 
-interface Species {
+export interface Species {
     slug: string;
-    rarity: string;
+    rarity: Rarity;
 }
 
 export interface Completion {

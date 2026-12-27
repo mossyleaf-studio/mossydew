@@ -1,26 +1,28 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ArrowUp, X } from '../../icons.ts';
 import { blocksCell, cellName, columnLetter, roomTints, wallsOf } from '../../mysteries/board.ts';
 import { FURNITURE } from '../../mysteries/furniture.ts';
 import { occupantOf } from '../../mysteries/notes.ts';
+import type { Investigation } from '../../mysteries/investigation.ts';
+import type { Notes } from '../../mysteries/notes.ts';
 
-const props = defineProps({
-    investigation: { type: Object, required: true },
-    placements: { type: Array, required: true },
-    crosses: { type: Array, default: () => [] },
-    murderer: { type: Number, default: null },
-    readonly: { type: Boolean, default: false },
-    placing: { type: Boolean, default: false },
-});
-const emit = defineEmits(['tap']);
+const props = withDefaults(defineProps<{
+    investigation: Pick<Investigation, 'size' | 'rooms' | 'kinds' | 'furniture' | 'people' | 'victim'>;
+    placements: Notes['placements'];
+    crosses?: Notes['crosses'];
+    murderer?: number | null | undefined;
+    readonly?: boolean;
+    placing?: boolean;
+}>(), { crosses: () => [], murderer: null });
+const emit = defineEmits<{ tap: [cell: number] }>();
 
-const STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+const STEPS: Record<string, readonly [number, number] | undefined> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 const { t } = useI18n();
-const grid = ref(null);
-const active = ref(null);
+const grid = ref<HTMLElement | null>(null);
+const active = ref<number | null>(null);
 
 const size = computed(() => props.investigation.size);
 const tints = computed(() => roomTints(props.investigation.rooms, size.value));
@@ -30,7 +32,7 @@ const cells = computed(() => {
     const { rooms, kinds, furniture } = props.investigation;
 
     return rooms.map((room, cell) => {
-        const piece = furniture[cell];
+        const piece = furniture[cell]!;
 
         return {
             cell,
@@ -47,15 +49,17 @@ const cells = computed(() => {
     });
 });
 
-function roleOf(person) {
+type Cell = (typeof cells.value)[number];
+
+function roleOf(person: number) {
     if (person === props.murderer) return 'murderer';
 
     return person === props.investigation.victim ? 'victim' : 'suspect';
 }
 
-const initial = (person) => [...props.investigation.people[person]][0].toUpperCase();
+const initial = (person: number) => [...props.investigation.people[person]!][0]!.toUpperCase();
 
-function parts(view) {
+function parts(view: Cell) {
     return [
         cellName(view.cell, size.value),
         t(`mysteries.rooms.${view.kind}.name`),
@@ -65,21 +69,21 @@ function parts(view) {
     ].filter(Boolean);
 }
 
-const status = computed(() => (active.value === null ? t('mysteries.board.hint') : parts(cells.value[active.value]).join(' · ')));
+const status = computed(() => (active.value === null ? t('mysteries.board.hint') : parts(cells.value[active.value]!).join(' · ')));
 
-function choose(view) {
+function choose(view: Cell) {
     active.value = view.cell;
     if (!props.readonly && !view.blocked) emit('tap', view.cell);
 }
 
-function move(event) {
+function move(event: KeyboardEvent) {
     const step = STEPS[event.key];
     if (!step) return;
     event.preventDefault();
-    const cell = Number(event.target.dataset.cell);
+    const cell = Number((event.target as HTMLElement).dataset['cell']);
     const column = Math.min(size.value - 1, Math.max(0, (cell % size.value) + step[0]));
     const row = Math.min(size.value - 1, Math.max(0, Math.floor(cell / size.value) + step[1]));
-    grid.value.children[row * size.value + column].focus();
+    (grid.value!.children[row * size.value + column] as HTMLElement).focus();
 }
 </script>
 

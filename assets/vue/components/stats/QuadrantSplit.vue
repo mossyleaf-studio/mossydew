@@ -1,15 +1,18 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { Quadrant } from '../../tasks/task.ts';
 import { percent } from '../../stats/scale.ts';
 
-const props = defineProps({
-    counts: { type: Object, required: true },
-});
+const props = defineProps<{
+    counts: Partial<Record<Key, number>>;
+}>();
+
+type Key = Quadrant | 'unsorted';
 
 const { t } = useI18n();
 
-const ORDER = ['do_first', 'schedule', 'delegate', 'eliminate', 'unsorted'];
+const ORDER: readonly Key[] = ['do_first', 'schedule', 'delegate', 'eliminate', 'unsorted'];
 
 const total = computed(() => ORDER.reduce((sum, key) => sum + (props.counts[key] ?? 0), 0));
 const parts = computed(() => ORDER.map((key) => ({

@@ -1,29 +1,31 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { Mars, Venus } from '../../icons.ts';
 import { cellName } from '../../mysteries/board.ts';
+import type { Investigation } from '../../mysteries/investigation.ts';
+import type { Notes } from '../../mysteries/notes.ts';
 
-const props = defineProps({
-    people: { type: Array, required: true },
-    genders: { type: Array, required: true },
-    victim: { type: Number, required: true },
-    placements: { type: Array, required: true },
-    size: { type: Number, required: true },
-});
-const picked = defineModel('picked', { type: Number, default: null });
+const props = defineProps<{
+    people: Investigation['people'];
+    genders: Investigation['genders'];
+    victim: number;
+    placements: Notes['placements'];
+    size: number;
+}>();
+const picked = defineModel<number | null>('picked', { default: null });
 
 const { t } = useI18n();
 
 const placedCount = computed(() => props.placements.filter((cell) => cell !== null).length);
 
-const initial = (person) => [...props.people[person]][0].toUpperCase();
-const genderName = (person) => t(`mysteries.palette.gender.${props.genders[person]}`);
+const initial = (person: number) => [...props.people[person]!][0]!.toUpperCase();
+const genderName = (person: number) => t(`mysteries.palette.gender.${props.genders[person]}`);
 
-function label(person) {
+function label(person: number) {
     const role = person === props.victim ? 'victim' : 'suspect';
-    const cell = props.placements[person];
+    const cell = props.placements[person]!;
     const who = { name: props.people[person], gender: genderName(person).toLocaleLowerCase() };
 
     return cell === null
@@ -31,7 +33,7 @@ function label(person) {
         : t(`mysteries.palette.state.${role}.placed`, { ...who, cell: cellName(cell, props.size) });
 }
 
-const pick = (value) => { picked.value = value ?? null; };
+const pick = (value: unknown) => { picked.value = typeof value === 'number' ? value : null; };
 </script>
 
 <template>
@@ -51,7 +53,7 @@ const pick = (value) => { picked.value = value ?? null; };
                     <component :is="genders[person] === 'female' ? Venus : Mars" size="0.875rem" :stroke-width="2.25" />
                 </span>
                 <span v-if="person === victim" class="palette__tag" aria-hidden="true">{{ t('mysteries.palette.victim') }}</span>
-                <span v-if="placements[person] !== null" class="palette__cell tabular" aria-hidden="true">{{ cellName(placements[person], size) }}</span>
+                <span v-if="placements[person] !== null" class="palette__cell tabular" aria-hidden="true">{{ cellName(placements[person]!, size) }}</span>
             </ToggleGroupItem>
         </ToggleGroupRoot>
         <p class="palette__hint">

@@ -18,7 +18,7 @@ export interface Clue extends Fact {
     then?: Fact;
 }
 
-interface Plan {
+export interface Plan {
     people: readonly string[];
     genders: readonly string[];
     kinds: readonly string[];

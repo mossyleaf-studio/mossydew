@@ -1,21 +1,21 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { Lock } from '../../icons.ts';
-import { clueText } from '../../mysteries/clues.ts';
+import { clueText, type Clue, type Plan } from '../../mysteries/clues.ts';
 
 const LOCKED_ROWS = 4;
 
-const props = defineProps({
-    clues: { type: Array, required: true },
-    hidden: { type: Number, default: 0 },
-    people: { type: Array, required: true },
-    genders: { type: Array, required: true },
-    kinds: { type: Array, required: true },
-});
+const props = withDefaults(defineProps<{
+    clues: readonly Clue[];
+    hidden?: number;
+    people: Plan['people'];
+    genders: Plan['genders'];
+    kinds: Plan['kinds'];
+}>(), { hidden: 0 });
 
 const { t } = useI18n();
 
-const card = (clue) => clueText(clue, props, t);
+const card = (clue: Clue) => clueText(clue, props, t);
 </script>
 
 <template>

@@ -16,4 +16,6 @@ export const FURNITURE = {
     washer: WashingMachine,
 };
 
-export const BLOCKERS = Object.keys(FURNITURE).filter((piece) => !SEATS.includes(piece));
+export type Furniture = keyof typeof FURNITURE;
+
+export const BLOCKERS = (Object.keys(FURNITURE) as Furniture[]).filter((piece) => !SEATS.includes(piece));

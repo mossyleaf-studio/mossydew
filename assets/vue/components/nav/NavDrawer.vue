@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { X } from '../../icons.ts';
@@ -7,8 +7,8 @@ import { useI18n } from 'vue-i18n';
 import NavMenu from './NavMenu.vue';
 import { ignoreToasts } from '../../composables/ignoreToasts.ts';
 
-const emit = defineEmits(['new-project']);
-const open = defineModel('open', { type: Boolean, required: true });
+const emit = defineEmits<{ 'new-project': [] }>();
+const open = defineModel<boolean>('open', { required: true });
 
 const { t } = useI18n();
 const route = useRoute();

@@ -1,11 +1,12 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { Player } from '../../composables/usePlayer.ts';
 
-const props = defineProps({
-    player: { type: Object, required: true },
-    progress: { type: Number, required: true },
-});
+const props = defineProps<{
+    player: Player;
+    progress: number;
+}>();
 
 const { t } = useI18n();
 const remaining = computed(() => props.player.nextLevelXp - props.player.xp);

@@ -1,11 +1,11 @@
-<script setup>
-defineProps({
-    label: { type: String, required: true },
-    value: { type: String, required: true },
-    hint: { type: String, default: null },
-    tone: { type: String, default: null },
-    text: { type: Boolean, default: false },
-});
+<script setup lang="ts">
+withDefaults(defineProps<{
+    label: string;
+    value: string;
+    hint?: string | null | undefined;
+    tone?: 'alert' | null | undefined;
+    text?: boolean | undefined;
+}>(), { hint: null, tone: null });
 </script>
 
 <template>

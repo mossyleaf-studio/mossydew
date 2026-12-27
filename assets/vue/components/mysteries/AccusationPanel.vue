@@ -1,16 +1,16 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 
-const props = defineProps({
-    suspects: { type: Array, required: true },
-    ready: { type: Boolean, default: false },
-    busy: { type: Boolean, default: false },
-});
-const murderer = defineModel('murderer', { type: Number, default: null });
-const emit = defineEmits(['accuse']);
+const props = defineProps<{
+    suspects: readonly { person: number; name: string }[];
+    ready?: boolean;
+    busy?: boolean;
+}>();
+const murderer = defineModel<number | null>('murderer', { default: null });
+const emit = defineEmits<{ accuse: [] }>();
 
 const { t } = useI18n();
 
@@ -20,8 +20,8 @@ const blocker = computed(() => {
     return murderer.value === null ? 'needsSuspect' : null;
 });
 
-const initial = (name) => [...name][0].toUpperCase();
-const choose = (value) => { murderer.value = value ?? null; };
+const initial = (name: string) => [...name][0]!.toUpperCase();
+const choose = (value: unknown) => { murderer.value = typeof value === 'number' ? value : null; };
 </script>
 
 <template>
