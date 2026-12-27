@@ -4,5 +4,6 @@
     "close": "Close",
     "choose": "Choose…",
     "error": "Something went wrong. Try again.",
+    "unreachable": "The server could not be reached. Check your connection and try again.",
     "copyFailed": "Couldn’t copy. Select the text and copy it yourself."
 }
