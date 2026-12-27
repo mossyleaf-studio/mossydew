@@ -139,7 +139,7 @@ html[data-adhd="on"] .bulk-bar__clear { width: 2.75rem; height: 2.75rem; }
 html { --bulk-bar-bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
 
 @media (max-width: 48rem) {
-    html { --bulk-bar-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+    html { --bulk-bar-bottom: calc(var(--tab-bar-height) + var(--space-2)); }
 }
 
 html:has(.bulk-bar:not(.bulk-bar-leave-active)) {
@@ -150,6 +150,6 @@ html:has(.bulk-bar:not(.bulk-bar-leave-active)) {
 html:has(.bulk-bar:not(.bulk-bar-leave-active)) .shell__main { padding-bottom: var(--bulk-bar-room); scroll-padding-bottom: var(--bulk-bar-room); transition: none; }
 
 @media (max-width: 48rem) {
-    html:has(.bulk-bar:not(.bulk-bar-leave-active)) .shell__main:has(.brain-dump--header) { padding-bottom: max(11rem + env(safe-area-inset-bottom), var(--bulk-bar-room)); }
+    html:has(.bulk-bar:not(.bulk-bar-leave-active)) .shell__main:has(.brain-dump--header) { padding-bottom: max(var(--tab-bar-height) + 7rem, var(--bulk-bar-room)); }
 }
 </style>

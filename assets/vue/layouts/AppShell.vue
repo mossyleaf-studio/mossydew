@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { RouterLink, RouterView, useRoute } from 'vue-router';
 import { Grid2x2, Inbox, Menu, Sprout, Sun } from '../icons.js';
 import { ConfigProvider, TooltipProvider } from 'reka-ui';
@@ -71,6 +71,25 @@ function focusComposer(event) {
 
 onMounted(() => document.addEventListener('keydown', focusComposer));
 onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
+
+const tabBar = useTemplateRef('tabBar');
+const main = useTemplateRef('main');
+
+function publishTabBarHeight() {
+    const height = tabBar.value?.offsetHeight;
+    if (height) document.documentElement.style.setProperty('--tab-bar-height', `${height}px`);
+    else document.documentElement.style.removeProperty('--tab-bar-height');
+}
+
+const tabBarObserver = new ResizeObserver(publishTabBarHeight);
+onMounted(() => {
+    main.value.style.transition = 'none';
+    publishTabBarHeight();
+    void main.value.offsetHeight;
+    main.value.style.transition = '';
+    tabBarObserver.observe(tabBar.value, { box: 'border-box' });
+});
+onBeforeUnmount(() => tabBarObserver.disconnect());
 </script>
 
 <template>
@@ -82,7 +101,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
                     <NavMenu @new-project="creatingProject = true"><PlayerProgress /></NavMenu>
                 </nav>
 
-                <main id="main" class="shell__main" tabindex="-1">
+                <main id="main" ref="main" class="shell__main" tabindex="-1">
                     <div class="shell__strip"><PlayerProgress compact /></div>
                     <SectionTabs />
                     <RouterView />
@@ -90,7 +109,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
 
                 <div v-if="zonesShown" class="shell__zones"><DropZones /></div>
 
-                <nav class="shell__tabs" :aria-label="t('nav.label')">
+                <nav ref="tabBar" class="shell__tabs" :aria-label="t('nav.label')">
                     <RouterLink v-for="tab in TABS" :key="tab.to" :to="tab.to" :class="['shell__tab', { 'shell__tab--active': tabActive(tab) }]" active-class="" exact-active-class="">
                         <component :is="tab.icon" size="1.25rem" :stroke-width="1.75" aria-hidden="true" />
                         <span>{{ t(tab.label) }}</span>
@@ -169,7 +188,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
     .shell { grid-template-columns: minmax(0, 1fr); }
     .shell__rail { display: none; }
     .shell__strip { display: block; padding-bottom: var(--space-4); border-bottom: var(--border-width) solid var(--color-border); }
-    .shell__main { gap: var(--space-4); padding: var(--space-4) var(--space-4) calc(6rem + env(safe-area-inset-bottom)); }
+    .shell__main { gap: var(--space-4); padding: var(--space-4) var(--space-4) calc(var(--tab-bar-height) + var(--space-6)); }
     .shell__main :deep(h1) { font-size: 1.6rem; }
 
     .shell__tabs {
@@ -194,4 +213,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
 .shell--bare { grid-template-columns: minmax(0, 1fr); }
 .shell--bare .shell__rail, .shell--bare .shell__strip, .shell--bare .shell__tabs, .shell--bare .section-tabs { display: none; }
 .shell--bare .shell__main { padding-bottom: calc(var(--space-7) + env(safe-area-inset-bottom)); }
+</style>
+
+<style>
+html { --tab-bar-height: calc(4rem + env(safe-area-inset-bottom)); }
 </style>

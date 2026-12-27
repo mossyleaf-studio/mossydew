@@ -38,6 +38,57 @@ async function expectAboveBar(page, locator) {
     }).toPass({ timeout: 5000 });
 }
 
+const tabs = (page) => page.locator('.shell__tabs');
+
+async function expectAboveTabs(page, locator, near = true) {
+    await expect(async () => {
+        const box = await locator.boundingBox();
+        const gap = (await tabs(page).boundingBox()).y - box.y - box.height;
+        expect(gap).toBeGreaterThanOrEqual(0);
+        if (near) expect(gap).toBeLessThanOrEqual(16);
+    }).toPass({ timeout: 5000 });
+}
+
+const expectTappable = (page) => bar(page).locator('button').evaluateAll((buttons) => buttons.every((button) => {
+    const box = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+})).then((tappable) => expect(tappable).toBe(true));
+
+async function expectPhoneFits(page, label) {
+    await test.step(label, async () => {
+        await page.goto('/inbox');
+        await expect(rows(page)).toHaveCount(12);
+        const pill = page.getByTestId('brain-dump');
+        if (await pill.count()) {
+            await page.evaluate(() => window.scrollTo(0, 200));
+            await expectAboveTabs(page, pill);
+            await scrollToEnd(page);
+            await expectAboveTabs(page, pill, false);
+        }
+        await scrollToEnd(page);
+        await expectAboveTabs(page, rows(page).last(), false);
+
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await select(rows(page).first());
+        await expectAboveTabs(page, bar(page));
+        await expectTappable(page);
+        await expectRoom(page);
+        await expectAboveBar(page, rows(page).last());
+
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const from = await rows(page).first().boundingBox();
+        await page.mouse.move(from.x + 60, from.y + from.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(from.x + 120, from.y + from.height, { steps: 5 });
+        await expect(bar(page).locator('.bulk-bar__count')).toHaveAttribute('role', 'status');
+        await expectAboveTabs(page, bar(page));
+        await page.keyboard.press('Escape');
+        await page.mouse.up();
+    });
+}
+
+const safeArea = async (page, bottom) => (await page.context().newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom } });
+
 async function longList(page, path, count = 20) {
     await seedTasks(page, count, () => (path === '/' ? { plan: 'today' } : {}));
     await page.goto(path);
@@ -136,6 +187,50 @@ test.describe('phone', () => {
             await expectRoom(page);
             await expectAboveBar(page, rows(page).last());
         }
+    });
+
+    test('the selection bar is wholly above a tab bar wrapped by French', async ({ page }) => {
+        expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
+        await longInbox(page, 3);
+        await select(rows(page).first());
+        await expectAboveTabs(page, bar(page));
+    });
+
+    test('the selection bar, the drag pill and the Brain dump pill follow the tab bar in every phone case', async ({ page }) => {
+        test.slow();
+        await seedTasks(page, 12, () => ({}));
+        for (const adhd of [false, true]) {
+            if (adhd) await adhdOn(page);
+            for (const language of ['en', 'fr']) {
+                expect((await page.request.put('/api/me/language', { data: { language } })).ok()).toBeTruthy();
+                for (const design of ['classic', 'cozy']) {
+                    expect((await page.request.put('/api/me/design', { data: { design } })).ok()).toBeTruthy();
+                    for (const width of [320, 390]) {
+                        await page.setViewportSize({ width, height: 844 });
+                        await expectPhoneFits(page, `ADHD ${adhd} ${language} ${design} ${width}px`);
+                    }
+                }
+            }
+        }
+        await safeArea(page, 34);
+        await expectPhoneFits(page, 'safe area');
+    });
+
+    test('messages stay above the tab bar, stacked, with a safe area and after a resize', async ({ page }) => {
+        await adhdOn(page);
+        expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
+        const celebration = page.getByRole('dialog', { name: 'Nouveau succès' });
+        await page.addLocatorHandler(celebration, () => celebration.getByRole('button', { name: 'Continuer' }).click());
+        await longInbox(page, 3);
+        for (let done = 0; done < 2; done += 1) await rows(page).nth(done).getByRole('checkbox', { name: /^Terminer/ }).click();
+        const messages = page.getByTestId('toast');
+        await expect(messages).toHaveCount(2);
+        await expect(messages.getByRole('button', { name: 'Annuler' }).first()).toBeVisible();
+        await expectAboveTabs(page, page.locator('.toast-host'));
+        await page.setViewportSize({ width: 1440, height: 844 });
+        await page.setViewportSize({ width: 320, height: 844 });
+        await safeArea(page, 34);
+        await expectAboveTabs(page, page.locator('.toast-host'));
     });
 
     test('the matrix tray and a quadrant end can be brought above the bar', async ({ page }) => {
