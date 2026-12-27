@@ -333,6 +333,65 @@ class GateTest(unittest.TestCase):
         self.assertEqual((0, ["stack", "crap"]), run(passing))
         self.assertEqual((0, []), run(passing))
 
+    def browser(self, *runs, name="e2e"):
+        output, commands = io.StringIO(), []
+        left = iter(runs)
+
+        def fake(command, **_):
+            commands.append(command)
+            return subprocess.CompletedProcess(command, *next(left))
+
+        with mock.patch.object(gate, "PASSED", self.root / "check/passed.json"), \
+                mock.patch.object(gate.subprocess, "run", fake), \
+                mock.patch.object(gate.time, "monotonic", side_effect=[0, 90]), contextlib.redirect_stdout(output):
+            passed = gate.run((name, ["make", name, "PLAYWRIGHT_ARGS=tests/a.spec.js"]))
+        return passed, commands[1:], output.getvalue(), (self.root / f"check/{name}.log").read_text()
+
+    def failures(self, count, *after):
+        names = ["[desktop] \u203a tests/a.spec.js:%d:1 \u203a title %d" % (line, line) for line in range(count)]
+        lines = ["first run", "  %d failed" % count, *("    %s " % name + "\u2500" * 9 for name in names), *after, "  7 passed (1.0m)", "make: *** [e2e] Error 1"]
+        return (1, "\n".join(lines)), names
+
+    def test_a_few_failed_browser_tests_run_again_alone(self):
+        for count in (1, 5):
+            first, names = self.failures(count)
+            passed, again, output, log = self.browser(first, (0, "second run"))
+            self.assertTrue(passed)
+            self.assertEqual([["make", "e2e-run", "E2E_LANES=1", "PLAYWRIGHT_ARGS=--last-failed"]], again)
+            self.assertIn("e2e         ok      90s", output)
+            for name in names:
+                self.assertIn("needed a second run: " + name + "\n", output)
+            self.assertEqual(first[1] + "\nsecond run", log)
+
+    def test_a_browser_test_that_fails_twice_fails_the_gate(self):
+        for code in (1, 2, -9):
+            passed, again, output, log = self.browser(self.failures(2)[0], (code, "second run"))
+            self.assertFalse(passed)
+            self.assertEqual(1, len(again))
+            self.assertIn("FAILED", output)
+            self.assertIn("second run", output)
+            self.assertNotIn("first run", output)
+            self.assertIn("first run", log)
+
+    def test_no_second_run_for_many_failures_or_another_fault(self):
+        for first in (
+            self.failures(6)[0],
+            self.failures(1, "  1 error was not a part of any test, see above for details")[0],
+            self.failures(1, "  2 errors were not a part of any test, see above for details")[0],
+            self.failures(1, "  1 interrupted")[0],
+            self.failures(1, "  3 did not run")[0],
+            (2, "first run\nvite: broken"),
+        ):
+            passed, again, output, _ = self.browser(first)
+            self.assertFalse(passed, first)
+            self.assertEqual([], again, first)
+            self.assertIn("first run", output)
+
+    def test_only_the_browser_step_runs_again(self):
+        passed, again, _, _ = self.browser(self.failures(1)[0], name="crap")
+        self.assertFalse(passed)
+        self.assertEqual([], again)
+
     def test_the_gate_prints_its_browser_specs_before_it_runs_them(self):
         planned = [("e2e", ["make", "e2e", "PLAYWRIGHT_ARGS=tests/a.spec.js"], ())]
         output = io.StringIO()

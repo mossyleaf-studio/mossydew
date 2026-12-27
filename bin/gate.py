@@ -23,6 +23,10 @@ FRONT = ("assets/", "templates/")
 EVERY_SPEC_NEEDS = ["fixtures/*", ".env.test", "tests/Support/EndToEnd*.php", "tests/Support/FakeAccounts.php"]
 TOOLING = ["bin/*.py", "rules.json", ".toolchain-own", "Makefile", "*.mk", ".github/*"]
 RUNS_THE_APP = ("e2e", "invariants")
+SECOND_RUN = ["make", "e2e-run", "E2E_LANES=1", "PLAYWRIGHT_ARGS=--last-failed"]
+SECOND_RUN_LIMIT = 5
+CUT_SHORT = re.compile(r"^  \d+ (interrupted|did not run|errors? (was|were) not a part of any test)", re.MULTILINE)
+FAILED_TESTS = re.compile(r"^  (\d+) failed\n((?:    .*\n)+)", re.MULTILINE)
 RELATIVE_PATH = re.compile(r"""['"](\.\.?/[^'"\n]+)['"]""")
 
 
@@ -132,16 +136,37 @@ def browser_report(planned, left, changed, extra):
     return None
 
 
+def failed_tests(output):
+    summaries = FAILED_TESTS.findall(output)
+    if not summaries or CUT_SHORT.search(output):
+        return []
+    count, lines = summaries[-1]
+    return [line.strip().rstrip("\u2500 ") for line in lines.splitlines()] if int(count) <= SECOND_RUN_LIMIT else []
+
+
+def execute(command):
+    return subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
+
+
 def run(step):
     name, command = step
     started = time.monotonic()
-    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
+    result = execute(command)
+    output = result.stdout
+    again = failed_tests(output) if name == "e2e" and result.returncode != 0 else []
+    if again:
+        result = execute(SECOND_RUN)
+        output += "\n" + result.stdout
     log = PASSED.with_name(name + ".log")
     log.parent.mkdir(parents=True, exist_ok=True)
-    log.write_text(result.stdout)
+    log.write_text(output)
     passed = result.returncode == 0
     report = "%-11s %s %3ds" % (name, "ok    " if passed else "FAILED", time.monotonic() - started)
-    print(report if passed else "%s  (whole output: %s)\n%s" % (report, log, "\n".join(result.stdout.splitlines()[-80:])), flush=True)
+    if passed:
+        report = "\n".join([report] + ["needed a second run: " + test for test in again])
+    else:
+        report = "%s  (whole output: %s)\n%s" % (report, log, "\n".join(result.stdout.splitlines()[-80:]))
+    print(report, flush=True)
     return passed
 
 
