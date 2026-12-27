@@ -16,6 +16,14 @@ class GetRouteWritesTest(unittest.TestCase):
     def refused(self, sources):
         return [why.split()[0] for _, _, why in rules_local.rule_get_route_writes(".", list(sources.items()), {})]
 
+    def test_a_write_of_the_controller_itself_is_refused(self):
+        self.assertEqual([CONTROLLER], self.refused({CONTROLLER: controller() + "$this->transaction->commit();"}))
+
+    def test_a_write_of_a_helper_beside_the_controller_is_refused(self):
+        helper = "src/Presentation/Api/RunBatch.php"
+        sources = {CONTROLLER: controller() + "private RunBatch $run;", helper: "$this->transaction->commit();"}
+        self.assertEqual([helper], self.refused(sources))
+
     def test_a_write_of_a_used_class_is_refused(self):
         handler = "src/Application/Show/ShowHandler.php"
         self.assertEqual([handler], self.refused({CONTROLLER: controller(), handler: "$this->transaction->commit();"}))

@@ -22,9 +22,8 @@ def used_by(path, texts):
     text = texts[path]
     for name in USED.findall(text):
         yield "src/%s.php" % name.replace("\\", "/")
-    if path.startswith("src/Application/"):
-        for word in set(re.findall(r"\b[A-Z]\w*", text)):
-            yield "%s/%s.php" % (os.path.dirname(path), word)
+    for word in set(re.findall(r"\b[A-Z]\w*", text)):
+        yield "%s/%s.php" % (os.path.dirname(path), word)
 
 
 def writer_behind(controller, texts):
