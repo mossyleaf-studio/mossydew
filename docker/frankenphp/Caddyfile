@@ -3,6 +3,12 @@
 
 	{$CADDY_GLOBAL_OPTIONS}
 
+	servers {
+		timeouts {
+			read_body 60s
+		}
+	}
+
 	frankenphp {
 		{$FRANKENPHP_CONFIG}
 	}

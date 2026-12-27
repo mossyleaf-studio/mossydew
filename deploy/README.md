@@ -53,11 +53,15 @@ Users created before mossyleaf accounts keep all their data: the first time they
 
 The app speaks plain HTTP. The proxy must forward `Host` and the `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host` headers, and its IP must match `TRUSTED_PROXIES`; otherwise the app thinks it is served over HTTP and rejects form and API submissions from the HTTPS origin.
 
+A worker reads the whole request body before answering, and there are only 3 of them: the proxy should receive a body in full before passing it on, or a few uploads that never finish stop the app for everyone. nginx does this by default; Caddy needs `request_buffers`. The app also gives up on a body that takes more than 60 seconds to arrive.
+
 Caddy:
 
 ```caddyfile
 mossydew.example.com {
-    reverse_proxy app-server:8080
+    reverse_proxy app-server:8080 {
+        request_buffers 16MiB
+    }
 }
 ```
 
@@ -116,7 +120,7 @@ docker compose down -v         # stop and DELETE the database
 
 ## duprat.cloud setup
 
-On `debian@duprat.cloud` the app does not publish a port: `compose.override.yaml` (server only) joins the shared proxy network `web` with the alias `mossydew`, and the `mossydew.mossyleaf.studio` block of the Caddyfile (repo `duprat-cloud`, `proxy/conf/Caddyfile`) proxies to `mossydew:80`. Caddy issues and renews the TLS certificate itself.
+On `debian@duprat.cloud` the app does not publish a port: `compose.override.yaml` (server only) joins the shared proxy network `web` with the alias `mossydew`, and the `mossydew.mossyleaf.studio` block of the Caddyfile (repo `duprat-cloud`, `proxy/conf/Caddyfile`) proxies to `mossydew:80`. Caddy issues and renews the TLS certificate itself. That block needs `request_buffers 16MiB` too (see "Reverse proxy").
 
 ```yaml
 services:

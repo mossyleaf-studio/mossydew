@@ -339,6 +339,8 @@ final class PublicApiTest extends WebTestCase
             self::call($client, $token, 'POST', '/api/v1/tasks/batch', ['operations' => [$create], 'pad' => $pad]);
             self::assertResponseStatusCodeSame(422);
         }
+        $client->request('POST', '/api/v1/tasks/batch', server: ['CONTENT_TYPE' => 'Application/JSON', 'HTTP_AUTHORIZATION' => "Bearer $token"], content: (string) json_encode($padded(10_000)));
+        self::assertResponseStatusCodeSame(422);
         self::assertSame([], self::call($client, $token, 'GET', '/api/v1/tasks'));
 
         self::call($client, $token, 'POST', '/api/v1/tasks/batch', $padded(9_995));
@@ -355,6 +357,8 @@ final class PublicApiTest extends WebTestCase
     #[TestWith(['', 'application/json'])]
     #[TestWith(['not even JSON', 'application/vnd.mossy+json'])]
     #[TestWith(['<response><operations><op>create</op><title>A</title></operations></response>', 'application/xml'])]
+    #[TestWith(['not even JSON', 'application/JSON'])]
+    #[TestWith(['<response><operations><op>create</op><title>A</title></operations></response>', 'text/XML'])]
     public function testABatchThatIsNotJsonIsRefusedBeforeItIsDecoded(string $content, string $type): void
     {
         $client = self::signedInClient();

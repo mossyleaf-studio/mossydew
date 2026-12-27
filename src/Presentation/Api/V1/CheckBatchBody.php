@@ -44,7 +44,7 @@ final readonly class CheckBatchBody
     {
         $type = trim(explode(';', (string) $request->headers->get('Content-Type'), 2)[0]);
 
-        return null !== $request->getContentTypeFormat() && 1 === preg_match('#[/+-](?:json|xml)$#D', $type);
+        return null !== $request->getContentTypeFormat() && 1 === preg_match('#[/+-](?:json|xml)$#Di', $type);
     }
 
     private static function holdsTooManyValues(string $json): bool
