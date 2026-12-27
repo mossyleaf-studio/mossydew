@@ -6,7 +6,10 @@ namespace App\Application\Planning\ImportSuperProductivity;
 
 final readonly class ImportSuperProductivity
 {
-    public function __construct(public SuperProductivityBackup $backup)
+    /**
+     * @param \Closure(): SuperProductivityBackup $backup
+     */
+    public function __construct(public \Closure $backup)
     {
     }
 }

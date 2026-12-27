@@ -522,6 +522,24 @@ final class TaskApiTest extends WebTestCase
         self::assertSame([], self::body($client));
     }
 
+    public function testABodyOverOneMebibyteIsRefusedBeforeItIsDecoded(): void
+    {
+        $client = self::signedInClient();
+        $server = ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
+
+        $client->request('POST', '/api/tasks/brain-dump', server: $server, content: '{"text":"Vet","pad":"'.str_repeat('a', 1_048_576).'"}');
+        self::assertResponseStatusCodeSame(413);
+        self::assertResponseHeaderSame('Content-Type', 'application/problem+json');
+        self::assertSame('This is too large to send: the limit is 1 MiB.', Json::string(self::body($client), 'detail'));
+        $client->request('POST', '/api/tasks', server: $server, content: str_repeat('[', 1_048_577));
+        self::assertResponseStatusCodeSame(413);
+        $client->jsonRequest('GET', '/api/tasks/inbox');
+        self::assertSame([], self::body($client));
+
+        $client->request('POST', '/api/tasks/brain-dump', server: $server, content: (string) json_encode(['text' => str_repeat('😀', 50000)]));
+        self::assertResponseStatusCodeSame(201);
+    }
+
     public function testControlCharactersAreRemovedAndNeverCutAText(): void
     {
         $client = self::signedInClient();

@@ -41,7 +41,9 @@
         "intro": "Exportez une sauvegarde depuis les réglages de Super Productivity, puis choisissez le fichier ici. Les tâches ouvertes arrivent avec leur projet, leurs étiquettes urgent et important (en quadrants de la matrice), leur jour prévu, leur échéance, leurs notes et leurs sous-tâches. Les tâches faites restent là-bas, et réimporter le même fichier n’ajoute rien de nouveau.",
         "choose": "Choisir une sauvegarde…",
         "done": "Importées : {imported} · Nouveaux projets : {projects} · Déjà présentes : {skipped}",
-        "notJson": "Ce fichier n’est pas une sauvegarde Super Productivity."
+        "running": "Import en cours…",
+        "notJson": "Ce fichier n’est pas une sauvegarde Super Productivity.",
+        "tooLarge": "C’est trop volumineux : la limite est de {limit} Mio."
     },
     "api": {
         "title": "Accès à l’API",

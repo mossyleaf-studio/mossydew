@@ -131,6 +131,7 @@ onBeforeUnmount(() => {
 .focus-timer__fill { display: block; height: 100%; background: var(--color-accent); transform-origin: left; transition: transform 1s linear; }
 .focus-timer__bar--fresh .focus-timer__fill { animation: focus-grow 400ms ease-out; }
 .focus-timer__row { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.focus-timer__row :deep(.button) { flex-shrink: 0; }
 .focus-timer__left { margin: 0; overflow-wrap: anywhere; }
 .focus-timer__cheer { margin: 0; color: var(--color-muted); animation: fade-in 200ms; }
 .focus-timer__over { display: flex; flex-direction: column; gap: var(--space-3); }
