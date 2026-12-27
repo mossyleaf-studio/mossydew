@@ -10,6 +10,7 @@ use App\Application\Transaction;
 use App\Domain\Planning\Exception\DuplicateProjectName;
 use App\Domain\Planning\Project;
 use App\Domain\Planning\ProjectRepository;
+use App\Domain\Shared\PlainText;
 use Psr\Clock\ClockInterface;
 
 final readonly class CreateProjectHandler
@@ -25,7 +26,7 @@ final readonly class CreateProjectHandler
     public function __invoke(CreateProject $command): ProjectView
     {
         if (null !== $this->projects->named($command->name)) {
-            throw new DuplicateProjectName(trim($command->name));
+            throw new DuplicateProjectName(trim(PlainText::of($command->name)));
         }
 
         $project = Project::create($this->currentUser->get(), $command->name, $command->color, $this->clock->now(), $this->projects->nextPosition());

@@ -6,6 +6,7 @@ namespace App\Domain\Planning;
 
 use App\Domain\Identity\User;
 use App\Domain\Planning\Exception\EmptyProjectName;
+use App\Domain\Shared\PlainText;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -89,7 +90,7 @@ class Project
 
     private static function validName(string $name): string
     {
-        $name = trim($name);
+        $name = trim(PlainText::of($name));
         if ('' === $name) {
             throw new EmptyProjectName();
         }

@@ -32,6 +32,7 @@ final class BrainDumpTest extends TestCase
         yield 'blank and whitespace lines' => ["  a  \n\n \t \nb\n", ['a', 'b']];
         yield 'unicode whitespace lines' => ["a\n\u{00A0}\u{3000}\nb", ['a', 'b']];
         yield 'multibyte is never split' => ['Å ok', ['Å ok']];
+        yield 'control characters are removed before blank lines are skipped' => ["a\0b\n\u{0001}\n \u{009F} \nc\u{0007}", ['ab', 'c']];
     }
 
     public function testExactlyAHundredLinesPass(): void
@@ -55,6 +56,7 @@ final class BrainDumpTest extends TestCase
         yield 'empty' => [''];
         yield 'whitespace' => [" \n\t\r\n "];
         yield 'unicode whitespace' => ["\u{00A0}\n\u{3000}"];
+        yield 'control characters only' => ["\0\n\u{0001} \u{007F}"];
     }
 
     public function testRejectsMoreThanAHundredLines(): void

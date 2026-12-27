@@ -21,6 +21,7 @@ use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\FreezesClock;
 use Doctrine\ORM\EntityManagerInterface;
 use Mossyleaf\SignIn\Application\SignIn;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class AccountUseCasesTest extends KernelTestCase
@@ -55,6 +56,15 @@ final class AccountUseCasesTest extends KernelTestCase
         $user = $this->signIn(new SignIn('account-1', 'fern@example.com', '  ', timezone: 'Mars/Olympus'));
 
         self::assertSame(['fern', 'Europe/Paris'], [$user->displayName(), $user->timezone()]);
+    }
+
+    #[TestWith(["Fe\0rn\u{009F}", 'Fern'])]
+    #[TestWith([" \0\u{0001} ", 'louis'])]
+    public function testADisplayNameLosesItsControlCharacters(string $name, string $expected): void
+    {
+        $user = $this->signIn(new SignIn('account-1', 'louis@example.com', $name, username: 'ignored'));
+
+        self::assertSame($expected, $user->displayName());
     }
 
     public function testAFirstSignInKeepsAnOldTimezoneName(): void
