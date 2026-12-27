@@ -44,7 +44,7 @@ MAX_PUBLIC_METHODS = 5
 REFUSAL_CLASS = re.compile(r"^(abstract |final )?(?:readonly )?class (\w+)", re.M)
 REFUSAL_NAMED = re.compile(r"\bnew\s+(?:[\w\\]*\\)?(\w+)|\b(\w+)::class\b|\bcatch\s*\(([^)$]*)")
 ENV_PROCESSORS = r"%env\(([^)]*)\)%"
-ENV_AUTOWIRE = r"#\[Autowire\(env:\s*'(\w+)'"
+ENV_AUTOWIRE = r"#\[Autowire\(\s*env:\s*'([^']+)'"
 PACKAGE_ENV = {
     "mossyleaf-studio/sign-in-bundle": (
         "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "OIDC_AUTHORIZE_URL", "OIDC_TOKEN_URL", "OIDC_USERINFO_URL", "OIDC_LOGOUT_URL",
@@ -523,7 +523,9 @@ def rule_single_writer(root, files, config):
             yield "rules.json", 1, "%s is gone: remove its singleWriter entry" % path
             continue
         names = "|".join(re.escape(name) for name in entry["props"])
-        write = re.compile(r"\$this->(?:%s)(?:\[[^\]]*\])?\s*[-+.]?=(?!=)|\$this->(?:%s)->(?:add|removeElement|clear)\(" % (names, names))
+        index = r"(?:\[(?:[^][]|\[[^][]*\])*\])*"
+        assign = r"(?:\+\+|--|(?:\?\?|\*\*|<<|>>|[-+.*/%|&^])?=(?![=>]))"
+        write = re.compile(r"(?:\+\+|--)\$this->(?:%s)\b|\$this->(?:%s)\b%s\s*%s|\$this->(?:%s)->(?:add|removeElement|clear)\(" % (names, names, index, assign, names))
         guard = entry.get("mustCall")
         found = set()
         for name, offset, body in methods(text):
@@ -594,7 +596,7 @@ def rule_restricted_exceptions(root, files, config):
 
 
 def refusals(files, config):
-    exception = re.compile(layer(config, "Domain").pattern + r"(?:[^/]+/)*Exception/[^/]+\.php$")
+    exception = re.compile(layer(config, "Domain").pattern + r"(?:[^/]+/)*Exception/.+\.php$")
     for path, text in files:
         found = REFUSAL_CLASS.search(text) if exception.match(path) else None
         if found:
@@ -639,11 +641,10 @@ def config_texts(root):
 def env_reads(root, files):
     sources = [(path, text) for path, text in files if path.startswith("src/") and path.endswith(".php")]
     for path, text in list(config_texts(root)) + sources:
-        for match in re.finditer(ENV_PROCESSORS, text):
-            *processors, name = match.group(1).split(":")
-            yield path, line_of(text, match.start()), name, "default" in processors
-        for match in re.finditer(ENV_AUTOWIRE, text):
-            yield path, line_of(text, match.start()), match.group(1), False
+        for pattern in (ENV_PROCESSORS, ENV_AUTOWIRE):
+            for match in re.finditer(pattern, text):
+                *processors, name = match.group(1).split(":")
+                yield path, line_of(text, match.start()), name, "default" in processors
     composer = read_text(root, "composer.json")
     for package, names in PACKAGE_ENV.items():
         if '"%s":' % package in composer:
