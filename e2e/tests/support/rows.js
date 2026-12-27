@@ -4,9 +4,7 @@ import { seedStep, seedTask } from './adhd.js';
 export const LOOKS = [['en', 'classic'], ['en', 'cozy'], ['fr', 'classic'], ['fr', 'cozy']];
 
 export async function choose(page, { language = 'en', design = 'classic', adhd = false }) {
-    for (const [setting, data] of [['language', { language }], ['design', { design }], ['adhd-mode', { enabled: adhd }]]) {
-        expect((await page.request.put(`/api/me/${setting}`, { data })).ok()).toBeTruthy();
-    }
+    expect((await page.request.patch('/api/me/settings', { data: { language, design, adhdMode: adhd } })).ok()).toBeTruthy();
 }
 
 export async function open(page, path) {

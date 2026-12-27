@@ -71,8 +71,8 @@ export async function walkRowsWithSelectionBar(page) {
 
 export async function frenchCozyToday(page) {
     await freshAccount(page);
-    expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
-    expect((await page.request.put('/api/me/design', { data: { design: 'cozy' } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { language: 'fr' } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { design: 'cozy' } })).ok()).toBeTruthy();
     await adhdOn(page);
     await seedStep(page, await seedTask(page, 'Repot the fern', { plan: 'today', quadrant: 'do_first' }), 'Buy soil');
     await seedTasks(page, 4, () => ({ plan: 'today', quadrant: 'eliminate' }));

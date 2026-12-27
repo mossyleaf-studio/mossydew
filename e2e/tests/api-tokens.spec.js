@@ -24,7 +24,7 @@ test('a token is shown once and revoked from Settings', async ({ page }) => {
 
 test('the token dates follow the time zone saved in Settings, without a reload', async ({ page }) => {
     await freshAccount(page);
-    expect((await page.request.put('/api/me/timezone', { data: { timezone: 'Pacific/Kiritimati' } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { timezone: 'Pacific/Kiritimati' } })).ok()).toBeTruthy();
     await page.goto('/settings');
     await page.getByLabel('App name').fill('MossyTrunk');
     await page.getByRole('button', { name: 'Add a token' }).click();

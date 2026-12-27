@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -9,14 +9,14 @@ import { useFocusTimer } from '../../composables/useFocusTimer.ts';
 import { useSound } from '../../composables/useSound.ts';
 import BaseButton from '../ui/BaseButton.vue';
 
-const props = defineProps({
-    taskId: { type: String, required: true },
-    busy: { type: Boolean, default: false },
-    loading: { type: Boolean, default: false },
-    estimate: { type: Number, default: null },
-    doneLabel: { type: String, required: true },
-});
-const emit = defineEmits(['done']);
+const props = withDefaults(defineProps<{
+    taskId: string;
+    busy?: boolean;
+    loading?: boolean;
+    estimate?: number | null;
+    doneLabel: string;
+}>(), { estimate: null });
+const emit = defineEmits<{ done: [] }>();
 
 const { t } = useI18n();
 const dates = useDates();
@@ -26,24 +26,24 @@ const titleId = useId();
 const minutes = ref(5);
 const fresh = ref(false);
 const status = ref('');
-const line = ref(null);
+const line = ref<string | null>(null);
 const now = ref(Date.now());
-let ticker = null;
+let ticker: number | undefined;
 
-const custom = (length) => !LENGTHS.includes(length);
+const custom = (length: number) => !LENGTHS.includes(length);
 const lengths = computed(() => (props.estimate && custom(props.estimate) ? [...LENGTHS, props.estimate] : LENGTHS));
 watch(lengths, (list) => {
-    if (!list.includes(minutes.value)) minutes.value = LENGTHS[0];
+    if (!list.includes(minutes.value)) minutes.value = LENGTHS[0]!;
 });
-const chipLabel = (length) => (custom(length) ? durationWords(length, t) : t('focus.timer.length', { count: length }));
+const chipLabel = (length: number) => (custom(length) ? durationWords(length, t) : t('focus.timer.length', { count: length }));
 const startLabel = computed(() => (custom(minutes.value) ? t('focus.timer.startFor', { duration: durationWords(minutes.value, t) }) : t('focus.timer.start', { count: minutes.value })));
 
 const mine = computed(() => (timer.value?.taskId === props.taskId ? timer.value : null));
 const over = computed(() => mine.value !== null && isOver(mine.value, now.value));
 const left = computed(() => (mine.value ? remaining(mine.value, now.value) : 0));
 const leftMinutes = computed(() => (mine.value ? minutesLeft(mine.value, now.value) : 0));
-const cheer = computed(() => (line.value ? t(line.value, { count: mine.value.minutes }) : custom(mine.value.minutes) ? t('focus.timer.startedFor', { duration: durationWords(mine.value.minutes, t) }) : t('focus.timer.started', { count: mine.value.minutes })));
-const leftText = computed(() => t('focus.timer.left', { count: leftMinutes.value, time: dates.time(mine.value.endsAt) }, leftMinutes.value));
+const cheer = computed(() => (line.value ? t(line.value, { count: mine.value!.minutes }) : custom(mine.value!.minutes) ? t('focus.timer.startedFor', { duration: durationWords(mine.value!.minutes, t) }) : t('focus.timer.started', { count: mine.value!.minutes })));
+const leftText = computed(() => t('focus.timer.left', { count: leftMinutes.value, time: dates.time(mine.value!.endsAt) }, leftMinutes.value));
 
 watch(over, (value) => {
     if (value) status.value = t('focus.timer.over');
@@ -58,7 +58,7 @@ function tick() {
     if (mine.value && justEnded(mine.value, before, now.value)) sound.drip();
 }
 
-function begin(length, key = null) {
+function begin(length: number, key: string | null = null) {
     line.value = key;
     start(props.taskId, length);
     now.value = Date.now();

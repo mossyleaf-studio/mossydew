@@ -1,12 +1,12 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 
-defineProps({
-    title: { type: String, required: true },
-    subtitle: { type: String, default: null },
-    tone: { type: String, default: null },
-});
-const heading = ref(null);
+withDefaults(defineProps<{
+    title: string;
+    subtitle?: string | null;
+    tone?: string | null;
+}>(), { subtitle: null, tone: null });
+const heading = ref<HTMLElement | null>(null);
 defineExpose({ title: heading });
 </script>
 
@@ -16,7 +16,7 @@ defineExpose({ title: heading });
             <h1 ref="heading" tabindex="-1" :class="['page-header__title', { 'page-header__title--toned': tone }]">{{ title }}</h1>
             <p v-if="subtitle" class="page-header__subtitle">{{ subtitle }}</p>
         </div>
-        <div v-if="$slots.default" class="page-header__actions"><slot /></div>
+        <div v-if="$slots['default']" class="page-header__actions"><slot /></div>
     </header>
 </template>
 

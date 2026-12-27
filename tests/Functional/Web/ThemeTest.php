@@ -24,62 +24,62 @@ final class ThemeTest extends WebTestCase
 
         self::assertNull($crawler->filter('html')->attr('style'));
         $session = Json::decode($crawler->filter('#app-session')->text());
-        self::assertNull(Json::at($session, 'theme'));
+        self::assertNull(Json::at($session, 'settings', 'theme'));
         self::assertNull($crawler->filter('html')->attr('data-design'));
-        self::assertSame('classic', Json::string($session, 'design'));
-        self::assertSame('lucide', Json::string($session, 'icons'));
-        self::assertFalse(Json::at($session, 'mysteries'));
-        self::assertFalse(Json::at($session, 'adhdMode'));
+        self::assertSame('classic', Json::string($session, 'settings', 'design'));
+        self::assertSame('lucide', Json::string($session, 'settings', 'icons'));
+        self::assertFalse(Json::at($session, 'settings', 'mysteries'));
+        self::assertFalse(Json::at($session, 'settings', 'adhdMode'));
     }
 
     public function testChooseMysteriesFlagsEveryPageAfterAFullReload(): void
     {
         $client = self::signedInClient();
 
-        $client->jsonRequest('PUT', '/api/me/mysteries', ['enabled' => true]);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['mysteries' => true]);
         self::assertResponseStatusCodeSame(204);
 
         foreach (['/today', '/mysteries', '/today'] as $path) {
             $crawler = $client->request('GET', $path);
-            self::assertTrue(Json::at(Json::decode($crawler->filter('#app-session')->text()), 'mysteries'));
+            self::assertTrue(Json::at(Json::decode($crawler->filter('#app-session')->text()), 'settings', 'mysteries'));
         }
 
-        $client->jsonRequest('PUT', '/api/me/mysteries', ['enabled' => false]);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['mysteries' => false]);
 
         $crawler = $client->request('GET', '/today');
-        self::assertFalse(Json::at(Json::decode($crawler->filter('#app-session')->text()), 'mysteries'));
+        self::assertFalse(Json::at(Json::decode($crawler->filter('#app-session')->text()), 'settings', 'mysteries'));
     }
 
     public function testChooseAdhdModeFlagsEveryPageAfterAFullReload(): void
     {
         $client = self::signedInClient();
 
-        $client->jsonRequest('PUT', '/api/me/adhd-mode', ['enabled' => true]);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['adhdMode' => true]);
         self::assertResponseStatusCodeSame(204);
 
         foreach (['/today', '/settings', '/today'] as $path) {
             $crawler = $client->request('GET', $path);
-            self::assertTrue(Json::at(Json::decode($crawler->filter('#app-session')->text()), 'adhdMode'));
+            self::assertTrue(Json::at(Json::decode($crawler->filter('#app-session')->text()), 'settings', 'adhdMode'));
         }
 
-        $client->jsonRequest('PUT', '/api/me/adhd-mode', ['enabled' => false]);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['adhdMode' => false]);
 
         $crawler = $client->request('GET', '/today');
-        self::assertFalse(Json::at(Json::decode($crawler->filter('#app-session')->text()), 'adhdMode'));
+        self::assertFalse(Json::at(Json::decode($crawler->filter('#app-session')->text()), 'settings', 'adhdMode'));
     }
 
     public function testChooseDesignAndIconsStoresThemAndStylesThePages(): void
     {
         $client = self::signedInClient();
 
-        $client->jsonRequest('PUT', '/api/me/design', ['design' => 'cozy']);
-        $client->jsonRequest('PUT', '/api/me/icons', ['icons' => 'phosphor']);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['design' => 'cozy']);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['icons' => 'phosphor']);
 
         $crawler = $client->request('GET', '/today');
         self::assertSame('cozy', $crawler->filter('html')->attr('data-design'));
         $session = Json::decode($crawler->filter('#app-session')->text());
-        self::assertSame('cozy', Json::string($session, 'design'));
-        self::assertSame('phosphor', Json::string($session, 'icons'));
+        self::assertSame('cozy', Json::string($session, 'settings', 'design'));
+        self::assertSame('phosphor', Json::string($session, 'settings', 'icons'));
     }
 
     public function testChooseThemeStoresItAndColoursThePages(): void
@@ -88,29 +88,28 @@ final class ThemeTest extends WebTestCase
         $user = self::createUser();
         $client->loginUser(SecurityUser::fromUser($user));
 
-        $client->jsonRequest('PUT', '/api/me/theme', ['background' => '#1D201B', 'accent' => '#93bb6c']);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['theme' => ['background' => '#1D201B', 'accent' => '#93bb6c']]);
         self::assertResponseStatusCodeSame(204);
 
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $entityManager->clear();
-        self::assertEquals(Theme::of('#1d201b', '#93bb6c'), $entityManager->find(User::class, $user->id())?->theme());
+        self::assertEquals(new Theme('#1d201b', '#93bb6c'), $entityManager->find(User::class, $user->id())?->settings()->theme);
 
         $crawler = $client->request('GET', '/today');
         self::assertSame('--theme-background: #1d201b; --theme-accent: #93bb6c; color-scheme: dark', $crawler->filter('html')->attr('style'));
         $session = Json::decode($crawler->filter('#app-session')->text());
-        self::assertSame('#1d201b', Json::string($session, 'theme', 'background'));
-        self::assertSame('#93bb6c', Json::string($session, 'theme', 'accent'));
+        self::assertSame('#1d201b', Json::string($session, 'settings', 'theme', 'background'));
+        self::assertSame('#93bb6c', Json::string($session, 'settings', 'theme', 'accent'));
     }
 
     public function testChooseThemeRejectsAColourThatIsNotAHexCode(): void
     {
         $client = self::signedInClient();
 
-        $client->jsonRequest('PUT', '/api/me/theme', ['background' => 'white', 'accent' => '#93bb6c'], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['theme' => ['background' => 'white', 'accent' => '#93bb6c']], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
 
         self::assertResponseStatusCodeSame(422);
         $response = Json::decode((string) $client->getResponse()->getContent());
-        self::assertSame('background', Json::string($response, 'violations', 0, 'propertyPath'));
-        self::assertSame('Utilisez une couleur hexadécimale comme #5b7f3a.', Json::string($response, 'violations', 0, 'title'));
+        self::assertSame('Couleur invalide « white » : utilisez un code hexadécimal comme #5b7f3a.', Json::string($response, 'detail'));
     }
 }

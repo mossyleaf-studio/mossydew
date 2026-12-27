@@ -1,35 +1,38 @@
-<script setup>
-import { computed, nextTick, ref, watch } from 'vue';
+<script setup lang="ts">
+import type { Task } from '../../tasks/task.ts';
+import { computed, nextTick, ref, watch, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { Sunrise } from '../../icons.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import { useDates } from '../../composables/useDates.ts';
 import { useTaskActions } from '../../composables/useTaskActions.ts';
-import { minutesLeft, remaining } from '../../focus/timer.ts';
+import { minutesLeft, remaining, type Timer } from '../../focus/timer.ts';
 import { doneAround, durationWords } from '../../tasks/estimates.ts';
-import { reasonWords } from '../../tasks/nextUp.ts';
+import { reasonWords, type NextReason } from '../../tasks/nextUp.ts';
 import TaskContext from './TaskContext.vue';
 
-const props = defineProps({
-    entry: { type: Object, required: true },
-    today: { type: String, required: true },
-    swappable: { type: Boolean, default: false },
-    listed: { type: Array, required: true },
-    timer: { type: Object, default: null },
-    now: { type: Number, required: true },
-});
-const emit = defineEmits(['swap']);
+const props = withDefaults(defineProps<{
+    entry: { task: Task; reason: NextReason; dueOn: string | null };
+    today: string;
+    swappable?: boolean;
+    listed: readonly Task[];
+    timer?: Timer | null;
+    now: number;
+}>(), { timer: null });
+const emit = defineEmits<{ swap: [] }>();
 
 const { t } = useI18n();
 const router = useRouter();
 const dates = useDates();
 const actions = useTaskActions();
-const busy = ref(null);
-const doneButton = ref(null);
-const tomorrowButton = ref(null);
-const startButton = ref(null);
-const actionsRow = ref(null);
+type ButtonRef = Ref<InstanceType<typeof BaseButton> | null>;
+
+const busy = ref<'done' | 'tomorrow' | null>(null);
+const doneButton: ButtonRef = ref(null);
+const tomorrowButton: ButtonRef = ref(null);
+const startButton: ButtonRef = ref(null);
+const actionsRow = ref<HTMLElement | null>(null);
 defineExpose({ start: startButton });
 const announcement = ref('');
 
@@ -56,8 +59,8 @@ watch(() => props.timer === null, async () => {
     if (hadFocus) startButton.value?.$el.focus({ preventScroll: true });
 });
 
-async function run(kind, button, action) {
-    const el = button.value?.$el;
+async function run(kind: 'done' | 'tomorrow', button: ButtonRef, action: () => Promise<unknown>) {
+    const el: HTMLElement | undefined = button.value?.$el;
     const hadFocus = document.activeElement === el;
     busy.value = kind;
     await action();

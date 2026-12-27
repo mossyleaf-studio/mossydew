@@ -113,7 +113,7 @@ final class CompleteTaskTest extends KernelTestCase
 
     public function testAdhdModeForgivesRestDaysAndKeepsTheMultiplier(): void
     {
-        $this->useAdhdMode();
+        self::useAdhdMode($this->user);
 
         $completion = $this->completeOn(['2026-10-04', '2026-10-05', '2026-10-08']);
 
@@ -132,7 +132,7 @@ final class CompleteTaskTest extends KernelTestCase
     public function testRestDaysFollowTheUsersTimeZone(): void
     {
         $this->user = self::actAsNewUser('Pacific/Auckland');
-        $this->useAdhdMode();
+        self::useAdhdMode($this->user);
         self::freezeAt('2026-10-04 11:30 UTC');
         self::completeTask(self::createTask('Water the fern', quadrant: Quadrant::DoFirst));
         self::freezeAt('2026-10-08 10:30 UTC');
@@ -324,12 +324,6 @@ final class CompleteTaskTest extends KernelTestCase
 
         self::assertSame(['Together'], $completion->goalsReached);
         self::assertSame(\count(SpeciesCatalog::all()), $completion->player->speciesCollected);
-    }
-
-    private function useAdhdMode(): void
-    {
-        $this->user->useAdhdMode(true);
-        self::getContainer()->get(EntityManagerInterface::class)->flush();
     }
 
     /**

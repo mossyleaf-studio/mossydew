@@ -2,7 +2,7 @@ import { reactive } from 'vue';
 import { parentsMoving } from '../tasks/subtasks.ts';
 import type { Task } from '../tasks/task.ts';
 
-type Parent = Pick<Task, 'quadrant' | 'done' | 'subtasksDone' | 'subtaskCount'>;
+type Parent = Pick<Task, 'title' | 'quadrant' | 'done' | 'subtasksDone' | 'subtaskCount'>;
 
 interface Question {
     parents: Parent[];

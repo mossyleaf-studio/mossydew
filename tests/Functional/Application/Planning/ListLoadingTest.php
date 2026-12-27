@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Application\Planning;
 
-use App\Application\Identity\ChooseAdhdMode\ChooseAdhdModeHandler;
+use App\Application\Identity\ChangeSettings\ChangeSettingsHandler;
 use App\Application\Planning\ListDoneTasks\ListDoneTasksHandler;
 use App\Application\Planning\ListInboxTasks\ListInboxTasksHandler;
 use App\Application\Planning\ListProjectTasks\ListProjectTasksHandler;
@@ -42,7 +42,7 @@ final class ListLoadingTest extends KernelTestCase
 
     public function testListsTakeAsManyQueriesForTenFamiliesAsForTwo(): void
     {
-        self::getContainer()->get(ChooseAdhdModeHandler::class)(true);
+        self::getContainer()->get(ChangeSettingsHandler::class)(['adhdMode' => true]);
         $project = self::createProject('Drawings');
         $projectId = Ulid::fromString($project->id);
         $lists = [

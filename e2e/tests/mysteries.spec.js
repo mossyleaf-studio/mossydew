@@ -43,7 +43,7 @@ test('Moss Mysteries is opt-in, its first case shows every clue, and it remember
     await page.goto('/settings');
     const toggle = page.getByRole('switch', { name: 'Moss Mysteries' });
     await expect(toggle).not.toBeChecked();
-    const saved = page.waitForResponse((response) => response.url().endsWith('/api/me/mysteries'));
+    const saved = page.waitForResponse((response) => response.url().endsWith('/api/me/settings'));
     await toggle.click();
     await expect(toggle).toBeChecked();
     await saved;
@@ -93,7 +93,7 @@ test('a completed task tells when it revealed a clue', async ({ page }) => {
 
 test('a smaller case opened on another device replaces the board on this one', async ({ page }) => {
     await signInAsSleuth(page);
-    expect((await page.request.put('/api/me/mysteries', { data: { enabled: true } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { mysteries: true } })).ok()).toBeTruthy();
 
     let served = boardOf('large', 14);
     await page.route('**/api/mystery', (route) => route.fulfill({ json: served }));
@@ -113,7 +113,7 @@ test('a smaller case opened on another device replaces the board on this one', a
 
 test('the board rules of a case stand above its clues', async ({ page }) => {
     await signInAsSleuth(page);
-    expect((await page.request.put('/api/me/mysteries', { data: { enabled: true } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { mysteries: true } })).ok()).toBeTruthy();
 
     const served = boardOf('ruled', 6);
     served.investigation.rules = [{ kind: 'room_cap', number: 2 }, { kind: 'pairing', gender: 'male' }];
@@ -128,7 +128,7 @@ test('the board rules of a case stand above its clues', async ({ page }) => {
 
 test('everyone on the case shows whether they are a woman or a man', async ({ page }) => {
     await signInAsSleuth(page);
-    expect((await page.request.put('/api/me/mysteries', { data: { enabled: true } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { mysteries: true } })).ok()).toBeTruthy();
 
     await page.route('**/api/mystery', (route) => route.fulfill({ json: boardOf('gendered', 6) }));
     await page.goto('/mysteries');
@@ -143,7 +143,7 @@ test('everyone on the case shows whether they are a woman or a man', async ({ pa
 
 test('a wrong accusation is refused without saying what is wrong', async ({ page }) => {
     await signInAsSleuth(page);
-    expect((await page.request.put('/api/me/mysteries', { data: { enabled: true } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { mysteries: true } })).ok()).toBeTruthy();
     expect((await page.request.post('/api/mystery/investigations')).ok()).toBeTruthy();
     await page.goto('/mysteries');
 

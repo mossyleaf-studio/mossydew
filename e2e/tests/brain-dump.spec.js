@@ -122,8 +122,8 @@ test('on a phone the pill covers nothing at the end of a long list', async ({ pa
 for (const [language, design] of [['en', 'classic'], ['en', 'cozy'], ['fr', 'classic'], ['fr', 'cozy']]) {
     test(`with ADHD mode off, Today and the Inbox fit every width (${language}, ${design})`, async ({ page }) => {
         await freshAccount(page);
-        expect((await page.request.put('/api/me/language', { data: { language } })).ok()).toBeTruthy();
-        expect((await page.request.put('/api/me/design', { data: { design } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { language } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { design } })).ok()).toBeTruthy();
         await seedTask(page, 'A rather long thought about repotting every single fern', { plan: 'today' });
         await seedTask(page, 'Loose thought');
 

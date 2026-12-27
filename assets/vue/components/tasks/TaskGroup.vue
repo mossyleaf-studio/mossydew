@@ -1,16 +1,20 @@
-<script setup>
+<script setup lang="ts">
+import type { Project } from '../../composables/useProjects.ts';
+import type { Task } from '../../tasks/task.ts';
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import TaskRow from './TaskRow.vue';
-import { PEEK, peek } from '../../tasks/overview.ts';
+import { PEEK, overview, peek } from '../../tasks/overview.ts';
 
-const props = defineProps({
-    group: { type: Object, required: true },
-    folders: { type: Map, required: true },
-});
+type Group = ReturnType<typeof overview<Task, Project>>['groups'][number];
 
-const emit = defineEmits(['fold']);
+const props = defineProps<{
+    group: Group;
+    folders: ReadonlyMap<string, 'peek' | 'all'>;
+}>();
+
+const emit = defineEmits<{ fold: [id: string, mode: 'peek' | 'all' | null] }>();
 
 const { t } = useI18n();
 

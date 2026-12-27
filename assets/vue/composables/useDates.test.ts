@@ -4,7 +4,7 @@ import { isOverdue } from '../tasks/days.ts';
 async function open(session: object | null, instant: string) {
     vi.resetModules();
     vi.setSystemTime(new Date(instant));
-    Object.assign(globalThis, { document: { createElement: () => ({}), getElementById: () => ({ textContent: JSON.stringify(session) }) } });
+    Object.assign(globalThis, { document: { createElement: () => ({}), getElementById: () => ({ textContent: JSON.stringify(session && { settings: session }) }) } });
 
     return (await import('./useDates.ts')).useDates();
 }
@@ -53,10 +53,10 @@ describe('useDates', () => {
 
     it('follows a zone chosen afterwards, days and clock times', async () => {
         const dates = await open({ timezone: 'America/New_York' }, '2026-12-26T20:00:00Z');
-        const { savedTimezone } = await import('./useTimezone.ts');
+        const { settings } = await import('./useSettings.ts');
         const before = dates.time(new Date());
 
-        savedTimezone.value = 'Asia/Tokyo';
+        settings.timezone = 'Asia/Tokyo';
 
         expect(dates.today.value).toBe('2026-12-27');
         expect(dates.time(new Date())).not.toBe(before);
@@ -84,12 +84,12 @@ describe('useDates', () => {
 
     it('formats timestamps in the zone chosen afterwards', async () => {
         const dates = await open({ timezone: 'America/New_York' }, '2026-12-28T12:00:00Z');
-        const { savedTimezone } = await import('./useTimezone.ts');
+        const { settings } = await import('./useSettings.ts');
         const timestamp = '2026-12-26T23:00:00+00:00';
         expect(dates.date(timestamp)).toMatch(/26/);
         expect(dates.dateTime(timestamp)).toMatch(/26.*18:00/);
 
-        savedTimezone.value = 'Asia/Tokyo';
+        settings.timezone = 'Asia/Tokyo';
 
         expect(dates.dayOf(timestamp)).toBe('2026-12-27');
         expect(dates.date(timestamp)).toMatch(/27/);

@@ -1,10 +1,11 @@
-<script>
+<script lang="ts">
+import type { Task } from '../../tasks/task.ts';
 import { ref } from 'vue';
 
 const running = ref(false);
 </script>
 
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, ref as localRef, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -16,11 +17,11 @@ import { useToast } from '../../composables/useToast.ts';
 import { runEach } from '../../tasks/bulk.ts';
 import { isEvening, wrapUp } from '../../tasks/wrapUp.ts';
 
-const props = defineProps({
-    tasks: { type: Array, required: true },
-    date: { type: String, required: true },
-});
-const emit = defineEmits(['done']);
+const props = defineProps<{
+    tasks: readonly Task[];
+    date: string;
+}>();
+const emit = defineEmits<{ done: [] }>();
 
 const { t } = useI18n();
 const api = useApi();
@@ -29,14 +30,14 @@ const actions = useTaskActions();
 
 const { now } = useDates();
 
-const button = localRef(null);
+const button = localRef<InstanceType<typeof BaseButton> | null>(null);
 const hintId = useId();
 const split = computed(() => wrapUp(props.tasks, props.date, settling));
 const evening = computed(() => isEvening(now.value, timezone.value));
-const sentence = (...parts) => parts.filter(Boolean).join(' ');
+const sentence = (...parts: (string | false | 0 | null | undefined)[]) => parts.filter(Boolean).join(' ');
 const hint = computed(() => sentence(t('today.wrapUp.hint', split.value.move.length), split.value.due && t('today.wrapUp.dueStay')));
 
-async function undo(date, ids) {
+async function undo(date: string, ids: string[]) {
     running.value = true;
     const { done, failed, error } = await runEach(ids, (id) => api.post(`/api/tasks/${id}/plan`, { when: 'date', date }));
     if (failed) toast.error(t('tasks.bulk.partial', { done, failed, error }));

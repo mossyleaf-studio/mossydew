@@ -79,7 +79,7 @@ test('nothing is cut off on a French project page with a long name', async ({ pa
     await authenticate(page, account, { email: `${account}@mossyleaf.test`, name: 'Moss' });
     const project = await post(page, '/api/projects', { name: longName('Projet', 60), color: 'moss' });
     await seedTask(page, 'Arroser la mousse', { projectId: project.id });
-    expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { language: 'fr' } })).ok()).toBeTruthy();
     await expectCleanLayout(page, `/projects/${project.id}`);
 });
 

@@ -28,3 +28,9 @@ export interface Task {
 }
 
 export type Translate = (key: string, named?: Record<string, unknown>) => string;
+
+export interface QuickActions {
+    pickable: (task: Task) => boolean;
+    pick: (task: Task) => unknown;
+    postpone: (task: Task) => Promise<unknown>;
+}

@@ -1,6 +1,4 @@
-import { useApi } from './useApi.ts';
-import { useSession } from './useSession.ts';
-import { iconSet } from '../icons.ts';
+import { saveSettings, settings } from './useSettings.ts';
 
 interface Theme {
     background: string;
@@ -45,30 +43,23 @@ export function applyDesign(design: string) {
 }
 
 export function useTheme() {
-    const api = useApi();
-    const session = useSession();
-    const saved = session?.theme ?? THEMES[0]!;
+    const saved = settings.theme ?? THEMES[0]!;
 
-    async function choose(theme: Theme) {
-        applyTheme(theme);
-        await api.put('/api/me/theme', { background: theme.background, accent: theme.accent });
+    async function choose({ background, accent }: Theme) {
+        applyTheme({ background, accent });
+        await saveSettings({ theme: { background, accent } });
     }
 
     async function chooseDesign(design: string) {
         applyDesign(design);
-        await api.put('/api/me/design', { design });
-    }
-
-    async function chooseIcons(icons: string) {
-        iconSet.value = icons;
-        await api.put('/api/me/icons', { icons });
+        await saveSettings({ design });
     }
 
     return {
         saved: { background: saved.background, accent: saved.accent },
-        savedDesign: session?.design ?? DESIGNS[0]!,
+        savedDesign: settings.design ?? DESIGNS[0]!,
         choose,
         chooseDesign,
-        chooseIcons,
+        chooseIcons: (icons: string) => saveSettings({ icons }),
     };
 }

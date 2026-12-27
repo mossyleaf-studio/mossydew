@@ -1,13 +1,16 @@
-<script setup>
+<script setup lang="ts">
+import type { Task } from '../../tasks/task.ts';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useProjects } from '../../composables/useProjects.ts';
 
-const props = defineProps({ task: { type: Object, required: true } });
+const props = defineProps<{
+    task: Task;
+}>();
 
 const { t } = useI18n();
 const projects = useProjects();
-const project = computed(() => projects.byId.value.get(props.task.projectId));
+const project = computed(() => props.task.projectId ? projects.byId.value.get(props.task.projectId) : undefined);
 </script>
 
 <template>

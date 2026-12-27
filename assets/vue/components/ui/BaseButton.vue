@@ -1,13 +1,14 @@
-<script setup>
+<script setup lang="ts">
+import type { ButtonVariant } from './buttonVariant.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
-defineProps({
-    variant: { type: String, default: 'primary' },
-    type: { type: String, default: 'button' },
-    loading: { type: Boolean, default: false },
-    disabled: { type: Boolean, default: false },
-    href: { type: String, default: null },
-});
+withDefaults(defineProps<{
+    variant?: ButtonVariant;
+    type?: 'button' | 'submit' | 'reset';
+    loading?: boolean;
+    disabled?: boolean;
+    href?: string | null;
+}>(), { variant: 'primary', type: 'button', href: null });
 </script>
 
 <template>

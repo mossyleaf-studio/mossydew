@@ -1,4 +1,4 @@
-import { h, ref, type Component, type FunctionalComponent } from 'vue';
+import { computed, h, type Component, type FunctionalComponent } from 'vue';
 import * as Lucide from '@lucide/vue';
 import {
     PhArmchair, PhArrowElbowDownRight, PhArrowRight, PhArrowUp, PhBathtub, PhBed, PhBooks, PhBrain, PhCalendarDots, PhCaretDown, PhCaretLeft,
@@ -8,11 +8,11 @@ import {
     PhSunHorizon, PhTarget,
     PhTelevision, PhTextAlignLeft, PhToilet, PhTrash, PhTray, PhTrophy, PhUserMinus, PhUsers, PhWarehouse, PhWarning, PhWashingMachine, PhX,
 } from '@phosphor-icons/vue';
-import { useSession } from './composables/useSession.ts';
+import { settings } from './composables/useSettings.ts';
 
 export const ICON_SETS = ['lucide', 'phosphor'];
 
-export const iconSet = ref(useSession()?.icons ?? 'lucide');
+export const iconSet = computed(() => settings.icons ?? 'lucide');
 
 function icon(lucide: Component, phosphor: Component, weight = 'bold') {
     const component: FunctionalComponent = (props, { attrs }) => (iconSet.value === 'phosphor' ? h(phosphor, { weight, ...attrs }) : h(lucide, attrs));

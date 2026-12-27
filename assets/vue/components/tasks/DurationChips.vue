@@ -1,10 +1,12 @@
-<script setup>
+<script setup lang="ts">
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { ESTIMATES, durationLabel } from '../../tasks/estimates.ts';
 
-const model = defineModel({ type: [Number, null], default: null });
-defineProps({ label: { type: String, required: true } });
+const model = defineModel<number | null>({ default: null });
+defineProps<{
+    label: string;
+}>();
 
 const { t } = useI18n();
 </script>

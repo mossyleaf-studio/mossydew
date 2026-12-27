@@ -1,5 +1,5 @@
-import { computed, ref } from 'vue';
-import { useSession } from './useSession.ts';
+import { computed } from 'vue';
+import { settings } from './useSettings.ts';
 
 function known(zone: string | undefined) {
     try {
@@ -10,5 +10,5 @@ function known(zone: string | undefined) {
     }
 }
 
-export const savedTimezone = ref(useSession()?.timezone);
+export const savedTimezone = computed(() => settings.timezone);
 export const timezone = computed(() => known(savedTimezone.value));

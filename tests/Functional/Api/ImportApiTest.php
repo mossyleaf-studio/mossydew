@@ -142,7 +142,7 @@ final class ImportApiTest extends WebTestCase
     public function testABodyDeclaredTooLargeIsRefusedInFrench(): void
     {
         $client = self::signedInClient();
-        $client->jsonRequest('PUT', '/api/me/language', ['language' => 'fr']);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['language' => 'fr']);
 
         self::raw($client, '{', ['CONTENT_LENGTH' => '16777217']);
 

@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { Task } from '../../tasks/task.ts';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -8,38 +9,41 @@ import { useTaskActions } from '../../composables/useTaskActions.ts';
 import { canMakeSmaller, hasOpenSubtasks } from '../../tasks/subtasks.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
-const OPTIONS = ['big', 'start', 'boring', 'scary', 'notToday'];
+const OPTIONS = ['big', 'start', 'boring', 'scary', 'notToday'] as const;
 
-const props = defineProps({
-    task: { type: Object, required: true },
-    step: { type: Object, default: null },
-});
-const open = defineModel('open', { type: Boolean, required: true });
-const emit = defineEmits(['steps', 'five', 'stop', 'moved']);
+type Option = (typeof OPTIONS)[number] | 'lost';
+type When = 'tomorrow' | 'next_week' | 'none';
+
+const props = withDefaults(defineProps<{
+    task: Task;
+    step?: Task | null;
+}>(), { step: null });
+const open = defineModel<boolean>('open', { required: true });
+const emit = defineEmits<{ steps: []; five: []; stop: []; moved: [when: When] }>();
 
 const { t } = useI18n();
 const dates = useDates();
 const actions = useTaskActions();
-const view = ref('options');
-const from = ref(null);
-const lead = ref(null);
-const planning = ref(null);
-const buttons = {};
+const view = ref<'options' | 'scary' | 'notToday'>('options');
+const from = ref<'scary' | 'notToday' | null>(null);
+const lead = ref<HTMLElement | null>(null);
+const planning = ref<When | null>(null);
+const buttons: Partial<Record<Option | When, HTMLElement | null>> = {};
 let handover = false;
 
 const splittable = computed(() => canMakeSmaller(props.task));
-const options = computed(() => (splittable.value ? OPTIONS : ['lost', 'boring', 'scary', 'notToday']));
-const whole = computed(() => (props.task.parentId ? { id: props.task.parentId, title: props.task.parentTitle } : props.task));
+const options = computed<readonly Option[]>(() => (splittable.value ? OPTIONS : ['lost', 'boring', 'scary', 'notToday']));
+const whole = computed(() => (props.task.parentId ? { id: props.task.parentId, title: props.task.parentTitle! } : props.task));
 const withSteps = computed(() => Boolean(props.task.parentId) || hasOpenSubtasks(props.task));
-const choices = computed(() => (props.task.parentId || (props.task.dueOn && props.task.dueOn <= dates.today.value) ? ['tomorrow', 'next_week'] : ['tomorrow', 'next_week', 'none']));
+const choices = computed<When[]>(() => (props.task.parentId || (props.task.dueOn && props.task.dueOn <= dates.today.value) ? ['tomorrow', 'next_week'] : ['tomorrow', 'next_week', 'none']));
 
 watch(open, (value) => {
     if (value) view.value = 'options';
 });
 watch(lead, (element) => element?.focus());
 
-const hint = (option) => (option === 'lost' ? t('focus.stuck.stepNow', { title: (props.step ?? props.task).title }) : t(`focus.stuck.${option}.hint`));
-const label = (when) => t(when === 'none' ? 'focus.stuck.none' : `tasks.plan.${when}`);
+const hint = (option: Option) => (option === 'lost' ? t('focus.stuck.stepNow', { title: (props.step ?? props.task).title }) : t(`focus.stuck.${option}.hint`));
+const label = (when: When) => t(when === 'none' ? 'focus.stuck.none' : `tasks.plan.${when}`);
 
 function five() {
     open.value = false;
@@ -52,14 +56,14 @@ function smallest() {
     open.value = false;
 }
 
-function closed(event) {
+function closed(event: Event) {
     if (!handover) return;
     handover = false;
     event.preventDefault();
     emit('steps');
 }
 
-function choose(option) {
+function choose(option: Option) {
     if (option === 'boring' || option === 'lost') return five();
     if (option === 'scary' || option === 'notToday') {
         from.value = option;
@@ -72,7 +76,7 @@ function choose(option) {
 async function back() {
     view.value = 'options';
     await nextTick();
-    buttons[from.value]?.focus();
+    buttons[from.value!]?.focus();
 }
 
 function stop() {
@@ -80,7 +84,7 @@ function stop() {
     emit('stop');
 }
 
-async function plan(when) {
+async function plan(when: When) {
     planning.value = when;
     const planned = await actions.plan({ id: whole.value.id }, when, null, true);
     planning.value = null;
@@ -100,7 +104,7 @@ async function plan(when) {
             <template v-if="view === 'options'">
                 <p class="stuck-sheet__muted">{{ t('focus.stuck.intro') }}</p>
                 <div class="stuck-sheet__options">
-                    <button v-for="option in options" :key="option" :ref="(element) => { buttons[option] = element; }" type="button" class="option-card stuck-sheet__option" @click="choose(option)">
+                    <button v-for="option in options" :key="option" :ref="(element) => { buttons[option] = element as HTMLElement | null; }" type="button" class="option-card stuck-sheet__option" @click="choose(option)">
                         <span class="option-card__title">{{ t(`focus.stuck.${option}.title`) }}</span>
                         <span class="option-card__hint">{{ hint(option) }}</span>
                     </button>
@@ -114,7 +118,7 @@ async function plan(when) {
                 <p ref="lead" tabindex="-1" class="stuck-sheet__lead">{{ t('focus.stuck.when', { title: whole.title }) }}</p>
                 <p v-if="withSteps" class="stuck-sheet__muted">{{ t('focus.stuck.withSteps') }}</p>
                 <div class="stuck-sheet__options">
-                    <button v-for="when in choices" :key="when" :ref="(element) => { buttons[when] = element; }" type="button" class="option-card stuck-sheet__choice" :aria-disabled="planning !== null || undefined" @click.capture="ignoreWhenUnavailable" :aria-busy="planning === when || undefined" @click="plan(when)">
+                    <button v-for="when in choices" :key="when" :ref="(element) => { buttons[when] = element as HTMLElement | null; }" type="button" class="option-card stuck-sheet__choice" :aria-disabled="planning !== null || undefined" @click.capture="ignoreWhenUnavailable" :aria-busy="planning === when || undefined" @click="plan(when)">
                         <span class="option-card__title">{{ label(when) }}</span>
                         <span v-if="planning === when" class="spinner" aria-hidden="true" />
                     </button>

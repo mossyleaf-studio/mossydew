@@ -13,11 +13,11 @@ const fitsWidth = async (page, message) => {
 
 test('in French on a narrow screen, a request without an answer says so and keeps what was there', async ({ page }) => {
     await freshAccount(page);
-    expect((await page.request.put('/api/me/timezone', { data: { timezone: 'Europe/Paris' } })).ok()).toBeTruthy();
-    expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { timezone: 'Europe/Paris' } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { language: 'fr' } })).ok()).toBeTruthy();
 
     await page.goto('/settings');
-    await page.route('**/api/me/timezone', (route) => route.abort());
+    await page.route('**/api/me/settings', (route) => route.abort());
     const zone = page.getByRole('combobox').filter({ hasText: 'Europe/Paris' });
     await zone.click();
     await page.getByRole('option', { name: 'Pacific/Kiritimati' }).click();

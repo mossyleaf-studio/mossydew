@@ -176,8 +176,8 @@ test.describe('phone', () => {
     });
 
     test('the room follows a bar wrapped by French, the cozy design, ADHD buttons and the width', async ({ page }) => {
-        expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
-        expect((await page.request.put('/api/me/design', { data: { design: 'cozy' } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { language: 'fr' } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { design: 'cozy' } })).ok()).toBeTruthy();
         await adhdOn(page);
         await longList(page, '/all');
         await select(rows(page).first());
@@ -190,7 +190,7 @@ test.describe('phone', () => {
     });
 
     test('the selection bar is wholly above a tab bar wrapped by French', async ({ page }) => {
-        expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { language: 'fr' } })).ok()).toBeTruthy();
         await longInbox(page, 3);
         await select(rows(page).first());
         await expectAboveTabs(page, bar(page));
@@ -202,9 +202,9 @@ test.describe('phone', () => {
         for (const adhd of [false, true]) {
             if (adhd) await adhdOn(page);
             for (const language of ['en', 'fr']) {
-                expect((await page.request.put('/api/me/language', { data: { language } })).ok()).toBeTruthy();
+                expect((await page.request.patch('/api/me/settings', { data: { language } })).ok()).toBeTruthy();
                 for (const design of ['classic', 'cozy']) {
-                    expect((await page.request.put('/api/me/design', { data: { design } })).ok()).toBeTruthy();
+                    expect((await page.request.patch('/api/me/settings', { data: { design } })).ok()).toBeTruthy();
                     for (const width of [320, 390]) {
                         await page.setViewportSize({ width, height: 844 });
                         await expectPhoneFits(page, `ADHD ${adhd} ${language} ${design} ${width}px`);
@@ -218,7 +218,7 @@ test.describe('phone', () => {
 
     test('messages stay above the tab bar, stacked, with a safe area and after a resize', async ({ page }) => {
         await adhdOn(page);
-        expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { language: 'fr' } })).ok()).toBeTruthy();
         const celebration = page.getByRole('dialog', { name: 'Nouveau succès' });
         await page.addLocatorHandler(celebration, () => celebration.getByRole('button', { name: 'Continuer' }).click());
         await longInbox(page, 3);

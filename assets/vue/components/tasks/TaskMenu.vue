@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { Quadrant, Task } from '../../tasks/task.ts';
 import { computed } from 'vue';
 import { Ellipsis } from '../../icons.ts';
 import {
@@ -14,21 +15,21 @@ import { useStepSheet } from '../../composables/useStepSheet.ts';
 import { QUADRANTS } from '../../tasks/quadrants.ts';
 import { canMakeSmaller } from '../../tasks/subtasks.ts';
 
-const props = defineProps({
-    task: { type: Object, required: true },
-    selected: { type: Boolean, default: false },
-});
-const emit = defineEmits(['edit', 'classify', 'addSubtask', 'promote', 'select']);
+const props = defineProps<{
+    task: Task;
+    selected?: boolean;
+}>();
+const emit = defineEmits<{ edit: []; classify: [quadrant: Quadrant | null]; addSubtask: []; promote: []; select: [] }>();
 
 const { t } = useI18n();
 const router = useRouter();
-const UNSORTED = 'unsorted';
+const UNSORTED = 'unsorted' as const;
 const stepSheet = useStepSheet();
 const parentSheet = useParentSheet();
 
 const quadrant = computed({
     get: () => props.task.quadrant ?? UNSORTED,
-    set: (value) => emit('classify', value === UNSORTED ? null : value),
+    set: (value: Quadrant | typeof UNSORTED) => emit('classify', value === UNSORTED ? null : value),
 });
 </script>
 

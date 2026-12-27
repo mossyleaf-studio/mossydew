@@ -29,8 +29,7 @@ async function send(page, method, url, data = {}) {
 async function signInLooking(page, look) {
     await authenticate(page, DEMO.account);
     const { design, background, accent } = LOOKS[look];
-    await send(page, 'put', '/api/me/theme', { background, accent });
-    await send(page, 'put', '/api/me/design', { design });
+    await send(page, 'patch', '/api/me/settings', { theme: { background, accent }, design });
 }
 
 async function invite(page) {
@@ -180,8 +179,7 @@ for (const [theme, colors] of Object.entries(THEMES)) {
     for (const design of ['classic', 'cozy']) {
         test(`the quadrant names are readable whichever is selected, ${theme}, ${design}`, async ({ page }) => {
             await authenticate(page, DEMO.account);
-            await send(page, 'put', '/api/me/theme', colors);
-            await send(page, 'put', '/api/me/design', { design });
+            await send(page, 'patch', '/api/me/settings', { theme: colors, design });
             await openEditor(page);
             const choices = dialog(page).locator('.quadrant-picker').getByRole('radio');
             await expect(choices).toHaveCount(5);

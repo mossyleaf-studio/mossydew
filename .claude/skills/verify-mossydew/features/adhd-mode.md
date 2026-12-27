@@ -40,7 +40,7 @@ Preconditions: `verify reset`.
 .claude/skills/verify-mossydew/scripts/verify run .claude/skills/verify-mossydew/steps/adhd-mode.mjs
 ```
 
-- **Journey drives.** Switch on with both sheets and `app_user.adhd_mode`, Next up and `Swap`, the done line and header buttons, the calm list, `Low energy today`, `Fresh start` with `Bring them all to today` and `Undo`, a brain dump and the sorting page with its duration row, the row menu extras, parent and step sheets, a duration and the budget line, `Complete` in select mode with `Undo`, Focus with its timer, stuck sheet, `Not now` menu and `Done`, the missing task page, then switch off.
+- **Journey drives.** Switch on with both sheets and `app_user.settings->>'adhdMode'`, Next up and `Swap`, the done line and header buttons, the calm list, `Low energy today`, `Fresh start` with `Bring them all to today` and `Undo`, a brain dump and the sorting page with its duration row, the row menu extras, parent and step sheets, a duration and the budget line, `Complete` in select mode with `Undo`, Focus with its timer, stuck sheet, `Not now` menu and `Done`, the missing task page, then switch off.
 - Handles: `.next-up`, `.bulk-bar`, sheets are dialogs, `data-adhd` on `<html>`.
 - **Not driven.** the card's `Done` and `Tomorrow` and its running timer; `pick-one` (the demo day is planned); pressing `Do next` or `Tomorrow`; the other `day-budget` messages; `Spread them over the next days` and `Unplan them`; adding a typed step, and choosing in `parent-sheet`; on `focus`, `Next step`, `Keep going`, other lengths, `Notes`, duration chips, `Leave`, a `Not now` choice; `It's too big` and `I don't know where to start`; `Couldn't load this task`; `calm-wording`; `touch-size`; `widget-next` (native apps); the French wording.
 

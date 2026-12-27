@@ -21,7 +21,7 @@ async function project(page, name) {
 }
 
 async function adhdOn(page, path = '/') {
-    expect((await page.request.put('/api/me/adhd-mode', { data: { enabled: true } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { adhdMode: true } })).ok()).toBeTruthy();
     await page.goto(path);
 }
 
@@ -239,7 +239,7 @@ test.describe('French', () => {
         const [a, b] = [unique('Alpha'), unique('Bravo')];
         await seed(page, a, { quadrant: 'do_first' });
         await seed(page, b);
-        expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { language: 'fr' } })).ok()).toBeTruthy();
         await adhdOn(page);
 
         await expect(row(page, b).getByRole('button', { name: `Faire « ${b} » maintenant` })).toHaveAttribute('title', 'Faire maintenant');

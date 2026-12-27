@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -17,7 +17,7 @@ const open = computed({
 
 const body = computed(() => {
     const { parents } = question.state;
-    return parents.length === 1 ? t('tasks.subtasks.move.one', { title: parents[0].title }) : t('tasks.subtasks.move.many', { count: parents.length });
+    return parents.length === 1 ? t('tasks.subtasks.move.one', { title: parents[0]!.title }) : t('tasks.subtasks.move.many', { count: parents.length });
 });
 </script>
 

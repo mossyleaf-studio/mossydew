@@ -1,10 +1,10 @@
-<script setup>
+<script setup lang="ts">
 import { Sprout } from '../../icons.ts';
 
-defineProps({
-    title: { type: String, required: true },
-    hint: { type: String, default: null },
-});
+withDefaults(defineProps<{
+    title: string;
+    hint?: string | null;
+}>(), { hint: null });
 </script>
 
 <template>

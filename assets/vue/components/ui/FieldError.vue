@@ -1,3 +1,5 @@
+<script setup lang="ts"></script>
+
 <template>
     <span class="field-error" role="alert"><slot /></span>
 </template>

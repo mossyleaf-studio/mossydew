@@ -189,7 +189,7 @@ final class PublicApiTest extends WebTestCase
         $client->loginUser(SecurityUser::fromUser(self::createUser()));
         $theirs = Json::string(self::call($client, self::token($client), 'POST', '/api/v1/tasks', ['title' => 'Theirs']), 'id');
         $client->loginUser(SecurityUser::fromUser(self::createUser()));
-        $client->jsonRequest('PUT', '/api/me/language', ['language' => 'fr']);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['language' => 'fr']);
         $token = self::token($client);
         $client->getCookieJar()->clear();
         $task = Json::string(self::call($client, $token, 'POST', '/api/v1/tasks', ['title' => 'Water']), 'id');
@@ -292,7 +292,7 @@ final class PublicApiTest extends WebTestCase
         $client->loginUser(SecurityUser::fromUser($user));
         $first = self::token($client, 'MossyTrunk');
         $second = self::token($client, 'Script');
-        $client->jsonRequest('PUT', '/api/me/language', ['language' => 'fr']);
+        $client->jsonRequest('PATCH', '/api/me/settings', ['language' => 'fr']);
         $client->loginUser(SecurityUser::fromUser(self::createUser()));
         $theirs = self::token($client);
         $client->getCookieJar()->clear();

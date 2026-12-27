@@ -143,7 +143,7 @@ final class AuthenticationTest extends WebTestCase
         $client->request('GET', '/login/check', ['state' => $this->authorizeQuery($client)['state'], 'code' => FakeAccounts::code(['sub' => 'account-1', 'email' => 'fern@example.com', 'preferred_username' => 'fern-moss', 'zoneinfo' => 'Asia/Tokyo'])]);
 
         $user = self::getContainer()->get(UserRepository::class)->findByAccountId('account-1');
-        self::assertSame(['fern-moss', 'Asia/Tokyo'], [$user?->displayName(), $user?->timezone()]);
+        self::assertSame(['fern-moss', 'Asia/Tokyo'], [$user?->displayName(), $user?->settings()->timezone]);
     }
 
     public function testAnAccountWithoutAccessSeesWhy(): void

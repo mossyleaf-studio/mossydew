@@ -1,10 +1,11 @@
-<script>
+<script lang="ts">
+import type { Task } from '../../tasks/task.ts';
 import { ref } from 'vue';
 
 const draft = ref('');
 </script>
 
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -13,10 +14,12 @@ import { Brain } from '../../icons.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FieldError from '../ui/FieldError.vue';
-import { useApi } from '../../composables/useApi.ts';
+import { ApiError, useApi } from '../../composables/useApi.ts';
 import { useSelection } from '../../composables/useSelection.ts';
 
-defineProps({ header: { type: Boolean, default: false } });
+defineProps<{
+    header?: boolean;
+}>();
 
 const { t } = useI18n();
 const api = useApi();
@@ -25,9 +28,9 @@ const selection = useSelection();
 
 const open = ref(false);
 const saving = ref(false);
-const error = ref(null);
-const saved = ref(null);
-const sortNowButton = ref(null);
+const error = ref<string | null>(null);
+const saved = ref<Task[] | null>(null);
+const sortNowButton = ref<InstanceType<typeof BaseButton> | null>(null);
 const formId = useId();
 
 const count = computed(() => draft.value.split(/\r\n|\r|\n/).filter((line) => line.trim() !== '').length);
@@ -44,19 +47,19 @@ async function save() {
     saving.value = true;
     error.value = null;
     try {
-        saved.value = await api.post('/api/tasks/brain-dump', { text: draft.value });
+        saved.value = await api.post<Task[]>('/api/tasks/brain-dump', { text: draft.value });
         draft.value = '';
         await nextTick();
         sortNowButton.value?.$el.focus();
     } catch (failure) {
-        error.value = failure.fieldErrors?.text ?? failure.message;
+        error.value = failure instanceof ApiError ? failure.fieldErrors['text'] ?? failure.message : (failure as Error).message;
     } finally {
         saving.value = false;
     }
 }
 
 function sortNow() {
-    const ids = saved.value.map((task) => task.id);
+    const ids = saved.value!.map((task) => task.id);
     open.value = false;
     router.push({ name: 'inbox-sort', state: { ids } });
 }

@@ -11,7 +11,7 @@ const retry = (page) => page.getByRole('button', { name: 'Réessayer' });
 
 async function frenchAccount(page) {
     await freshAccount(page);
-    expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { language: 'fr' } })).ok()).toBeTruthy();
 }
 
 test('a week that fails to load says so, and trying again loads that week', async ({ page }) => {
@@ -65,7 +65,7 @@ test('a first load answered by a server error offers to try again', async ({ pag
 test('the failed week fits narrow screens and leaves the arrows in place in both designs', async ({ page }) => {
     await frenchAccount(page);
     for (const design of ['classic', 'cozy']) {
-        expect((await page.request.put('/api/me/design', { data: { design } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { design } })).ok()).toBeTruthy();
         for (const width of [320, 390, 800]) {
             await page.unroute(WEEKS);
             await page.setViewportSize({ width, height: 800 });

@@ -8,7 +8,7 @@ async function gardenerInParis(page, name) {
     await page.clock.install({ time: NOON_ON_NEW_YEARS_EVE });
     const account = unique(name.toLowerCase()).replace(' ', '-');
     await signInFast(page, account, { email: `${account}@mossyleaf.test`, name });
-    expect((await page.request.put('/api/me/timezone', { data: { timezone: 'Europe/Paris' } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { timezone: 'Europe/Paris' } })).ok()).toBeTruthy();
     await page.goto('/settings');
 }
 
@@ -31,12 +31,12 @@ test('the day follows a time zone saved in Settings, and only a saved one', asyn
     await seedTask(page, due, { dueOn: '2027-01-01' });
     await seedTask(page, undated);
 
-    await page.route('**/api/me/timezone', (route) => route.abort());
+    await page.route('**/api/me/settings', (route) => route.abort());
     await chooseKiritimati(page);
     await expect(page.getByTestId('toast').filter({ hasText: 'The server could not be reached. Check your connection and try again.' })).toBeVisible();
     await expect(page.getByRole('combobox').filter({ hasText: 'Europe/Paris' })).toBeVisible();
 
-    await page.unroute('**/api/me/timezone');
+    await page.unroute('**/api/me/settings');
     await chooseKiritimati(page);
     await expect(page.getByTestId('toast').filter({ hasText: 'Time zone saved.' })).toBeVisible();
     await page.locator('.shell__rail').getByRole('link', { name: /^Inbox/ }).click();
@@ -90,7 +90,7 @@ test('every offered zone is saved, old names and UTC included', async ({ page })
 
     const refused = [];
     for (const timezone of zones) {
-        const response = await page.request.put('/api/me/timezone', { data: { timezone } });
+        const response = await page.request.patch('/api/me/settings', { data: { timezone } });
         if (!response.ok()) refused.push(timezone);
     }
     expect(refused).toEqual([]);
@@ -125,7 +125,7 @@ test('the account zone shows as selected when the browser does not list or read 
     });
     await gardenerInParis(page, 'Ivy');
     for (const timezone of ['Asia/Kolkata', 'Europe/Kyiv', 'UTC']) {
-        expect((await page.request.put('/api/me/timezone', { data: { timezone } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { timezone } })).ok()).toBeTruthy();
         await page.reload();
         await expect(page.getByRole('combobox').first()).toHaveText(timezone);
         expect(await offered(page)).toContain(timezone);
@@ -138,7 +138,7 @@ test('Settings opens without an error when the session has no zone', async ({ pa
         const parse = JSON.parse;
         JSON.parse = (text, reviver) => {
             const value = parse(text, reviver);
-            if (value?.email) delete value.timezone;
+            if (value?.email) delete value.settings.timezone;
             return value;
         };
     });

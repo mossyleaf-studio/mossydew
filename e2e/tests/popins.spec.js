@@ -144,7 +144,7 @@ test('the pop-in stays above an on-screen keyboard', async ({ page }) => {
 
 test('the brain dump keeps its draft without asking', async ({ page }) => {
     await freshAccount(page);
-    expect((await page.request.put('/api/me/adhd-mode', { data: { enabled: true } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { adhdMode: true } })).ok()).toBeTruthy();
     await page.goto('/');
     const open = page.getByRole('button', { name: 'Brain dump' });
     const dialog = page.getByRole('dialog', { name: 'Brain dump' });
