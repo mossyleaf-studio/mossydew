@@ -1,5 +1,7 @@
 const STATIC_CACHE = 'mossydew-static-v2';
-const SHELL_CACHE = 'mossydew-shell-v1';
+const SHELL_CACHE = 'mossydew-shell-v2';
+
+let clearing = Promise.resolve();
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -21,6 +23,7 @@ async function cacheFirst(request) {
 }
 
 async function networkFirst(request) {
+    await clearing;
     const cache = await caches.open(SHELL_CACHE);
     try {
         const response = await fetch(request);
@@ -34,11 +37,19 @@ async function networkFirst(request) {
 self.addEventListener('fetch', (event) => {
     const { request } = event;
     const url = new URL(request.url);
-    if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+    if (url.origin !== self.location.origin) return;
+
+    const signingOut = request.method === 'POST' && url.pathname === '/logout';
+    if (signingOut || (request.mode === 'navigate' && url.pathname.startsWith('/login'))) {
+        clearing = caches.delete(SHELL_CACHE);
+        event.waitUntil(clearing);
+        return;
+    }
+    if (request.method !== 'GET') return;
 
     if (url.pathname.startsWith('/build/assets/') || url.pathname.startsWith('/icons/')) {
         event.respondWith(cacheFirst(request));
-    } else if (request.mode === 'navigate' && !url.pathname.startsWith('/login')) {
+    } else if (request.mode === 'navigate') {
         event.respondWith(networkFirst(request));
     }
 });
