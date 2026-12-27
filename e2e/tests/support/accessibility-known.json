@@ -19,7 +19,6 @@
     {"rule": "color-contrast", "element": ".pots__number", "reason": "Text in --color-subtle: 2.5 to 3.0 to 1 where 4.5 is needed. Changing the colour changes the look.", "on": ["/greenhouse", "the plant dialog"]},
     {"rule": "color-contrast", "element": ".pots__numeric", "reason": "Text in --color-subtle: 2.5 to 3.0 to 1 where 4.5 is needed. Changing the colour changes the look.", "on": ["/greenhouse", "the plant dialog"]},
     {"rule": "color-contrast", "element": ".pots__slot", "reason": "Text in --color-subtle: 2.5 to 3.0 to 1 where 4.5 is needed. Changing the colour changes the look.", "on": ["/greenhouse", "the plant dialog"]},
-    {"rule": "color-contrast", "element": ".quadrant-picker__name", "reason": "Quadrant names drawn in --color-ink, the light ink: 1.2 to 1.5 to 1. Changing the colour changes the look.", "on": ["the project list of the task editor", "the task editor"]},
     {"rule": "color-contrast", "element": ".quadrant-split__share", "reason": "Text in --color-subtle: 2.5 to 3.0 to 1 where 4.5 is needed. Changing the colour changes the look.", "on": ["/stats"]},
     {"rule": "color-contrast", "element": ".rarity-mark", "reason": "Night theme: rarity colour on a card, 4.05 to 1.", "on": ["/greenhouse", "/herbarium", "the plant dialog"], "looks": ["night"]},
     {"rule": "color-contrast", "element": ".resources__hint", "reason": "Text in --color-subtle: 2.5 to 3.0 to 1 where 4.5 is needed. Changing the colour changes the look.", "on": ["/greenhouse", "the plant dialog"]},

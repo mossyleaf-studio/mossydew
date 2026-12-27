@@ -1,14 +1,23 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './support/test.js';
 import { seedTask, switchAdhdOn } from './support/adhd.js';
 import { authenticate, DEMO, row, unique } from './support/session.js';
 import { openDrawn } from './support/layout.js';
 import { PAGES } from './support/pages.js';
-import { expectAccessible } from './support/accessibility.js';
+import { expectAccessible, settle } from './support/accessibility.js';
 
 const LOOKS = {
     classic: { design: 'classic', background: '#f5f5f3', accent: '#5b7f3a' },
     cozy: { design: 'cozy', background: '#f5f5f3', accent: '#5b7f3a' },
     night: { design: 'classic', background: '#1d201b', accent: '#93bb6c' },
+};
+
+const THEMES = {
+    moss: { background: '#f5f5f3', accent: '#5b7f3a' },
+    terracotta: { background: '#f7f2ec', accent: '#b0532c' },
+    fjord: { background: '#eef2f5', accent: '#2f6a8f' },
+    plum: { background: '#f6f2f6', accent: '#7a4d84' },
+    night: { background: '#1d201b', accent: '#93bb6c' },
 };
 
 async function send(page, method, url, data = {}) {
@@ -163,6 +172,27 @@ for (const look of Object.keys(LOOKS)) {
             await signInLooking(page, look);
             await open(page, look);
             await expectAccessible(page, name, look);
+        });
+    }
+}
+
+for (const [theme, colors] of Object.entries(THEMES)) {
+    for (const design of ['classic', 'cozy']) {
+        test(`the quadrant names are readable whichever is selected, ${theme}, ${design}`, async ({ page }) => {
+            await authenticate(page, DEMO.account);
+            await send(page, 'put', '/api/me/theme', colors);
+            await send(page, 'put', '/api/me/design', { design });
+            await openEditor(page);
+            const choices = dialog(page).locator('.quadrant-picker').getByRole('radio');
+            await expect(choices).toHaveCount(5);
+            for (const choice of await choices.all()) {
+                await choice.click();
+                await expect(choice).toBeChecked();
+                await page.mouse.move(0, 0);
+                await settle(page);
+                const { violations } = await new AxeBuilder({ page }).include('.quadrant-picker__name').withRules(['color-contrast']).analyze();
+                expect(violations.flatMap(({ nodes }) => nodes.map((node) => node.any[0]?.message))).toEqual([]);
+            }
         });
     }
 }
