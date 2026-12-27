@@ -67,7 +67,7 @@ trait ArrangesFirstOwner
         $entityManager->flush();
         $entityManager->remove($deleted);
         $entityManager->flush();
-        $entityManager->getConnection()->executeStatement('UPDATE greenhouse SET dew_gathered = 3 WHERE owner_id = ?', [$user->id()->toRfc4122()]);
+        $entityManager->getConnection()->executeStatement('UPDATE greenhouse SET dew_gathered = 3');
 
         return new FirstOwner($user, $friend, $project->id(), $task->id(), $goal->id(), $apiToken->id());
     }

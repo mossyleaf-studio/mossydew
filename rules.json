@@ -49,7 +49,7 @@
             "paths": [
                 "src/*"
             ],
-            "pattern": "(?i)(?P<q>['\"])[\\s(]*(?=(?:SELECT|UPDATE|DELETE|WITH)\\b)(?=(?:(?!(?P=q))[\\s\\S])*?\\b(?:FROM|JOIN|UPDATE)\\s+[\\w\"{$%])(?!(?:(?!(?P=q))[\\s\\S])*\\b(?:owner|user)_id = :owner\\b)|<<<",
+            "pattern": "(?i)(?P<q>['\"])[\\s(]*(?=(?:SELECT|INSERT|UPDATE|DELETE|WITH)\\b)(?=(?:(?!(?P=q))[\\s\\S])*?\\b(?:FROM|JOIN|UPDATE)\\s+[\\w\"{$%])(?!(?:(?!(?P=q))[\\s\\S])*\\b(?:owner|user)_id = :owner\\b)|<<<",
             "reason": "SQL on a table must say owner_id = :owner (user_id = :owner for goal_member) in each statement, in a quoted string, not a heredoc"
         }
     ],
