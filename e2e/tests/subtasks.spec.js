@@ -1,5 +1,5 @@
 import { expect, test } from './support/test.js';
-import { row, signIn, unique } from './support/session.js';
+import { row, signIn, unique, written } from './support/session.js';
 
 async function dragOntoRow(page, source, parent, title) {
     const target = row(page, parent).getByRole('button', { name: parent, exact: true });
@@ -8,9 +8,9 @@ async function dragOntoRow(page, source, parent, title) {
     await target.hover();
     await target.hover();
     await expect(row(page, parent), `the row takes “${title}”`).toHaveClass(/task-row--drop/);
-    const moved = page.waitForResponse((response) => response.url().endsWith('/parent') && response.request().method() === 'POST' && response.ok());
+    const moved = written(page, '/parent');
     await page.mouse.up();
-    await moved;
+    expect((await moved).ok()).toBeTruthy();
 }
 
 test('a drawing split into steps completes once every step is done', async ({ page }) => {

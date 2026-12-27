@@ -50,6 +50,15 @@ final class AuthenticationTest extends WebTestCase
         self::assertSame([], $client->getResponse()->headers->getCookies());
     }
 
+    public function testAPageFetchedByTheServiceWorkerStillSendsToSignIn(): void
+    {
+        $client = self::createClient();
+
+        $client->request('GET', '/', server: ['HTTP_SEC_FETCH_MODE' => 'same-origin']);
+
+        self::assertResponseRedirects('/login');
+    }
+
     public function testANewAccountSignsInAndLandsWhereItWasGoing(): void
     {
         $client = self::createClient();
