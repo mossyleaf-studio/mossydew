@@ -4,7 +4,7 @@ The maintained list of what a MossyDew user can see and do, and how to reach it.
 
 ## Baseline preconditions
 
-- Stack up and `verify doctor` green (see SKILL.md). The app is `http://localhost:21000`.
+- Stack up and `verify doctor` green (see SKILL.md). The app is `http://localhost:21000`, or on a ticket (`VERIFY_TICKET=<N>`) port `10004 + 10 × N` (SKILL.md, Isolation).
 - Fresh demo fixtures: `verify reset`. Account `demo`: level 2, 74 dew, 1 moss planted in pot 1, ADHD mode off, Moss Mysteries off, projects Health, Home, Music, Work, 6 tasks on Today, 2 planned for earlier days, 1 done today, a 4 day streak.
 - Steps sign in as `demo` through the OIDC mock. `session(name, claims)` opens a second signed-in browser for another account.
 

@@ -4,5 +4,9 @@ services:
     environment:
       ACCOUNTS_URL: http://localhost:${OIDC_PORT}/mossyleaf
       DEFAULT_URI: http://localhost:${HTTP_PORT}
+      ASSETS_DIR: build-verify
+  node:
+    environment:
+      ASSETS_DIR: build-verify
   php-e2e:
     image: verify-mossydew-dev
