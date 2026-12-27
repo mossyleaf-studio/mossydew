@@ -2,14 +2,12 @@ import os
 import shutil
 import signal
 import subprocess
-import sys
 import tempfile
 import time
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "bin"))
-import gate
+INVARIANTS = ".claude/skills/verify-mossydew-invariants/"
 
 
 FAKE_DOCKER = """#!/usr/bin/env python3
@@ -64,15 +62,15 @@ class InvariantsRunTest(unittest.TestCase):
         (self.root / "bin/docker").chmod(0o755)
         for tree in ("one", "two"):
             (self.root / tree / "vendor").mkdir(parents=True)
-            (self.root / tree / gate.INVARIANTS).mkdir(parents=True)
-            shutil.copy(Path(__file__).parents[1] / gate.INVARIANTS / "run", self.root / tree / gate.INVARIANTS)
+            (self.root / tree / INVARIANTS).mkdir(parents=True)
+            shutil.copy(Path(__file__).parents[1] / INVARIANTS / "run", self.root / tree / INVARIANTS)
 
     def start(self, tree, run, hold=True, **env):
         if hold:
             (self.root / "state" / f"hold-{run}").touch()
         env = {**os.environ, "PATH": f"{self.root}/bin:{os.environ['PATH']}", "STATE": str(self.root / "state"), "RUN": run, **env}
         process = subprocess.Popen(
-            [self.root / tree / gate.INVARIANTS / "run", "isolation"], env=env, start_new_session=True,
+            [self.root / tree / INVARIANTS / "run", "isolation"], env=env, start_new_session=True,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
         self.addCleanup(self.kill, process)

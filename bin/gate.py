@@ -13,14 +13,8 @@ from pathlib import Path
 import ci_plan
 
 PASSED = Path("var/check/passed.json")
-INVARIANTS = ".claude/skills/verify-mossydew-invariants/"
-COVERED = ["src/*", "config/*", "migrations/*", INVARIANTS + "*"]
-INVARIANTS_READ = ci_plan.APP + [".env", ".env.test", INVARIANTS + "*"]
-INVARIANTS_COMMAND = ["sh", "-c", "exec lockf -k -t 1800 ${TMPDIR:-/tmp}/ticket-verify-mossydew.lock %srun" % INVARIANTS]
 SPECS = ["e2e/tests/*.spec.js"]
-LAYOUT_SPEC = "e2e/tests/layout.spec.js"
 FRONT = ("assets/", "templates/")
-EVERY_SPEC_NEEDS = ["fixtures/*", ".env.test", "tests/Support/EndToEnd*.php", "tests/Support/FakeAccounts.php"]
 TOOLING = ["bin/*.py", "rules.json", ".toolchain-own", "Makefile", "*.mk", ".github/*"]
 RUNS_THE_APP = ("e2e", "invariants")
 SECOND_RUN = ["make", "e2e-run", "E2E_LANES=1", "PLAYWRIGHT_ARGS=--last-failed"]
@@ -63,8 +57,8 @@ def users_of(path, root):
     return found
 
 
-def browser_specs(changed, known, root):
-    if not changed or any(ci_plan.matches(path, EVERY_SPEC_NEEDS) or not ci_plan.matches(path, known) for path in changed):
+def browser_specs(changed, known, settings, root):
+    if not changed or any(ci_plan.matches(path, settings.get("everySpecNeeds", [])) or not ci_plan.matches(path, known) for path in changed):
         return None
     specs = set()
     for path in changed:
@@ -76,23 +70,25 @@ def browser_specs(changed, known, root):
                 return None
             specs |= users
         elif path.startswith(FRONT) and not is_unit_test(path):
-            specs.add(LAYOUT_SPEC)
+            specs.update(settings.get("frontSpecs", []))
     return sorted(spec for spec in specs if (root / spec).is_file())
 
 
-def steps(changed, checks, after, extra, root=Path("."), mutation=(), base="origin/main"):
+def steps(changed, checks, after, extra, settings, root=Path("."), mutation=(), base="origin/main"):
     planned = ci_plan.plan(checks, changed, extra, mutation=mutation)
     names = ["rules"] + [job["id"] for job in planned["jobs"].values()]
     known = [glob for globs in ci_plan.READS.values() for glob in globs] + ci_plan.READ_BY_NO_TOOL
-    commands = {"invariants": INVARIANTS_COMMAND}
+    commands = {}
     app = [path for path in changed if not ci_plan.matches(path, TOOLING)]
-    specs = browser_specs(app, known, root) if app or not changed else []
+    specs = browser_specs(app, known, settings, root) if app or not changed else []
     if specs is None or specs:
         names.append("e2e")
     if specs:
         commands["e2e"] = ["make", "e2e", "PLAYWRIGHT_ARGS=" + " ".join(spec.removeprefix("e2e/") for spec in specs)]
-    if any(ci_plan.matches(path, COVERED) or not ci_plan.matches(path, known) for path in app):
+    invariants = settings.get("invariants")
+    if invariants and any(ci_plan.matches(path, invariants["folders"]) or not ci_plan.matches(path, known) for path in app):
         names.append("invariants")
+        commands["invariants"] = ["sh", "-c", invariants["command"]]
     needs = {}
     if changed and planned["mutation"]:
         names.append("mutants")
@@ -102,10 +98,12 @@ def steps(changed, checks, after, extra, root=Path("."), mutation=(), base="orig
     return [(name, commands.get(name, ["make", name]), needs.get(name, ())) for name in names] + last
 
 
-def fingerprints(planned, files, extra, around):
+def fingerprints(planned, files, extra, around, settings, after=()):
     reads = {name: globs + extra.get(name, []) for name, globs in ci_plan.READS.items()}
     known = [glob for globs in reads.values() for glob in globs] + ci_plan.READ_BY_NO_TOOL
-    reads.update({"rules": ["*"], "test-timing": reads["crap"], "invariants": INVARIANTS_READ})
+    invariants = ci_plan.APP + [".env", ".env.test"] + settings.get("invariants", {}).get("folders", [])
+    reads.update({"rules": ["*"], "invariants": invariants})
+    reads.update({name: reads.get(name, []) + reads["crap"] for name in after})
     reads["mutants"] = reads["crap"] + reads["phpstan"]
     unknown = {path for path in files if not ci_plan.matches(path, known)}
 
@@ -120,8 +118,11 @@ def fingerprints(planned, files, extra, around):
     return {name: hashlib.sha256(json.dumps([command, read_by(name), around(name)]).encode()).hexdigest() for name, command, _ in planned}
 
 
-def surroundings(base):
-    image = subprocess.run(["docker", "image", "inspect", "-f", "{{.Id}}", "mossydew-dev"], capture_output=True, text=True).stdout.strip()
+def image_id(name):
+    return subprocess.run(["docker", "image", "inspect", "-f", "{{.Id}}", name], capture_output=True, text=True).stdout.strip()
+
+
+def surroundings(base, image):
     start = git("merge-base", base, "HEAD")[0]
     return lambda name: [image, date.today().isoformat()] + [start] * (name in ("rules", "mutants"))
 
@@ -197,13 +198,19 @@ def run_all(planned, run=run):
 
 
 def main(base):
-    extra = json.loads(Path("rules.json").read_text()).get("ci", {})
+    rules = json.loads(Path("rules.json").read_text())
+    extra, settings = rules.get("ci", {}), rules.get("gate", {})
+    if not settings.get("image"):
+        print('make gate: FAILED (rules.json names no development image: set "gate": {"image": "<name>"})')
+        return 1
     changed = changed_files(base)
     checks, after, mutation = (ci_plan.make_variable(name) for name in ("CHECKS", "CHECKS_AFTER", "MUTATION"))
-    planned = steps(changed, checks, after, extra, Path("."), mutation, base)
+    planned = steps(changed, checks, after, extra, settings, Path("."), mutation, base)
     files = contents()
     passed = json.loads(PASSED.read_text()) if PASSED.is_file() else {}
-    left = left_to_run(planned, fingerprints(planned, files, extra, surroundings(base)), passed)
+    image = image_id(settings["image"])
+    prints = fingerprints(planned, files, extra, surroundings(base, image), settings, after)
+    left = left_to_run(planned, prints, passed if image else {})
     names = [name for name, _, _ in left]
     print("%d files changed since %s" % (len(changed), base), flush=True)
     for name in [name for name, _, _ in planned if name not in names]:
@@ -215,8 +222,11 @@ def main(base):
         print("make gate: FAILED (prepare)")
         return 1
     results = run_all(left) if left else {}
-    if contents() == files:
-        prints = fingerprints(planned, files, extra, surroundings(base))
+    image = image_id(settings["image"])
+    if not image:
+        print("no Docker image %s (gate.image of rules.json): nothing is recorded, the next gate runs every step again" % settings["image"])
+    elif contents() == files:
+        prints = fingerprints(planned, files, extra, surroundings(base, image), settings, after)
         passed.update({name: prints[name] for name, result in results.items() if result})
         PASSED.parent.mkdir(parents=True, exist_ok=True)
         PASSED.write_text(json.dumps(passed))
