@@ -211,7 +211,7 @@ function onKeydown(event) {
 
 <template>
     <li
-        :class="['task-row', `task-row--${task.quadrant ?? 'unsorted'}`, { 'task-row--done': done, 'task-row--compact': compact, 'task-row--nested': nested, 'task-row--dense': dense, 'task-row--drop': dropping, 'task-row--dragged': dragged, 'task-row--selected': selected, 'task-row--held': held, 'task-row--pinned': selection.count.value > 0 && !selected, 'task-row--selectable': (selection.count.value > 0 || selectMode) && !done, 'task-row--quick': quick && !selectMode }]"
+        :class="['task-row', `task-row--${task.quadrant ?? 'unsorted'}`, { 'task-row--done': done, 'task-row--compact': compact, 'task-row--nested': nested, 'task-row--dense': dense, 'task-row--drop': dropping, 'task-row--dragged': dragged, 'task-row--selected': selected, 'task-row--held': held, 'task-row--pinned': selection.count.value > 0 && !selected, 'task-row--selectable': (selection.count.value > 0 || selectMode) && !done }]"
         tabindex="0"
         :draggable="draggable ? 'true' : undefined"
         @dragstart="onDragStart"
@@ -251,7 +251,7 @@ function onKeydown(event) {
                 </span>
             </p>
         </div>
-        <div v-if="!done && !(adhdMode && selectMode)" :class="['task-row__actions', { 'task-row__actions--reserved': selectMode }]">
+        <div v-if="!done" :class="['task-row__actions', { 'task-row__actions--reserved': selectMode }]">
             <template v-if="quick">
                 <BaseButton v-if="quick.pickable(task)" variant="ghost" class="task-row__quick" :aria-label="t('today.next.pickLabel', { title: task.title })" :title="t('today.next.pick')" @click="quick.pick(task)"><Target size="1.125rem" aria-hidden="true" /></BaseButton>
                 <BaseButton variant="ghost" class="task-row__quick" :loading="postponing" :aria-label="t('today.budget.moveLabel', { title: task.title })" :title="t('tasks.plan.tomorrow')" @click="postpone"><Sunrise size="1.125rem" aria-hidden="true" /></BaseButton>
@@ -309,6 +309,9 @@ function onKeydown(event) {
 .task-row__notes { color: var(--color-subtle); }
 .task-row__actions { display: flex; align-items: center; flex-shrink: 0; }
 .task-row__actions--reserved { visibility: hidden; }
+@media (min-width: 30.0625rem) {
+    html[data-adhd="on"] .task-row__actions--reserved { display: none; }
+}
 .task-row__sun[aria-pressed="true"] { color: var(--color-warning); }
 
 .task-row--done { border-color: transparent; background: transparent; }
@@ -322,7 +325,7 @@ function onKeydown(event) {
 .task-row--selected { border-color: var(--color-accent); background: var(--color-accent-soft); }
 .task-row--drop { border-color: var(--color-accent); background: var(--color-accent-soft); box-shadow: var(--focus-ring); }
 
-.task-row__selector { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; margin: -0.25rem -0.5625rem; padding: 0; border: none; border-radius: var(--radius); background: none; cursor: pointer; }
+.task-row__selector { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; margin: -0.5625rem; padding: 0; border: none; border-radius: var(--radius); background: none; cursor: pointer; }
 .task-row__box { display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border: 0.09375rem solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-on-accent); }
 .task-row__selector[aria-checked="true"] .task-row__box { border-color: var(--color-accent); background: var(--color-accent); }
 html[data-adhd="on"] .task-row__selector { margin: 0; }
@@ -343,9 +346,9 @@ button.task-row__folder:hover { background: var(--color-hover); }
 
 .task-row--dense { min-height: 2.75rem; padding-block: var(--space-1); border-radius: var(--radius-inner); }
 .task-row--dense::before { border-radius: var(--radius-inner); }
-.task-row--dense .task-row__main { flex-direction: row; align-items: center; gap: var(--space-3); }
-.task-row--dense .task-row__title { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
-.task-row--dense .task-row__meta { flex-shrink: 0; flex-wrap: nowrap; white-space: nowrap; }
+.task-row--dense .task-row__main { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); }
+.task-row--dense .task-row__title { flex: 1 1 8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+.task-row--dense .task-row__meta { flex-shrink: 0; max-width: 100%; white-space: nowrap; }
 .task-row--dense .task-row__project-name { overflow: hidden; max-width: 8rem; text-overflow: ellipsis; white-space: nowrap; }
 .task-row--dense .task-row__actions { margin-block: calc(-1 * var(--space-1)); }
 
@@ -358,7 +361,7 @@ button.task-row__folder:hover { background: var(--color-hover); }
 }
 
 @media (hover: hover) {
-    html:not([data-adhd="on"]) .task-row--dense:not(:hover, :focus-within, :has([data-state="open"])) .task-row__actions > :deep(:not(.task-row__sun[aria-pressed="true"])) { display: none; }
+    html:not([data-adhd="on"]) .task-row--dense:not(:hover, :focus-within, :has([data-state="open"])) .task-row__actions > :deep(:not(.task-row__sun[aria-pressed="true"])) { opacity: 0; }
 }
 
 html[data-adhd="on"] .task-row { min-height: 3.75rem; }
@@ -375,9 +378,9 @@ html[data-adhd="on"] .task-row--dense .task-row__meta { flex-wrap: wrap; white-s
 
 @media (max-width: 30rem) {
     .task-row { gap: var(--space-2); padding-left: var(--space-3); }
-    html[data-adhd="on"] .task-row--quick { flex-wrap: wrap; }
-    html[data-adhd="on"] .task-row--quick .task-row__actions { flex-basis: 100%; justify-content: flex-end; }
-    .task-row--dense .task-row__main { flex-wrap: wrap; gap: 0 var(--space-3); }
+    .task-row { flex-wrap: wrap; row-gap: 0; }
+    .task-row .task-row__main { flex: 1 1 calc(100% - 4rem); }
+    .task-row .task-row__actions { flex-wrap: wrap; justify-content: flex-end; margin: 0 0 0 auto; }
     .task-row--dense .task-row__title { display: -webkit-box; flex-basis: 9rem; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .task-row--dense .task-row__meta { flex-shrink: 1; flex-wrap: wrap; min-width: 0; white-space: normal; }
 }

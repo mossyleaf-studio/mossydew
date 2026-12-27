@@ -185,3 +185,236 @@ test('the demo greenhouse and tasks fit narrow phones', async ({ page }) => {
     }
     expect(found).toEqual([]);
 });
+
+const WORDS = 'Repot every delicate maidenhair fern growing along the northern balcony before winter';
+const ADDRESS = 'https://example.org/moss/identification/keys/pleurocarpous/brachythecium';
+const LISTS = ['/', '/inbox', '/upcoming', '/all', '/matrix'];
+
+async function seedLongRows(page) {
+    const response = await page.request.post('/api/projects', { data: { name: 'Home improvements and garden', color: 'moss' } });
+    expect(response.ok()).toBeTruthy();
+    const projectId = (await response.json()).id;
+    const parent = await seedTask(page, WORDS, { projectId, plan: 'today', quadrant: 'do_first' });
+    const step = await seedStep(page, parent, 'Buy potting soil and terracotta saucers');
+    expect((await page.request.post(`/api/tasks/${step}/plan`, { data: { when: 'tomorrow' } })).ok()).toBeTruthy();
+    await seedTask(page, ADDRESS, { plan: 'today' });
+    await seedTask(page, 'Sort the herbarium photographs taken during the autumn walk');
+    await seedTask(page, 'Water the moss', { plan: 'tomorrow', quadrant: 'schedule' });
+    return `/projects/${projectId}`;
+}
+
+function rowFaults({ adhd }) {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const found = [];
+    const rows = [...document.querySelectorAll('.shell__main .task-row')].filter((row) => !row.classList.contains('task-row--done') && row.checkVisibility());
+    for (const row of rows) {
+        const title = row.querySelector('.task-row__title');
+        const say = (fault) => found.push(`« ${title.textContent.slice(0, 20)} » ${fault}`);
+        const { width } = title.getBoundingClientRect();
+        if (width < 9 * rem - 0.5) say(`title is ${Math.round(width)}px wide`);
+        for (const part of row.querySelectorAll('.task-row__project-name, .task-row__parent')) {
+            const box = part.getBoundingClientRect();
+            if (box.width < 9 * rem && box.height > parseFloat(getComputedStyle(part).lineHeight) * 1.5) say(`a label is squeezed to ${Math.round(box.width)}px`);
+        }
+        for (const part of row.querySelectorAll('.task-row__title, .task-row__project-name, .task-row__parent')) {
+            for (const node of [...part.childNodes].filter((child) => child.nodeType === Node.TEXT_NODE)) {
+                for (const word of node.data.matchAll(/[^\s-]+/g)) {
+                    if (word[0].startsWith('https')) continue;
+                    const range = document.createRange();
+                    range.setStart(node, word.index);
+                    range.setEnd(node, word.index + word[0].length);
+                    if (new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1) say(`splits « ${word[0]} »`);
+                }
+            }
+        }
+        const controls = [...row.querySelectorAll('button')].filter((button) => button !== title && button.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+        const boxes = [title, ...controls].map((control) => [control.getAttribute('aria-label') ?? control.className, control.getBoundingClientRect(), control]);
+        for (const [name, box, control] of boxes.slice(1)) {
+            if (adhd && (box.width < 2.75 * rem - 0.5 || box.height < 2.75 * rem - 0.5)) say(`${name} is ${Math.round(box.width)}x${Math.round(box.height)}`);
+            control.scrollIntoView({ block: 'center' });
+            const now = control.getBoundingClientRect();
+            if (!control.contains(document.elementFromPoint(now.x + now.width / 2, now.y + now.height / 2))) say(`${name} cannot be tapped`);
+        }
+        const still = [title, ...controls].map((control) => [control.getAttribute('aria-label') ?? control.className, control.getBoundingClientRect()]);
+        still.forEach(([name, a], index) => still.slice(index + 1).forEach(([other, b]) => {
+            if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) say(`${name} overlaps ${other}`);
+        }));
+    }
+    return { rows: rows.length, found };
+}
+
+for (const [language, design] of LOOKS) {
+    test(`task rows stay readable on narrow phones, ${language} ${design}`, async ({ page }) => {
+        test.slow();
+        await freshAccount(page);
+        const project = await seedLongRows(page);
+        const found = [];
+        for (const adhd of [false, true]) {
+            await choose(page, { language, design, adhd });
+            for (const path of [...LISTS, project]) {
+                await open(page, path);
+                await page.locator('.shell__main .task-row').first().waitFor();
+                for (const width of NARROW) {
+                    await resize(page, width);
+                    const result = await page.evaluate(rowFaults, { adhd });
+                    expect(result.rows).toBeGreaterThan(0);
+                    found.push(...result.found.map((fault) => `${path} ${width}px${adhd ? ' ADHD' : ''}: ${fault}`));
+                }
+            }
+        }
+        expect(found).toEqual([]);
+    });
+}
+
+const rowHeights = (page) => page.locator('.shell__main .task-row').evaluateAll((rows) => rows.map((row) => Math.round(row.getBoundingClientRect().height)));
+
+test('select mode keeps the height of every row at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await freshAccount(page);
+    await seedLongRows(page);
+    for (const adhd of [false, true]) {
+        await choose(page, { language: 'en', adhd });
+        await open(page, '/inbox');
+        await expect(page.locator('.shell__main .task-row').first()).toBeVisible();
+        const before = await rowHeights(page);
+        await page.locator('.page-header').getByRole('button', { name: 'Select', exact: true }).click();
+        expect(await rowHeights(page), `ADHD ${adhd}`).toEqual(before);
+        await page.locator('.page-header').getByRole('button', { name: 'Cancel', exact: true }).click();
+        expect(await rowHeights(page), `ADHD ${adhd}`).toEqual(before);
+    }
+});
+
+const focused = (page) => page.evaluate(() => {
+    const element = document.activeElement;
+    if (!element?.closest('#main')) return null;
+    element.dataset.stop ??= String(document.querySelectorAll('[data-stop]').length);
+    return `${element.dataset.stop} ${element.getAttribute('aria-label') ?? element.textContent.trim().slice(0, 30)}`;
+});
+
+test('Shift+Tab walks All tasks in the exact reverse of Tab, and rows keep still', async ({ page }) => {
+    await freshAccount(page);
+    for (const title of ['Alpha', 'Bravo', 'Charlie']) await seedTask(page, title);
+    await open(page, '/all');
+    const rows = page.locator('.shell__main .task-row');
+    await expect(rows).toHaveCount(3);
+    const places = () => rows.evaluateAll((all) => all.map((row) => `${row.getBoundingClientRect().top} ${row.getBoundingClientRect().height}`));
+    const rest = await places();
+    const hidden = rows.first().getByRole('button', { name: /^More actions/ });
+    await expect(hidden).toHaveCSS('opacity', '0');
+    await rows.nth(1).hover();
+    expect(await places()).toEqual(rest);
+
+    await page.locator('#main').focus();
+    const forward = [];
+    for (let stop = 0; stop < 80; stop += 1) {
+        await page.keyboard.press('Tab');
+        const here = await focused(page);
+        if (!here) break;
+        forward.push(here);
+        expect(await places()).toEqual(rest);
+    }
+    expect(forward.filter((stop) => / More actions/.test(stop))).toHaveLength(3);
+    await page.locator(`[data-stop="${parseInt(forward.at(-1), 10)}"]`).focus();
+    const backward = [forward.at(-1)];
+    for (let stop = 1; stop < forward.length; stop += 1) {
+        await page.keyboard.press('Shift+Tab');
+        backward.push(await focused(page));
+    }
+    expect(backward).toEqual([...forward].reverse());
+});
+
+test('the labels of the tab bar never touch', async ({ page }) => {
+    await freshAccount(page);
+    for (const [language, design] of LOOKS) {
+        await choose(page, { language, design });
+        await open(page, '/inbox');
+        for (const width of NARROW) {
+            await resize(page, width);
+            const tabs = await page.locator('.shell__tab').evaluateAll((all) => all.map((tab) => {
+                const range = document.createRange();
+                range.selectNodeContents([...tab.childNodes].at(-1));
+                const rects = [...range.getClientRects()];
+                const box = tab.getBoundingClientRect();
+                return { left: Math.min(...rects.map((rect) => rect.left)), right: Math.max(...rects.map((rect) => rect.right)), x: box.x, end: box.right, bottom: box.bottom, width: box.width, height: box.height };
+            }));
+            const where = `${width}px ${language} ${design}`;
+            expect(tabs).toHaveLength(5);
+            tabs.forEach((tab, index) => {
+                if (index) expect(tab.left - tabs[index - 1].right, where).toBeGreaterThanOrEqual(4);
+                expect(Math.min(tab.width, tab.height), where).toBeGreaterThanOrEqual(44);
+                expect(tab.x, where).toBeGreaterThanOrEqual(0);
+                expect(tab.end, where).toBeLessThanOrEqual(width);
+                expect(tab.bottom, where).toBeLessThanOrEqual(800);
+                expect(tab.left, where).toBeGreaterThanOrEqual(tab.x - 0.5);
+                expect(tab.right, where).toBeLessThanOrEqual(tab.end + 0.5);
+            });
+        }
+    }
+});
+
+test('the pots table fits every width', async ({ page }) => {
+    test.slow();
+    await freshAccount(page);
+    await page.addInitScript(() => document.addEventListener('readystatechange', () => {
+        const preload = document.getElementById('app-preload');
+        if (document.readyState === 'interactive' && preload) preload.textContent = '{}';
+    }));
+    await page.route('**/api/greenhouse', async (route) => {
+        const response = await route.fetch();
+        const json = await response.json();
+        json.pots = [{ number: 1, species: 'thuidium-tamariscinum', rarity: 'very_rare', yield: 25, plantedAt: '2026-09-28T10:00:00+00:00' }, { number: 2, species: null }];
+        json.maxPots = 8;
+        await route.fulfill({ response, json });
+    });
+    const found = [];
+    for (const [language, design] of LOOKS) {
+        await choose(page, { language, design });
+        await open(page, '/greenhouse');
+        await expect(page.locator('.pots__row')).toHaveCount(3);
+        for (const width of [320, 360, 390, 480, 640, 768, 820, 900, 1024, 1100, 1200, 1279, 1280, 1366, 1440]) {
+            await resize(page, width);
+            const faults = await page.locator('.pots-frame').evaluate((frame) => {
+                const screen = document.documentElement.clientWidth;
+                const inside = frame.getBoundingClientRect();
+                const buttons = [...frame.querySelectorAll('button')].filter((button) => {
+                    const box = button.getBoundingClientRect();
+                    return box.right > Math.min(screen, inside.right) + 0.5 || box.left < inside.left - 0.5 || button.scrollWidth > button.clientWidth + 1;
+                });
+                return [
+                    ...(document.documentElement.scrollWidth > screen ? [`page ${document.documentElement.scrollWidth - screen}px wide`] : []),
+                    ...(frame.querySelector('table').getBoundingClientRect().width > inside.width + 0.5 ? [`table ${Math.round(frame.querySelector('table').getBoundingClientRect().width - inside.width)}px wide in ${Math.round(inside.width)}`] : []),
+                    ...buttons.map((button) => `cut ${button.textContent.trim() || button.getAttribute('aria-label')}`),
+                ];
+            });
+            found.push(...faults.map((fault) => `${width}px ${language} ${design}: ${fault}`));
+        }
+    }
+    expect(found).toEqual([]);
+});
+
+test.describe('on a touch phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('closing the Plan menu of a row behind the selection bar does not scroll', async ({ page }) => {
+        await freshAccount(page);
+        for (let index = 0; index < 12; index += 1) await seedTask(page, `Fern ${index}`);
+        await open(page, '/inbox');
+        const rows = page.locator('.shell__main .task-row');
+        await expect(rows).toHaveCount(12);
+        await rows.first().locator('.task-row__title').click({ modifiers: ['ControlOrMeta'] });
+        const bar = page.locator('.bulk-bar');
+        await expect(bar).toBeVisible();
+        const plan = rows.nth(8).locator('.task-row__actions button').nth(1);
+        const top = (await bar.boundingBox()).y;
+        await plan.evaluate((button, barTop) => window.scrollBy(0, button.getBoundingClientRect().bottom - barTop - 8), top);
+        const before = await page.evaluate(() => window.scrollY);
+        const box = await plan.boundingBox();
+        expect(box.y + box.height).toBeGreaterThan(top);
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + 3);
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toBeHidden();
+        await expect(plan).toBeFocused();
+        expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    });
+});

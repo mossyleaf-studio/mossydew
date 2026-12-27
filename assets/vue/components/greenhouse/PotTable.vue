@@ -107,7 +107,7 @@ const locked = computed(() => (props.pots.length < props.maxPots ? { number: pro
 .pots__row--locked .pots__number { color: var(--color-subtle); }
 .pots__lock { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-subtle); }
 
-@container (max-width: 44rem) {
+@container (max-width: 52rem) {
     .pots, .pots tbody { display: block; }
     .pots__head { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip: rect(0 0 0 0); }
     .pots__row {
