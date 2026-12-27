@@ -2,9 +2,10 @@ export default async ({ page, expect, shot, sql, base, rail, main, go, row, head
     const dew = () => Number(sql(`select g.dew from greenhouse g join app_user u on u.id = g.owner_id where u.account_id = 'demo'`));
     const earnDew = async (title) => {
         await go('/');
-        const saved = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/complete'));
-        await row(title).getByRole('checkbox', { name: `Complete “${title}”` }).click();
-        await saved;
+        await Promise.all([
+            page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/complete')),
+            row(title).getByRole('checkbox', { name: `Complete “${title}”` }).click(),
+        ]);
         await expect(row(title).getByRole('checkbox', { name: /^Reopen/ })).toBeVisible();
         await expect(rail.locator('[data-test=dew] .tabular')).toHaveText(String(dew()));
     };

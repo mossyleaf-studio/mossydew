@@ -47,6 +47,7 @@ export default async ({ page, expect, shot, sql, base, session, rail, main, go, 
 };
 ```
 
+- `base` is the app's address, `http://localhost:21000`, for URL assertions.
 - `page` and `expect` are Playwright's. `getByTestId` uses `data-test`. Prefer roles and accessible names: a task checkbox is `Complete “<title>”` then `Reopen “<title>”`, a row menu is `More actions for “<title>”`, the composer is labelled `New task`, the rail is `.shell__rail`, the page is `.shell__main`.
 - `session(name, claims)` opens a second signed-in browser, for another account: `claims` is the JSON for the mock sign-in, e.g. `{ email, name }`.
 - `shot(name, tab = page)` writes `.verify/<name>.png`.

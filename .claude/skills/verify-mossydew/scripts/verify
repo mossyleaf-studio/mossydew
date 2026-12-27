@@ -82,9 +82,7 @@ function helpers(page, expect, shot, journey) {
         await go('/settings');
         const toggle = page.getByRole('switch', { name });
         if ((await toggle.isChecked()) === on) return;
-        const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/api/me/'));
-        await toggle.click();
-        await saved;
+        await Promise.all([page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/api/me/')), toggle.click()]);
     };
     const step = async (id, fn) => {
         try {
@@ -114,10 +112,12 @@ async function run(file, account = 'demo') {
     mkdirSync(evidence, { recursive: true });
     selectors.setTestIdAttribute('data-test');
     const browser = await chromium.launch({ executablePath: browserPath(), headless: true });
+    const tabs = [];
     const open = async (name, claims) => {
         const context = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 900 }, locale: 'en-GB', timezoneId: 'Europe/Paris' });
         await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.sf-toolbar, .sf-toolbarreset { display: none !important }'; document.head.append(s); }));
         const tab = await context.newPage();
+        tabs.push({ name, tab });
         tab.on('pageerror', (e) => console.log(`pageerror: ${e.message}`));
         tab.on('console', (m) => m.type() === 'error' && console.log(`console.error: ${m.text()}`));
         tab.on('response', (r) => r.status() >= 400 && console.log(`http ${r.status()} ${r.request().method()} ${r.url()}`));
@@ -130,14 +130,12 @@ async function run(file, account = 'demo') {
         return tab;
     };
     let page;
-    const tabs = [];
-    const session = async (name, claims) => { const tab = await open(name, claims); tabs.push({ name, tab }); return tab; };
     const shot = async (name, tab = page) => { await tab.waitForTimeout(500); const path = join(evidence, `${name}.png`); await tab.screenshot({ path }); console.log(`screenshot: ${path}`); return path; };
     const journey = basename(file, '.mjs');
     try {
-        page = await session(account);
+        page = await open(account);
         const steps = await import(pathToFileURL(resolve(file)));
-        await steps.default({ page, expect, shot, sql: (q) => sql(q).out, base, session, ...helpers(page, expect, shot, journey) });
+        await steps.default({ page, expect, shot, sql: (q) => sql(q).out, base, session: open, ...helpers(page, expect, shot, journey) });
         console.log('steps finished');
     } catch (e) {
         for (const [i, { name, tab }] of tabs.entries()) await shot(i ? `${journey}-failure-${name}` : `${journey}-failure`, tab).catch(() => {});
