@@ -25,7 +25,7 @@ const genderName = (person: number) => t(`mysteries.palette.gender.${props.gende
 
 function label(person: number) {
     const role = person === props.victim ? 'victim' : 'suspect';
-    const cell = props.placements[person]!;
+    const cell = props.placements[person] ?? null;
     const who = { name: props.people[person], gender: genderName(person).toLocaleLowerCase() };
 
     return cell === null

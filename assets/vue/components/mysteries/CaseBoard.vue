@@ -32,7 +32,7 @@ const cells = computed(() => {
     const { rooms, kinds, furniture } = props.investigation;
 
     return rooms.map((room, cell) => {
-        const piece = furniture[cell]!;
+        const piece = furniture[cell] ?? null;
 
         return {
             cell,
