@@ -136,6 +136,16 @@
             }
         }
     ],
+    "envOutsideDeploy": {
+        "DATABASE_URL": "built by deploy/compose.yaml from POSTGRES_*",
+        "ASSETS_DIR": "defaults to build in config/services.yaml, where the image puts the assets; e2e and .env.test override it",
+        "ACCOUNTS_URL": "the .env compiled into the image (composer dump-env prod) points at accounts.mossyleaf.studio",
+        "OIDC_CLIENT_ID": "the .env compiled into the image (composer dump-env prod) names the mossydew application",
+        "OIDC_AUTHORIZE_URL": "the .env compiled into the image (composer dump-env prod) points at accounts.mossyleaf.studio",
+        "OIDC_TOKEN_URL": "the .env compiled into the image (composer dump-env prod) points at accounts.mossyleaf.studio",
+        "OIDC_USERINFO_URL": "the .env compiled into the image (composer dump-env prod) points at accounts.mossyleaf.studio",
+        "OIDC_LOGOUT_URL": "the .env compiled into the image (composer dump-env prod) points at accounts.mossyleaf.studio"
+    },
     "allow": {
         "unique-order": [
             "src/Domain/Gamification/Greenhouse/Greenhouse.php",
