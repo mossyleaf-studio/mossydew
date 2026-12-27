@@ -18,7 +18,7 @@ Generic Symfony conventions: see `AGENTS.md` (this file wins when they disagree)
 
 - Symfony, PHP (FrankenPHP), Doctrine ORM, PostgreSQL, ULIDs.
 - Vue 3 SPA (vue-router) mounted in one Twig shell, bundled by **Vite** through `pentatrion/vite-bundle` (`vite_entry_script_tags('app')`). The sign-in error page is a second entry (`auth`).
-- Tests: PHPUnit (unit + functional, DAMA rollback), Vitest (pure JS modules), Playwright (e2e).
+- Tests: PHPUnit (unit + functional, DAMA rollback), Vitest (JS modules in `node`, components in `happy-dom`), Playwright (e2e).
 
 ## Running things (always in Docker)
 
@@ -29,7 +29,7 @@ make fixtures        # demo data (fixtures/Story)
 make migration       # doctrine:migrations:diff after mapping changes
 make test            # PHPUnit (serial, app_test); make test-unit / test-functional
 make crap            # PHPUnit with pcov through paratest in PHPUNIT_PROCESSES processes (default 4), each on its own app_testN database (make db-test-lanes), then bin/crap
-make test-js         # Vitest
+make test-js         # Vitest: projects node (*.test.js) and dom (*.dom.test.js)
 make lint-js         # ESLint on assets and e2e, 0 warnings
 make deptrac / make cs / make cs-fix / make phpstan   # keep all at 0
 make e2e             # Playwright against php-e2e (APP_ENV=test), 4 lanes: one FrankenPHP worker and one database per lane (E2E_LANES=1 for one, 4 at most); every test starts from the fixtures
@@ -110,6 +110,8 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`. `make dep
 - **Size limits**, checked by `make rules`: 300 lines for PHP in `src` and `tests` and Python in `tests`, 250 for `.vue`, 150 for `.js` and `.ts` in `assets`, 120 for a `*Handler.php` in `src/Application`; 7 parameters per function and 7 injected services per constructor in `src`; 5 public methods per class of `src/Application` other than a handler. What is above is listed in `rules.json` (`fileLimits`, `paramLimits`, `publicMethodLimits`, and `classCrap.ratchet` for the class scores) at its exact number, rounded up for CRAP: an entry is lowered or removed when the number falls, never raised.
 - PHPStan level 10 on `src`, `tests`, `fixtures`, with the dead methods of `src` (a call from a test does not count); ignores only in `phpstan.dist.neon`.
 - Unit test every business rule; functional test every handler (KernelTestCase, real DB) and endpoint (WebTestCase); Playwright for user journeys.
+- **Vitest fails a test on `console.warn` or `console.error`** (`vitest.setup.js`), in both projects. A test that expects one spies on it (`const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})`), asserts the call, then restores it (`warn.mockRestore()`).
+- **Component or browser test**: the behaviour of one component (props, states, events, its own keyboard handling) is tested once, in a `*.dom.test.js` next to it, mounted with `components/ui/mountComponent.js`. Playwright is for a journey through pages and the server, or for what only a browser shows (layout, sizes, scrolling, touch, real focus order). The same behaviour is not tested in both.
 - In test, a migration that runs no SQL going up fails `migrate` (`tests/Support/RefuseEmptyMigrations.php`): give it a statement that also holds on an empty database.
 - A browser test creates the data it needs: it finds only what the fixtures loaded, never what another test left, and tests of one file run on several lanes (`fullyParallel`), so nothing is shared in a module variable.
 - Every Playwright spec imports `test` and `expect` from `e2e/tests/support/test.js`, whose `context` fails the test when the keyboard focus is lost to the page. A new page or dialog joins `layout.spec.js` with its long names.
@@ -120,7 +122,6 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`. `make dep
 
 - Vite + vue-router SPA instead of Encore + UX Vue + Turbo (the rail progress stays mounted between pages).
 - Owner scoping instead of workspaces; every user has their own data.
-- Vitest for pure JS modules.
 
 ## Git
 
