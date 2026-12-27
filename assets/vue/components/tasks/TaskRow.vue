@@ -168,7 +168,7 @@ function onDragEnd(event: DragEvent) {
 }
 
 function onDragOver(event: DragEvent) {
-    if (!props.nestable || drag.state.selection || !canNest(drag.state.task!, props.task)) return;
+    if (!props.nestable || drag.state.selection || !canNest(drag.state.task, props.task)) return;
     event.preventDefault();
     event.dataTransfer!.dropEffect = 'move';
     dropping.value = true;
@@ -180,8 +180,8 @@ function onDragLeave(event: DragEvent) {
 
 async function onDrop(event: DragEvent) {
     dropping.value = false;
-    const task = drag.state.task!;
-    if (!props.nestable || drag.state.selection || !canNest(task, props.task)) return;
+    const task = drag.state.task;
+    if (!task || !props.nestable || drag.state.selection || !canNest(task, props.task)) return;
     event.preventDefault();
     drag.end();
     if (await actions.nest(task, props.task)) toast.success(t('tasks.subtasks.nested', { title: task.title, parent: props.task.title }));

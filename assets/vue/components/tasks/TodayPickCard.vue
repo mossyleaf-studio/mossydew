@@ -25,7 +25,7 @@ const todayButton = ref<InstanceType<typeof BaseButton> | null>(null);
 defineExpose({ today: todayButton });
 const announcement = ref('');
 
-const project = computed(() => projects.byId.value.get(props.task.projectId!));
+const project = computed(() => props.task.projectId ? projects.byId.value.get(props.task.projectId) : undefined);
 const reason = computed(() => {
     const kind = pickReason(props.task, props.today);
     if (kind !== 'due') return t(OWN[kind] ?? `today.next.reason.${kind}`);

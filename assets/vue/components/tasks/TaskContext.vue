@@ -10,7 +10,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const projects = useProjects();
-const project = computed(() => projects.byId.value.get(props.task.projectId!));
+const project = computed(() => props.task.projectId ? projects.byId.value.get(props.task.projectId) : undefined);
 </script>
 
 <template>
