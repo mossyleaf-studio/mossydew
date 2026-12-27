@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, useId } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { ChevronDown, ChevronRight, Grid2x2, Inbox, Plus, Settings, Sprout, Sun, Trophy, Users } from '../../icons.ts';
@@ -6,9 +6,9 @@ import { useI18n } from 'vue-i18n';
 import IconButton from '../ui/IconButton.vue';
 import { projectsFolded } from '../../composables/useProjectsFolded.ts';
 import { useProjects } from '../../composables/useProjects.ts';
-import { entryOf } from './sections.js';
+import { entryOf } from './sections.ts';
 
-const emit = defineEmits(['new-project']);
+const emit = defineEmits<{ 'new-project': [] }>();
 
 const { t } = useI18n();
 const { projects } = useProjects();
@@ -71,7 +71,7 @@ function toggle() {
                 </li>
             </ul>
         </div>
-        <ul v-for="(group, index) in BOTTOM" :key="group[0].to" :class="['nav-menu__links', { 'nav-menu__links--secondary': index === 0 }]">
+        <ul v-for="(group, index) in BOTTOM" :key="group[0]!.to" :class="['nav-menu__links', { 'nav-menu__links--secondary': index === 0 }]">
             <li v-for="link in group" :key="link.to">
                 <RouterLink :to="link.to" :class="['nav-menu__link', { 'nav-menu__link--active': active === link.to }]" data-test="nav-entry">
                     <component :is="link.icon" class="nav-menu__icon" size="1.125rem" :stroke-width="1.75" aria-hidden="true" />{{ t(link.label) }}

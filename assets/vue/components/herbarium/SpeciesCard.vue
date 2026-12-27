@@ -1,16 +1,16 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import RarityMark from './RarityMark.vue';
 import { useDates } from '../../composables/useDates.ts';
-import { speciesOf } from '../../herbarium/catalog.ts';
+import { speciesOf, type Rarity } from '../../herbarium/catalog.ts';
 
-const props = defineProps({
-    slug: { type: String, required: true },
-    rarity: { type: String, required: true },
-    number: { type: Number, default: null },
-    collectedAt: { type: String, default: null },
-});
+const props = withDefaults(defineProps<{
+    slug: string;
+    rarity: Rarity;
+    number?: number | null | undefined;
+    collectedAt?: string | null | undefined;
+}>(), { number: null, collectedAt: null });
 
 const { t } = useI18n();
 const dates = useDates();

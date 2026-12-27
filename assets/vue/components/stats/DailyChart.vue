@@ -1,13 +1,18 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDates } from '../../composables/useDates.ts';
 import { axis, busiest, percent } from '../../stats/scale.ts';
 
-const props = defineProps({
-    days: { type: Array, required: true },
-    today: { type: String, required: true },
-});
+const props = defineProps<{
+    days: readonly Day[];
+    today: string;
+}>();
+
+interface Day {
+    date: string;
+    count: number;
+}
 
 const { t } = useI18n();
 const dates = useDates();
@@ -20,7 +25,7 @@ const summary = computed(() => {
     return t('stats.perDay.summary', { total: total.value, days: props.days.length, day: dates.long(peak.date), count: peak.count }, total.value);
 });
 
-function label(day) {
+function label(day: Day) {
     return day.date === props.today ? t('tasks.days.today') : dates.short(day.date);
 }
 </script>
@@ -41,7 +46,7 @@ function label(day) {
             </div>
         </div>
         <div class="daily-chart__axis" aria-hidden="true">
-            <span>{{ dates.short(days[0].date) }}</span>
+            <span>{{ dates.short(days[0]!.date) }}</span>
             <span class="daily-chart__axis-today">{{ t('tasks.days.today') }}</span>
         </div>
         <table class="visually-hidden">

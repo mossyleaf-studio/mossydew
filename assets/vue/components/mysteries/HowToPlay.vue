@@ -1,17 +1,17 @@
-<script setup>
+<script setup lang="ts">
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { ChevronDown } from '../../icons.ts';
 import { SEATS } from '../../mysteries/board.ts';
-import { BLOCKERS, FURNITURE } from '../../mysteries/furniture.ts';
+import { BLOCKERS, FURNITURE, type Furniture } from '../../mysteries/furniture.ts';
 
-defineProps({
-    defaultOpen: { type: Boolean, default: false },
-});
+defineProps<{
+    defaultOpen?: boolean;
+}>();
 
 const RULES = ['grid', 'murderer', 'furniture', 'directions', 'terms', 'counts', 'clues', 'board', 'marks', 'accusation'];
 const LEGEND = [
-    { id: 'seats', pieces: SEATS },
+    { id: 'seats', pieces: SEATS as Furniture[] },
     { id: 'blocking', pieces: BLOCKERS },
 ];
 

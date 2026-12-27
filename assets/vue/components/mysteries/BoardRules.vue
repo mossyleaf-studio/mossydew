@@ -1,10 +1,11 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { clueText } from '../../mysteries/clues.ts';
+import type { Investigation } from '../../mysteries/investigation.ts';
 
-defineProps({
-    investigation: { type: Object, required: true },
-});
+defineProps<{
+    investigation: Pick<Investigation, 'rules' | 'people' | 'genders' | 'kinds'>;
+}>();
 
 const { t } = useI18n();
 </script>

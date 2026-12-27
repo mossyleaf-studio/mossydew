@@ -2,7 +2,7 @@
 
 The rail, the phone drawer and the phone tab bar share one map of the app: seven top-level entries, a foldable Projects group and a strip of sibling tabs on the pages that belong to a section.
 
-- **N1** Calmer navigation, for everyone (not behind the ADHD switch). Nobody loses a page or a URL and every page stays within 2 taps, so there is nothing to switch off, and one menu is simpler to maintain than two; AD1's "off means unchanged" covers the features behind the switch only (see AD15). — `assets/vue/components/nav/sections.js`, `NavMenu.vue`, `SectionTabs.vue`, `assets/vue/layouts/AppShell.vue`, `assets/vue/composables/useProjectsFolded.ts`
+- **N1** Calmer navigation, for everyone (not behind the ADHD switch). Nobody loses a page or a URL and every page stays within 2 taps, so there is nothing to switch off, and one menu is simpler to maintain than two; AD1's "off means unchanged" covers the features behind the switch only (see AD15). — `assets/vue/components/nav/sections.ts`, `NavMenu.vue`, `SectionTabs.vue`, `assets/vue/layouts/AppShell.vue`, `assets/vue/composables/useProjectsFolded.ts`
   - **Entries**, in order: Today, Inbox, Tasks, the Projects group, then two groups pushed to the bottom of the rail: Garden and Progress (the game), then Friends and Settings, apart by the gap the rail puts between its other blocks (no divider, no label). Each is at least 2.75 rem tall, like project rows, the group toggle and the New project button.
   - **Map**: the entry is highlighted by section membership, and the strip shows the section's tabs (bare paths, no query carried over).
 

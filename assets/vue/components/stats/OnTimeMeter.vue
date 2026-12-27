@@ -1,12 +1,12 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { adhdMode } from '../../composables/useAdhdMode.ts';
 import { onTimeRate } from '../../stats/scale.ts';
 
-const props = defineProps({
-    onTime: { type: Object, required: true },
-});
+const props = defineProps<{
+    onTime: { onTime: number; late: number };
+}>();
 
 const { t } = useI18n();
 

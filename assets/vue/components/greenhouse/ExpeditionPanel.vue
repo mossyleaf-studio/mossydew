@@ -1,30 +1,31 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Compass } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import SpeciesCard from '../herbarium/SpeciesCard.vue';
+import type { Species } from '../../composables/useCelebration.ts';
 import { useDew } from '../../composables/useDew.ts';
 
-const props = defineProps({
-    expedition: { type: Object, required: true },
-    dew: { type: Number, required: true },
-    busy: { type: Boolean, default: false },
-});
-const found = defineModel('found', { type: Object, default: null });
-const emit = defineEmits(['launch', 'returned']);
+const props = defineProps<{
+    expedition: { cost: number; trips: number; speciesLeft: number };
+    dew: number;
+    busy?: boolean;
+}>();
+const found = defineModel<{ species: Species; nextCost: number } | null>('found', { default: null });
+const emit = defineEmits<{ launch: []; returned: [] }>();
 
 const { t } = useI18n();
 const { number, dew: dewAmount } = useDew();
 
 const missing = computed(() => Math.max(0, props.expedition.cost - props.dew));
-const panel = ref(null);
+const panel = ref<HTMLElement | null>(null);
 
-function returnToPanel(event) {
+function returnToPanel(event: Event) {
     event.preventDefault();
     window.setTimeout(() => {
-        (panel.value?.querySelector('[data-test="expedition"]:not([aria-disabled="true"])') ?? panel.value)?.focus();
+        (panel.value?.querySelector<HTMLElement>('[data-test="expedition"]:not([aria-disabled="true"])') ?? panel.value)?.focus();
         emit('returned');
     }, 0);
 }

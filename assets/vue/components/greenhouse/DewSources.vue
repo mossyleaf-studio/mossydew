@@ -1,26 +1,35 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDew } from '../../composables/useDew.ts';
 import { bonusBreakdown } from '../../greenhouse/formulas.ts';
+import type { Quadrant } from '../../tasks/task.ts';
 
-const props = defineProps({
-    sources: { type: Array, required: true },
-    yieldTenths: { type: Number, required: true },
-    wateringMultiplier: { type: Number, required: true },
-});
+const props = defineProps<{
+    sources: readonly Source[];
+    yieldTenths: number;
+    wateringMultiplier: number;
+}>();
+
+interface Source {
+    quadrant: Quadrant | null;
+    base: number;
+    watering: number;
+    mist: number;
+    amount: number;
+}
 
 const { t } = useI18n();
 const { number, decimal, precise, yieldOf } = useDew();
 
-function extra(source) {
+function extra(source: Source) {
     if (source.quadrant === 'schedule') return t('greenhouse.sources.watering', { n: number(source.watering) });
     if (source.quadrant === 'do_first') return t('greenhouse.sources.halfWatering', { n: number(source.watering) });
     if (source.quadrant === 'delegate') return t('greenhouse.sources.mist', { n: number(source.mist) });
     return t('greenhouse.sources.none');
 }
 
-function formula(source) {
+function formula(source: Source) {
     const bonus = bonusBreakdown(source.quadrant, props.yieldTenths, props.wateringMultiplier);
     if (!bonus) return null;
     if (!props.yieldTenths) return t('greenhouse.sources.noYield');

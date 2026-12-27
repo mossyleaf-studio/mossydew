@@ -1,5 +1,7 @@
 import SPECIES from './species.json';
 
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'very_rare';
+
 interface Species {
     scientificName: string;
     taxon: string;

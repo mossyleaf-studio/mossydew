@@ -1,12 +1,12 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { percent } from '../../stats/scale.ts';
 
-const props = defineProps({
-    projects: { type: Array, required: true },
-});
+const props = defineProps<{
+    projects: readonly { id: string | null; name: string | null; color: string | null; count: number }[];
+}>();
 
 const { t } = useI18n();
 

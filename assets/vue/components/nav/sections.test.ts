@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { entryOf, sectionOf } from './sections.js';
+import { entryOf, sectionOf } from './sections.ts';
 
 const garden = ['/greenhouse', '/herbarium'];
-const paths = (section) => section.tabs.map((tab) => tab.to);
+const paths = (section: ReturnType<typeof sectionOf>) => section!.tabs.map((tab) => tab.to);
 
 describe('sectionOf', () => {
     it.each(['/matrix', '/upcoming', '/all', '/done'])('%s is a task view', (path) => {
@@ -18,7 +18,7 @@ describe('sectionOf', () => {
     });
 
     it.each(['/greenhouse', '/herbarium', '/mysteries'])('%s is in the garden', (path) => {
-        expect(sectionOf(path).name).toBe('nav.garden');
+        expect(sectionOf(path)!.name).toBe('nav.garden');
     });
 
     it.each(['/stats', '/achievements'])('%s is in progress', (path) => {

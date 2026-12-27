@@ -1,12 +1,13 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { Rarity } from '../../herbarium/catalog.ts';
 
-const RARITIES = ['common', 'uncommon', 'rare', 'very_rare'];
+const RARITIES: readonly Rarity[] = ['common', 'uncommon', 'rare', 'very_rare'];
 
-const props = defineProps({
-    rarity: { type: String, required: true },
-});
+const props = defineProps<{
+    rarity: Rarity;
+}>();
 
 const { t } = useI18n();
 const level = computed(() => RARITIES.indexOf(props.rarity) + 1);

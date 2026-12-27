@@ -1,13 +1,13 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { mysteriesEnabled } from '../../composables/useMysteries.ts';
-import { sectionOf } from './sections.js';
+import { sectionOf } from './sections.ts';
 
 const { t } = useI18n();
 const route = useRoute();
-const strip = ref(null);
+const strip = ref<HTMLElement | null>(null);
 const section = computed(() => sectionOf(route.path, mysteriesEnabled.value));
 
 watch(() => route.path, async () => {

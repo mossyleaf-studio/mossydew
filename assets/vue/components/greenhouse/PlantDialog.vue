@@ -1,20 +1,20 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import BaseModal from '../ui/BaseModal.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import RarityMark from '../herbarium/RarityMark.vue';
-import { speciesOf } from '../../herbarium/catalog.ts';
+import { speciesOf, type Rarity } from '../../herbarium/catalog.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
-const props = defineProps({
-    pot: { type: Number, default: null },
-    plantable: { type: Array, required: true },
-    busy: { type: Boolean, default: false },
-});
-const open = defineModel('open', { type: Boolean, required: true });
-const emit = defineEmits(['choose', 'closeAutoFocus']);
+const props = withDefaults(defineProps<{
+    pot?: number | null | undefined;
+    plantable: readonly { species: string; rarity: Rarity; yield: number; pot: number | null }[];
+    busy?: boolean;
+}>(), { pot: null });
+const open = defineModel<boolean>('open', { required: true });
+const emit = defineEmits<{ choose: [species: string]; closeAutoFocus: [event: Event] }>();
 
 const { t } = useI18n();
 

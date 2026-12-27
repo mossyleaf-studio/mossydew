@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { Droplet, Droplets, Leaf } from '../../icons.ts';
@@ -9,17 +9,17 @@ import { useCelebration } from '../../composables/useCelebration.ts';
 import { useDew } from '../../composables/useDew.ts';
 import { usePlayer } from '../../composables/usePlayer.ts';
 
-const props = defineProps({
-    compact: { type: Boolean, default: false },
-});
+const props = defineProps<{
+    compact?: boolean;
+}>();
 
 const { t } = useI18n();
 const { player, progress } = usePlayer();
 const { state } = useCelebration();
 const { number } = useDew();
 const freshStart = computed(() => adhdMode.value && player.value?.streak === 0);
-const collected = computed(() => t('herbarium.collected', { collected: player.value.speciesCollected, total: player.value.speciesTotal }, player.value.speciesCollected));
-const streak = computed(() => (freshStart.value ? t('herbarium.freshStart') : t('herbarium.days', player.value.streak)));
+const collected = computed(() => t('herbarium.collected', { collected: player.value!.speciesCollected, total: player.value!.speciesTotal }, player.value!.speciesCollected));
+const streak = computed(() => (freshStart.value ? t('herbarium.freshStart') : t('herbarium.days', player.value!.streak)));
 const shortened = computed(() => props.compact && freshStart.value);
 </script>
 
