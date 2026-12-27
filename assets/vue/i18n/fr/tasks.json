@@ -113,7 +113,8 @@
         "clear": "Tout désélectionner",
         "done": "Appliqué à 1 tâche. | Appliqué à {count} tâches.",
         "partial": "Appliqué à {done}, échec pour {failed} : {error}",
-        "refused": "Non terminée."
+        "refused": "Non terminée.",
+        "deleted": "1 tâche supprimée. | {count} tâches supprimées."
     },
     "estimate": {
         "label": "Durée",
