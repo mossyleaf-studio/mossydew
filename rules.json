@@ -1,4 +1,5 @@
 {
+    "claudeMdMaxBytes": 14000,
     "gate": {
         "image": "mossydew-dev",
         "invariants": {

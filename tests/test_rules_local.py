@@ -91,6 +91,38 @@ class UntypedFrontTest(unittest.TestCase):
         self.assertEqual([], self.refused({new: ""}, [new], base=None))
 
 
+class GuideRulesTest(unittest.TestCase):
+    def refused(self, rule, sources, limit=20000):
+        with tempfile.TemporaryDirectory() as root:
+            for path, text in sources.items():
+                Path(root, path).parent.mkdir(parents=True, exist_ok=True)
+                Path(root, path).write_text(text, encoding="utf-8")
+            return list(rules_local.PER_REPO[rule](root, [], {"claudeMdMaxBytes": limit}))
+
+    def test_claude_md_at_its_limit_with_every_guide_linked_passes(self):
+        sources = {"CLAUDE.md": "[a](docs/guides/a.md)", "docs/guides/a.md": ""}
+        self.assertEqual([], self.refused("claude-guide", sources, len(sources["CLAUDE.md"])))
+
+    def test_claude_md_above_its_limit_in_bytes_is_refused(self):
+        [(path, _, why)] = self.refused("claude-guide", {"CLAUDE.md": "\u00e9" * 11}, 21)
+        self.assertEqual("CLAUDE.md", path)
+        self.assertIn("22 bytes, 21 allowed", why)
+        self.assertIn("docs/guides/", why)
+
+    def test_a_guide_not_linked_from_claude_md_is_refused(self):
+        sources = {"CLAUDE.md": "[a](docs/guides/a.md#x) see docs/guides/b.md", "docs/guides/a.md": "", "docs/guides/b.md": ""}
+        self.assertEqual(["docs/guides/b.md"], [path for path, _, _ in self.refused("claude-guide", sources)])
+
+    def test_a_rule_number_used_twice_is_refused_in_one_page_or_two(self):
+        for sources in ({"docs/business/a.md": "- **T13** x\n- **T13** y\n"}, {"docs/business/a.md": "- **T13** x\n", "docs/business/b.md": "\n- **T13** y\n"}):
+            [(path, line, why)] = self.refused("business-numbers", sources)
+            self.assertEqual((list(sources)[-1], 2), (path, line))
+            self.assertIn("T13 is already the rule of docs/business/a.md:1", why)
+
+    def test_a_mention_or_another_letter_is_no_duplicate(self):
+        self.assertEqual([], self.refused("business-numbers", {"docs/business/a.md": "- **T2** x (T2)\n- **T2b** [T2](a.md)\n- see **T2**\n"}))
+
+
 class UniqueOrderTest(unittest.TestCase):
     def refused(self, body, path="src/Infrastructure/Repository.php"):
         return [line for line, _ in rules_local.rule_unique_order(path, "<?php\nfinal class R\n{\n%s\n}\n" % body, {})]

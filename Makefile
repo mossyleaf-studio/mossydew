@@ -23,7 +23,7 @@ test: db-test-lanes
 IOS_SDK = $(shell xcrun --show-sdk-path)
 IOS_TYPECHECK = swiftc -typecheck -swift-version 6 -parse-as-library -target arm64-apple-ios17.0-macabi -sdk $(IOS_SDK) -F $(IOS_SDK)/System/iOSSupport/System/Library/Frameworks -I $(IOS_SDK)/System/iOSSupport/usr/lib/swift
 
-.PHONY: ios ios-typecheck test-timing db-test-lanes
+.PHONY: ios ios-typecheck test-timing db-test-lanes journeys
 
 db-test-lanes: db-test ## Copy the migrated test database for each paratest process (app_test1 … app_test$(PHPUNIT_PROCESSES))
 	token=1; while [ $$token -le $(PHPUNIT_PROCESSES) ]; do \
@@ -31,7 +31,7 @@ db-test-lanes: db-test ## Copy the migrated test database for each paratest proc
 		token=$$((token + 1)); \
 	done
 
-test-timing: ## Wall-clock budgets (#[Group('timing')]), without coverage
+test-timing: ## Without coverage: the time budgets, the statistics and large boards of the mysteries, the exhaustive check of the deductions
 	$(PHP) php bin/phpunit --group timing
 
 ios: ## Generate and open the iPad/iPhone Xcode project (needs Xcode and brew install xcodegen; signing team in ios/Team.xcconfig)
@@ -39,3 +39,6 @@ ios: ## Generate and open the iPad/iPhone Xcode project (needs Xcode and brew in
 
 ios-typecheck: ## Typecheck the iOS app and its widget against the Mac Catalyst SDK (the Command Line Tools are enough)
 	cd ios && $(IOS_TYPECHECK) -module-name MossyDew MossyDew/*.swift Shared/*.swift && $(IOS_TYPECHECK) -module-name TodayWidget -application-extension TodayWidget/*.swift Shared/*.swift
+
+journeys: ## Replay steps files of verify-mossydew, each on fresh fixtures (JOURNEYS="<files>"); takes the stack down
+	.claude/skills/verify-mossydew/scripts/verify journeys $(JOURNEYS)
