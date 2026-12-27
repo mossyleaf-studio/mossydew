@@ -41,6 +41,7 @@ final class OwnerFiltersTest extends KernelTestCase
         'DoctrineFriendInviteRepository::withSecret' => 'an invite link is meant for another user',
         'DoctrineFriendInviteRepository::lockedWithSecret' => 'an invite link is meant for another user',
         'DoctrineUserRepository::get' => 'a user is read by friends and sign-in',
+        'DoctrineUserRepository::lockedGet' => 'locks the row of the signed-in user',
         'DoctrineUserRepository::findByEmail' => 'sign-in looks for the user',
         'DoctrineUserRepository::findByAccountId' => 'sign-in looks for the user',
         'DoctrineBatchSlot::claim' => 'takes a lock, reads no row',

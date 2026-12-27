@@ -9,9 +9,7 @@ use App\Domain\Identity\Exception\InvalidSettings;
 use App\Domain\Identity\Exception\InvalidUser;
 use App\Domain\Identity\Settings;
 use Symfony\Component\PropertyInfo\Extractor\ReflectionExtractor;
-use Symfony\Component\Serializer\Exception\ExtraAttributesException;
-use Symfony\Component\Serializer\Exception\MissingConstructorArgumentsException;
-use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
+use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactory;
 use Symfony\Component\Serializer\Mapping\Loader\AttributeLoader;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
@@ -25,7 +23,7 @@ final readonly class SettingsSerializer implements SettingsEditor
 
     public function __construct()
     {
-        $this->serializer = new Serializer([new BackedEnumNormalizer(), new PropertyNormalizer(new ClassMetadataFactory(new AttributeLoader()), propertyTypeExtractor: new ReflectionExtractor())]);
+        $this->serializer = new Serializer([new BackedEnumNormalizer(), new ThemeDenormalizer(), new PropertyNormalizer(new ClassMetadataFactory(new AttributeLoader()), propertyTypeExtractor: new ReflectionExtractor())]);
     }
 
     public function read(mixed $stored): Settings
@@ -46,7 +44,7 @@ final readonly class SettingsSerializer implements SettingsEditor
         $current = (array) json_decode(json_encode($settings, \JSON_THROW_ON_ERROR), true);
         try {
             return $this->serializer->denormalize([...$current, ...$changes], Settings::class, context: [AbstractNormalizer::ALLOW_EXTRA_ATTRIBUTES => false]);
-        } catch (ExtraAttributesException|MissingConstructorArgumentsException|NotNormalizableValueException) {
+        } catch (ExceptionInterface) {
             throw new InvalidSettings();
         }
     }

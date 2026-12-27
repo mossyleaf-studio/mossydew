@@ -358,7 +358,7 @@
         "tests/Functional/Api/UniqueViolationTest.php": 304,
         "tests/Functional/Application/Gamification/GreenhouseUseCasesTest.php": 334,
         "tests/Functional/Application/Mystery/MysteryUseCasesTest.php": 511,
-        "tests/Functional/Application/Planning/CompleteTaskTest.php": 371,
+        "tests/Functional/Application/Planning/CompleteTaskTest.php": 365,
         "tests/Functional/Infrastructure/Monitoring/ExceptionReportingTest.php": 317,
         "tests/Unit/Domain/Mystery/CaseGeneratorTest.php": 521,
         "tests/Unit/Domain/Planning/SubtaskTest.php": 318,
