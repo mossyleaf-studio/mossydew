@@ -72,6 +72,8 @@ test('friends reach a shared goal together', async ({ browser }) => {
     await expect(fern.locator('.goals__card', { hasText: goal })).toHaveCount(0);
 
     await ivy.goto('/friends');
+    await expect(ivy.locator('.goals__card', { hasText: goal })).toContainText('Members who left: 1');
+    await expect(ivy.locator('.goals__card', { hasText: goal })).toContainText('2 of 2 tasks');
     const last = ivy.getByRole('alertdialog');
     await ivy.getByRole('button', { name: `Leave “${goal}”` }).click();
     await expect(last.locator('.modal__consequence')).toHaveText('The goal is deleted');

@@ -43,6 +43,9 @@ class SharedGoal
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $reachedAt = null;
 
+    #[ORM\Column(options: ['default' => 0])]
+    private int $departed = 0;
+
     /** @var Collection<int, GoalMember> */
     #[ORM\OneToMany(targetEntity: GoalMember::class, mappedBy: 'goal', cascade: ['persist', 'remove'], orphanRemoval: true)]
     private Collection $members;
@@ -116,6 +119,7 @@ class SharedGoal
     {
         $member = $this->memberOf($user);
         if (null !== $member) {
+            $this->departed += $member->contributed();
             $this->members->removeElement($member);
         }
     }
@@ -127,7 +131,12 @@ class SharedGoal
 
     public function total(): int
     {
-        return array_sum(array_map(static fn (GoalMember $member): int => $member->contributed(), $this->members->toArray()));
+        return $this->departed + array_sum(array_map(static fn (GoalMember $member): int => $member->contributed(), $this->members->toArray()));
+    }
+
+    public function departed(): int
+    {
+        return $this->departed;
     }
 
     public function memberOf(User $user): ?GoalMember

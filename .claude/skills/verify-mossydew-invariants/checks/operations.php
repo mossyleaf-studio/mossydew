@@ -34,6 +34,7 @@ use App\Application\Planning\ReopenTask\ReopenTaskHandler;
 use App\Application\Planning\ReorderQuadrant\ReorderQuadrant;
 use App\Application\Planning\ReorderQuadrant\ReorderQuadrantHandler;
 use App\Application\Social\AcceptInvite\AcceptInviteHandler;
+use App\Application\Social\LeaveGoal\LeaveGoalHandler;
 use App\Domain\Gamification\Greenhouse\Facility;
 use App\Domain\Planning\PlanShortcut;
 use App\Domain\Planning\ProjectColor;
@@ -61,6 +62,7 @@ return [
     'upgrade' => static fn (ContainerInterface $c, string $facility) => $c->get(UpgradeFacilityHandler::class)(Facility::from($facility)),
     'expedition' => static fn (ContainerInterface $c) => $c->get(LaunchExpeditionHandler::class)(),
     'plant' => static fn (ContainerInterface $c, int $pot, string $species) => $c->get(PlantMossHandler::class)(new PlantMoss($pot, $species)),
+    'leave' => static fn (ContainerInterface $c, string $goal) => $c->get(LeaveGoalHandler::class)(Ulid::fromString($goal)),
     'accept' => static fn (ContainerInterface $c, string $token) => $c->get(AcceptInviteHandler::class)($token),
     'accuse' => static fn (ContainerInterface $c, string $case, array $placements, int $murderer) => $c->get(AccuseHandler::class)(new Accuse(Ulid::fromString($case), $placements, $murderer)),
     'notes' => static fn (ContainerInterface $c, string $case, array $placements) => $c->get(TakeNotesHandler::class)(new TakeNotes(Ulid::fromString($case), $placements, [])),
