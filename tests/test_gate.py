@@ -24,6 +24,11 @@ class GateSettingsTest(unittest.TestCase):
         for folder in invariants["folders"]:
             self.assertTrue((ROOT / folder.removesuffix("*")).is_dir(), folder)
 
+    def test_the_journeys_of_this_app_exist(self):
+        journeys = SETTINGS["journeys"]
+        self.assertTrue((ROOT / journeys["command"].split()[0]).is_file())
+        self.assertTrue(list(ROOT.glob(journeys["scripts"])))
+
     def test_the_development_image_is_the_one_of_compose(self):
         self.assertIn(SETTINGS["image"], re.findall(r"^\s+image: (\S+)", (ROOT / "compose.yaml").read_text(), re.M))
 

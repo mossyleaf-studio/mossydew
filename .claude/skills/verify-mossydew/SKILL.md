@@ -69,6 +69,8 @@ export default async ({ page, expect, shot, sql, base, session, rail, main, go, 
 - Page errors and console errors are printed. Do not use `POST /login/e2e`: it exists only in APP_ENV=test.
 - The Playwright specs in `e2e/tests` target the test stack and cannot run here, but they are good sources for selectors.
 
+To replay steps files, each on fresh fixtures: `.claude/skills/verify-mossydew/scripts/verify journeys <steps.mjs>...`. It starts the stack (in a `ticket-<N>` worktree, that ticket's), waits up to 30 minutes while it is busy, replays every file even after a failure, and **takes down the stack it used, with its data**. `make gate` runs it for the steps files a branch changes.
+
 ## Evidence
 
 Everything goes to `.verify/` at the worktree root (gitignored, never deleted by `down`). A proof has: a screenshot before and after the action, the visible result (rail XP, row state, heading), and the stored value read with `sql`. Exercise the path through the UI, not `/api` calls, and look at the screenshots. The helper hides the Symfony debug toolbar so it neither covers the phone tab bar nor shows in screenshots. Nothing here reaches a real service: sign-in, accounts and email are local mocks.

@@ -1,7 +1,9 @@
 import os
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -10,6 +12,7 @@ VERIFY = ROOT / ".claude/skills/verify-mossydew/scripts/verify"
 DOCKER = """#!/bin/sh
 echo "$*" >> "$CALLS"
 [ "$1" = ps ] && printf 'php\\t%s\\n' "$OWNER"
+case "$*" in *"$FAILS"*) exit 1 ;; *"$HANGS"*) exec sleep 30 ;; *"config --images"*) echo verify-mossydew-dev ;; esac
 exit 0
 """
 
@@ -27,7 +30,7 @@ class VerifyStackTest(unittest.TestCase):
 
     def env(self, ticket, owner):
         path = f"{self.tmp}{os.pathsep}{os.environ['PATH']}"
-        return {**os.environ, "PATH": path, "TMPDIR": str(self.tmp), "CALLS": str(self.calls), "OWNER": str(owner), "VERIFY_TICKET": ticket}
+        return {**os.environ, "PATH": path, "TMPDIR": str(self.tmp), "CALLS": str(self.calls), "OWNER": str(owner), "VERIFY_TICKET": ticket, "FAILS": "nothing-fails", "HANGS": "nothing-hangs"}
 
     def verify(self, command, ticket="", owner=ROOT):
         return subprocess.run(["node", VERIFY, command], env=self.env(ticket, owner), capture_output=True, text=True, timeout=60)
@@ -55,6 +58,39 @@ class VerifyStackTest(unittest.TestCase):
 
     def test_own_stack_is_removed_under_its_project(self):
         self.assertEqual(0, self.verify("down", "7").returncode)
+        self.assertIn("down -v", self.docker_calls()[-1])
+
+    def test_journeys_without_an_existing_file_stop_before_docker(self):
+        for files in ([], ["nowhere.mjs"]):
+            result = subprocess.run(["node", VERIFY, "journeys", *files], env=self.env("", ROOT), capture_output=True, text=True, timeout=60)
+            self.assertEqual(1, result.returncode)
+            self.assertIn("journey", result.stderr)
+        self.assertEqual([], self.docker_calls())
+
+    def test_the_stack_is_taken_down_when_its_start_fails(self):
+        env = {**self.env("7", ROOT), "FAILS": "config --images"}
+        result = subprocess.run(["node", VERIFY, "journeys", __file__], env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(1, result.returncode)
+        self.assertIn("down -v", self.docker_calls()[-1])
+
+    def test_journeys_in_a_ticket_worktree_use_the_stack_of_that_ticket(self):
+        script = self.tmp / "ticket-7" / VERIFY.relative_to(ROOT)
+        script.parent.mkdir(parents=True)
+        script.write_text(VERIFY.read_text())
+        (script.parent / "package.json").write_text('{"type": "module"}')
+        env = {**self.env("", script.parents[4]), "FAILS": "config --images"}
+        subprocess.run(["node", script, "journeys", __file__], env=env, capture_output=True, text=True, timeout=60)
+        self.assertIn("project=verify-mossydew-ticket-7", self.docker_calls()[0])
+
+    def test_the_stack_is_taken_down_when_interrupted(self):
+        env = {**self.env("7", ROOT), "HANGS": "config --images"}
+        journeys = subprocess.Popen(["node", VERIFY, "journeys", __file__], env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(100):
+            if any("config --images" in call for call in self.docker_calls()):
+                break
+            time.sleep(0.1)
+        os.killpg(journeys.pid, signal.SIGINT)
+        self.assertNotEqual(0, journeys.wait(timeout=30))
         self.assertIn("down -v", self.docker_calls()[-1])
 
     def test_busy_stack_is_refused_at_once(self):

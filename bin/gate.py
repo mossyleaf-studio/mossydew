@@ -3,6 +3,7 @@ import hashlib
 import json
 import posixpath
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -16,7 +17,9 @@ PASSED = Path("var/check/passed.json")
 SPECS = ["e2e/tests/*.spec.js"]
 FRONT = ("assets/", "templates/")
 TOOLING = ["bin/*.py", "rules.json", ".toolchain-own", "Makefile", "*.mk", ".github/*"]
-RUNS_THE_APP = ("e2e", "invariants")
+RUNS_THE_APP = ("e2e", "invariants", "journeys")
+STOP = Path("var/check/stop")
+STOPPED = 3
 SECOND_RUN = ["make", "e2e-run", "E2E_LANES=1", "PLAYWRIGHT_ARGS=--last-failed"]
 SECOND_RUN_LIMIT = 5
 CUT_SHORT = re.compile(r"^  \d+ (interrupted|did not run|errors? (was|were) not a part of any test)", re.MULTILINE)
@@ -89,6 +92,11 @@ def steps(changed, checks, after, extra, settings, root=Path("."), mutation=(), 
     if invariants and any(ci_plan.matches(path, invariants["folders"]) or not ci_plan.matches(path, known) for path in app):
         names.append("invariants")
         commands["invariants"] = ["sh", "-c", invariants["command"]]
+    journeys = settings.get("journeys")
+    scripts = [path for path in changed if journeys and ci_plan.matches(path, [journeys["scripts"]]) and (root / path).is_file()]
+    if scripts:
+        names.append("journeys")
+        commands["journeys"] = ["env", "GATE_STOP=%s" % STOP, *shlex.split(journeys["command"]), *scripts]
     needs = {}
     if changed and planned["mutation"]:
         names.append("mutants")
@@ -102,7 +110,10 @@ def fingerprints(planned, files, extra, around, settings, after=()):
     reads = {name: globs + extra.get(name, []) for name, globs in ci_plan.READS.items()}
     known = [glob for globs in reads.values() for glob in globs] + ci_plan.READ_BY_NO_TOOL
     invariants = ci_plan.APP + [".env", ".env.test"] + settings.get("invariants", {}).get("folders", [])
-    reads.update({"rules": ["*"], "invariants": invariants})
+    journeys = settings.get("journeys", {})
+    driven = ci_plan.APP + ci_plan.JS + ["templates/*", "translations/*", "public/*", ".env"]
+    replayed = driven + [journeys.get("scripts", "")] + journeys.get("folders", [])
+    reads.update({"rules": ["*"], "invariants": invariants, "journeys": replayed})
     reads.update({name: reads.get(name, []) + reads["crap"] for name in after})
     reads["mutants"] = reads["crap"] + reads["phpstan"]
     unknown = {path for path in files if not ci_plan.matches(path, known)}
@@ -170,8 +181,13 @@ def run(step):
     log.parent.mkdir(parents=True, exist_ok=True)
     log.write_text(output)
     passed = result.returncode == 0
-    report = "%-11s %s %3ds" % (name, "ok    " if passed else "FAILED", time.monotonic() - started)
-    if passed:
+    if name == "journeys" and result.returncode == STOPPED:
+        passed = None
+    status = {True: "ok    ", False: "FAILED", None: "stopped"}[passed]
+    report = "%-11s %s %3ds" % (name, status, time.monotonic() - started)
+    if passed is None:
+        report += "  (another step failed, the journeys left were not replayed)"
+    elif passed:
         report = "\n".join([report] + ["needed a second run: " + test for test in again])
     else:
         report = "%s  (whole output: %s)\n%s" % (report, log, "\n".join(result.stdout.splitlines()[-80:]))
@@ -186,7 +202,11 @@ def prepare():
 def run_all(planned, run=run):
     def run_after(needed, step):
         if all([result.result() for result in needed]):
-            return run(step)
+            result = run(step)
+            if result is False:
+                STOP.parent.mkdir(parents=True, exist_ok=True)
+                STOP.touch()
+            return result
         print("%-11s not run, a step it needs failed" % step[0], flush=True)
         return None
 
@@ -203,6 +223,7 @@ def main(base):
     if not settings.get("image"):
         print('make gate: FAILED (rules.json names no development image: set "gate": {"image": "<name>"})')
         return 1
+    STOP.unlink(missing_ok=True)
     changed = changed_files(base)
     checks, after, mutation = (ci_plan.make_variable(name) for name in ("CHECKS", "CHECKS_AFTER", "MUTATION"))
     planned = steps(changed, checks, after, extra, settings, Path("."), mutation, base)
