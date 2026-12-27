@@ -1,4 +1,5 @@
 {
+    "name": "mossydew",
     "type": "module",
     "private": true,
     "scripts": {
