@@ -1,17 +1,17 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui';
+import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { ChevronDown, ChevronRight } from '../icons.js';
+import { ChevronRight } from '../icons.js';
 import FocusTimer from '../components/focus/FocusTimer.vue';
+import LaterMenu from '../components/focus/LaterMenu.vue';
 import StuckSheet from '../components/focus/StuckSheet.vue';
 import TaskContext from '../components/tasks/TaskContext.vue';
 import DurationChips from '../components/tasks/DurationChips.vue';
 import DropCheck from '../components/tasks/DropCheck.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
-import { showFocused } from '../composables/showFocused.js';
 import { useApi } from '../composables/useApi.js';
 import { useDates } from '../composables/useDates.js';
 import { useFocusTimer } from '../composables/useFocusTimer.js';
@@ -272,17 +272,7 @@ function moved(when) {
             <StuckSheet v-model:open="stuckOpen" :task="task" :step="step" @steps="smaller" @five="fiveMinutes" @stop="stopForNow" @moved="moved" />
             <div class="focus__actions">
                 <BaseButton variant="ghost" @click="leave">{{ t('focus.leave') }}</BaseButton>
-                <DropdownMenuRoot :modal="false">
-                    <DropdownMenuTrigger as-child :disabled="busy !== null">
-                        <BaseButton variant="secondary" :loading="busy === 'later'">{{ t('focus.notNow') }}<ChevronDown size="1rem" aria-hidden="true" /></BaseButton>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuPortal>
-                        <DropdownMenuContent class="popover popover--bounded focus__menu" :side-offset="4" :collision-padding="8" prioritize-position align="center" @keydown="showFocused">
-                            <DropdownMenuItem class="popover__item" @select="later('tomorrow')">{{ t('tasks.plan.tomorrow') }}</DropdownMenuItem>
-                            <DropdownMenuItem class="popover__item" @select="later('next_week')">{{ t('tasks.plan.next_week') }}</DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenuPortal>
-                </DropdownMenuRoot>
+                <LaterMenu :disabled="busy !== null" :loading="busy === 'later'" @later="later" />
                 <BaseButton class="focus__done" :loading="busy === 'bar'" :disabled="busy !== null" @click="complete('bar')">{{ doneLabel }}</BaseButton>
             </div>
         </template>
@@ -327,8 +317,4 @@ function moved(when) {
 @media (max-width: 30rem) {
     .focus__helpers { flex-direction: column; }
 }
-</style>
-
-<style>
-.focus__menu .popover__item { min-height: 2.75rem; }
 </style>
