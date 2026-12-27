@@ -66,7 +66,7 @@ class ApiToken
     public static function validName(string $name): string
     {
         $name = trim(PlainText::of($name));
-        if ('' === $name) {
+        if (PlainText::isBlank($name)) {
             throw new EmptyApiTokenName();
         }
 

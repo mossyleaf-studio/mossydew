@@ -60,6 +60,7 @@ final class AccountUseCasesTest extends KernelTestCase
 
     #[TestWith(["Fe\0rn\u{009F}", 'Fern'])]
     #[TestWith([" \0\u{0001} ", 'louis'])]
+    #[TestWith(["\u{00A0}\u{3000}", 'louis'])]
     public function testADisplayNameLosesItsControlCharacters(string $name, string $expected): void
     {
         $user = $this->signIn(new SignIn('account-1', 'louis@example.com', $name, username: 'ignored'));

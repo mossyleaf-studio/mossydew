@@ -32,7 +32,7 @@ final class ProjectTest extends TestCase
     {
         $this->expectExceptionObject(new EmptyProjectName());
 
-        $this->project('  ');
+        $this->project("\u{00A0}");
     }
 
     public function testRecolor(): void

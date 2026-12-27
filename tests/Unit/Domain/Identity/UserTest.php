@@ -53,7 +53,7 @@ final class UserTest extends TestCase
     {
         $this->expectExceptionObject(new EmptyDisplayName());
 
-        User::join('account', 'louis@example.com', '  ', 'UTC', new \DateTimeImmutable());
+        User::join('account', 'louis@example.com', "\u{00A0}", 'UTC', new \DateTimeImmutable());
     }
 
     public function testDisplayNameIsTrimmed(): void
