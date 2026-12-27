@@ -92,13 +92,13 @@ class Project
         return $this->color;
     }
 
-    private static function validName(string $name): string
+    public static function validName(string $name): string
     {
         $name = trim(PlainText::of($name));
         if ('' === $name) {
             throw new EmptyProjectName();
         }
 
-        return mb_substr($name, 0, self::MAX_NAME_LENGTH);
+        return rtrim(mb_substr($name, 0, self::MAX_NAME_LENGTH));
     }
 }

@@ -58,6 +58,13 @@ final class TaskTest extends TestCase
         self::assertSame(Task::MAX_TITLE_LENGTH, mb_strlen($this->task(str_repeat('é', Task::MAX_TITLE_LENGTH + 20))->title()));
     }
 
+    public function testCutTitleIsTrimmedAgain(): void
+    {
+        $short = str_repeat('a', Task::MAX_TITLE_LENGTH - 1);
+
+        self::assertSame($short, $this->task($short.' more')->title());
+    }
+
     public function testBlankNotesAreCleared(): void
     {
         $task = $this->task('Vet');
