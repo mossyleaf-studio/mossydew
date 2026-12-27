@@ -1,7 +1,6 @@
 {
     "confirm": {
-        "message": "This cannot be undone.",
-        "action": "Delete"
+        "title": "{action}?"
     },
     "date": {
         "open": "Open the calendar",

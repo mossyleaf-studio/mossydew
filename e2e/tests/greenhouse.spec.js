@@ -1,5 +1,7 @@
 import { expect, test } from './support/test.js';
 import { row, signInFast, unique } from './support/session.js';
+import { freshAccount } from './support/adhd.js';
+import { choose } from './support/rows.js';
 
 const railDew = (page) => page.locator('.shell__rail [data-test=dew] .tabular');
 
@@ -65,9 +67,8 @@ test('completed tasks feed a greenhouse whose mosses raise every task reward', a
     await page.goto('/greenhouse');
     const before = Number((await page.getByTestId('dew-balance').textContent()).replace(/\D/g, ''));
     await page.getByTestId('facility-glasshouse').getByRole('button', { name: 'Upgrade the Glasshouse to level 2' }).click();
-    const confirm = page.getByRole('alertdialog', { name: 'Upgrade the Glasshouse to level 2' });
-    await expect(confirm).toContainText('This spends 80 dew.');
-    await confirm.getByRole('button', { name: 'Upgrade' }).click();
+    const confirm = page.getByRole('alertdialog', { name: 'Upgrade the Glasshouse to level 2?' });
+    await confirm.getByRole('button', { name: 'Upgrade for 80 dew' }).click();
     await expect(page.getByTestId('dew-balance')).toHaveText(String(before - 80));
     await expect(page.getByTestId('facility-glasshouse')).toContainText('2 / 11');
     await expect(page.getByTestId('pot-3')).toContainText('Empty pot');
@@ -95,3 +96,49 @@ test('completed tasks feed a greenhouse whose mosses raise every task reward', a
     await expect(fieldTrip).toBeHidden();
     await expect(page.locator('.expedition:focus, .expedition :focus')).toHaveCount(1);
 });
+
+const UPGRADES = {
+    en: {
+        sentence: 'Levels never drop, so this cannot be undone.',
+        glasshouse: ['Upgrade the Glasshouse to level 2', '80 dew spent · 1 more pot', 'Upgrade for 80 dew'],
+        misters: ['Upgrade the Misters to level 1', '100 dew spent · yield raised to +10%', 'Upgrade for 100 dew'],
+        rain_barrel: ['Upgrade the Rain barrel to level 1', '2,700 dew spent · watering raised to × 3', 'Upgrade for 2,700 dew'],
+        question: (title) => `${title}?`,
+    },
+    fr: {
+        sentence: 'Un niveau ne redescend jamais : impossible d’annuler.',
+        glasshouse: ['Passer la verrière au niveau 2', '80 gouttes dépensées · 1 pot de plus', 'Améliorer pour 80 gouttes'],
+        misters: ['Passer les brumisateurs au niveau 1', '100 gouttes dépensées · rendement porté à +10 %', 'Améliorer pour 100 gouttes'],
+        rain_barrel: ['Passer le récupérateur d’eau de pluie au niveau 1', '2 700 gouttes dépensées · arrosage porté à × 3', 'Améliorer pour 2 700 gouttes'],
+        question: (title) => `${title} ?`,
+    },
+};
+
+for (const [language, texts] of Object.entries(UPGRADES)) {
+    test(`an upgrade says what it costs and what it brings, ${language}`, async ({ page }) => {
+        await freshAccount(page);
+        await choose(page, { language });
+        await page.route('**/api/greenhouse', async (route) => {
+            const response = await route.fetch();
+            const greenhouse = await response.json();
+            greenhouse.dew = 100000;
+            greenhouse.facilities.find((facility) => facility.id === 'rain_barrel').cost = 2700;
+            await route.fulfill({ response, json: greenhouse });
+        });
+        await page.goto('/');
+        await page.locator('.shell__rail a[href="/greenhouse"]').click();
+
+        const confirm = page.getByRole('alertdialog');
+        for (const id of ['glasshouse', 'misters', 'rain_barrel']) {
+            const [title, consequence, action] = texts[id];
+            await page.getByTestId(`facility-${id}`).getByRole('button', { name: title, exact: true }).click();
+            await expect(confirm).toHaveAccessibleName(texts.question(title));
+            await expect(confirm.locator('.modal__consequence')).toHaveText(consequence);
+            await expect(confirm.locator('.modal__question')).toHaveText(texts.sentence);
+            await expect(confirm.getByRole('button').last()).toHaveText(action);
+            await expect(confirm.getByRole('button').last()).toHaveClass(/button--primary/);
+            await confirm.getByRole('button').first().click();
+            await expect(confirm).toHaveCount(0);
+        }
+    });
+}

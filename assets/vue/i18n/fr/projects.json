@@ -8,7 +8,7 @@
     "edit": "Modifier le projet",
     "delete": "Supprimer le projet",
     "deleted": "« {name} » supprimé. Ses tâches sont dans la boîte de réception.",
-    "deleteMessage": "« {name} » sera supprimé. Ses tâches iront dans la boîte de réception.",
+    "deleteMessage": "Le projet est supprimé définitivement ; ses tâches terminées restent dans Terminées.",
     "left": "Rien en cours | 1 tâche en cours | {count} tâches en cours",
     "composer": "Ajouter une tâche à {name}",
     "done": "Faites récemment",
@@ -36,5 +36,7 @@
         "berry": "Baie",
         "rust": "Rouille",
         "honey": "Miel"
-    }
+    },
+    "deleteTitle": "Supprimer « {name} »",
+    "deleteMoves": "{count} tâche en cours passe dans la boîte de réception | {count} tâches en cours passent dans la boîte de réception"
 }

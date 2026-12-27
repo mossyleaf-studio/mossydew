@@ -147,11 +147,11 @@ defineExpose({ leave });
     <AlertDialogRoot v-model:open="asking">
         <AlertDialogPortal>
             <AlertDialogOverlay class="modal">
-                <AlertDialogContent class="modal__panel" @close-auto-focus="answered">
+                <AlertDialogContent class="modal__panel modal__panel--ask" @close-auto-focus="answered">
                     <AlertDialogTitle class="modal__title">{{ t('ui.unsaved.title') }}</AlertDialogTitle>
                     <AlertDialogDescription class="modal__question">{{ t('ui.unsaved.message', { name: name ?? title }) }}</AlertDialogDescription>
                     <div class="actions-row modal__answers">
-                        <AlertDialogCancel as-child><BaseButton variant="secondary">{{ t('ui.unsaved.keep') }}</BaseButton></AlertDialogCancel>
+                        <AlertDialogCancel as-child><BaseButton variant="ghost">{{ t('ui.unsaved.keep') }}</BaseButton></AlertDialogCancel>
                         <AlertDialogAction as-child><BaseButton variant="danger" @click="discard">{{ t('ui.unsaved.discard') }}</BaseButton></AlertDialogAction>
                     </div>
                 </AlertDialogContent>

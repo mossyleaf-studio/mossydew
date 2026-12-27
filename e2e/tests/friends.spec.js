@@ -57,4 +57,25 @@ test('friends reach a shared goal together', async ({ browser }) => {
 
     await fern.goto('/friends');
     await expect(fern.locator('.goals__card', { hasText: goal })).toContainText('Reached');
+
+    const confirmation = fern.getByRole('alertdialog');
+    await fern.getByRole('button', { name: `Leave “${goal}”` }).click();
+    await expect(confirmation).toHaveAccessibleName(`Leave “${goal}”?`);
+    await expect(confirmation).toHaveAccessibleDescription('The goal stays with the others, and you cannot come back to it.');
+    await expect(confirmation.getByRole('button', { name: 'Leave the goal' })).toHaveClass(/button--primary/);
+    await confirmation.getByRole('button', { name: 'Leave the goal' }).click();
+    await expect(fern.locator('.goals__card', { hasText: goal })).toHaveCount(0);
+
+    await ivy.goto('/friends');
+    const last = ivy.getByRole('alertdialog');
+    await ivy.getByRole('button', { name: `Leave “${goal}”` }).click();
+    await expect(last.locator('.modal__consequence')).toHaveText('The goal is deleted');
+    await expect(last.locator('.modal__question')).toHaveText('Nobody else is in it, so it cannot be brought back.');
+    await expect(last.getByRole('button', { name: 'Leave the goal' })).toHaveClass(/button--danger/);
+    await last.getByRole('button', { name: 'Cancel' }).click();
+
+    await ivy.getByRole('button', { name: 'Remove Fern from your friends' }).click();
+    await expect(last).toHaveAccessibleName('Remove Fern from your friends?');
+    await expect(last).toHaveAccessibleDescription('You no longer see each other’s progress Nothing else is deleted, and a new invitation link can bring them back.');
+    await expect(last.getByRole('button', { name: 'Remove friend' })).toHaveClass(/button--primary/);
 });

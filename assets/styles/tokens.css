@@ -67,6 +67,8 @@
     --font-display: "Patua One", Rockwell, Georgia, serif;
     --font-display-weight: 400;
     --font-button: inherit;
+    --font-size-xl: 1.25rem;
+    --font-size-lg: 1.125rem;
     --font-size: 0.9375rem;
     --font-size-md: 0.875rem;
     --font-size-sm: 0.8125rem;
