@@ -211,6 +211,7 @@ watch(freshRunning, (running) => {
                 <WrapUpDay :tasks="view.today" :date="view.date" @done="titleAfterWrapUp" />
             </template>
             <TaskList v-else-if="view.today.length" :tasks="view.today" :show-planned="false" />
+            <WrapUpDay v-if="!calm" :tasks="view.today" :date="view.date" @done="titleAfterWrapUp" />
             <template v-if="view.earlier.length">
                 <PageSection v-if="adhdMode" v-model:open="earlierOpen" :title="t('today.adhd.waiting')" :count="view.earlier.length">
                     <template #actions>

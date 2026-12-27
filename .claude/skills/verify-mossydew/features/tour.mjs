@@ -104,6 +104,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await expect(page.getByLabel('New task')).toBeVisible();
         await expect(main.getByText('Planned for earlier days')).toBeVisible();
         await expect(main.getByRole('button', { name: 'Move all to today' })).toBeVisible();
+        await expect(main.getByRole('button', { name: 'Wrap up the day' })).toBeVisible();
         await expect(main.getByText(/^Done today/)).toBeVisible();
     });
     await step('today-key-n-focuses-composer', async () => {
