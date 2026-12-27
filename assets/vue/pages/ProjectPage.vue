@@ -40,11 +40,13 @@ watch(() => props.id, (id) => {
     tasks.value = null;
     missing.value = false;
     failure.value = null;
-    tasksAnswer = api.load(tasksUrl(id), tasks);
+    const gone = (error) => {
+        if (id === props.id && error.status === 404) missing.value = true;
+    };
+    tasksAnswer = api.load(tasksUrl(id), tasks, gone);
     tasksAnswer.catch((error) => {
-        if (id !== props.id) return;
-        if (error.status === 404) missing.value = true;
-        else toast.error(error.message);
+        gone(error);
+        if (id === props.id && error.status !== 404) toast.error(error.message);
     });
 }, { immediate: true });
 
@@ -85,7 +87,7 @@ async function remove() {
     </div>
     <div v-else-if="project" class="page">
         <PageHeader :title="project.name" :subtitle="tasks ? t('projects.left', open.length) : '\u00a0'" :tone="`var(--project-${project.color})`">
-            <SelectToggle :available="open.length > 0" />
+            <SelectToggle :available="tasks ? open.length > 0 : project.openTasks > 0" />
             <IconButton :icon="Pencil" :label="t('projects.edit')" @click="editing = true" />
             <ConfirmButton :icon="Trash2" :label="t('projects.delete')" :message="t('projects.deleteMessage', { name: project.name })" @confirm="remove" />
         </PageHeader>

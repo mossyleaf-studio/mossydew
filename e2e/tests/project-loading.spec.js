@@ -69,7 +69,7 @@ for (const [locale, titles, count] of [
 
 for (const width of [1280, 360]) {
     for (const locale of ['en', 'fr']) {
-        for (const name of ['Shed', 'A very long project name that fills sixty characters, yes ok']) {
+        for (const name of ['Shed', 'Renovation plans', 'Kitchen garden plan', 'A very long project name that fills sixty characters, yes ok']) {
             for (const titles of [[], ['Water']]) {
                 test(`the composer stays put at ${width}px, ${locale}, ${name.length} letters, ${titles.length} open`, async ({ page }) => {
                     const id = await createProject(page, name, titles);
@@ -103,6 +103,24 @@ test('a project created elsewhere is shown when its address is opened in the app
     await expect(main(page).locator('.task-row', { hasText: 'Water' })).toBeVisible();
     await expect(page.locator('.shell__rail .nav-menu__link--project')).toContainText(['Elsewhere']);
 });
+
+for (const visited of [true, false]) {
+    test(`a project deleted elsewhere reads as missing from the rail, ${visited ? 'seen before' : 'never seen'}`, async ({ page }) => {
+        const id = await createProject(page, 'Shed', ['Water']);
+        await page.goto('/projects');
+        const link = page.locator('.shell__rail .nav-menu__link--project', { hasText: 'Shed' });
+        if (visited) {
+            await link.click();
+            await expect(subtitle(page)).toHaveText('1 open task');
+            await page.locator('.shell__rail').getByRole('link', { name: 'Today' }).click();
+            await expect(heading(page)).toHaveText('Today');
+        }
+        expect((await page.request.delete(`/api/projects/${id}`)).ok()).toBeTruthy();
+        await link.click();
+
+        await expect(refusal(page)).toContainText('Project not found');
+    });
+}
 
 test('“not found” waits for a list asked for after the address was opened', async ({ page }) => {
     await expect(heading(page)).toBeVisible();

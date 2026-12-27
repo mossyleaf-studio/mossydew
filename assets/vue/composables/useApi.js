@@ -142,7 +142,7 @@ async function reload(url) {
     return fresh(url);
 }
 
-async function load(url, target) {
+async function load(url, target, staleFailed = () => {}) {
     follow(url, target);
     const preload = takePreloaded(url);
     if (preload.found) {
@@ -151,7 +151,7 @@ async function load(url, target) {
     }
     if (cache.has(url)) {
         target.value = withoutPending(cache.get(url));
-        fresh(url).catch(() => {});
+        fresh(url).catch(staleFailed);
         return target.value;
     }
     return fresh(url);
