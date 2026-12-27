@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 import { AlignLeft, Check, ChevronRight, Clock, CornerDownRight, ListChecks, Repeat, Sun, Sunrise, Target } from '../../icons.js';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -84,6 +84,14 @@ async function postpone() {
 
 function select() {
     if (!done.value) selection.toggle(props.task);
+}
+
+const line = useTemplateRef('line');
+
+async function selectFromMenu() {
+    select();
+    await nextTick();
+    line.value?.querySelector('.task-row__selector')?.focus();
 }
 
 const hold = useHoldToSelect(() => done.value, select);
@@ -211,6 +219,7 @@ function onKeydown(event) {
 
 <template>
     <li
+        ref="line"
         :class="['task-row', `task-row--${task.quadrant ?? 'unsorted'}`, { 'task-row--done': done, 'task-row--compact': compact, 'task-row--nested': nested, 'task-row--dense': dense, 'task-row--drop': dropping, 'task-row--dragged': dragged, 'task-row--selected': selected, 'task-row--held': held, 'task-row--pinned': selection.count.value > 0 && !selected, 'task-row--selectable': (selection.count.value > 0 || selectMode) && !done }]"
         tabindex="0"
         :draggable="draggable ? 'true' : undefined"
@@ -264,7 +273,7 @@ function onKeydown(event) {
                 @click="plan(inToday ? 'none' : 'today')"
             />
             <PlanMenu v-model:open="planOpen" :task="task" @plan="plan" />
-            <TaskMenu :task="task" :selected="selected" @edit="editor.edit(task)" @classify="(quadrant) => actions.classify(task, quadrant)" @add-subtask="addSubtask" @promote="promote" @select="select" />
+            <TaskMenu :task="task" :selected="selected" @edit="editor.edit(task)" @classify="(quadrant) => actions.classify(task, quadrant)" @add-subtask="addSubtask" @promote="promote" @select="selectFromMenu" />
         </div>
     </li>
 </template>
