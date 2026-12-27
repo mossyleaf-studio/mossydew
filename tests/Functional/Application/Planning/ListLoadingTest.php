@@ -103,13 +103,22 @@ final class ListLoadingTest extends KernelTestCase
 
     public function testThePublicApiListsReadNeitherSubtasksNorParents(): void
     {
-        self::plan(self::addSubtask(self::createTask('Away'), 'Lone'), PlanShortcut::Today);
+        $away = self::createTask('Away');
+        self::plan(self::addSubtask($away, 'Lone'), PlanShortcut::Today);
         self::clear();
         $queries = self::getContainer()->get(TaskQueries::class);
+        $expected = [null, Ulid::fromString($away->id)->toRfc4122()];
+        $matching = $changed = [];
 
-        self::assertCount(1, $this->taskReads(static fn () => self::parentIds($queries->matching(null, null, null))));
+        self::assertCount(1, $this->taskReads(static function () use ($queries, &$matching): void {
+            $matching = self::parentIds($queries->matching(null, null, null));
+        }));
         self::clear();
-        self::assertCount(1, $this->taskReads(static fn () => self::parentIds($queries->changedSince(null))));
+        self::assertCount(1, $this->taskReads(static function () use ($queries, &$changed): void {
+            $changed = self::parentIds($queries->changedSince(null));
+        }));
+        self::assertEqualsCanonicalizing($expected, $matching);
+        self::assertEqualsCanonicalizing($expected, $changed);
     }
 
     public function testAnEmptyListReadsNoParentOrSubtask(): void
