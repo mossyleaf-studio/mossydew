@@ -15,6 +15,7 @@ const settle = (page) => page.evaluate(async () => {
 });
 
 export async function expectAccessible(page, scan, look, listed = known) {
+    await page.setViewportSize({ width: page.viewportSize().width, height: 6000 });
     await settle(page);
     const { violations } = await new AxeBuilder({ page }).setLegacyMode().withTags(TAGS).analyze();
     const entries = listed.filter((entry) => entry.on.includes(scan) && (entry.looks ?? [look]).includes(look));

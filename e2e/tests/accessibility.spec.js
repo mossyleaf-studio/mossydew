@@ -180,6 +180,17 @@ test('a planted fault fails the check', async ({ page }) => {
     await expect(expectAccessible(page, '/credits', 'classic', [])).rejects.toThrow('button-name');
 });
 
+test('a faint text below the fold fails the check', async ({ page }) => {
+    await authenticate(page, DEMO.account);
+    await openDrawn(page, '/credits');
+    await page.evaluate(() => {
+        const text = Object.assign(document.createElement('p'), { textContent: 'Faint text' });
+        text.style.cssText = 'color: #ddd; margin-top: 2000px';
+        document.querySelector('#main').append(text);
+    });
+    await expect(expectAccessible(page, '/credits', 'classic', [])).rejects.toThrow('color-contrast');
+});
+
 test('a listed fault that is gone fails the check', async ({ page }) => {
     await authenticate(page, DEMO.account);
     await openDrawn(page, '/credits');
