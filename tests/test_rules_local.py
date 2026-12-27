@@ -43,3 +43,46 @@ class GetRouteWritesTest(unittest.TestCase):
         for method in ("POST", "PUT", "PATCH", "DELETE"):
             sources = {CONTROLLER: controller("'/a', methods: ['%s']" % method), "src/Application/Show/ShowHandler.php": "$this->transaction->commit();"}
             self.assertEqual([], self.refused(sources))
+
+
+class UniqueOrderTest(unittest.TestCase):
+    def refused(self, body, path="src/Infrastructure/Repository.php"):
+        return [line for line, _ in rules_local.rule_unique_order(path, "<?php\nfinal class R\n{\n%s\n}\n" % body, {})]
+
+    def method(self, statement, parameters=""):
+        return "public function read(%s)\n{\n%s\n}" % (parameters, statement)
+
+    def test_a_query_builder_order_is_judged_on_its_last_key(self):
+        self.assertEqual([6], self.refused(self.method("$q->orderBy('t.since', 'ASC');")))
+        self.assertEqual([6], self.refused(self.method("$q->orderBy('t.id')->addOrderBy('t.name');")))
+        self.assertEqual([], self.refused(self.method("$q->orderBy('t.since')->addOrderBy('t.id', 'DESC');")))
+        self.assertEqual([], self.refused(self.method("$q->orderBy('t.since');\nif ($x) {\n$q->addOrderBy('t.id');\n}")))
+
+    def test_each_chain_and_each_method_is_judged_alone(self):
+        self.assertEqual([6], self.refused(self.method("$q->orderBy('t.name');") + self.method("$q->orderBy('t.id');")))
+        self.assertEqual([6], self.refused(self.method("$a->orderBy('t.name');\n$b->orderBy('t.id');")))
+        self.assertEqual([6], self.refused(self.method("$this->ordered()->addOrderBy('t.name');")))
+
+    def test_an_order_array_of_a_repository_is_judged(self):
+        for call in ("findBy(['a' => $b], ['since' => 'ASC'])", "findOneBy(['a' => $b], orderBy: ['since' => 'DESC'])"):
+            self.assertEqual([6], self.refused(self.method("$r->%s;" % call)))
+        self.assertEqual([], self.refused(self.method("$r->findBy(['a' => $b], ['since' => 'ASC', 'id' => 'ASC']);")))
+        self.assertEqual([], self.refused(self.method("$r->findOneBy(['since' => null]);")))
+
+    def test_an_order_array_of_the_owner_scope_is_judged(self):
+        for call in ("findBy(Task::class, ['a' => 1], ['rank' => 'ASC'])", "findBy(Task::class, orderBy: ['name' => 'ASC'])"):
+            self.assertEqual([6], self.refused(self.method("$this->scope->%s;" % call)))
+        self.assertEqual([], self.refused(self.method("$this->scope->findBy(Task::class, ['rank' => 1]);")))
+        self.assertEqual([], self.refused(self.method("$this->scope->findBy(Task::class, orderBy: ['id' => 'ASC']);")))
+
+    def test_an_order_received_from_the_caller_is_accepted(self):
+        statement = "$r->findBy(['a' => 1], $orderBy);"
+        self.assertEqual([], self.refused(self.method(statement, "array $criteria, array $orderBy = []")))
+        self.assertEqual([6], self.refused(self.method(statement)))
+
+    def test_a_mapped_order_is_judged(self):
+        self.assertEqual([4], self.refused("#[ORM\\OrderBy(['number' => 'ASC'])]"))
+        self.assertEqual([], self.refused("#[ORM\\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]"))
+
+    def test_only_the_sources_are_read(self):
+        self.assertEqual([], self.refused(self.method("$q->orderBy('t.name');"), "tests/SomeTest.php"))

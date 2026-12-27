@@ -48,6 +48,7 @@ final readonly class DoctrineTaskQueries implements TaskQueries
             ->andWhere('t.completedAt < :until')
             ->setParameter('until', $until, 'datetime_immutable')
             ->orderBy('t.completedAt', 'DESC')
+            ->addOrderBy('t.id', 'DESC')
             ->setMaxResults(1))[0] ?? null;
     }
 

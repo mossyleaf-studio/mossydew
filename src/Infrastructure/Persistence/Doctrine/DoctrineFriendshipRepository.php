@@ -44,6 +44,7 @@ final readonly class DoctrineFriendshipRepository implements FriendshipRepositor
             ->where('f.first = :user OR f.second = :user')
             ->setParameter('user', $user->id(), UlidType::NAME)
             ->orderBy('f.since', 'ASC')
+            ->addOrderBy('f.id', 'ASC')
             ->getQuery()
             ->getResult();
 
