@@ -83,6 +83,12 @@ async function sendDeletes(tasks) {
     toast.error(t('tasks.bulk.partial', { done: tasks.length - kept.length, failed: kept.length, error }));
 }
 
+function leaveDialog(event) {
+    if (selection.count.value) return;
+    event.preventDefault();
+    document.getElementById('main').focus({ preventScroll: true });
+}
+
 function remove() {
     const tasks = subtasksFirst(selection.tasks.value);
     selection.clear();
@@ -131,7 +137,7 @@ function remove() {
                         </DropdownMenuContent>
                     </DropdownMenuPortal>
                 </DropdownMenuRoot>
-                <ConfirmButton :icon="Trash2" :label="t('tasks.bulk.delete')" :message="t('tasks.bulk.deleteMessage', { count: selection.count.value }, selection.count.value)" @confirm="remove" />
+                <ConfirmButton :icon="Trash2" :label="t('tasks.bulk.delete')" :message="t('tasks.bulk.deleteMessage', { count: selection.count.value }, selection.count.value)" @confirm="remove" @close-auto-focus="leaveDialog" />
                 <button type="button" class="bulk-bar__clear" :aria-label="t('tasks.bulk.clear')" @click="selection.clear()"><X size="1.125rem" aria-hidden="true" /></button>
             </template>
         </div>
