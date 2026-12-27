@@ -86,7 +86,7 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
 
 ## Testing expectations
 
-- Every `src` method keeps a CRAP score ≤ 10, checked by `make crap` (paratest in `PHPUNIT_PROCESSES` processes, default 4, each on its own `app_testN` database, with pcov coverage, then `bin/crap` on the Crap4J report; part of `make qa` and the CI checks job): a method above complexity 10 is split, a lower one gets tests. Wall-clock budgets carry `#[Group('timing')]` and run outside coverage (`make test-timing`).
+- Every `src` method keeps a CRAP score ≤ 10, checked by `make crap` (paratest in `PHPUNIT_PROCESSES` processes, default 4, each on its own `app_testN` database, with pcov coverage, then `bin/crap` on the Crap4J report; part of `make qa` and the CI checks job): a method above complexity 10 is split, a lower one gets tests. Wall-clock budgets carry `#[Group('timing')]` and run outside coverage (`make test-timing`), like the statistics and large boards of `CaseGeneratorTest`, too slow to draw with coverage.
 - PHPStan level 10 on `src`, `tests`, `fixtures`, with the dead methods of `src` (a call from a test does not count); ignores only in `phpstan.dist.neon`.
 - Unit test every business rule; functional test every handler (KernelTestCase, real DB) and endpoint (WebTestCase); Playwright for user journeys.
 - Every Playwright spec imports `test` and `expect` from `e2e/tests/support/test.js`, whose `context` fails the test when the keyboard focus is lost to the page. A new page or dialog joins `layout.spec.js` with its long names.
