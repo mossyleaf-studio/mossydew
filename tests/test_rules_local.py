@@ -110,7 +110,7 @@ class GuideRulesTest(unittest.TestCase):
         self.assertIn("docs/guides/", why)
 
     def test_a_guide_not_linked_from_claude_md_is_refused(self):
-        sources = {"CLAUDE.md": "[a](docs/guides/a.md)", "docs/guides/a.md": "", "docs/guides/b.md": ""}
+        sources = {"CLAUDE.md": "[a](docs/guides/a.md#x) see docs/guides/b.md", "docs/guides/a.md": "", "docs/guides/b.md": ""}
         self.assertEqual(["docs/guides/b.md"], [path for path, _, _ in self.refused("claude-guide", sources)])
 
     def test_a_rule_number_used_twice_is_refused_in_one_page_or_two(self):
