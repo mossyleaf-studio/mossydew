@@ -47,3 +47,41 @@ test('a message button leaves the sheet under it open, without asking to discard
     await page.touchscreen.tap(180, 20);
     await expect(page.getByRole('alertdialog')).toBeVisible();
 });
+
+test('closing a message leaves the celebrations and the menu drawer open', async ({ page }) => {
+    const titles = [unique('First'), unique('Second'), unique('Third')];
+    for (const title of titles) await seedTask(page, title, { plan: 'today' });
+    await page.goto('/');
+    await holdToasts(page);
+    const complete = (title) => row(page, title).getByRole('checkbox').tap();
+    const closeMessage = async () => {
+        await page.getByTestId('toast').locator('.toast__close').tap();
+        await expect(page.getByTestId('toast')).toHaveCount(0);
+    };
+
+    await complete(titles[0]);
+    const achievement = page.getByRole('dialog', { name: 'New achievement' });
+    await expect(achievement).toBeVisible();
+    await closeMessage();
+    await expect(achievement).toBeVisible();
+    await dismissCelebration(page);
+
+    await complete(titles[1]);
+    await page.locator('.shell__tabs').getByRole('button', { name: 'Menu' }).tap();
+    const menu = page.getByRole('dialog', { name: 'Menu' });
+    await expect(menu).toBeVisible();
+    await closeMessage();
+    await expect(menu).toBeVisible();
+    await menu.getByRole('button', { name: 'Close' }).tap();
+
+    await page.route('**/api/tasks/*/complete', async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        await route.fulfill({ response, json: { ...body, data: { ...body.data, leveledUpTo: 2 } } });
+    });
+    await complete(titles[2]);
+    const levelUp = page.locator('.celebration--level-up');
+    await expect(levelUp).toBeVisible();
+    await closeMessage();
+    await expect(levelUp).toBeVisible();
+});
