@@ -5,6 +5,54 @@
         "src",
         "tests"
     ],
+    "restricted": [
+        {
+            "paths": [
+                "src/*"
+            ],
+            "pattern": "(?<!scope->restrict\\(\\$this->entityManager)->(?:getRepository|createQueryBuilder|createQuery|createNativeQuery)\\(|[eE]ntityManager\\s*->(?:find|getReference)\\(",
+            "reason": "a query must filter on the owner: use OwnerScope, or list the file in rules.json with its reason",
+            "allow": [
+                "src/Infrastructure/Persistence/Doctrine/OwnerScope.php",
+                "src/Infrastructure/Persistence/Doctrine/Planning/TaskChangeTracker.php",
+                "src/Infrastructure/Security/UserProvider.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineApiTokenRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineDeviceTokenRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineFriendInviteRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineFriendshipRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineGreenhouseRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineInvestigationRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrinePlayerRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineSharedGoalRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineSpecimenRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineUnlockedAchievementRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php"
+            ],
+            "allowReasons": {
+                "src/Infrastructure/Persistence/Doctrine/OwnerScope.php": "it is the owner filter itself",
+                "src/Infrastructure/Persistence/Doctrine/Planning/TaskChangeTracker.php": "touches the tasks of a project being deleted, which was loaded for its owner",
+                "src/Infrastructure/Security/UserProvider.php": "loads the signed-in user, before there is an owner to filter on",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineApiTokenRepository.php": "finds a token by the hash of its secret, before anybody is signed in",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineDeviceTokenRepository.php": "finds a widget token by the hash of its secret, before anybody is signed in",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineFriendInviteRepository.php": "an invite is found by the hash of its secret, by the person invited, not its owner",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineFriendshipRepository.php": "a friendship belongs to two users and is filtered on both sides by the user given",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineGreenhouseRepository.php": "filters on the owner the caller gives",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineInvestigationRepository.php": "filters on the owner the caller gives",
+                "src/Infrastructure/Persistence/Doctrine/DoctrinePlayerRepository.php": "filters on the owner the caller gives, who may be a friend",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineSharedGoalRepository.php": "a goal has members rather than one owner and is filtered on the member given",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineSpecimenRepository.php": "filters on the owner the caller gives",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineUnlockedAchievementRepository.php": "filters on the owner the caller gives",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php": "a user is read by id, e-mail or account, for sign-in and friends"
+            }
+        },
+        {
+            "paths": [
+                "src/*"
+            ],
+            "pattern": "(?i)(?P<q>['\"])[\\s(]*(?=(?:SELECT|UPDATE|DELETE|WITH)\\b)(?=(?:(?!(?P=q))[\\s\\S])*?\\b(?:FROM|JOIN|UPDATE)\\s+[\\w\"{$%])(?!(?:(?!(?P=q))[\\s\\S])*\\b(?:owner|user)_id = :owner\\b)|<<<",
+            "reason": "SQL on a table must say owner_id = :owner (user_id = :owner for goal_member) in each statement, in a quoted string, not a heredoc"
+        }
+    ],
     "ci": {
         "crap": [
             "assets/vue/herbarium/*",
