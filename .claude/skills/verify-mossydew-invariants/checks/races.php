@@ -89,6 +89,8 @@ $look = static function (User ...$users) use ($em): Closure {
             'shared goal' => $ask('SELECT contributed, reached_at IS NOT NULL AS reached FROM goal_member m JOIN shared_goal g ON g.id = m.goal_id WHERE user_id = :u'),
             'next occurrences' => $ask('SELECT count(*) FROM task WHERE owner_id = :u AND recurrence_unit IS NOT NULL'),
             'case' => $ask('SELECT solved_at IS NOT NULL AS solved, notes FROM investigation WHERE owner_id = :u'),
+            'projects' => $ask('SELECT lower(name) AS name FROM project WHERE owner_id = :u ORDER BY name'),
+            'tokens' => $ask('SELECT lower(name) AS name FROM api_token WHERE owner_id = :u ORDER BY name'),
             'friends' => $ask('SELECT count(*) FROM friendship WHERE first_id = :u OR second_id = :u'),
             'invites used' => $ask('SELECT count(*) FROM friend_invite WHERE inviter_id = :u AND accepted_by_id IS NOT NULL'),
         ];
@@ -169,6 +171,20 @@ $scenarios = [
             $save($task = $newTask($user = $newUser(), 'Water'));
 
             return [$by($user, 'complete', (string) $task->id()), $by($user, 'delete', (string) $task->id()), $look($user)];
+        },
+    ],
+    'two projects created at once, their names differing only by case' => [
+        'set' => static function () use ($newUser, $by, $look): array {
+            $user = $newUser();
+
+            return [$by($user, 'project', 'Home'), $by($user, 'project', 'home'), $look($user)];
+        },
+    ],
+    'two tokens created at once, their names differing only by case' => [
+        'set' => static function () use ($newUser, $by, $look): array {
+            $user = $newUser();
+
+            return [$by($user, 'token', 'Script'), $by($user, 'token', 'script'), $look($user)];
         },
     ],
     'a facility upgraded twice with the dew for one' => [

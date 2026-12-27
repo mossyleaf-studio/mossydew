@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Api;
 
+use App\Domain\Identity\ApiToken;
 use App\Domain\Planning\Project;
 use App\Domain\Planning\Task;
 use App\Presentation\Api\UniqueConstraints;
 use App\Presentation\Api\UniqueViolationListener;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
+use App\Tests\Support\SuperProductivityBackups;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\PreFlushEventArgs;
 use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Events;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -89,7 +92,7 @@ final class UniqueViolationTest extends WebTestCase
         $client = self::signedInClient();
         $client->jsonRequest('POST', '/api/projects', ['name' => 'Work']);
         self::saveFirst($client, static fn (object $entity): ?string => $entity instanceof Project
-            ? "INSERT INTO project SELECT (jsonb_populate_record(p, jsonb_build_object('id', gen_random_uuid(), 'name', 'Home'))).* FROM project p WHERE name = 'Work'"
+            ? "INSERT INTO project SELECT (jsonb_populate_record(p, jsonb_build_object('id', gen_random_uuid(), 'name', 'Home', 'name_key', 'home'))).* FROM project p WHERE name = 'Work'"
             : null);
 
         $client->jsonRequest('POST', '/api/projects', ['name' => 'Home']);
@@ -124,6 +127,125 @@ final class UniqueViolationTest extends WebTestCase
         self::assertSame('A task with this external id has just been saved. Send the request again to get it.', Json::string($results, 1, 'problem', 'detail'));
         $client->jsonRequest('GET', '/api/v1/tasks', server: $server);
         self::assertEqualsCanonicalizing(['First', 'A', 'C'], array_column(Json::decode((string) $client->getResponse()->getContent()), 'title'));
+    }
+
+    public function testAProjectSavedMeanwhileUnderAnotherCaseIsRefused(): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('POST', '/api/projects', ['name' => 'Work']);
+        self::saveFirst($client, static fn (object $entity): ?string => $entity instanceof Project ? self::twinProject('home') : null);
+
+        $client->jsonRequest('POST', '/api/projects', ['name' => 'Home']);
+
+        self::assertRefused($client, 'A project with this name has just been saved. Reload the page to see it.');
+        self::assertEqualsCanonicalizing(['Work', 'home'], self::names($client, '/api/projects'));
+    }
+
+    public function testARenameOntoAProjectSavedMeanwhileKeepsTheOldName(): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('POST', '/api/projects', ['name' => 'Work']);
+        $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        self::beforeNextSave($client, self::twinProject('home'));
+
+        $client->jsonRequest('PATCH', "/api/projects/$id", ['name' => 'Home', 'color' => 'moss']);
+
+        self::assertRefused($client, 'A project with this name has just been saved. Reload the page to see it.');
+        self::assertEqualsCanonicalizing(['Work', 'home'], self::names($client, '/api/projects'));
+    }
+
+    public function testAProjectSavedMeanwhileIsRefusedByThePublicApi(): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('POST', '/api/projects', ['name' => 'Work']);
+        $server = self::bearer($client);
+        self::saveFirst($client, static fn (object $entity): ?string => $entity instanceof Project ? self::twinProject('home') : null);
+
+        $client->jsonRequest('POST', '/api/v1/projects', ['name' => 'Home'], $server);
+
+        self::assertRefused($client, 'A project with this name has just been saved. Reload the page to see it.');
+        self::assertEqualsCanonicalizing(['Work', 'home'], self::names($client, '/api/v1/projects', $server));
+    }
+
+    public function testAnImportThatMeetsAProjectSavedMeanwhileAddsNothing(): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('POST', '/api/projects', ['name' => 'Work']);
+        self::saveFirst($client, static fn (object $entity): ?string => $entity instanceof Project && 'Travail' === $entity->name() ? self::twinProject('travail') : null);
+
+        $client->jsonRequest('POST', '/api/imports/super-productivity', SuperProductivityBackups::sample());
+
+        self::assertRefused($client, 'A project with this name has just been saved. Reload the page to see it.');
+        self::assertNotContains('Musique', self::names($client, '/api/projects'));
+        self::assertSame(0, self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne('SELECT count(*) FROM task'));
+    }
+
+    public function testATokenSavedMeanwhileUnderAnotherCaseGivesNoSecret(): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('POST', '/api/tokens', ['name' => 'Other']);
+        self::saveFirst($client, static fn (object $entity): ?string => $entity instanceof ApiToken
+            ? "INSERT INTO api_token SELECT (jsonb_populate_record(t, jsonb_build_object('id', gen_random_uuid(), 'name', 'tok0', 'name_key', 'tok0', 'hash', 'twin'))).* FROM api_token t WHERE name = 'Other'"
+            : null);
+
+        $client->jsonRequest('POST', '/api/tokens', ['name' => 'Tok0']);
+
+        self::assertRefused($client, 'A token with this name has just been saved. Reload the page to see it.');
+        self::assertEqualsCanonicalizing(['Other', 'tok0'], self::names($client, '/api/tokens'));
+    }
+
+    private static function twinProject(string $name): string
+    {
+        return "INSERT INTO project SELECT (jsonb_populate_record(p, jsonb_build_object('id', gen_random_uuid(), 'name', '$name', 'name_key', '$name'))).* FROM project p WHERE name = 'Work' LIMIT 1";
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function bearer(KernelBrowser $client): array
+    {
+        $client->jsonRequest('POST', '/api/tokens', ['name' => 'Script']);
+
+        return ['HTTP_AUTHORIZATION' => 'Bearer '.Json::string(Json::decode((string) $client->getResponse()->getContent()), 'token')];
+    }
+
+    private static function assertRefused(KernelBrowser $client, string $detail): void
+    {
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame(['title' => 'Not possible', 'status' => 409, 'detail' => $detail], Json::decode((string) $client->getResponse()->getContent()));
+    }
+
+    /**
+     * @param array<string, string> $server
+     *
+     * @return list<mixed>
+     */
+    private static function names(KernelBrowser $client, string $url, array $server = []): array
+    {
+        $client->jsonRequest('GET', $url, server: $server);
+        self::assertResponseIsSuccessful();
+
+        return array_column(Json::decode((string) $client->getResponse()->getContent()), 'name');
+    }
+
+    private static function beforeNextSave(KernelBrowser $client, string $sql): void
+    {
+        $client->disableReboot();
+        self::getContainer()->get(EntityManagerInterface::class)->getEventManager()->addEventListener(Events::preFlush, new class($sql) {
+            private bool $done = false;
+
+            public function __construct(private readonly string $sql)
+            {
+            }
+
+            public function preFlush(PreFlushEventArgs $event): void
+            {
+                if (!$this->done) {
+                    $this->done = true;
+                    $event->getObjectManager()->getConnection()->executeStatement($this->sql);
+                }
+            }
+        });
     }
 
     /**
