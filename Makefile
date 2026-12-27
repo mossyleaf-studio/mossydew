@@ -3,6 +3,7 @@ DEPLOY_HOST ?= debian@duprat.cloud
 DEPLOY_DIR ?= /mnt/mossydew
 APK_ALIAS = mossydew
 APK_CN = MossyDew
+CHECKS = cs phpstan deptrac audit crap lint-js test-js
 CHECKS_AFTER = test-timing
 E2E_ENV = -e TEST_TOKEN=1
 E2E_RESET = $(EXEC) php-e2e curl -sf -X POST http://localhost:2019/frankenphp/workers/restart
