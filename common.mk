@@ -19,6 +19,7 @@ CHECKS ?= cs phpstan deptrac audit crap test-js
 CHECKS_AFTER ?=
 MUTATION ?=
 RULES_BEFORE ?=
+RULES_TESTS ?=
 QA_BEFORE ?=
 QA_AFTER ?= :
 QA_ENV ?=
@@ -98,8 +99,14 @@ test-js: ## Vitest (pure JS modules)
 deptrac: ## Check onion layer dependencies
 	$(PHP) vendor/bin/deptrac analyse --no-progress
 
-rules: $(RULES_BEFORE) ## House rules (rules.json holds the exceptions, RULES_BEFORE runs first)
+rules: $(if $(RULES_TESTS),rules-test) $(RULES_BEFORE) ## House rules (rules.json holds the exceptions; the tests of RULES_TESTS and RULES_BEFORE run first)
 	python3 bin/rules.py
+
+ifneq ($(RULES_TESTS),)
+.PHONY: rules-test
+rules-test: ## The app's own tests of its house rules and tooling (RULES_TESTS)
+	python3 -m unittest $(RULES_TESTS)
+endif
 
 cs: ## Coding standard check
 	$(EXEC) php vendor/bin/php-cs-fixer fix --dry-run --diff
