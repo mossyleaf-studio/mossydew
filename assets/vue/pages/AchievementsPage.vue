@@ -18,7 +18,7 @@ const unlockedCount = computed(() => (achievements.value ?? []).filter((achievem
 
 <template>
     <div class="page page--wide">
-        <PageHeader :title="t('achievements.title')" :subtitle="achievements ? t('achievements.progress', { unlocked: unlockedCount, total: achievements.length }) : null" />
+        <PageHeader :title="t('achievements.title')" :subtitle="achievements ? t('achievements.progress', { unlocked: unlockedCount, total: achievements.length }, unlockedCount) : null" />
         <p v-if="player" class="badges__best">{{ t('achievements.bestStreak', player.bestStreak) }}</p>
         <ul v-if="achievements" class="badges">
             <li v-for="achievement in achievements" :key="achievement.id" :class="['badges__item', { 'badges__item--locked': !achievement.unlockedAt }]">

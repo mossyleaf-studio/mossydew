@@ -35,7 +35,7 @@ const freshStart = computed(() => adhdMode.value && player.value?.streak === 0);
         </div>
         <div class="player-progress__links">
             <RouterLink to="/herbarium" class="player-progress__herbarium" data-test="species">
-                <Leaf size="1rem" :stroke-width="1.75" aria-hidden="true" />{{ t('herbarium.collected', { collected: player.speciesCollected, total: player.speciesTotal }) }}
+                <Leaf size="1rem" :stroke-width="1.75" aria-hidden="true" />{{ t('herbarium.collected', { collected: player.speciesCollected, total: player.speciesTotal }, player.speciesCollected) }}
             </RouterLink>
             <span class="player-progress__meta">
                 <RouterLink to="/greenhouse" class="player-progress__dew" data-test="dew">

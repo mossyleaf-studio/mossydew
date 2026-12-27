@@ -20,7 +20,7 @@ const remaining = computed(() => RARITIES.map((rarity) => ({ rarity, count: herb
 
 <template>
     <div class="page page--wide">
-        <PageHeader :title="t('herbarium.title')" :subtitle="herbarium ? t('herbarium.subtitle', { collected: herbarium.specimens.length, total: herbarium.total }) : null" />
+        <PageHeader :title="t('herbarium.title')" :subtitle="herbarium ? t('herbarium.subtitle', { collected: herbarium.specimens.length, total: herbarium.total }, herbarium.specimens.length) : null" />
 
         <p v-if="herbarium && !specimens.length" class="herbarium__empty">{{ t('herbarium.empty') }}</p>
         <ul v-if="specimens.length" class="herbarium">
