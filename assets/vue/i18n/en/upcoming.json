@@ -5,5 +5,7 @@
     "next": "Next week",
     "thisWeek": "This week",
     "unavailable": "Week not available",
+    "failed": "This week could not be loaded",
+    "retry": "Try again",
     "free": "Nothing planned"
 }
