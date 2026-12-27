@@ -61,7 +61,10 @@ final class ImportApiTest extends WebTestCase
         self::assertSame(['imported' => 1, 'skipped' => 0, 'projects' => 0], Json::decode((string) $client->getResponse()->getContent()));
 
         $client->jsonRequest('GET', '/api/tasks/inbox');
-        self::assertSame(['ok'], array_column(Json::decode((string) $client->getResponse()->getContent()), 'title'));
+        $listed = $client->getResponse();
+        $inbox = Json::decode((string) $listed->getContent());
+        self::assertCount(1, $inbox);
+        self::assertSame('ok', Json::string($inbox, 0, 'title'));
     }
 
     public function testABackupOfBlankTitlesImportsNothing(): void
