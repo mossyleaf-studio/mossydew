@@ -42,7 +42,8 @@
         "choose": "Choisir une sauvegarde…",
         "done": "Importées : {imported} · Nouveaux projets : {projects} · Déjà présentes : {skipped}",
         "running": "Import en cours…",
-        "notJson": "Ce fichier n’est pas une sauvegarde Super Productivity."
+        "notJson": "Ce fichier n’est pas une sauvegarde Super Productivity.",
+        "tooLarge": "C’est trop volumineux : la limite est de {limit} Mio."
     },
     "api": {
         "title": "Accès à l’API",

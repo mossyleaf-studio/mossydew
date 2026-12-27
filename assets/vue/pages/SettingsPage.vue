@@ -31,6 +31,7 @@ const { enabled: sound, drip } = useSound();
 const { state: installState, install } = useInstall();
 const backupInput = ref(null);
 const importing = ref(false);
+const IMPORT_LIMIT_MIB = 16;
 
 async function importBackup(event) {
     const [file] = event.target.files;
@@ -40,7 +41,12 @@ async function importBackup(event) {
     try {
         const parsed = JSON.parse(await file.text());
         const { task, project, boards } = parsed.data ?? parsed;
-        const report = await api.post('/api/imports/super-productivity', { task, project, boards });
+        const backup = { task, project, boards };
+        if (new Blob([JSON.stringify(backup)]).size > IMPORT_LIMIT_MIB * 1024 * 1024) {
+            toast.error(t('settings.import.tooLarge', { limit: IMPORT_LIMIT_MIB }));
+            return;
+        }
+        const report = await api.post('/api/imports/super-productivity', backup);
         toast.success(t('settings.import.done', report));
     } catch (error) {
         toast.error(error instanceof SyntaxError ? t('settings.import.notJson') : error.message);
@@ -155,7 +161,7 @@ function signOut() {
             <p class="settings__intro">{{ t('settings.import.intro') }}</p>
             <div>
                 <input ref="backupInput" type="file" accept="application/json,.json" hidden @change="importBackup">
-                <BaseButton variant="secondary" :disabled="importing" @click="backupInput.click()">{{ t(importing ? 'settings.import.running' : 'settings.import.choose') }}</BaseButton>
+                <BaseButton variant="secondary" :loading="importing" @click="backupInput.click()">{{ t(importing ? 'settings.import.running' : 'settings.import.choose') }}</BaseButton>
             </div>
         </PageSection>
         <PageSection :title="t('settings.api.title')">

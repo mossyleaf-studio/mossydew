@@ -42,7 +42,8 @@
         "choose": "Choose a backup file…",
         "done": "Imported: {imported} · New projects: {projects} · Already there: {skipped}",
         "running": "Import in progress…",
-        "notJson": "This file is not a Super Productivity backup."
+        "notJson": "This file is not a Super Productivity backup.",
+        "tooLarge": "This is too large to send: the limit is {limit} MiB."
     },
     "api": {
         "title": "API access",
