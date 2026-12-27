@@ -9,6 +9,7 @@ use App\Domain\Mystery\ClueKind;
 use App\Domain\Mystery\Deduction;
 use App\Domain\Mystery\Furniture;
 use App\Domain\Mystery\Gender;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -70,6 +71,7 @@ final class DeductionTest extends TestCase
         self::assertSame(9, $placed[2] ?? null);
     }
 
+    #[Group('timing')]
     public function testOnlyPlacesPeopleWhereEverySolutionPutsThem(): void
     {
         $manor = FloorplanTest::manor();

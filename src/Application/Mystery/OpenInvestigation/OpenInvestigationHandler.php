@@ -8,7 +8,7 @@ use App\Application\AtomicChange;
 use App\Application\Identity\CurrentUser;
 use App\Application\Mystery\ShowInvestigation\InvestigationView;
 use App\Application\Transaction;
-use App\Domain\Mystery\CaseGenerator;
+use App\Domain\Mystery\CaseSource;
 use App\Domain\Mystery\Exception\CaseStillOpen;
 use App\Domain\Mystery\Investigation;
 use App\Domain\Mystery\InvestigationRepository;
@@ -19,7 +19,7 @@ final readonly class OpenInvestigationHandler
     public function __construct(
         private CurrentUser $currentUser,
         private InvestigationRepository $investigations,
-        private CaseGenerator $generator,
+        private CaseSource $cases,
         private AtomicChange $atomicChange,
         private Transaction $transaction,
         private ClockInterface $clock,
@@ -33,7 +33,7 @@ final readonly class OpenInvestigationHandler
             if (null !== $this->investigations->openLockedOf($user)) {
                 throw new CaseStillOpen();
             }
-            $investigation = Investigation::open($user, $this->generator->generate(), $this->clock->now(), gift: !$this->investigations->receivedGift($user));
+            $investigation = Investigation::open($user, $this->cases->generate(), $this->clock->now(), gift: !$this->investigations->receivedGift($user));
             $this->investigations->add($investigation);
             $this->transaction->commit();
 
