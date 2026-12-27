@@ -41,9 +41,12 @@ final class SuperProductivityBackupTest extends TestCase
 
     public function testRefusesMoreOpenTasksThanTheLimit(): void
     {
-        $this->expectExceptionObject(new TooManyImportedTasks(5000));
-
-        SuperProductivityBackup::read(SuperProductivityBackups::large(5001));
+        try {
+            SuperProductivityBackup::read(SuperProductivityBackups::large(5001));
+            self::fail('The backup was accepted.');
+        } catch (TooManyImportedTasks $refused) {
+            self::assertSame(['limit' => 5000], $refused->parameters());
+        }
     }
 
     public function testABlankTextCountsAsMissing(): void
