@@ -39,11 +39,12 @@ describe('project rules', { timeout: 60000 }, () => {
         expect(await messagesFor(typed(code), page, expected)).toHaveLength(1);
     });
 
-    it.each([typedModule, page])('parses TypeScript in %s and refuses an unused variable', async (file) => {
-        const code = (source) => (file === page ? typed(source) : source);
-
-        expect(await lint(code('export const twice = (value: number): number => value * 2;\n'), file)).toEqual([]);
-        expect((await lint(code('const unused: number = 1;\n'), file)).map((message) => message.ruleId)).toEqual(['@typescript-eslint/no-unused-vars']);
+    it.each([
+        [typedModule, 'export const twice = (value: number): number => value * 2;\n', 'const unused: number = 1;\n'],
+        [page, typed('defineProps<{ value: number }>();\n'), typed('const unused: number = 1;\n')],
+    ])('parses TypeScript in %s and refuses an unused variable', async (file, correct, unused) => {
+        expect(await lint(correct, file)).toEqual([]);
+        expect((await lint(unused, file)).map((message) => message.ruleId)).toEqual(['@typescript-eslint/no-unused-vars']);
     });
 
     it.each([
