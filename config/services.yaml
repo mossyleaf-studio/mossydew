@@ -38,6 +38,9 @@ when@test:
         App\Tests\Support\FakeErrorTransport:
             autoconfigure: true
 
+        App\Tests\Support\RefuseEmptyMigrations:
+            autoconfigure: true
+
         App\Tests\Support\EndToEndSessionStorageFactory:
             arguments:
                 $mock: '@session.storage.factory.mock_file'

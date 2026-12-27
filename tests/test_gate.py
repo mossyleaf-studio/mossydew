@@ -282,7 +282,7 @@ class GateTest(unittest.TestCase):
 
 
 def load_tests(loader, tests, pattern):
-    tests.addTests(loader.loadTestsFromNames(["tests.test_gate_invariants", "tests.test_verify"]))
+    tests.addTests(loader.loadTestsFromNames(["tests.test_gate_invariants", "tests.test_verify", "tests.test_rules_local"]))
     return tests
 
 
