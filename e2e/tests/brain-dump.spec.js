@@ -1,5 +1,5 @@
 import { expect, test } from './support/test.js';
-import { row, unique } from './support/session.js';
+import { row } from './support/session.js';
 import { MIN_TOUCH_REM, freshAccount, seedTask, touchHeight } from './support/adhd.js';
 import { measureLayout } from './support/measure.js';
 

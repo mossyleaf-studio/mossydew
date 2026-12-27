@@ -1,21 +1,12 @@
 import { ref, watch } from 'vue';
+import { withStorage } from '../device/storage.js';
 
 const KEY = 'mossydew.projectsFolded';
 
-function stored() {
-    try {
-        return window.localStorage.getItem(KEY) === 'on';
-    } catch {
-        return false;
-    }
-}
+const stored = () => withStorage((storage) => storage.getItem(KEY) === 'on', false);
 
 export const projectsFolded = ref(stored());
 
 watch(projectsFolded, (value) => {
-    try {
-        window.localStorage.setItem(KEY, value ? 'on' : 'off');
-    } catch {
-        projectsFolded.value = value;
-    }
+    withStorage((storage) => storage.setItem(KEY, value ? 'on' : 'off'));
 });

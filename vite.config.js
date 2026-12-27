@@ -26,7 +26,7 @@ export default defineConfig({
         },
     },
     test: {
-        include: ['assets/**/*.test.js'],
+        include: ['assets/**/*.test.js', 'eslint.rules.test.js'],
         environment: 'node',
     },
 });

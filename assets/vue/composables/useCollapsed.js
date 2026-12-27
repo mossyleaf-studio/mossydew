@@ -1,24 +1,19 @@
 import { reactive } from 'vue';
+import { withStorage } from '../device/storage.js';
 
 const KEY = 'mossydew.collapsed';
 
 function stored() {
-    try {
-        const ids = JSON.parse(window.localStorage.getItem(KEY) ?? '[]');
+    return withStorage((storage) => {
+        const ids = JSON.parse(storage.getItem(KEY) ?? '[]');
         return Array.isArray(ids) ? ids : [];
-    } catch {
-        return [];
-    }
+    }, []);
 }
 
 const collapsed = reactive(new Set(stored()));
 
 function save() {
-    try {
-        window.localStorage.setItem(KEY, JSON.stringify([...collapsed]));
-    } catch {
-        return;
-    }
+    withStorage((storage) => storage.setItem(KEY, JSON.stringify([...collapsed])));
 }
 
 export function useCollapsed() {

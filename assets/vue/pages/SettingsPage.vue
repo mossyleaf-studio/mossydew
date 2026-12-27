@@ -22,6 +22,7 @@ import { savedTimezone } from '../composables/useTimezone.js';
 import { useToast } from '../composables/useToast.js';
 import { LANGUAGES, currentLanguage } from '../i18n/locale.js';
 import { forgetAccount } from '../device/accountStorage.js';
+import { withStorage } from '../device/storage.js';
 
 const { t } = useI18n();
 const api = useApi();
@@ -106,11 +107,7 @@ function returnFromAdhdIntro(event) {
 }
 
 function signOut() {
-    try {
-        forgetAccount(window.localStorage);
-    } catch {
-        return;
-    }
+    withStorage(forgetAccount);
 }
 </script>
 

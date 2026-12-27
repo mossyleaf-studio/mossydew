@@ -143,11 +143,9 @@ async function sweep(page, from, via, to) {
     const start = await center(from);
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
-    let at = start;
     for (const stop of via) {
         const next = await center(stop);
         await page.mouse.move(next.x, next.y, { steps: 12 });
-        at = next;
     }
     const end = await center(to);
     await page.mouse.move(end.x, end.y, { steps: 12 });

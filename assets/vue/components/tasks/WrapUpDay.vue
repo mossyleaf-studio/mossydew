@@ -5,10 +5,11 @@ const running = ref(false);
 </script>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref as localRef, useId } from 'vue';
+import { computed, nextTick, ref as localRef, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import { useApi } from '../../composables/useApi.js';
+import { useDates } from '../../composables/useDates.js';
 import { settling, useTaskActions } from '../../composables/useTaskActions.js';
 import { timezone } from '../../composables/useTimezone.js';
 import { useToast } from '../../composables/useToast.js';
@@ -26,9 +27,7 @@ const api = useApi();
 const toast = useToast();
 const actions = useTaskActions();
 
-const now = localRef(new Date());
-const tick = window.setInterval(() => { now.value = new Date(); }, 60_000);
-onBeforeUnmount(() => window.clearInterval(tick));
+const { now } = useDates();
 
 const button = localRef(null);
 const hintId = useId();

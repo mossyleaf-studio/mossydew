@@ -1,29 +1,26 @@
 import { ref } from 'vue';
+import { withStorage } from '../device/storage.js';
 import { isStale, parse, resumable, start } from '../focus/timer.js';
 import { useSound } from './useSound.js';
 
 const KEY = 'mossydew.focus';
 
 function read() {
-    try {
+    return withStorage((storage) => {
         const now = Date.now();
-        const stored = parse(window.localStorage.getItem(KEY), now);
+        const stored = parse(storage.getItem(KEY), now);
         return stored && !isStale(stored, now) ? stored : null;
-    } catch {
-        return null;
-    }
+    });
 }
 
 const timer = ref(read());
 
 function save(value) {
     timer.value = value;
-    try {
-        if (value) window.localStorage.setItem(KEY, JSON.stringify(value));
-        else window.localStorage.removeItem(KEY);
-    } catch {
-        return;
-    }
+    withStorage((storage) => {
+        if (value) storage.setItem(KEY, JSON.stringify(value));
+        else storage.removeItem(KEY);
+    });
 }
 
 export function useFocusTimer() {

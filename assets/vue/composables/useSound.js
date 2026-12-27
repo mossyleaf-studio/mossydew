@@ -1,24 +1,15 @@
 import { ref, watch } from 'vue';
+import { withStorage } from '../device/storage.js';
 
 const KEY = 'mossydew.sound';
 
-function stored() {
-    try {
-        return window.localStorage.getItem(KEY) === 'on';
-    } catch {
-        return false;
-    }
-}
+const stored = () => withStorage((storage) => storage.getItem(KEY) === 'on', false);
 
 const enabled = ref(stored());
 let context = null;
 
 watch(enabled, (value) => {
-    try {
-        window.localStorage.setItem(KEY, value ? 'on' : 'off');
-    } catch {
-        enabled.value = value;
-    }
+    withStorage((storage) => storage.setItem(KEY, value ? 'on' : 'off'));
 });
 
 function plip(at, pitch) {
