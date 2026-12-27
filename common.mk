@@ -18,6 +18,7 @@ CI_SERVICES ?= php database oidc
 CHECKS ?= cs phpstan deptrac audit crap test-js
 CHECKS_AFTER ?=
 MUTATION ?=
+BRANCH_CHECKS ?=
 RULES_BEFORE ?=
 MUTATION_BEFORE ?=
 RULES_TESTS ?=
@@ -110,6 +111,22 @@ ifeq ($(shell grep -E '^mutation-changed[[:space:]]*:' $(firstword $(MAKEFILE_LI
 mutation-changed: $(if $(CI)$(COVERED),,crap) $(MUTATION_BEFORE) ## Infection on the lines of src changed since MUTATION_BASE or BASE (origin/main), in FILES only when given, with PHPUNIT_PROCESSES processes (4); CI and COVERED reuse the coverage of the PHPUnit run before it
 	$(CONSOLE) cache:warmup --env=test
 	lines="$$(bin/changed-lines $(or $(MUTATION_BASE),$(BASE),origin/main) $(FILES))" && printf '%s\n' "$$lines" | $(DC) exec -T php bin/mutation-changed $(or $(PHPUNIT_PROCESSES),4)
+endif
+endif
+
+ifneq ($(filter check,$(BRANCH_CHECKS)),)
+ifeq ($(shell grep -E '^check[[:space:]]*:' $(firstword $(MAKEFILE_LIST))),)
+.PHONY: check
+check: ## Only what the branch changed: style, types and related tests (BASE=<commit>, default origin/main; TESTS=<paths> to add tests)
+	python3 bin/check.py --base $(or $(BASE),origin/main) $(TESTS)
+endif
+endif
+
+ifneq ($(filter gate,$(BRANCH_CHECKS)),)
+ifeq ($(shell grep -E '^gate[[:space:]]*:' $(firstword $(MAKEFILE_LIST))),)
+.PHONY: gate
+gate: ## Before the pull request: what its CI will run for what the branch changed, without the steps that passed on the same files (BASE=<commit>, default origin/main)
+	mkdir -p var && lockf -k -t 3600 var/gate.lock python3 bin/gate.py $(or $(BASE),origin/main)
 endif
 endif
 
