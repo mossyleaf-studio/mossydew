@@ -13,6 +13,7 @@ use App\Domain\Identity\Language;
 use App\Domain\Identity\Settings;
 use App\Domain\Identity\Theme;
 use App\Infrastructure\Identity\SettingsSerializer;
+use App\Infrastructure\Identity\ThemeDenormalizer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -53,6 +54,15 @@ final class SettingsSerializerTest extends TestCase
         ];
 
         self::assertEquals(new Settings(adhdMode: true), new SettingsSerializer()->read($stored));
+    }
+
+    public function testTheThemeIsBuiltByItsOwnDenormalizer(): void
+    {
+        $denormalizer = new ThemeDenormalizer();
+
+        self::assertSame([Theme::class => true], $denormalizer->getSupportedTypes(null));
+        self::assertTrue($denormalizer->supportsDenormalization([], Theme::class));
+        self::assertFalse($denormalizer->supportsDenormalization([], Settings::class));
     }
 
     public function testAChangeLeavesTheOtherSettingsAlone(): void
