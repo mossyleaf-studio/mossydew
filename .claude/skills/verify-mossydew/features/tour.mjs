@@ -674,8 +674,9 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await expect(main.getByText(/\d+ of \d+ placed/)).toBeVisible();
         await expect(main.getByText('Floor plan').first()).toBeVisible();
         await expect(main.getByText('North').first()).toBeAttached();
-        await expect(main.getByText('Board rules')).toBeVisible();
-        await expect(page.getByTestId('board-rule').first()).toBeVisible();
+        const { investigation } = await (await page.request.get('/api/mystery')).json();
+        await expect(main.getByRole('heading', { name: 'Board rules' })).toHaveCount(investigation.rules.length ? 1 : 0);
+        await expect(page.getByTestId('board-rule')).toHaveCount(investigation.rules.length);
         await expect(main.getByText(/^Clues/i).first()).toBeAttached();
         await expect(main.getByText(/\d+ of \d+ clues revealed/)).toBeVisible();
         await expect(main.getByText('Accusation', { exact: true }).first()).toBeVisible();
@@ -737,13 +738,23 @@ export default async ({ page, expect, shot, sql, base, session }) => {
     });
     await step('greenhouse-plant-and-unplant', async () => {
         await go('/greenhouse');
-        await page.getByTestId('pot-2').getByRole('button', { name: 'Plant a moss' }).click();
-        const dialog = page.getByRole('dialog', { name: 'Plant a moss in pot 2' });
-        await dialog.locator('[data-test^=plant-]:enabled').first().click();
-        await expect(dialog).toBeHidden();
-        await expect(page.getByTestId('pot-2')).not.toContainText('Empty pot');
-        await page.getByTestId('pot-2').getByRole('button', { name: /^Unplant / }).click();
-        await expect(page.getByTestId('pot-2')).toContainText('Empty pot');
+        const { plantable } = await (await page.request.get('/api/greenhouse')).json();
+        const borrowed = plantable.every((moss) => moss.pot !== null) ? plantable.find((moss) => moss.pot === 1) : null;
+        const unplant = async (pot) => {
+            await page.getByTestId(`pot-${pot}`).getByRole('button', { name: /^Unplant / }).click();
+            await expect(page.getByTestId(`pot-${pot}`)).toContainText('Empty pot');
+        };
+        const plant = async (pot, moss) => {
+            await page.getByTestId(`pot-${pot}`).getByRole('button', { name: 'Plant a moss' }).click();
+            const dialog = page.getByRole('dialog', { name: `Plant a moss in pot ${pot}` });
+            await dialog.locator(moss).first().click();
+            await expect(dialog).toBeHidden();
+            await expect(page.getByTestId(`pot-${pot}`)).not.toContainText('Empty pot');
+        };
+        if (borrowed) await unplant(1);
+        await plant(2, '[data-test^=plant-]:not([aria-disabled="true"])');
+        await unplant(2);
+        if (borrowed) await plant(1, `[data-test="plant-${borrowed.species}"]`);
     });
     await step('today-move-all-to-today', async () => {
         await go('/');
