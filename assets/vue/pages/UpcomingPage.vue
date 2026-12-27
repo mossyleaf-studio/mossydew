@@ -45,8 +45,14 @@ watch(from, (day) => {
     });
 }, { immediate: true });
 
-const atFirstWeek = computed(() => !view.value || addDays(view.value.days[0], -7) < FIRST_DAY);
-const atLastWeek = computed(() => !view.value || addDays(view.value.days[0], 7) > LAST_DAY);
+const isAllowedDay = (day) => /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= FIRST_DAY && day <= LAST_DAY;
+const asked = computed(() => {
+    if (!from.value) return view.value?.today;
+    return isAllowedDay(from.value) ? from.value : view.value?.days[0];
+});
+
+const atFirstWeek = computed(() => !view.value || addDays(asked.value, -7) < FIRST_DAY);
+const atLastWeek = computed(() => !view.value || addDays(asked.value, 7) > LAST_DAY);
 
 function build() {
     if (!view.value) return;
@@ -56,7 +62,7 @@ function build() {
 watch(view, build, { immediate: true });
 
 function shift(days) {
-    const start = addDays(view.value.days[0], days);
+    const start = addDays(asked.value, days);
     router.replace({ query: start === view.value.today ? {} : { from: start } });
 }
 
@@ -110,7 +116,10 @@ function heading(day) {
     <div class="page">
         <PageHeader :title="t('upcoming.title')" :subtitle="t('upcoming.subtitle')">
             <IconButton :icon="ChevronLeft" :label="t('upcoming.previous')" :disabled="atFirstWeek" @click="shift(-7)" />
-            <BaseButton v-if="from && !refusal" variant="ghost" @click="router.replace({ query: {} })">{{ t('upcoming.thisWeek') }}</BaseButton>
+            <span class="upcoming__this-week">
+                <BaseButton variant="ghost" class="upcoming__this-week-room" tabindex="-1" aria-hidden="true">{{ t('upcoming.thisWeek') }}</BaseButton>
+                <BaseButton v-if="from && !refusal" variant="ghost" @click="router.replace({ query: {} })">{{ t('upcoming.thisWeek') }}</BaseButton>
+            </span>
             <IconButton :icon="ChevronRight" :label="t('upcoming.next')" :disabled="atLastWeek" @click="shift(7)" />
         </PageHeader>
         <EmptyState v-if="refusal" :title="t('upcoming.unavailable')" :hint="refusal">
@@ -150,7 +159,9 @@ function heading(day) {
 
 <style scoped>
 :deep(.page-header__text) { flex: 1; min-width: 12rem; }
-:deep(.page-header__actions) { min-width: 13rem; }
+.upcoming__this-week { display: grid; }
+.upcoming__this-week > .button { grid-area: 1 / 1; }
+.upcoming__this-week-room { visibility: hidden; }
 .upcoming { display: flex; flex-direction: column; gap: var(--space-2); }
 .upcoming__day { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: start; gap: var(--space-4); padding: var(--space-3); border-radius: var(--radius); }
 .upcoming__day--today { background: var(--color-accent-soft); box-shadow: inset 0.125rem 0 0 var(--color-accent); }
@@ -165,7 +176,6 @@ function heading(day) {
 
 @media (max-width: 48rem) {
     :deep(.page-header__text) { flex-basis: 100%; }
-    :deep(.page-header__actions) { min-width: 0; }
 }
 
 @media (max-width: 40rem) {
