@@ -359,6 +359,7 @@ final class PublicApiTest extends WebTestCase
     #[TestWith(['<response><operations><op>create</op><title>A</title></operations></response>', 'application/xml'])]
     #[TestWith(['not even JSON', 'application/JSON'])]
     #[TestWith(['<response><operations><op>create</op><title>A</title></operations></response>', 'text/XML'])]
+    #[TestWith(['<response><operations><op>create</op><title>A</title></operations></response>', 'application/x+wbxml'])]
     public function testABatchThatIsNotJsonIsRefusedBeforeItIsDecoded(string $content, string $type): void
     {
         $client = self::signedInClient();
