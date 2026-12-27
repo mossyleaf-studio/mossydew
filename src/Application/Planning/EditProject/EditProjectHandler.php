@@ -8,6 +8,7 @@ use App\Application\Planning\ProjectView;
 use App\Application\Transaction;
 use App\Domain\Planning\Exception\DuplicateProjectName;
 use App\Domain\Planning\ProjectRepository;
+use App\Domain\Shared\PlainText;
 
 final readonly class EditProjectHandler
 {
@@ -22,7 +23,7 @@ final readonly class EditProjectHandler
         $project = $this->projects->get($command->id);
         $homonym = $this->projects->named($command->name);
         if (null !== $homonym && !$homonym->id()->equals($project->id())) {
-            throw new DuplicateProjectName(trim($command->name));
+            throw new DuplicateProjectName(trim(PlainText::of($command->name)));
         }
 
         $project->rename($command->name);

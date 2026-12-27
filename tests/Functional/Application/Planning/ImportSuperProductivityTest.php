@@ -77,6 +77,34 @@ final class ImportSuperProductivityTest extends KernelTestCase
         self::assertCount(2, self::getContainer()->get(ProjectRepository::class)->all());
     }
 
+    public function testControlCharactersNeverCutNorAbortAnImport(): void
+    {
+        $task = static fn (string $title, string $projectId): array => ['title' => $title, 'projectId' => $projectId, 'notes' => "one\0\n\ttwo"];
+        $backup = [
+            'task' => ['entities' => [
+                'cut' => $task("a\0b", 'music'),
+                'twin' => $task('c', 'music-bis'),
+                'blank' => $task("\0\u{0085}", 'music'),
+                'lost' => $task('d', 'nameless'),
+            ]],
+            'project' => ['entities' => [
+                'music' => ['title' => "Mu\0sic"],
+                'music-bis' => ['title' => "Music\u{0001}"],
+                'nameless' => ['title' => "\0 "],
+            ]],
+        ];
+
+        $report = self::getContainer()->get(ImportSuperProductivityHandler::class)(new ImportSuperProductivity(SuperProductivityBackup::read($backup)));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        self::assertEquals(new ImportReport(3, 0, 1), $report);
+        $tasks = self::imported();
+        self::assertSame(['sp:cut', 'sp:lost', 'sp:twin'], array_keys($tasks));
+        self::assertSame(['ab', "one\n\ttwo", 'Music'], [$tasks['sp:cut']->title(), $tasks['sp:cut']->notes(), $tasks['sp:cut']->project()?->name()]);
+        self::assertSame('Music', $tasks['sp:twin']->project()?->name());
+        self::assertNull($tasks['sp:lost']->project());
+    }
+
     private static function import(): ImportReport
     {
         return self::getContainer()->get(ImportSuperProductivityHandler::class)(new ImportSuperProductivity(SuperProductivityBackup::read(SuperProductivityBackups::sample())));

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Identity;
 
 use App\Domain\Identity\Exception\EmptyApiTokenName;
+use App\Domain\Shared\PlainText;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -60,7 +61,7 @@ class ApiToken
 
     public static function validName(string $name): string
     {
-        $name = trim($name);
+        $name = trim(PlainText::of($name));
         if ('' === $name) {
             throw new EmptyApiTokenName();
         }
