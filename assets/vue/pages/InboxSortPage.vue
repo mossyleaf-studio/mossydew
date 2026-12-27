@@ -136,7 +136,7 @@ async function saveEstimate(task, minutes) {
     <div class="page">
         <p class="visually-hidden" role="status" data-test="sort-status">{{ finished || moved }}</p>
         <PageHeader :title="t('inbox.sort.title')" :subtitle="t('inbox.sort.subtitle')">
-            <BaseButton variant="secondary" class="sort__stop" data-test="sort-stop" @click="router.push('/inbox')">{{ t('inbox.sort.stop') }}</BaseButton>
+            <BaseButton variant="secondary" data-test="sort-stop" @click="router.push('/inbox')">{{ t('inbox.sort.stop') }}</BaseButton>
         </PageHeader>
         <template v-if="queue">
             <EmptyState v-if="!queue.length" :title="t('inbox.sort.empty.title')" :hint="t('inbox.sort.empty.hint')">
@@ -207,7 +207,7 @@ async function saveEstimate(task, minutes) {
 </template>
 
 <style scoped>
-.sort__stop.button, .sort__back.button { min-height: 2.75rem; }
+.sort__back.button { min-height: 2.75rem; }
 .sort__end { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-3); }
 .sort__progress { display: flex; flex-direction: column; gap: var(--space-2); max-width: 40rem; color: var(--color-muted); }
 .sort__bar { height: 0.375rem; border-radius: var(--radius-pill); background: var(--color-border); }

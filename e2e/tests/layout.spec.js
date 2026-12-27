@@ -75,6 +75,15 @@ test('nothing is cut off on the pages of an account with long names', async ({ p
     }
 });
 
+test('nothing is cut off on a French project page with a long name', async ({ page }) => {
+    const account = longName('jardinier', 40);
+    await authenticate(page, account, { email: `${account}@mossyleaf.test`, name: 'Moss' });
+    const project = await post(page, '/api/projects', { name: longName('Projet', 60), color: 'moss' });
+    await seedTask(page, 'Arroser la mousse', { projectId: project.id });
+    expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
+    await expectCleanLayout(page, `/projects/${project.id}`);
+});
+
 test('nothing is cut off in the dialogs of a long task and project', async ({ page }) => {
     test.slow();
     await signInLong(page);
