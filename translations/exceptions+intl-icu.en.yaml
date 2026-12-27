@@ -16,6 +16,7 @@ task:
     unreadable_backup: 'This file is not a Super Productivity backup. Export one from Super Productivity’s settings.'
     too_many_imported: 'Up to {limit, number} open tasks in one import. Finish or delete some in Super Productivity, then export again.'
     import_already_running: 'An import is already running. Wait for it to finish, then try again.'
+    batch_already_running: 'A batch is already running. Send this one again once it has finished.'
     already_done: '“{title}” is already done.'
     not_done: '“{title}” is not done yet.'
     not_open: '“{title}” is done: reopen it before moving it in the matrix.'

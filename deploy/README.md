@@ -53,20 +53,25 @@ Users created before mossyleaf accounts keep all their data: the first time they
 
 The app speaks plain HTTP. The proxy must forward `Host` and the `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host` headers, and its IP must match `TRUSTED_PROXIES`; otherwise the app thinks it is served over HTTP and rejects form and API submissions from the HTTPS origin.
 
+A worker reads the whole request body before answering, and there are only 3 of them: the proxy should receive a body in full before passing it on, or a few uploads that never finish stop the app for everyone. nginx does this by default; Caddy needs `request_buffers`. The app also gives up on a body that takes more than 60 seconds to arrive.
+
 Caddy:
 
 ```caddyfile
 mossydew.example.com {
-    reverse_proxy app-server:8080
+    reverse_proxy app-server:8080 {
+        request_buffers 16MiB
+    }
 }
 ```
 
-nginx:
+nginx (its default body limit, 1 MB, would refuse imports and batches that the app accepts):
 
 ```nginx
 server {
     listen 443 ssl;
     server_name mossydew.example.com;
+    client_max_body_size 16m;
 
     location / {
         proxy_pass http://app-server:8080;
@@ -77,6 +82,12 @@ server {
     }
 }
 ```
+
+## Memory
+
+`compose.yaml` caps the app at 2 GiB, swap included (`mem_limit` and `memswap_limit`), and runs 3 PHP workers (`FRANKENPHP_WORKERS`). If the app goes over the limit, only its container is stopped, and `restart: unless-stopped` starts it again; the database is not touched.
+
+These numbers go together: `workers x memory_limit + shared <= limit`. `memory_limit` is 512 MB (`docker/php/app.ini`), and `shared` is what the workers have in common (opcache, APCu, the web server and its request buffers). A worker gives back the memory PHP keeps aside after each request (`ReleaseWorkerMemory`), or an idle worker would hold what its largest request used on top of the next one. Whoever changes one number changes the others. A server that needs other values sets them in its `compose.override.yaml`.
 
 ## Update / rollback
 
@@ -109,7 +120,7 @@ docker compose down -v         # stop and DELETE the database
 
 ## duprat.cloud setup
 
-On `debian@duprat.cloud` the app does not publish a port: `compose.override.yaml` (server only) joins the shared proxy network `web` with the alias `mossydew`, and the `mossydew.mossyleaf.studio` block of the Caddyfile (repo `duprat-cloud`, `proxy/conf/Caddyfile`) proxies to `mossydew:80`. Caddy issues and renews the TLS certificate itself.
+On `debian@duprat.cloud` the app does not publish a port: `compose.override.yaml` (server only) joins the shared proxy network `web` with the alias `mossydew`, and the `mossydew.mossyleaf.studio` block of the Caddyfile (repo `duprat-cloud`, `proxy/conf/Caddyfile`) proxies to `mossydew:80`. Caddy issues and renews the TLS certificate itself. That block needs `request_buffers 16MiB` too (see "Reverse proxy").
 
 ```yaml
 services:

@@ -9,11 +9,10 @@ use App\Infrastructure\Persistence\Doctrine\DoctrineImportSlot;
 use App\Infrastructure\Security\SecurityUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\Json;
+use App\Tests\Support\OpensAnotherConnection;
 use App\Tests\Support\SignsInClient;
 use App\Tests\Support\SuperProductivityBackups;
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\DriverManager;
-use Doctrine\DBAL\Tools\DsnParser;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -21,6 +20,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class ImportApiTest extends WebTestCase
 {
     use FreezesClock;
+    use OpensAnotherConnection;
     use SignsInClient;
 
     private const string URL = '/api/imports/super-productivity';
@@ -191,18 +191,6 @@ final class ImportApiTest extends WebTestCase
         $other->beginTransaction();
         self::assertTrue(self::claim($other, $user));
         $other->rollBack();
-    }
-
-    private static function otherConnection(): Connection
-    {
-        $url = $_SERVER['DATABASE_URL'] ?? null;
-        self::assertIsString($url);
-        $database = self::getContainer()->get(Connection::class)->getDatabase();
-        self::assertIsString($database);
-        $params = (new DsnParser(['postgresql' => 'pdo_pgsql']))->parse($url);
-        $params['dbname'] = $database;
-
-        return DriverManager::getConnection($params);
     }
 
     private static function claim(Connection $connection, User $user): bool

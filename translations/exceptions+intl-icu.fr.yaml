@@ -16,6 +16,7 @@ task:
     unreadable_backup: 'Ce fichier n’est pas une sauvegarde Super Productivity. Exportez-en une depuis les réglages de Super Productivity.'
     too_many_imported: '{limit, number} tâches ouvertes au plus par import. Terminez-en ou supprimez-en dans Super Productivity, puis exportez à nouveau.'
     import_already_running: 'Un import est déjà en cours. Attendez qu’il se termine, puis réessayez.'
+    batch_already_running: 'Un lot est déjà en cours. Renvoyez celui-ci une fois qu’il sera terminé.'
     already_done: '« {title} » est déjà faite.'
     not_done: '« {title} » n’est pas encore faite.'
     not_open: '« {title} » est faite : rouvrez-la avant de la déplacer dans la matrice.'

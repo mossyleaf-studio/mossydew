@@ -2,11 +2,14 @@ services:
   app:
     image: ${IMAGE:-docker.io/injust/mossydew}:${TAG:-latest}
     restart: unless-stopped
+    mem_limit: 2g
+    memswap_limit: 2g
     depends_on:
       database:
         condition: service_healthy
     env_file: .env
     environment:
+      FRANKENPHP_WORKERS: 3
       DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@database:5432/${POSTGRES_DB:-app}?serverVersion=18&charset=utf8
       SYMFONY_TRUSTED_PROXIES: ${TRUSTED_PROXIES:-private_ranges}
       SYMFONY_TRUSTED_HEADERS: x-forwarded-for,x-forwarded-host,x-forwarded-proto,x-forwarded-port

@@ -3,6 +3,12 @@
 
 	{$CADDY_GLOBAL_OPTIONS}
 
+	servers {
+		timeouts {
+			read_body 60s
+		}
+	}
+
 	frankenphp {
 		{$FRANKENPHP_CONFIG}
 	}
@@ -18,6 +24,7 @@
 	php_server {
 		worker {
 			file ./public/index.php
+			num {$FRANKENPHP_WORKERS:3}
 		}
 	}
 }
