@@ -286,5 +286,11 @@ def load_tests(loader, tests, pattern):
     return tests
 
 
+def load_tests(loader, tests, pattern):
+    sys.path.insert(0, str(Path(__file__).parent))
+    tests.addTests(loader.loadTestsFromName("test_rules_local"))
+    return tests
+
+
 if __name__ == "__main__":
     unittest.main()

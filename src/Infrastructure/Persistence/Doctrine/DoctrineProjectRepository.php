@@ -46,7 +46,7 @@ final readonly class DoctrineProjectRepository implements ProjectRepository
 
     public function all(): array
     {
-        return $this->scope->findBy(Project::class, orderBy: ['position' => 'ASC', 'name' => 'ASC']);
+        return $this->scope->findBy(Project::class, orderBy: ['position' => 'ASC', 'name' => 'ASC', 'id' => 'ASC']);
     }
 
     public function nextPosition(): int

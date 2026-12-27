@@ -22,6 +22,6 @@ final readonly class DoctrineUnlockedAchievementRepository implements UnlockedAc
 
     public function of(User $owner): array
     {
-        return $this->entityManager->getRepository(UnlockedAchievement::class)->findBy(['owner' => $owner], ['unlockedAt' => 'ASC']);
+        return $this->entityManager->getRepository(UnlockedAchievement::class)->findBy(['owner' => $owner], ['unlockedAt' => 'ASC', 'id' => 'ASC']);
     }
 }

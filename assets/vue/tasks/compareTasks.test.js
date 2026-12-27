@@ -41,6 +41,10 @@ describe('compareTasks', () => {
         expect(sortTasks(tasks).map((t) => t.id)).toEqual(['old', 'new']);
     });
 
+    it('then by id when only the id differs', () => {
+        expect(sortTasks([task({ id: 'b' }), task({ id: 'a' })]).map((t) => t.id)).toEqual(['a', 'b']);
+    });
+
     it('is a consistent comparator', () => {
         const a = task({ id: 'a', quadrant: 'do_first' });
         const b = task({ id: 'b' });

@@ -4,6 +4,9 @@ import re
 ROUTE = re.compile(r"#\[Route\((.*?)\)\]\s*\n", re.S)
 METHODS = re.compile(r"methods:\s*(\[[^\]]*\]|['\"]\w+['\"])")
 USED = re.compile(r"^use App\\(Application\\[\w\\]+)", re.M)
+FUNCTION = re.compile(r"\bfunction\b")
+ORDERING = re.compile(r"->(orderBy|addOrderBy|findBy|findOneBy)\(|(#)\[(?:ORM\\)?OrderBy\(")
+ARGUMENT_TOKEN = re.compile(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|[\[({]|[\])}]|,|[^'\"\[\](){},]+")
 
 
 def answers_get(text):
@@ -48,4 +51,72 @@ def rule_get_route_writes(root, files, config):
             yield path, 1, "%s writes and this GET route reaches it: a GET writes nothing, so make the route a POST, PUT, PATCH or DELETE or move the write out" % writer
 
 
+def arguments(text, start):
+    found, current, depth = [], "", 0
+    for token in ARGUMENT_TOKEN.finditer(text, start):
+        word = token.group()
+        if word in ")]}" and not depth:
+            break
+        depth += 1 if word in "[({" else -1 if word in "])}" else 0
+        if word == "," and not depth:
+            found.append(current.strip())
+            current = ""
+        else:
+            current += word
+    return [argument for argument in found + [current.strip()] if argument]
+
+
+def order_argument(call, given, scoped):
+    named = [argument.split(":", 1)[1].strip() for argument in given if argument.startswith("orderBy:")]
+    if named:
+        return named[0]
+    position = 2 if scoped else 1
+    takes_order = not (scoped and call == "findOneBy") and len(given) > position
+    return given[position] if takes_order else None
+
+
+def last_key(order, signature):
+    if order.startswith("$") and re.search(re.escape(order) + r"\b", signature):
+        return "id"
+    if order.startswith("["):
+        keys = re.findall(r"['\"]([\w.]+)['\"]\s*=>", order)
+        return keys[-1] if keys else None if order.strip("[] \n") == "" else order
+    literal = re.fullmatch(r"['\"](?:\w+\.)?(\w+)['\"]", order)
+    return literal.group(1) if literal else order
+
+
+def orderings(block):
+    signature = block.split("{", 1)[0]
+    chain = None
+    for call in ORDERING.finditer(block):
+        name, given = call.group(1), arguments(block, call.end())
+        if name in ("findBy", "findOneBy"):
+            scoped = bool(given) and (given[0].endswith("::class") or block[: call.start()].endswith("->scope"))
+            order = order_argument(name, given, scoped)
+            if order:
+                yield call.start(), last_key(order, signature)
+            continue
+        if name != "addOrderBy" and chain:
+            yield chain
+            chain = None
+        key = last_key(given[0], signature) if given else None
+        if call.group(2):
+            yield call.start(), key
+        else:
+            chain = call.start(), key
+    if chain:
+        yield chain
+
+
+def rule_unique_order(path, text, config):
+    if not path.startswith("src/") or not path.endswith(".php"):
+        return
+    starts = [0] + [match.start() for match in FUNCTION.finditer(text)] + [len(text)]
+    for start, end in zip(starts, starts[1:]):
+        for offset, key in orderings(text[start:end]):
+            if key not in (None, "id"):
+                yield text.count("\n", 0, start + offset) + 1, "this ordering ends on %s, so tied rows come back in any order: add the id as its last key" % key
+
+
+PER_FILE = {"unique-order": rule_unique_order}
 PER_REPO = {"get-route-writes": rule_get_route_writes}

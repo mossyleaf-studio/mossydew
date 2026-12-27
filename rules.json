@@ -136,6 +136,18 @@
             }
         }
     ],
+    "allow": {
+        "unique-order": [
+            "src/Domain/Gamification/Greenhouse/Greenhouse.php",
+            "src/Infrastructure/Persistence/Doctrine/DoctrineTaskTombstoneRepository.php"
+        ]
+    },
+    "allowReasons": {
+        "unique-order": {
+            "src/Domain/Gamification/Greenhouse/Greenhouse.php": "pots are ordered by number, unique per greenhouse",
+            "src/Infrastructure/Persistence/Doctrine/DoctrineTaskTombstoneRepository.php": "tombstones end on taskId, their identifier"
+        }
+    },
     "ci": {
         "crap": [
             "assets/vue/herbarium/*",
