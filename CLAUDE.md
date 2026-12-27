@@ -37,7 +37,7 @@ make gate            # before the pull request: the checks its CI runs for what 
 make qa              # every check and e2e at the same time, whatever changed
 ```
 
-Shared make targets (`common.mk`, `android.mk`), CI and the deptrac/PHPUnit configs are synced from `~/Sites/mossyleaf-studio/toolchain`: change them there and run its `./sync`, never edit the copies here.
+Shared make targets (`common.mk`, `android.mk`), CI and the PHPUnit config are synced from `~/Sites/mossyleaf-studio/toolchain`: change them there and run its `./sync`, never edit the copies here. `deptrac.yaml` belongs to MossyDew: `.toolchain-own` lists it so that `./sync` leaves it alone, edit it here.
 
 ## Backend architecture (Onion) — `src/`
 
@@ -48,7 +48,18 @@ Shared make targets (`common.mk`, `android.mk`), CI and the deptrac/PHPUnit conf
 | `Infrastructure/` | Doctrine repositories and read ports, security adapters (mossyleaf accounts OIDC client), console | Domain, Application |
 | `Presentation/` | `Api/` JSON controllers + payload DTOs, `Web/` Twig shells and auth pages | Application, Domain |
 
-Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
+Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`. `make deptrac` enforces both rules below; a new context folder must be declared in `deptrac.yaml`.
+
+- **Allowed Domain dependencies** (each context also uses `Shared`, which uses no context): Identity none; Planning, Social, Mystery: Identity; Gamification: Identity, Planning.
+- **Application dependencies**: a context's Application may use its own Domain, `Domain\Shared`, the files directly in `src/Application/` (`Transaction`, `AtomicChange`, which use only `Domain\Shared`), and nothing else, except the edges below (frozen at today's: remove one when the code stops needing it, never add one).
+
+| Application of | also uses the Application of | also uses the Domain of |
+|---|---|---|
+| Identity | none | Gamification |
+| Planning | Gamification, Identity, Mystery, Social | Gamification, Identity, Social |
+| Gamification | Identity, Planning | Identity, Planning |
+| Social | Gamification, Identity, Planning | Gamification, Identity |
+| Mystery | Gamification, Identity | Identity, Planning |
 
 - Doctrine mapping = attributes on Domain entities. Dates without time (`plannedOn`, `dueOn`, streak days) are `date_immutable` built through `Domain\Shared\Day` — never `new \DateTimeImmutable()` for a day.
 - **"Today" depends on the user's time zone** (`User::today($now)`, `Application\Planning\Today`): never compare days with the server clock directly.
