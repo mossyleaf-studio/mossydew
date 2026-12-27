@@ -163,10 +163,13 @@ test('an upgrade confirmed after the same one was bought elsewhere spends nothin
     await refreshed;
     await expect(page.getByTestId('dew-balance')).toHaveText('160');
     await expect(confirm).toHaveAccessibleName('Upgrade the Glasshouse to level 2?');
+    expect((await page.request.post('/api/greenhouse/facilities/misters/upgrade', { data: { level: 1 } })).ok()).toBeTruthy();
 
     await confirm.getByRole('button', { name: 'Upgrade for 80 dew' }).press('Enter');
 
     await expect(page.getByTestId('toast').getByText('Your greenhouse changed, so nothing was spent.')).toBeVisible();
-    await expect(railDew(page)).toHaveText('160');
-    await expect(glasshouse.getByRole('button', { name: 'Upgrade the Glasshouse to level 3' })).toBeFocused();
+    await expect(railDew(page)).toHaveText('60');
+    await expect(page.getByTestId('dew-balance')).toHaveText('60');
+    await expect(page.getByTestId('facility-misters')).toContainText('1 / 10');
+    await expect(glasshouse.locator('.facilities__name')).toBeFocused();
 });
