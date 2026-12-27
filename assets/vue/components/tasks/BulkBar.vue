@@ -3,7 +3,7 @@ import { CalendarDays, Check, FolderInput, Grid2x2, Trash2, X } from '../../icon
 import {
     DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger,
 } from 'reka-ui';
-import { useTemplateRef, watch } from 'vue';
+import { computed, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
@@ -15,7 +15,7 @@ import { useSelection } from '../../composables/useSelection.js';
 import { settling, useTaskActions } from '../../composables/useTaskActions.js';
 import { useTaskDrag } from '../../composables/useTaskDrag.js';
 import { useToast } from '../../composables/useToast.js';
-import { runEach, stillThere, subtasksFirst } from '../../tasks/bulk.js';
+import { runEach, stillThere, subtasksDeletedToo, subtasksFirst } from '../../tasks/bulk.js';
 import { pendingDeletes } from '../../tasks/pendingDeletes.js';
 import { QUADRANTS } from '../../tasks/quadrants.js';
 
@@ -83,6 +83,8 @@ async function sendDeletes(tasks) {
     toast.error(t('tasks.bulk.partial', { done: tasks.length - kept.length, failed: kept.length, error }));
 }
 
+const alsoDeleted = computed(() => subtasksDeletedToo(selection.tasks.value));
+
 function leaveDialog(event) {
     if (selection.count.value) return;
     event.preventDefault();
@@ -137,7 +139,7 @@ function remove() {
                         </DropdownMenuContent>
                     </DropdownMenuPortal>
                 </DropdownMenuRoot>
-                <ConfirmButton :icon="Trash2" :label="t('tasks.bulk.delete')" :message="t('tasks.bulk.deleteMessage', { count: selection.count.value }, selection.count.value)" @confirm="remove" @close-auto-focus="leaveDialog" />
+                <ConfirmButton :icon="Trash2" :label="t('tasks.bulk.delete')" :title="t('tasks.bulk.deleteTitle', { count: selection.count.value }, selection.count.value)" :consequence="alsoDeleted ? t('tasks.subtasks.deletedToo', { count: alsoDeleted }, alsoDeleted) : undefined" :message="t('tasks.bulk.deleteMessage')" :confirm-label="t('tasks.bulk.deleteConfirm', { count: selection.count.value }, selection.count.value)" @confirm="remove" @close-auto-focus="leaveDialog" />
                 <button type="button" class="bulk-bar__clear" :aria-label="t('tasks.bulk.clear')" @click="selection.clear()"><X size="1.125rem" aria-hidden="true" /></button>
             </template>
         </div>

@@ -215,10 +215,17 @@ class GateTest(unittest.TestCase):
         for path in (
             "e2e/playwright.config.js", "e2e/package.json", "e2e/package-lock.json", "e2e/tests/support/unused.js",
             "tests/Support/EndToEndSignInController.php", "tests/Support/FakeAccounts.php", "fixtures/Story/a.php", ".env.test",
-            "Makefile", "compose.yaml", "docker/a", "bin/gate.py",
+            "compose.yaml", "docker/a",
         ):
             self.assertEqual(["e2e"], self.e2e(path, "e2e/tests/a.spec.js"), path)
         self.assertEqual(["e2e"], self.e2e())
+
+    def test_the_tools_leave_the_browser_and_the_invariants_to_ci(self):
+        self.tree()
+        for path in ("rules.json", ".toolchain-own", "Makefile", "common.mk", "bin/rules.py", ".github/workflows/pr.yml"):
+            self.assertCountEqual(["rules", *PHP, TIMING, "audit-php", "audit-js", "test-js"], self.names(path), path)
+            self.assertEqual(self.specs("a"), self.e2e(path, "e2e/tests/a.spec.js"), path)
+            self.assertIn("invariants", self.names(path, "src/a.php"), path)
 
     def test_other_files_and_deleted_specs_start_no_browser(self):
         self.tree()
@@ -249,7 +256,8 @@ class GateTest(unittest.TestCase):
             return gate.browser_report(planned, [] if passed else planned, list(changed), {})
 
         self.assertEqual("e2e runs tests/a.spec.js tests/layout.spec.js (CI runs the rest)", report("assets/a.js", "e2e/tests/a.spec.js"))
-        self.assertEqual("e2e runs all the browser specs", report("Makefile"))
+        self.assertEqual("e2e runs all the browser specs", report("compose.yaml"))
+        self.assertIn("CI runs them", report("Makefile"))
         self.assertIn("CI runs them", report("src/a.php"))
         self.assertIsNone(report("docs/a.md"))
         self.assertIsNone(report("e2e/tests/a.spec.js", passed=True))
@@ -287,7 +295,8 @@ class GateTest(unittest.TestCase):
             "src/Domain/Planning/Task.php": ["rules", *PHP, TIMING, "e2e", "invariants"],
             "fixtures/Story.php": ["rules", *PHP, TIMING, "e2e", "invariants"],
             "composer.lock": ["rules", "audit-php", *PHP, TIMING, "test-js", "e2e", "invariants"],
-            "Makefile": ["rules", "audit-php", "audit-js", *PHP, TIMING, "test-js", "e2e", "invariants"],
+            "Makefile": ["rules", "audit-php", "audit-js", *PHP, TIMING, "test-js"],
+            "compose.yaml": ["rules", "audit-php", "audit-js", *PHP, TIMING, "test-js", "e2e", "invariants"],
         }.items():
             self.assertCountEqual(again, self.left(before, {**before, path: "2"}), path)
         self.assertEqual([], self.left(before, before))

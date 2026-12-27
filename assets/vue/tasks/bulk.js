@@ -12,6 +12,11 @@ export function subtasksFirst(tasks) {
     return [...tasks].sort((a, b) => Number(!a.parentId) - Number(!b.parentId));
 }
 
+export function subtasksDeletedToo(tasks) {
+    const selected = new Set(tasks.map((task) => task.id));
+    return tasks.reduce((count, task) => count + task.subtaskCount - (selected.has(task.parentId) ? 1 : 0), 0);
+}
+
 export async function runEach(tasks, action) {
     const passed = [];
     const errors = [];

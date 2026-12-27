@@ -7,7 +7,7 @@ Each level crossed (150 XP) adds a random moss to the herbarium. Mosses grow in 
 - `greenhouse` title `Greenhouse`, subtitle `Glasshouse level N · N pots · N dew yield per task`, four tiles: `Dew`, `Yield` (`N / task`, `Potted mosses: N`), `Pots` (`1 / 2`), `Watering` (`× 2`).
 - `pots` table `No. | Moss | Rarity | Yield | Planted`: `Plant a moss`, `Change`, `Unplant <name>`, locked row `Opens at glasshouse level N`.
 - `plant-dialog` `Plant a moss in pot N` lists the mosses owned (`in pot N` for those planted); `No moss to plant yet` with `Open the herbarium` when none.
-- `facilities` Glasshouse (more pots), Misters (+10% yield per level), Rain barrel (watering multiplier): level `1 / 11`, `Now → next`, cost, `Upgrade` with confirm `This spends N dew. Levels never drop`, `N dew short`, `Max level`.
+- `facilities` Glasshouse (more pots), Misters (+10% yield per level), Rain barrel (watering multiplier): level `1 / 11`, `Now → next`, cost, `Upgrade` with confirm `Upgrade the <facility> to level N?`, `N dew spent · <what the level brings>`, `Levels never drop, so this cannot be undone.`, button `Upgrade for N dew`, `N dew short`, `Max level`.
 - `expedition` `Field trip`: cost formula, `Set out`, `N mosses left to find`; the dialog `Back from the field` with the new moss.
 - `dew-sources` `Where dew comes from`: per quadrant base, greenhouse bonus, total, with the formula.
 - `herbarium` title `Herbarium`: moss cards (photo, `No. N`, rarity Common to Very rare, name, note, `Collected <date>`, `Photo: <attribution>`), `N mosses left to find` with empty slots, `Your herbarium is empty for now...`, the rarity note.
