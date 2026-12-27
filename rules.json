@@ -1,4 +1,13 @@
 {
+    "gate": {
+        "image": "mossydew-dev",
+        "invariants": {
+            "command": "exec lockf -k -t 1800 ${TMPDIR:-/tmp}/ticket-verify-mossydew.lock .claude/skills/verify-mossydew-invariants/run",
+            "folders": ["src/*", "config/*", "migrations/*", ".claude/skills/verify-mossydew-invariants/*"]
+        },
+        "frontSpecs": ["e2e/tests/layout.spec.js"],
+        "everySpecNeeds": ["fixtures/*", ".env.test", "tests/Support/EndToEnd*.php", "tests/Support/FakeAccounts.php"]
+    },
     "roots": [
         "assets",
         "templates",

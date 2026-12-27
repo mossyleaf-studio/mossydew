@@ -28,7 +28,7 @@ SUITE = re.compile(
 HEX = re.compile(r"(^\s*[\w-]+\(|:\s)[^;{}]*(?<!url\()#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?=[\s;,)]|$)")
 BUILD_FILES = ("Makefile", "common.mk", "android.mk")
 SYNCED = BUILD_FILES + (
-    "cliff.toml", "eslint.base.js", "vitest.setup.js", "bin/ci_plan.py", "bin/crap", "bin/rules.py", "bin/mutation", "bin/mutation-changed", "bin/changed-lines", "bin/mutation-phpstan/phpstan.neon", "infection.changed.json5",
+    "cliff.toml", "eslint.base.js", "vitest.setup.js", "bin/ci_plan.py", "bin/crap", "bin/rules.py", "bin/mutation", "bin/mutation-changed", "bin/changed-lines", "bin/gate.py", "bin/check.py", "bin/mutation-phpstan/phpstan.neon", "infection.changed.json5",
     "e2e/tests/support/layout.js", "e2e/tests/support/measure.js",
     "e2e/tests/support/focus.js", "e2e/tests/support/focus-watch.js", "deptrac.yaml", "phpunit.dist.xml",
     ".github/workflows/pr.yml", ".github/workflows/main.yml", ".github/workflows/release.yml", ".github/workflows/audit.yml",
