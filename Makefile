@@ -5,6 +5,8 @@ APK_ALIAS = mossydew
 APK_CN = MossyDew
 CHECKS = cs phpstan deptrac audit crap lint-js test-js
 CHECKS_AFTER = test-timing
+MUTATION = mutation-changed
+MUTATION_BEFORE = db-test-lanes
 E2E_ENV = -e TEST_TOKEN=1
 E2E_RESET = $(EXEC) php-e2e curl -sf -X POST http://localhost:2019/frankenphp/workers/restart
 E2E_LANES ?= 4
