@@ -1,6 +1,6 @@
 import { expect, test } from './support/test.js';
 import { parisDay, seedStep, seedTask, switchAdhdOn } from './support/adhd.js';
-import { row, signIn, signInFast } from './support/session.js';
+import { authenticate, DEMO, row, signInFast } from './support/session.js';
 import { expectCleanLayout, expectCleanWidths } from './support/layout.js';
 
 const PAGES = ['/', '/upcoming', '/all', '/inbox', '/inbox/sort', '/matrix', '/done', '/projects', '/herbarium', '/greenhouse', '/mysteries', '/achievements', '/friends', '/stats', '/settings', '/credits'];
@@ -14,11 +14,11 @@ async function post(page, url, data = {}) {
 
 async function longAccount(page) {
     const friend = longName('friend', 40);
-    await signInFast(page, friend, { email: `${friend}@mossyleaf.test`, name: longName('Friend', 60) });
+    await authenticate(page, friend, { email: `${friend}@mossyleaf.test`, name: longName('Friend', 60) });
     const { token } = await post(page, '/api/friends/invites');
     const account = longName('gardener', 40);
     await page.context().clearCookies();
-    await signInFast(page, account, { email: `${account}@mossyleaf.test`, name: longName('Gardener', 60) });
+    await authenticate(page, account, { email: `${account}@mossyleaf.test`, name: longName('Gardener', 60) });
     await post(page, `/api/friends/invites/${token}/accept`);
     const { friends } = await (await page.request.get('/api/friends')).json();
     await post(page, '/api/goals', { title: longName('Goal', 80), target: 1000, endsOn: parisDay(30), friendIds: friends.map(({ id }) => id) });
@@ -44,10 +44,28 @@ async function signInLong(page) {
 
 for (const path of PAGES) {
     test(`nothing is cut off on ${path}`, async ({ page }) => {
-        await signIn(page);
+        await authenticate(page, DEMO.account);
         await expectCleanLayout(page, path);
     });
 }
+
+test('a cut element that only shows once the data arrives still fails the check', async ({ page }) => {
+    await authenticate(page, DEMO.account);
+    await page.route('**/late-words', async (route) => {
+        await page.locator('h1').first().waitFor();
+        await page.evaluate(() => new Promise((done) => {
+            let frames = 120;
+            const next = () => (frames-- ? requestAnimationFrame(next) : done());
+            next();
+        }));
+        await route.fulfill({ body: 'late words that do not fit' });
+    });
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', async () => {
+        const words = await (await fetch('/late-words')).text();
+        document.body.insertAdjacentHTML('afterbegin', `<div style="width: 2rem; overflow: hidden; white-space: nowrap">${words}</div>`);
+    }));
+    await expect(expectCleanLayout(page, '/credits', [])).rejects.toThrow('late words');
+});
 
 test('nothing is cut off on the pages of an account with long names', async ({ page }) => {
     test.slow();

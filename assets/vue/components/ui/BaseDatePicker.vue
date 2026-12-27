@@ -30,7 +30,7 @@ const date = computed({
             <button v-if="model" type="button" class="date-field__clear" :aria-label="t('ui.date.clear')" @click="model = null"><X size="0.875rem" aria-hidden="true" /></button>
             <DatePickerTrigger class="date-field__trigger" :aria-label="t('ui.date.open')"><CalendarDays size="1rem" aria-hidden="true" /></DatePickerTrigger>
         </DatePickerField>
-        <DatePickerContent class="popover date-field__content" :side-offset="4" align="start">
+        <DatePickerContent class="popover popover--bounded date-field__content" :side-offset="4" :collision-padding="8" prioritize-position align="start" @focusin="$event.target.matches(':focus-visible') && $event.target.scrollIntoView({ block: 'nearest' })">
             <DatePickerCalendar v-slot="{ weekDays, grid }">
                 <DatePickerHeader class="calendar__header">
                     <DatePickerPrev class="calendar__nav" :aria-label="t('ui.date.previousMonth')"><ChevronLeft size="1rem" aria-hidden="true" /></DatePickerPrev>

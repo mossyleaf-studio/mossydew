@@ -51,7 +51,7 @@ const SHORTCUTS = [
             <CalendarDays size="1.125rem" aria-hidden="true" />
         </PopoverTrigger>
         <PopoverPortal>
-            <PopoverContent class="popover plan-menu" :side-offset="4" align="end">
+            <PopoverContent class="popover popover--bounded plan-menu" :side-offset="4" :collision-padding="8" prioritize-position align="end" @focusin="$event.target.matches(':focus-visible') && $event.target.scrollIntoView({ block: 'nearest' })">
                 <p class="popover__label">{{ t('tasks.plan.title') }}</p>
                 <button v-for="shortcut in SHORTCUTS" :key="shortcut.when" type="button" class="popover__item plan-menu__item" @click="choose(shortcut.when)">
                     {{ t(`tasks.plan.${shortcut.when}`) }}<kbd class="popover__hint">{{ shortcut.key }}</kbd>

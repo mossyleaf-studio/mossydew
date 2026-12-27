@@ -1,5 +1,6 @@
 import { expect, test } from './support/test.js';
-import { row, signIn, unique } from './support/session.js';
+import { row, signIn, unique, written } from './support/session.js';
+import { addStep, freshAccount, newTask, seedTask } from './support/adhd.js';
 
 test('a task sorted into Water moves above every other quadrant in today', async ({ page }) => {
     await signIn(page);
@@ -56,41 +57,35 @@ test('the matrix filters by project and plans tasks from its rows', async ({ pag
 });
 
 test('sorting a parent asks whether its subtasks move along', async ({ page }) => {
-    await signIn(page);
+    await freshAccount(page);
     await page.goto('/inbox');
     const parent = unique('Fox drawing');
     const sketch = unique('Sketch');
-    await page.getByLabel('New task').fill(parent);
-    await page.getByLabel('New task').press('Enter');
-    await row(page, parent).getByRole('button', { name: `More actions for “${parent}”` }).click();
-    await page.getByRole('menuitem', { name: 'Add a subtask' }).click();
-    await page.getByLabel('New subtask').fill(sketch);
-    await page.getByLabel('New subtask').press('Enter');
-    await page.getByLabel('New subtask').press('Escape');
+    await newTask(page, parent);
+    await addStep(page, parent, sketch);
     const question = page.getByRole('dialog', { name: 'Move the subtasks too?' });
 
     await row(page, parent).getByRole('button', { name: `More actions for “${parent}”` }).click();
     await page.getByRole('menuitemradio', { name: /Water/ }).click();
+    let sorted = written(page, '/classify');
     await question.getByRole('button', { name: 'Leave them' }).click();
+    await sorted;
     await expect(row(page, parent)).toHaveClass(/task-row--do_first/);
     await expect(row(page, sketch)).toHaveClass(/task-row--unsorted/);
 
     await row(page, parent).getByRole('button', { name: `More actions for “${parent}”` }).click();
     await page.getByRole('menuitemradio', { name: /Plant/ }).click();
+    sorted = written(page, '/classify');
     await question.getByRole('button', { name: 'Move them too' }).click();
+    await sorted;
     await expect(row(page, parent)).toHaveClass(/task-row--schedule/);
     await expect(row(page, sketch)).toHaveClass(/task-row--schedule/);
 });
 
 test('a crowded unsorted tray keeps every card whole and fits a phone', async ({ page }) => {
-    await signIn(page);
-    await page.goto('/inbox');
+    await freshAccount(page);
     const titles = Array.from({ length: 16 }, (_, index) => unique(`Repot the cushion moss on the north windowsill before the frost, batch ${index}`));
-    for (const title of titles) {
-        await page.getByLabel('New task').fill(title);
-        await page.getByLabel('New task').press('Enter');
-        await expect(row(page, title)).toBeVisible();
-    }
+    for (const title of titles) await seedTask(page, title);
 
     await page.locator('.shell__rail').getByRole('link', { name: 'Tasks', exact: true }).click();
     const tray = page.locator('.matrix__tasks--tray');
