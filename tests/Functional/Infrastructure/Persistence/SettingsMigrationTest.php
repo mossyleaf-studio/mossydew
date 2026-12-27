@@ -6,9 +6,9 @@ namespace App\Tests\Functional\Infrastructure\Persistence;
 
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\RunsMigrations;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-final class SettingsMigrationTest extends KernelTestCase
+final class SettingsMigrationTest extends WebTestCase
 {
     use ActsAsUser;
     use RunsMigrations;
