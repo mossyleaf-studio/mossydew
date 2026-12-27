@@ -49,10 +49,12 @@
         "deadline": "Échéance",
         "matrix": "Quadrant de la matrice",
         "delete": "Supprimer la tâche",
-        "deleteMessage": "« {title} » sera supprimée. L’XP déjà gagnée est conservée.",
+        "deleteMessage": "La tâche est supprimée définitivement ; l’XP déjà gagnée est conservée.",
         "repeat": "Répéter",
         "save": "Enregistrer les modifications",
-        "deleteShort": "Supprimer"
+        "deleteShort": "Supprimer",
+        "deleteTitle": "Supprimer « {title} »",
+        "noMoreRepeats": "plus de répétition"
     },
     "repeat": {
         "never": "Jamais",
@@ -95,7 +97,8 @@
             "many": "{count} de ces tâches ont des sous-tâches en cours. Les déplacer aussi, ou les laisser où elles sont ?",
             "all": "Les déplacer aussi",
             "only": "Les laisser"
-        }
+        },
+        "deletedToo": "{count} sous-tâche supprimée aussi | {count} sous-tâches supprimées aussi"
     },
     "adhd": {
         "completed": "Terminée : « {title} »",
@@ -109,12 +112,14 @@
         "complete": "Terminer",
         "move": "Déplacer",
         "delete": "Supprimer les tâches sélectionnées",
-        "deleteMessage": "Cette tâche sera supprimée. L’XP déjà gagnée est conservée. | Ces {count} tâches seront supprimées. L’XP déjà gagnée est conservée.",
+        "deleteMessage": "L’XP déjà gagnée est conservée, et vous pourrez annuler pendant quelques secondes.",
         "clear": "Tout désélectionner",
         "done": "Appliqué à 1 tâche. | Appliqué à {count} tâches.",
         "partial": "Appliqué à {done}, échec pour {failed} : {error}",
         "refused": "Non terminée.",
-        "deleted": "1 tâche supprimée. | {count} tâches supprimées."
+        "deleted": "1 tâche supprimée. | {count} tâches supprimées.",
+        "deleteTitle": "Supprimer {count} tâche | Supprimer {count} tâches",
+        "deleteConfirm": "Supprimer la tâche | Supprimer {count} tâches"
     },
     "estimate": {
         "label": "Durée",

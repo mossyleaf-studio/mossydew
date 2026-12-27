@@ -1,7 +1,6 @@
 {
     "confirm": {
-        "message": "Cette action est définitive.",
-        "action": "Supprimer"
+        "title": "{action} ?"
     },
     "date": {
         "open": "Ouvrir le calendrier",

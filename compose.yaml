@@ -66,6 +66,8 @@ services:
       APP_ENV: test
       APP_DEBUG: 0
       E2E_NATIVE_SESSIONS: 1
+      E2E_ROLLBACK: 1
+      FRANKENPHP_LOOP_MAX: 0
       ACCOUNTS_URL: http://oidc:8080/mossyleaf
       OIDC_CLIENT_SECRET: e2e
       OIDC_AUTHORIZE_URL: http://oidc:8080/mossyleaf/authorize

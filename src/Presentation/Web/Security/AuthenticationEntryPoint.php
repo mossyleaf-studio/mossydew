@@ -23,7 +23,7 @@ final readonly class AuthenticationEntryPoint implements AuthenticationEntryPoin
 
     public function start(Request $request, ?AuthenticationException $authException = null): Response
     {
-        if (str_starts_with($request->getPathInfo(), '/api/')) {
+        if ('no-cors' === $request->headers->get('Sec-Fetch-Mode') || str_starts_with($request->getPathInfo(), '/api/')) {
             return new ProblemResponse($this->translator->trans('problem.signed_out.title'), Response::HTTP_UNAUTHORIZED, $this->translator->trans('problem.signed_out.detail'));
         }
 

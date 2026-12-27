@@ -54,30 +54,35 @@
         "then": "then",
         "max": "Max level",
         "upgrade": "Upgrade",
-        "confirm": "This spends {cost}. Levels never drop, so it cannot be undone.",
+        "confirm": "Levels never drop, so this cannot be undone.",
         "short": "{n} dew short",
         "glasshouse": {
             "name": "Glasshouse",
             "description": "One more pot per level, so more mosses feed the yield",
             "effect": "{n} pot | {n} pots",
             "upgradeTo": "Upgrade the Glasshouse to level {level}",
-            "upgraded": "Glasshouse raised to level {level}."
+            "upgraded": "Glasshouse raised to level {level}.",
+            "brings": "1 more pot"
         },
         "misters": {
             "name": "Misters",
             "description": "+10% yield per level, which grows every task’s bonus",
             "effect": "+{n}% yield",
             "upgradeTo": "Upgrade the Misters to level {level}",
-            "upgraded": "Misters raised to level {level}."
+            "upgraded": "Misters raised to level {level}.",
+            "brings": "yield raised to +{n}%"
         },
         "rain_barrel": {
             "name": "Rain barrel",
             "description": "Raises the watering multiplier by 1 per level: bigger bonus on Plant tasks, half of it on Water tasks",
             "effect": "watering × {n}",
             "upgradeTo": "Upgrade the Rain barrel to level {level}",
-            "upgraded": "Rain barrel raised to level {level}."
+            "upgraded": "Rain barrel raised to level {level}.",
+            "brings": "watering raised to × {n}"
         },
-        "hint": "Upgrades are instant and permanent. The glasshouse adds pots, the misters raise the yield, the rain barrel raises the watering multiplier."
+        "hint": "Upgrades are instant and permanent. The glasshouse adds pots, the misters raise the yield, the rain barrel raises the watering multiplier.",
+        "spent": "{amount} spent",
+        "upgradeFor": "Upgrade for {amount}"
     },
     "expedition": {
         "section": "Expedition",

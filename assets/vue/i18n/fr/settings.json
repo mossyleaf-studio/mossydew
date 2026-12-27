@@ -59,8 +59,10 @@
         "neverUsed": "Jamais utilisé",
         "revoke": "Révoquer",
         "revokeTitle": "Révoquer le jeton de {name}",
-        "revokeMessage": "{name} ne pourra plus accéder à vos tâches.",
-        "revoked": "{name} est révoqué."
+        "revokeMessage": "Le jeton cesse de fonctionner définitivement ; vos tâches et projets ne changent pas.",
+        "revoked": "{name} est révoqué.",
+        "revokeConsequence": "{name} ne pourra plus accéder à vos tâches et projets",
+        "revokeConfirm": "Révoquer le jeton"
     },
     "app": {
         "title": "Application",

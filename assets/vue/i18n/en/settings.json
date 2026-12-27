@@ -59,8 +59,10 @@
         "neverUsed": "Never used",
         "revoke": "Revoke",
         "revokeTitle": "Revoke the token of {name}",
-        "revokeMessage": "{name} can no longer reach your tasks.",
-        "revoked": "{name} is revoked."
+        "revokeMessage": "The token stops working for good; your tasks and projects stay as they are.",
+        "revoked": "{name} is revoked.",
+        "revokeConsequence": "{name} can no longer reach your tasks and projects",
+        "revokeConfirm": "Revoke token"
     },
     "app": {
         "title": "App",

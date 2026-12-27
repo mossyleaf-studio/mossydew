@@ -9,8 +9,8 @@
     "streak": "{days}-day streak",
     "species": "{count} species",
     "remove": "Remove {name} from your friends",
-    "removeMessage": "You will no longer see each other’s progress. To become friends again, send a new invitation link.",
-    "removeConfirm": "Remove",
+    "removeMessage": "Nothing else is deleted, and a new invitation link can bring them back.",
+    "removeConfirm": "Remove friend",
     "removed": "{name} is no longer in your friends.",
     "copied": "Link copied.",
     "invite": {
@@ -43,9 +43,13 @@
         "ended": "Ended {date} without reaching it",
         "reached": "Reached {date}",
         "leave": "Leave “{title}”",
-        "leaveMessage": "Your tasks stop counting for this goal. The others keep going without you.",
-        "leaveConfirm": "Leave",
+        "leaveMessage": "The goal stays with the others, and you cannot come back to it.",
+        "leaveConfirm": "Leave the goal",
         "left": "You left “{title}”.",
-        "reachedToast": "Shared goal reached: “{title}”! Everyone gets a new moss and dew."
-    }
+        "reachedToast": "Shared goal reached: “{title}”! Everyone gets a new moss and dew.",
+        "leaveAlone": "Nobody else is in it, so it cannot be brought back.",
+        "stopsCounting": "Your next tasks no longer count for it",
+        "deleted": "The goal is deleted"
+    },
+    "removeConsequence": "You no longer see each other’s progress"
 }

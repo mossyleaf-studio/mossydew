@@ -19,8 +19,9 @@ const { t } = useI18n();
 defineProps({
     label: { type: String, required: true },
     title: { type: String, default: undefined },
-    confirmLabel: { type: String, default: undefined },
-    message: { type: String, default: undefined },
+    confirmLabel: { type: String, required: true },
+    consequence: { type: String, default: undefined },
+    message: { type: String, required: true },
     icon: { type: [Object, Function], default: null },
     shortLabel: { type: String, default: undefined },
     variant: { type: String, default: 'ghost' },
@@ -43,12 +44,15 @@ const open = ref(false);
     <AlertDialogRoot v-model:open="open">
         <AlertDialogPortal>
             <AlertDialogOverlay class="modal">
-                <AlertDialogContent class="modal__panel" @close-auto-focus="emit('closeAutoFocus', $event)">
-                    <AlertDialogTitle class="modal__title">{{ title ?? label }}</AlertDialogTitle>
-                    <AlertDialogDescription class="confirm-dialog__message">{{ message ?? t('ui.confirm.message') }}</AlertDialogDescription>
-                    <div class="actions-row">
+                <AlertDialogContent class="modal__panel modal__panel--ask" @close-auto-focus="emit('closeAutoFocus', $event)">
+                    <AlertDialogTitle class="modal__title">{{ t('ui.confirm.title', { action: title ?? label }) }}</AlertDialogTitle>
+                    <AlertDialogDescription as="div" class="modal__text">
+                        <p v-if="consequence" class="modal__consequence">{{ consequence }}</p>
+                        <p class="modal__question">{{ message }}</p>
+                    </AlertDialogDescription>
+                    <div class="actions-row modal__answers">
                         <AlertDialogCancel as-child><BaseButton variant="ghost">{{ t('common.cancel') }}</BaseButton></AlertDialogCancel>
-                        <AlertDialogAction as-child><BaseButton :variant="confirmVariant" @click="emit('confirm')">{{ confirmLabel ?? t('ui.confirm.action') }}</BaseButton></AlertDialogAction>
+                        <AlertDialogAction as-child><BaseButton :variant="confirmVariant" @click="emit('confirm')">{{ confirmLabel }}</BaseButton></AlertDialogAction>
                     </div>
                 </AlertDialogContent>
             </AlertDialogOverlay>
@@ -57,7 +61,6 @@ const open = ref(false);
 </template>
 
 <style>
-.confirm-dialog__message { margin: 0; color: var(--color-muted); }
 .confirm-dialog__short { display: none; }
 
 @media (max-width: 48rem) {
