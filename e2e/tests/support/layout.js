@@ -27,14 +27,14 @@ const drawn = async () => {
     await new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted)));
 };
 
-async function openDrawn(page, path) {
+export async function openDrawn(page, path, ready = page.locator('h1').first()) {
     const loading = new Set();
     const started = (request) => ['fetch', 'xhr'].includes(request.resourceType()) && loading.add(request);
     const ended = (request) => loading.delete(request);
     page.on('request', started).on('requestfinished', ended).on('requestfailed', ended);
     await page.goto(path);
     await expect(page).toHaveURL((url) => url.pathname === path);
-    await page.locator('h1').first().waitFor();
+    await ready.waitFor();
     do await page.evaluate(drawn); while (loading.size > 0);
     page.off('request', started).off('requestfinished', ended).off('requestfailed', ended);
 }

@@ -321,6 +321,8 @@ test('a first and another deadline close the calendar, and the date can still be
     await expect(editor.getByRole('spinbutton').first()).toHaveText('20');
     await editor.getByRole('button', { name: 'Clear the date' }).click();
     await expect(editor.getByRole('button', { name: 'Clear the date' })).toHaveCount(0);
+    await expect(editor.getByRole('spinbutton').first()).toBeFocused();
+    await expect(page.locator('.date-field__content')).toBeHidden();
     await chooseDay(page, editor, day(15), 'click');
     await editor.getByRole('button', { name: 'Save changes' }).click();
     await expect(editor).toBeHidden();
