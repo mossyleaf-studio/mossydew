@@ -60,7 +60,7 @@ async function revoke(token) {
                 <span class="api-tokens__name">{{ token.name }}</span>
                 <span class="api-tokens__since">{{ t('settings.api.since', { moment: dates.date(token.createdAt) }) }}</span>
                 <span class="api-tokens__used">{{ token.lastUsedAt ? t('settings.api.lastUsed', { moment: dates.dateTime(token.lastUsedAt) }) : t('settings.api.neverUsed') }}</span>
-                <ConfirmButton :label="t('settings.api.revoke')" :title="t('settings.api.revokeTitle', { name: token.name })" :message="t('settings.api.revokeMessage', { name: token.name })" :confirm-label="t('settings.api.revoke')" variant="secondary" @confirm="revoke(token)" />
+                <ConfirmButton :label="t('settings.api.revoke')" :title="t('settings.api.revokeTitle', { name: token.name })" :consequence="t('settings.api.revokeConsequence', { name: token.name })" :message="t('settings.api.revokeMessage')" :confirm-label="t('settings.api.revokeConfirm')" variant="secondary" @confirm="revoke(token)" />
             </li>
         </ul>
         <div v-if="created" class="api-tokens__secret">

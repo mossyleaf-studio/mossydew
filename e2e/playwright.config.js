@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
     testDir: './tests',
     timeout: 60000,
+    fullyParallel: true,
     workers:Number(process.env.E2E_LANES ?? 1),
     reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
     use: {

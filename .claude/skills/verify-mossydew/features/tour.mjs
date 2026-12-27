@@ -238,7 +238,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await row(title).getByRole('button', { name: /More actions for/ }).click();
         await page.getByRole('menuitem', { name: 'Edit' }).click();
         await page.getByRole('button', { name: 'Delete task' }).click();
-        await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Delete task' }).click();
         await expect(page.getByTestId('toast').filter({ hasText: 'deleted' })).toBeVisible();
     });
 
@@ -305,7 +305,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await expect(dialog.getByLabel('Name')).toHaveValue('Health');
         await dialog.getByRole('button', { name: 'Cancel' }).click();
         await main.getByRole('button', { name: 'Delete project' }).click();
-        await expect(page.getByRole('alertdialog')).toContainText('Its tasks move to the inbox');
+        await expect(page.getByRole('alertdialog')).toContainText('its completed tasks stay in Done');
         await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
     });
     await step('project-empty-state', async () => {
@@ -366,7 +366,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await main.getByRole('button', { name: 'Add a token' }).click();
         await expect(main.locator('.api-tokens__secret code')).toHaveText(/^mdp_/);
         await main.getByRole('button', { name: 'Revoke the token of Tour app' }).click();
-        await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke token' }).click();
         await expect(main.locator('.api-tokens__item')).toHaveCount(0);
     });
     await step('credits-page', async () => {
@@ -654,10 +654,10 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await expect(main.getByText(/0 of 5 tasks/)).toBeVisible();
         await shot('tour-friends-goal');
         await main.getByRole('button', { name: 'Leave “Tour goal”' }).click();
-        await page.getByRole('alertdialog').getByRole('button', { name: 'Leave' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Leave the goal' }).click();
         await expect(main.getByText('Tour goal')).toHaveCount(0);
         await main.getByRole('button', { name: 'Remove Fern from your friends' }).click();
-        await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Remove friend' }).click();
         await expect(main.getByText('No friends yet')).toBeVisible();
     });
     await step('mysteries-case', async () => {

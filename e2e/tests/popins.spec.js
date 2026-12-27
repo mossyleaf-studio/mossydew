@@ -53,6 +53,7 @@ for (const [route, leave] of Object.entries(ROUTES)) {
         await leave(page, editor);
         await expect(question(page)).toContainText(`What you typed in “${title}” will be lost.`);
         await expect(question(page).getByRole('button', { name: 'Keep editing' })).toBeFocused();
+        await expect(question(page).getByRole('button', { name: 'Keep editing' })).toHaveClass(/button--ghost/);
         await question(page).getByRole('button', { name: 'Keep editing' }).click();
         await expect(editor.getByLabel('Title')).toHaveValue('Not saved yet');
 
@@ -156,4 +157,26 @@ test('the brain dump keeps its draft without asking', async ({ page }) => {
     await expect(question(page)).toHaveCount(0);
     await open.click();
     await expect(dialog.getByLabel('Your thoughts')).toHaveValue('Half a thought');
+});
+
+test('deleting a task says which subtasks go and that it stops repeating', async ({ page }) => {
+    await freshAccount(page);
+    const id = await seedTask(page, 'Water', { plan: 'today' });
+    const response = await page.request.patch(`/api/tasks/${id}`, { data: { title: 'Water', notes: null, projectId: null, dueOn: null, recurrence: { interval: 1, unit: 'week' } } });
+    expect(response.ok()).toBeTruthy();
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Water', exact: true }).click();
+    const editor = page.getByRole('dialog', { name: 'Edit task' });
+    const confirmation = page.getByRole('alertdialog', { name: 'Delete “Water”?' });
+
+    await editor.getByRole('button', { name: 'Delete task' }).click();
+    await expect(confirmation.locator('.modal__consequence')).toHaveText('No more repeats');
+    await expect(confirmation.locator('.modal__question')).toHaveText('The task is removed for good; XP already earned is kept.');
+    await confirmation.getByRole('button', { name: 'Cancel' }).click();
+
+    await editor.getByLabel('New subtask').fill('Fill the can');
+    await editor.getByLabel('New subtask').press('Enter');
+    await expect(editor.locator('.subtasks__item')).toHaveCount(1);
+    await editor.getByRole('button', { name: 'Delete task' }).click();
+    await expect(confirmation.locator('.modal__consequence')).toHaveText('1 subtask deleted too · no more repeats');
 });

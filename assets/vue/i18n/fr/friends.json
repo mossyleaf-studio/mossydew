@@ -9,8 +9,8 @@
     "streak": "Série de {days} jour | Série de {days} jours",
     "species": "{count} espèce | {count} espèces",
     "remove": "Retirer {name} de vos amis",
-    "removeMessage": "Vous ne verrez plus la progression l’un de l’autre. Pour redevenir amis, envoyez un nouveau lien d’invitation.",
-    "removeConfirm": "Retirer",
+    "removeMessage": "Rien d’autre n’est supprimé, et un nouveau lien d’invitation permet de redevenir amis.",
+    "removeConfirm": "Retirer de vos amis",
     "removed": "{name} ne fait plus partie de vos amis.",
     "copied": "Lien copié.",
     "invite": {
@@ -43,9 +43,13 @@
         "ended": "Terminé le {date} sans être atteint",
         "reached": "Atteint le {date}",
         "leave": "Quitter « {title} »",
-        "leaveMessage": "Vos tâches ne comptent plus pour cet objectif. Les autres continuent sans vous.",
-        "leaveConfirm": "Quitter",
+        "leaveMessage": "L’objectif reste aux autres, et vous ne pourrez pas y revenir.",
+        "leaveConfirm": "Quitter l’objectif",
         "left": "Vous avez quitté « {title} ».",
-        "reachedToast": "Objectif commun atteint : « {title} » ! Tout le monde reçoit une nouvelle mousse et de la rosée."
-    }
+        "reachedToast": "Objectif commun atteint : « {title} » ! Tout le monde reçoit une nouvelle mousse et de la rosée.",
+        "leaveAlone": "Il n’y a plus personne d’autre : impossible de le récupérer.",
+        "stopsCounting": "Vos prochaines tâches ne compteront plus",
+        "deleted": "L’objectif est supprimé"
+    },
+    "removeConsequence": "Vous ne verrez plus la progression l’un de l’autre"
 }

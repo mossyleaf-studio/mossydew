@@ -26,6 +26,8 @@ watch(() => props.task.id, (id) => {
     api.load(`/api/tasks/${id}/subtasks`, subtasks).catch((error) => toast.error(error.message));
 }, { immediate: true });
 
+defineExpose({ subtasks });
+
 function toggle(subtask) {
     return subtask.done ? actions.reopen(subtask) : actions.complete(subtask);
 }

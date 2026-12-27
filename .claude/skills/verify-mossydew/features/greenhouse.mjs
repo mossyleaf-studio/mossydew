@@ -21,7 +21,7 @@ export default async ({ page, expect, shot, sql }) => {
 
     const gained = dew();
     await page.getByTestId('facility-glasshouse').getByRole('button', { name: 'Upgrade the Glasshouse to level 2' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Upgrade', exact: true }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Upgrade for 80 dew', exact: true }).click();
     await expect(page.getByTestId('facility-glasshouse')).toContainText('2 / 11');
     await expect(page.getByTestId('pot-3')).toContainText('Empty pot');
     await expect(page.getByTestId('dew-balance')).toHaveText(String(gained - 80));
