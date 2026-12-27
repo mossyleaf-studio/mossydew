@@ -319,6 +319,7 @@ function onKeydown(event) {
 .task-row__due--overdue { color: var(--color-danger); font-weight: 600; }
 .task-row__repeat, .task-row__parent, .task-row__estimate { display: inline-flex; align-items: center; gap: var(--space-1); }
 .task-row__parent { min-width: 0; overflow-wrap: anywhere; }
+.task-row__meta :deep(svg) { flex-shrink: 0; }
 .task-row__notes { color: var(--color-subtle); }
 .task-row__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; flex-shrink: 0; max-width: 100%; margin-left: auto; }
 .task-row__actions--reserved { visibility: hidden; }
@@ -353,7 +354,7 @@ button.task-row__folder { cursor: pointer; }
 button.task-row__folder:hover { background: var(--color-hover); }
 .task-row__folder:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .task-row__folder--open { border-color: var(--color-accent); background: var(--color-accent-soft); }
-.task-row__folder :deep(svg) { flex-shrink: 0; color: var(--color-muted); }
+.task-row__folder :deep(svg) { color: var(--color-muted); }
 .task-row__folder-chevron { transition: transform var(--transition); }
 .task-row__folder--open .task-row__folder-chevron { transform: rotate(90deg); }
 

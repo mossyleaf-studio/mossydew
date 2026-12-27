@@ -51,6 +51,10 @@ export function rowFaults({ adhd, label = 9 }) {
             const box = part.getBoundingClientRect();
             if (box.width < label * rem && box.height > parseFloat(getComputedStyle(part).lineHeight) * 1.5) say(`a label is squeezed to ${Math.round(box.width)}px`);
         }
+        for (const icon of row.querySelectorAll('.task-row__meta svg')) {
+            const box = icon.getBoundingClientRect();
+            if (box.width < box.height - 0.5) say(`an icon of ${icon.closest('span, button, p').getAttribute('class')} is ${Math.round(box.width)}x${Math.round(box.height)}`);
+        }
         for (const part of row.querySelectorAll('.task-row__title, .task-row__project-name, .task-row__parent')) {
             for (const node of [...part.childNodes].filter((child) => child.nodeType === Node.TEXT_NODE)) {
                 for (const word of node.data.matchAll(/[^\s-]+/g)) {
