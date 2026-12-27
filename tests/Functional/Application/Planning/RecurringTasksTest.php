@@ -70,6 +70,18 @@ final class RecurringTasksTest extends KernelTestCase
         yield 'month end clamped' => ['2026-10-31', null, new Recurrence(1, RecurrenceUnit::Month), '2026-11-30', null];
     }
 
+    public function testCompletingAtTheLastAcceptedDayPaysAndEndsTheSeries(): void
+    {
+        $task = self::repeat(self::createTask('Water the ferns', planDate: '2099-12-31'), new Recurrence(1, RecurrenceUnit::Day));
+
+        $completion = self::completeTask($task);
+
+        self::assertTrue($completion->task->done);
+        self::assertNull($completion->task->recurrence);
+        self::assertNotNull($completion->reward);
+        self::assertSame([], self::open());
+    }
+
     public function testTodayIsTheUsersDay(): void
     {
         self::freezeAt('2026-10-06 22:30 UTC');
@@ -148,6 +160,20 @@ final class RecurringTasksTest extends KernelTestCase
         self::completeTask(self::createTask('Vet', PlanShortcut::Today));
 
         self::assertSame([], self::open());
+    }
+
+    public function testAMonthlySeriesKeepsItsDayAcrossSavesAndUnchangedEdits(): void
+    {
+        self::freezeAt('2027-01-31 08:00 UTC');
+        self::completeTask(self::repeat(self::createTask('Rent', planDate: '2027-01-31'), new Recurrence(1, RecurrenceUnit::Month)));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $february = self::repeat(self::single(self::open()), new Recurrence(1, RecurrenceUnit::Month), 'Saved again');
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::freezeAt('2027-02-28 08:00 UTC');
+
+        self::completeTask($february);
+
+        self::assertSame('2027-03-31', self::single(self::open())->plannedOn);
     }
 
     private static function repeat(TaskView $task, Recurrence $recurrence, ?string $notes = null): TaskView

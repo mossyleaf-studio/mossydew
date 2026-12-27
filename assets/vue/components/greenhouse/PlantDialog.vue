@@ -6,6 +6,7 @@ import BaseModal from '../ui/BaseModal.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import RarityMark from '../herbarium/RarityMark.vue';
 import { speciesOf } from '../../herbarium/catalog.js';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
 
 const props = defineProps({
     pot: { type: Number, default: null },
@@ -30,7 +31,8 @@ const mosses = computed(() => props.plantable.map((moss) => ({ ...moss, photo: s
                 <button
                     type="button"
                     :class="['plant-dialog__moss', `rarity--${moss.rarity}`]"
-                    :disabled="busy || moss.pot !== null"
+                    :aria-disabled="busy || moss.pot !== null || undefined"
+                    @click.capture="ignoreWhenUnavailable"
                     :data-test="`plant-${moss.species}`"
                     @click="emit('choose', moss.species)"
                 >
@@ -65,8 +67,8 @@ const mosses = computed(() => props.plantable.map((moss) => ({ ...moss, photo: s
     cursor: pointer;
     transition: border-color var(--transition), background var(--transition);
 }
-.plant-dialog__moss:hover:not(:disabled) { border-color: var(--color-accent); background: var(--color-accent-soft); }
-.plant-dialog__moss:disabled { cursor: default; opacity: 0.55; }
+.plant-dialog__moss:hover:not([aria-disabled="true"]) { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.plant-dialog__moss[aria-disabled="true"] { cursor: default; opacity: 0.55; }
 .plant-dialog__photo { width: 3rem; height: 3rem; border-radius: var(--radius-sm); object-fit: cover; background: var(--color-accent-soft); }
 .plant-dialog__text { display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; min-width: 0; }
 .plant-dialog__name { max-width: 100%; overflow: hidden; color: var(--color-ink); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }

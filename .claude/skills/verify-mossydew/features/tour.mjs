@@ -86,8 +86,6 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await expect(page).toHaveURL(`${base}/`);
     });
     await step('shell-guarded-routes', async () => {
-        await go('/inbox/sort');
-        await expect(page).toHaveURL(`${base}/inbox`);
         await go('/focus/01J00000000000000000000000');
         await expect(page).toHaveURL(`${base}/`);
     });
@@ -106,6 +104,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await expect(page.getByLabel('New task')).toBeVisible();
         await expect(main.getByText('Planned for earlier days')).toBeVisible();
         await expect(main.getByRole('button', { name: 'Move all to today' })).toBeVisible();
+        await expect(main.getByRole('button', { name: 'Wrap up the day' })).toBeVisible();
         await expect(main.getByText(/^Done today/)).toBeVisible();
     });
     await step('today-key-n-focuses-composer', async () => {
@@ -121,6 +120,32 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await page.getByLabel('New task').fill(title);
         await page.getByLabel('New task').press('Enter');
         await expect(row(title)).toBeVisible();
+    });
+    await step('inbox-sort-without-adhd', async () => {
+        await go('/inbox');
+        await main.getByRole('button', { name: 'Sort one at a time' }).click();
+        await expect(page).toHaveURL(`${base}/inbox/sort`);
+        await heading('Sort the inbox');
+        await expect(page.getByTestId('sort-progress')).toBeVisible();
+        await expect(page.getByText('How long will it take?')).toHaveCount(0);
+        await page.getByRole('button', { name: /^Someday/ }).click();
+        await page.getByRole('button', { name: /^(Stop here|Back to the inbox)$/ }).first().click();
+        await expect(page).toHaveURL(`${base}/inbox`);
+    });
+
+    await step('brain-dump-without-adhd', async () => {
+        await go('/');
+        await main.getByRole('button', { name: 'Brain dump' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Brain dump' });
+        await dialog.getByLabel('Your thoughts').fill('Oil the gate\nRing the bank');
+        await dialog.getByRole('button', { name: 'Save 2 thoughts' }).click();
+        await dialog.getByRole('button', { name: 'Sort them now' }).click();
+        await expect(page).toHaveURL(`${base}/inbox/sort`);
+        for (const progress of ['1 of 2', '2 of 2']) {
+            await expect(page.getByTestId('sort-progress')).toHaveText(progress);
+            await page.getByRole('button', { name: /^Someday/ }).click();
+        }
+        await expect(page.getByText('All sorted', { exact: true })).toBeVisible();
     });
 
     await step('task-row-parts', async () => {
@@ -162,7 +187,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         const dialog = page.getByRole('dialog', { name: 'Edit task' });
         for (const label of ['Title', 'Notes', 'Project', 'Deadline', 'Repeat', 'Subtasks', 'Matrix quadrant']) await expect(dialog.getByText(label, { exact: true }).first()).toBeVisible();
         await expect(dialog.getByRole('button', { name: 'Delete task' })).toBeVisible();
-        await expect(dialog.getByRole('button', { name: 'Save' })).toBeVisible();
+        await expect(dialog.getByRole('button', { name: 'Save changes' })).toBeVisible();
         await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();
     });
     await step('task-keys-edit-and-subtask', async () => {
@@ -190,6 +215,16 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         for (const name of ['Complete', 'Plan', 'Matrix', 'Move', 'Deselect all', 'Delete the selected tasks']) await expect(bar.getByRole('button', { name })).toBeVisible();
         await page.keyboard.press('Escape');
         await expect(bar).toBeHidden();
+    });
+    await step('task-select-button', async () => {
+        await go('/');
+        const toggle = main.locator('.page-header').getByRole('button', { name: /^(Select|Cancel)$/ });
+        await toggle.click();
+        await main.getByRole('checkbox', { name: 'Select “Water the ferns”' }).click();
+        await expect(page.locator('.bulk-bar').getByText(/1 selected/)).toBeVisible();
+        await toggle.click();
+        await expect(page.locator('.bulk-bar')).toBeHidden();
+        await expect(main.getByRole('checkbox', { name: 'Select “Water the ferns”' })).toHaveCount(0);
     });
     await step('task-drag-handle-present', async () => {
         await go('/');
@@ -287,7 +322,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await go('/settings');
         await heading('Settings');
         await expect(main.getByText('demo@mossydew.local')).toBeVisible();
-        for (const label of ['Time zone', 'Language', 'Dewdrop sound when a task is done', 'Moss Mysteries', 'ADHD mode', 'Appearance', 'Import from Super Productivity', 'Injust Release', 'App', 'Account']) await expect(main.getByText(label, { exact: true }).first()).toBeVisible();
+        for (const label of ['Time zone', 'Language', 'Dewdrop sound when a task is done', 'Moss Mysteries', 'ADHD mode', 'Appearance', 'Import from Super Productivity', 'API access', 'App', 'Account']) await expect(main.getByText(label, { exact: true }).first()).toBeVisible();
         await expect(main.getByRole('link', { name: 'Manage my mossyleaf account' })).toBeVisible();
         await expect(main.getByRole('button', { name: 'Sign out' })).toBeVisible();
         await expect(main.getByRole('link', { name: 'Credits and licences' })).toBeVisible();
@@ -320,23 +355,19 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await main.getByRole('combobox').nth(0).click();
         await expect(page.getByRole('option').first()).toBeVisible();
     });
-    await step('settings-import-injust-install', async () => {
+    await step('settings-import-install', async () => {
         await go('/settings');
         await expect(main.getByRole('button', { name: 'Choose a backup file…' })).toBeVisible();
-        await expect(main.getByRole('button', { name: 'Create a token' })).toBeVisible();
-        await expect(main.getByText('Not connected.')).toBeVisible();
         await expect(main.getByText(/Install MossyDew|own window/).first()).toBeVisible();
     });
-    await step('settings-injust-token', async () => {
+    await step('settings-api-token', async () => {
         await go('/settings');
-        await main.getByRole('button', { name: 'Create a token' }).click();
-        await expect(main.locator('dt', { hasText: 'Address' })).toBeVisible();
-        await expect(main.locator('dt', { hasText: 'Token' })).toBeVisible();
-        await expect(main.getByRole('button', { name: 'Copy' }).first()).toBeVisible();
-        await main.getByRole('button', { name: 'Disconnect' }).click();
-        const confirm = page.getByRole('alertdialog');
-        if (await confirm.isVisible().catch(() => false)) await confirm.getByRole('button').last().click();
-        await expect(main.getByText('Not connected.')).toBeVisible();
+        await main.getByLabel('App name').fill('Tour app');
+        await main.getByRole('button', { name: 'Add a token' }).click();
+        await expect(main.locator('.api-tokens__secret code')).toHaveText(/^mdp_/);
+        await main.getByRole('button', { name: 'Revoke the token of Tour app' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click();
+        await expect(main.locator('.api-tokens__item')).toHaveCount(0);
     });
     await step('credits-page', async () => {
         await go('/settings');
@@ -353,7 +384,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await toggle.click();
         await saved;
         const dialog = page.getByRole('dialog', { name: 'ADHD mode is on' });
-        for (const lead of ['Next up', 'Focus', 'Brain dump', 'A lighter day', 'No guilt']) await expect(dialog.getByText(lead, { exact: true })).toBeVisible();
+        for (const lead of ['Next up', 'Focus', 'A lighter day', 'No guilt']) await expect(dialog.getByText(lead, { exact: true })).toBeVisible();
         await dialog.getByRole('button', { name: 'Got it' }).click();
         await expect(main.getByRole('button', { name: 'What ADHD mode changes' })).toBeVisible();
         await main.getByRole('button', { name: 'What ADHD mode changes' }).click();
@@ -457,7 +488,7 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         const dialog = page.getByRole('dialog', { name: 'Edit task' });
         await expect(dialog.getByText('Duration')).toBeVisible();
         await dialog.getByRole('radio', { name: /Half a day/ }).or(dialog.getByText('Half a day')).first().click();
-        await dialog.getByRole('button', { name: 'Save' }).click();
+        await dialog.getByRole('button', { name: 'Save changes' }).click();
         await expect(dialog).toBeHidden();
         await go('/');
         await expect(main.getByText(/About .* planned\./)).toBeVisible();
@@ -643,8 +674,9 @@ export default async ({ page, expect, shot, sql, base, session }) => {
         await expect(main.getByText(/\d+ of \d+ placed/)).toBeVisible();
         await expect(main.getByText('Floor plan').first()).toBeVisible();
         await expect(main.getByText('North').first()).toBeAttached();
-        await expect(main.getByText('Board rules')).toBeVisible();
-        await expect(page.getByTestId('board-rule').first()).toBeVisible();
+        const { investigation } = await (await page.request.get('/api/mystery')).json();
+        await expect(main.getByRole('heading', { name: 'Board rules' })).toHaveCount(investigation.rules.length ? 1 : 0);
+        await expect(page.getByTestId('board-rule')).toHaveCount(investigation.rules.length);
         await expect(main.getByText(/^Clues/i).first()).toBeAttached();
         await expect(main.getByText(/\d+ of \d+ clues revealed/)).toBeVisible();
         await expect(main.getByText('Accusation', { exact: true }).first()).toBeVisible();
@@ -706,13 +738,23 @@ export default async ({ page, expect, shot, sql, base, session }) => {
     });
     await step('greenhouse-plant-and-unplant', async () => {
         await go('/greenhouse');
-        await page.getByTestId('pot-2').getByRole('button', { name: 'Plant a moss' }).click();
-        const dialog = page.getByRole('dialog', { name: 'Plant a moss in pot 2' });
-        await dialog.locator('[data-test^=plant-]:enabled').first().click();
-        await expect(dialog).toBeHidden();
-        await expect(page.getByTestId('pot-2')).not.toContainText('Empty pot');
-        await page.getByTestId('pot-2').getByRole('button', { name: /^Unplant / }).click();
-        await expect(page.getByTestId('pot-2')).toContainText('Empty pot');
+        const { plantable } = await (await page.request.get('/api/greenhouse')).json();
+        const borrowed = plantable.every((moss) => moss.pot !== null) ? plantable.find((moss) => moss.pot === 1) : null;
+        const unplant = async (pot) => {
+            await page.getByTestId(`pot-${pot}`).getByRole('button', { name: /^Unplant / }).click();
+            await expect(page.getByTestId(`pot-${pot}`)).toContainText('Empty pot');
+        };
+        const plant = async (pot, moss) => {
+            await page.getByTestId(`pot-${pot}`).getByRole('button', { name: 'Plant a moss' }).click();
+            const dialog = page.getByRole('dialog', { name: `Plant a moss in pot ${pot}` });
+            await dialog.locator(moss).first().click();
+            await expect(dialog).toBeHidden();
+            await expect(page.getByTestId(`pot-${pot}`)).not.toContainText('Empty pot');
+        };
+        if (borrowed) await unplant(1);
+        await plant(2, '[data-test^=plant-]:not([aria-disabled="true"])');
+        await unplant(2);
+        if (borrowed) await plant(1, `[data-test="plant-${borrowed.species}"]`);
     });
     await step('today-move-all-to-today', async () => {
         await go('/');

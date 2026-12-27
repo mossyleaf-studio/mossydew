@@ -28,8 +28,10 @@ const options = computed(() => [
 
 <style scoped>
 .project-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.project-filter__options { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.project-filter__options { display: flex; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
 .project-filter__option {
+    min-width: 0;
+    overflow-wrap: anywhere;
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
@@ -43,7 +45,7 @@ const options = computed(() => [
     cursor: pointer;
     transition: border-color var(--transition), background var(--transition);
 }
-.project-filter__option::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--tone); }
+.project-filter__option::before { content: ""; flex-shrink: 0; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--tone); }
 .project-filter__option:hover { border-color: var(--tone); }
 .project-filter__option:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .project-filter__option[data-state="on"] { border-color: var(--tone); background: color-mix(in oklch, var(--tone) 14%, var(--color-surface)); font-weight: 600; }

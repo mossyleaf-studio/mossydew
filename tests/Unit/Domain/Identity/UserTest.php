@@ -33,11 +33,23 @@ final class UserTest extends TestCase
         $this->user(timezone: 'Europe/Atlantis');
     }
 
+    public function testAnOldTimezoneNameKeepsTheDayOfItsCurrentName(): void
+    {
+        $lateEvening = new \DateTimeImmutable('2026-12-31 18:45 UTC');
+
+        self::assertEquals($this->user(timezone: 'Asia/Kolkata')->today($lateEvening), $this->user(timezone: 'Asia/Calcutta')->today($lateEvening));
+    }
+
     public function testDisplayNameIsRequired(): void
     {
         $this->expectExceptionObject(new EmptyDisplayName());
 
-        User::join('account', 'louis@example.com', '  ', 'UTC', new \DateTimeImmutable());
+        User::join('account', 'louis@example.com', "\u{00A0}", 'UTC', new \DateTimeImmutable());
+    }
+
+    public function testDisplayNameIsTrimmed(): void
+    {
+        self::assertSame('Lou', User::join('account', 'louis@example.com', ' Lou ', 'UTC', new \DateTimeImmutable())->displayName());
     }
 
     #[DataProvider('todays')]
@@ -54,15 +66,6 @@ final class UserTest extends TestCase
         yield 'utc' => ['UTC', '2026-10-06 23:30 UTC', '2026-10-06'];
         yield 'tokyo morning' => ['Asia/Tokyo', '2026-10-06 16:00 UTC', '2026-10-07'];
         yield 'los angeles evening' => ['America/Los_Angeles', '2026-10-07 05:00 UTC', '2026-10-06'];
-    }
-
-    public function testARenamedUserHasATrimmedName(): void
-    {
-        $user = $this->user();
-
-        $user->rename(' Lou ');
-
-        self::assertSame('Lou', $user->displayName());
     }
 
     public function testLowEnergyLastsUntilMidnightInTheUsersTimezone(): void

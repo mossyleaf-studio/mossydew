@@ -73,11 +73,6 @@ class Player
         return LevelCurve::levelFor($this->xp);
     }
 
-    public function id(): Ulid
-    {
-        return $this->id;
-    }
-
     public function owner(): User
     {
         return $this->owner;

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { row, signIn, unique } from './support/session.js';
 
 test('a drawing split into steps completes once every step is done', async ({ page }) => {
@@ -155,5 +155,5 @@ test('a task with subtasks folds them away with its progress pill and remembers 
     await expect(row(page, sketch)).toBeVisible();
 
     await page.locator('.shell__rail').getByRole('link', { name: 'Tasks', exact: true }).click();
-    await expect(row(page, drawing).getByRole('img', { name: '0 of 1 subtasks done' })).toBeVisible();
+    await expect(row(page, drawing).getByRole('img', { name: '0 of 1 subtask done' })).toBeVisible();
 });

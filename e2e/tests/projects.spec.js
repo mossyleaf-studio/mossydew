@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { signInFast, unique } from './support/session.js';
 
 test('a project row is dragged with the mouse straight away without opening it', async ({ page }) => {

@@ -19,12 +19,15 @@ final class ImportSuperProductivityController extends AbstractController
 {
     public function __invoke(Request $request, ImportSuperProductivityHandler $import): JsonResponse
     {
+        return $this->json($import(new ImportSuperProductivity(static fn (): SuperProductivityBackup => self::backup($request))));
+    }
+
+    private static function backup(Request $request): SuperProductivityBackup
+    {
         try {
-            $backup = $request->toArray();
+            return SuperProductivityBackup::read($request->toArray());
         } catch (JsonException) {
             throw new UnreadableBackup();
         }
-
-        return $this->json($import(new ImportSuperProductivity(SuperProductivityBackup::read($backup))));
     }
 }

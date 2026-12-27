@@ -6,6 +6,7 @@ namespace App\Infrastructure\Persistence\Doctrine;
 
 use App\Domain\Planning\Project;
 use App\Domain\Planning\ProjectRepository;
+use App\Domain\Shared\PlainText;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Ulid;
 
@@ -35,8 +36,8 @@ final readonly class DoctrineProjectRepository implements ProjectRepository
     public function named(string $name): ?Project
     {
         $result = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('p')->from(Project::class, 'p'), 'p')
-            ->andWhere('LOWER(p.name) = LOWER(:name)')
-            ->setParameter('name', trim($name))
+            ->andWhere('p.nameKey = :key')
+            ->setParameter('key', mb_strtolower(trim(PlainText::of($name))))
             ->getQuery()
             ->getOneOrNullResult();
 

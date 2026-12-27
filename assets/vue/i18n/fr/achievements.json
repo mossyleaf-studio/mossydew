@@ -1,6 +1,6 @@
 {
     "title": "Succès",
-    "progress": "{unlocked} sur {total} débloqués",
+    "progress": "{unlocked} sur {total} débloqué | {unlocked} sur {total} débloqués",
     "bestStreak": "Meilleure série : aucune | Meilleure série : 1 jour | Meilleure série : {count} jours",
     "unlockedOn": "Débloqué le {date}",
     "first_drop": {

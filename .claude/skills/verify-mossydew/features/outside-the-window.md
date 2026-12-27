@@ -11,14 +11,12 @@ Parts of MossyDew that are not the web page in a desktop browser. None of them c
 - `widget-feed` `GET /widget/today` with a per-device bearer token feeds both widgets; without a token it answers 401 or 403.
 - `installable-app` the web app manifest and an offline shell make the site installable.
 - `herbarium-import` console command `app:herbarium:import` (run by a person) downloads the moss photos.
-- `injust-feed` Injust Release sends its steps and posts to `/integrations/injust/feed` and reads ticks from `/integrations/injust/journal`, with the token from Settings.
 - `sync` the page refetches on focus and every minute while visible, so two devices on one account converge.
 
 ## How to get to it (user POV)
 
 - The apps are built on the Mac (`make apk`, `make ios`) and point at the production site: never at this stack.
 - The install button is in Settings. The widget token is created in the app.
-- The Injust feed needs the Settings token (`Create a token`).
 
 ## Driving it with verify
 

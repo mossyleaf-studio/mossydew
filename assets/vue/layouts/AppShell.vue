@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { RouterLink, RouterView, useRoute } from 'vue-router';
 import { Grid2x2, Inbox, Menu, Sprout, Sun } from '../icons.js';
 import { ConfigProvider, TooltipProvider } from 'reka-ui';
@@ -12,15 +12,19 @@ import SectionTabs from '../components/nav/SectionTabs.vue';
 import { entryOf } from '../components/nav/sections.js';
 import ProjectEditor from '../components/projects/ProjectEditor.vue';
 import BulkBar from '../components/tasks/BulkBar.vue';
+import DropZones from '../components/tasks/DropZones.vue';
 import ParentSheet from '../components/tasks/ParentSheet.vue';
 import StepSheet from '../components/tasks/StepSheet.vue';
 import SubtaskMoveDialog from '../components/tasks/SubtaskMoveDialog.vue';
 import TaskEditor from '../components/tasks/TaskEditor.vue';
 import ToastHost from '../components/ui/ToastHost.vue';
+import { dropZones } from '../composables/useDropZones.js';
 import { usePlayer } from '../composables/usePlayer.js';
+import { useKeptFocus } from '../composables/useKeptFocus.js';
 import { useProjects } from '../composables/useProjects.js';
 import { useSelection } from '../composables/useSelection.js';
 import { useSync } from '../composables/useSync.js';
+import { useTabInView } from '../composables/useTabInView.js';
 import { useTaskEditor } from '../composables/useTaskEditor.js';
 import { intlLocale } from '../i18n/locale.js';
 
@@ -38,6 +42,8 @@ watch(() => route.path, () => selection.clear());
 loadProjects();
 loadPlayer();
 useSync();
+useKeptFocus();
+useTabInView();
 
 const TABS = [
     { to: '/', icon: Sun, label: 'nav.today' },
@@ -47,6 +53,8 @@ const TABS = [
 ];
 
 const tabActive = (tab) => entryOf(route.path) === tab.to;
+const ZONE_ROUTES = ['today', 'inbox', 'project', 'upcoming'];
+const zonesShown = computed(() => dropZones.value && ZONE_ROUTES.includes(route.name));
 const elsewhere = computed(() => !TABS.some(tabActive));
 
 function focusComposer(event) {
@@ -65,24 +73,45 @@ function focusComposer(event) {
 
 onMounted(() => document.addEventListener('keydown', focusComposer));
 onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
+
+const tabBar = useTemplateRef('tabBar');
+const main = useTemplateRef('main');
+
+function publishTabBarHeight() {
+    const height = tabBar.value?.offsetHeight;
+    if (height) document.documentElement.style.setProperty('--tab-bar-height', `${height}px`);
+    else document.documentElement.style.removeProperty('--tab-bar-height');
+}
+
+const tabBarObserver = new ResizeObserver(publishTabBarHeight);
+onMounted(() => {
+    main.value.style.transition = 'none';
+    publishTabBarHeight();
+    void main.value.offsetHeight;
+    main.value.style.transition = '';
+    tabBarObserver.observe(tabBar.value, { box: 'border-box' });
+});
+onBeforeUnmount(() => tabBarObserver.disconnect());
 </script>
 
 <template>
     <ConfigProvider :locale="intlLocale()">
-        <TooltipProvider :delay-duration="400">
-            <div class="shell" :class="{ 'shell--bare': route.name === 'focus' }">
+        <TooltipProvider :delay-duration="400" ignore-non-keyboard-focus>
+            <div class="shell" :class="{ 'shell--bare': route.name === 'focus', 'shell--zones': zonesShown }">
                 <a class="shell__skip" href="#main">{{ t('nav.skip') }}</a>
                 <nav class="shell__rail" :aria-label="t('nav.label')">
                     <NavMenu @new-project="creatingProject = true"><PlayerProgress /></NavMenu>
                 </nav>
 
-                <main id="main" class="shell__main" tabindex="-1">
+                <main id="main" ref="main" class="shell__main" tabindex="-1">
                     <div class="shell__strip"><PlayerProgress compact /></div>
                     <SectionTabs />
                     <RouterView />
                 </main>
 
-                <nav class="shell__tabs" :aria-label="t('nav.label')">
+                <div v-if="zonesShown" class="shell__zones"><DropZones /></div>
+
+                <nav ref="tabBar" class="shell__tabs" :aria-label="t('nav.label')">
                     <RouterLink v-for="tab in TABS" :key="tab.to" :to="tab.to" :class="['shell__tab', { 'shell__tab--active': tabActive(tab) }]" active-class="" exact-active-class="">
                         <component :is="tab.icon" size="1.25rem" :stroke-width="1.75" aria-hidden="true" />
                         <span>{{ t(tab.label) }}</span>
@@ -110,6 +139,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
 
 <style scoped>
 .shell {
+    --zones-width: min(30rem, 100vw - 60rem);
     display: grid;
     grid-template-columns: var(--rail-width) minmax(0, 1fr);
     min-height: 100vh;
@@ -131,18 +161,25 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
     background: var(--color-sidebar);
 }
 
-.shell__main { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; padding: var(--space-6) var(--space-7) var(--space-7); }
+.shell__main { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; padding: var(--space-6) var(--space-7) var(--space-7); transition: padding-bottom 160ms ease; }
 .shell__main:focus { outline: none; }
 .shell__main :deep(.page) { display: flex; flex-direction: column; gap: var(--space-5); width: 100%; max-width: 60rem; }
 .shell__main :deep(.page--wide) { max-width: none; }
 
 .shell__strip { display: none; }
 
+.shell__zones { display: none; }
+
 .shell__tabs { display: none; }
 
 @media (min-width: 48.0625rem) {
     .shell { grid-template-rows: minmax(0, 1fr); height: 100dvh; min-height: 0; overflow: hidden; }
     .shell__main { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; padding-bottom: calc(var(--space-7) + env(safe-area-inset-bottom)); }
+}
+
+@media (min-width: 80rem) {
+    .shell--zones { grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--zones-width); }
+    .shell__zones { display: block; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; padding: var(--space-6) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom)) 0; }
 }
 
 @media (max-width: 72rem) {
@@ -153,7 +190,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
     .shell { grid-template-columns: minmax(0, 1fr); }
     .shell__rail { display: none; }
     .shell__strip { display: block; padding-bottom: var(--space-4); border-bottom: var(--border-width) solid var(--color-border); }
-    .shell__main { gap: var(--space-4); padding: var(--space-4) var(--space-4) calc(6rem + env(safe-area-inset-bottom)); }
+    .shell__main { gap: var(--space-4); padding: var(--space-4) var(--space-4) calc(var(--tab-bar-height) + var(--space-6)); }
     .shell__main :deep(h1) { font-size: 1.6rem; }
 
     .shell__tabs {
@@ -163,7 +200,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
         left: 0;
         z-index: var(--z-nav);
         display: grid;
-        grid-template-columns: repeat(5, 1fr);
+        grid-template-columns: repeat(5, minmax(2.75rem, auto));
+        column-gap: var(--space-1);
         padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom));
         border-top: var(--border-width) solid var(--color-border);
         background: color-mix(in oklch, var(--color-surface) 94%, transparent);
@@ -178,4 +216,14 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
 .shell--bare { grid-template-columns: minmax(0, 1fr); }
 .shell--bare .shell__rail, .shell--bare .shell__strip, .shell--bare .shell__tabs, .shell--bare .section-tabs { display: none; }
 .shell--bare .shell__main { padding-bottom: calc(var(--space-7) + env(safe-area-inset-bottom)); }
+</style>
+
+<style>
+html { --tab-bar-height: calc(4rem + env(safe-area-inset-bottom)); }
+
+@media (max-width: 48rem) {
+    html:where([data-tabbing]:has(.shell:not(.shell--bare))) { scroll-padding-bottom: calc(var(--tab-bar-height) + var(--space-2)); }
+    html:where([data-tabbing]:has(.brain-dump--floating)) { scroll-padding-bottom: calc(var(--tab-bar-height) + 3.5rem + 2 * var(--space-2)); }
+    html:where([data-tabbing]:has(.brain-dump--floating:focus, .shell__tabs :focus)) { scroll-padding-bottom: 0; }
+}
 </style>

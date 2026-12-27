@@ -25,7 +25,7 @@ final class ProjectsByName
 
     public function named(string $projectName): Project
     {
-        $name = mb_substr(trim($projectName), 0, Project::MAX_NAME_LENGTH);
+        $name = Project::validName($projectName);
         $key = mb_strtolower($name);
         if (!isset($this->named[$key])) {
             $this->named[$key] = $this->projects->named($name);

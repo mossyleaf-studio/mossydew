@@ -24,7 +24,7 @@ const panel = ref(null);
 function returnToPanel(event) {
     event.preventDefault();
     window.setTimeout(() => {
-        (panel.value?.querySelector('[data-test="expedition"]:not(:disabled)') ?? panel.value)?.focus();
+        (panel.value?.querySelector('[data-test="expedition"]:not([aria-disabled="true"])') ?? panel.value)?.focus();
         emit('returned');
     }, 0);
 }
@@ -55,7 +55,9 @@ const revealOpen = computed({ get: () => found.value !== null, set: (open) => { 
         <template v-if="found">
             <SpeciesCard :slug="found.species.slug" :rarity="found.species.rarity" />
             <p class="expedition__next">{{ t('greenhouse.expedition.next', { cost: dewAmount(found.nextCost) }) }}</p>
-            <div class="actions-row"><BaseButton @click="revealOpen = false">{{ t('celebration.continue') }}</BaseButton></div>
+        </template>
+        <template v-if="found" #footer>
+            <BaseButton @click="revealOpen = false">{{ t('celebration.continue') }}</BaseButton>
         </template>
     </BaseModal>
 </template>

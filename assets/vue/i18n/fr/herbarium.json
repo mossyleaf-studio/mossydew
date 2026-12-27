@@ -1,6 +1,6 @@
 {
     "title": "Herbier",
-    "subtitle": "{collected} mousses récoltées sur {total}. Chaque niveau franchi en ajoute une, tirée au hasard.",
+    "subtitle": "{collected} mousse récoltée sur {total}. Chaque niveau franchi en ajoute une, tirée au hasard. | {collected} mousses récoltées sur {total}. Chaque niveau franchi en ajoute une, tirée au hasard.",
     "empty": "Votre herbier est encore vide. Terminez des tâches pour franchir le niveau 2 et récolter votre première mousse.",
     "left": "Plus aucune mousse à trouver | 1 mousse à trouver | {count} mousses à trouver",
     "rarityNote": "La rareté suit la fréquence d’observation de chaque mousse sur iNaturalist. Les plus rares sortent moins souvent quand vous franchissez un niveau.",
@@ -12,7 +12,7 @@
     },
     "number": "N° {number}",
     "progressLabel": "Votre progression",
-    "collected": "{collected} mousses sur {total}",
+    "collected": "{collected} mousse sur {total} | {collected} mousses sur {total}",
     "collectedOn": "Récoltée le {date}",
     "photoBy": "Photo : {attribution}",
     "level": "Niveau {level}",

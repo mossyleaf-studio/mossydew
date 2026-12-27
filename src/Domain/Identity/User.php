@@ -7,6 +7,7 @@ namespace App\Domain\Identity;
 use App\Domain\Identity\Exception\EmptyDisplayName;
 use App\Domain\Identity\Exception\InvalidEmail;
 use App\Domain\Shared\Day;
+use App\Domain\Shared\PlainText;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -74,9 +75,9 @@ class User
         $this->email = self::normalizeEmail($email);
     }
 
-    public function rename(string $displayName): void
+    public static function knowsTimezone(string $timezone): bool
     {
-        $this->displayName = self::validDisplayName($displayName);
+        return \in_array($timezone, \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true);
     }
 
     public function configure(Settings $settings): void
@@ -131,8 +132,8 @@ class User
 
     private static function validDisplayName(string $displayName): string
     {
-        $displayName = trim($displayName);
-        if ('' === $displayName) {
+        $displayName = trim(PlainText::of($displayName));
+        if (PlainText::isBlank($displayName)) {
             throw new EmptyDisplayName();
         }
 

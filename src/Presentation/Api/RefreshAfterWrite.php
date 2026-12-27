@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Api;
 
-use App\Presentation\ApiPreload;
+use Mossyleaf\SignIn\Presentation\ApiPreload;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,7 +30,7 @@ final readonly class RefreshAfterWrite
         $urls = $this->requestedUrls($request);
         $content = Response::HTTP_NO_CONTENT === $response->getStatusCode() ? 'null' : $response->getContent();
 
-        if (!$event->isMainRequest() || !str_starts_with($request->getPathInfo(), '/api/') || $request->isMethodSafe() || !$response->isSuccessful() || [] === $urls || !\is_string($content) || !json_validate($content)) {
+        if (!$event->isMainRequest() || !str_starts_with($request->getPathInfo(), '/api/') || str_starts_with($request->getPathInfo(), '/api/v1/') || $request->isMethodSafe() || !$response->isSuccessful() || [] === $urls || !\is_string($content) || !json_validate($content)) {
             return;
         }
 

@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onMounted, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { CornerDownRight } from '../../icons.js';
 import { useI18n } from 'vue-i18n';
 import { useSubtaskComposer } from '../../composables/useSubtaskComposer.js';
@@ -21,13 +21,11 @@ onMounted(() => input.value?.focus());
 async function submit() {
     const text = title.value.trim();
     if (!text || saving.value) return;
+    input.value.focus();
     saving.value = true;
     const created = await actions.addSubtask(props.parent, text);
     saving.value = false;
-    if (created === null) return;
-    title.value = '';
-    await nextTick();
-    input.value?.focus();
+    if (created !== null) title.value = '';
 }
 
 function closeIfEmpty() {

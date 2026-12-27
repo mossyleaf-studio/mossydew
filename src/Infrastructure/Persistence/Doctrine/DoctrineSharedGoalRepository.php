@@ -43,7 +43,7 @@ final readonly class DoctrineSharedGoalRepository implements SharedGoalRepositor
     public function of(User $member): array
     {
         /** @var list<SharedGoal> $goals */
-        $goals = $this->joined($member)->orderBy('g.reachedAt', 'DESC')->addOrderBy('g.endsOn', 'ASC')->getQuery()->getResult();
+        $goals = $this->joined($member)->orderBy('g.reachedAt', 'DESC')->addOrderBy('g.endsOn', 'ASC')->addOrderBy('g.id', 'ASC')->getQuery()->getResult();
 
         return $goals;
     }
@@ -54,11 +54,6 @@ final readonly class DoctrineSharedGoalRepository implements SharedGoalRepositor
         $goals = $this->joined($member)->andWhere('g.reachedAt IS NULL')->orderBy('g.id', 'ASC')->getQuery()->setLockMode(LockMode::PESSIMISTIC_WRITE)->setHint(Query::HINT_REFRESH, true)->getResult();
 
         return $goals;
-    }
-
-    public function reachedBy(User $member): int
-    {
-        return (int) $this->joined($member)->select('COUNT(g.id)')->andWhere('g.reachedAt IS NOT NULL')->getQuery()->getSingleScalarResult();
     }
 
     private function joined(User $member): QueryBuilder

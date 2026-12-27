@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { row, signIn, signInFast, unique } from './support/session.js';
 
 test('completing a task earns xp once', async ({ page }) => {

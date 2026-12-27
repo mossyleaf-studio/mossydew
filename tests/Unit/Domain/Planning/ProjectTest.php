@@ -21,11 +21,18 @@ final class ProjectTest extends TestCase
         self::assertSame(Project::MAX_NAME_LENGTH, mb_strlen($project->name()));
     }
 
+    public function testCutNameIsTrimmedAgain(): void
+    {
+        $short = str_repeat('a', Project::MAX_NAME_LENGTH - 1);
+
+        self::assertSame($short, $this->project($short.' more')->name());
+    }
+
     public function testNameIsRequired(): void
     {
         $this->expectExceptionObject(new EmptyProjectName());
 
-        $this->project('  ');
+        $this->project("\u{00A0}");
     }
 
     public function testRecolor(): void
@@ -37,20 +44,10 @@ final class ProjectTest extends TestCase
         self::assertSame(ProjectColor::Lichen, $project->color());
     }
 
-    public function testTakesTheGivenPlaceAndMoves(): void
-    {
-        $project = $this->project('Home', 3);
-        self::assertSame(3, $project->position());
-
-        $project->moveTo(0);
-
-        self::assertSame(0, $project->position());
-    }
-
-    private function project(string $name, int $position = 0): Project
+    private function project(string $name): Project
     {
         $now = new \DateTimeImmutable('2026-10-06 09:00');
 
-        return Project::create(User::join('account', 'louis@example.com', 'Louis', 'Europe/Paris', $now), $name, ProjectColor::Berry, $now, $position);
+        return Project::create(User::join('account', 'louis@example.com', 'Louis', 'Europe/Paris', $now), $name, ProjectColor::Berry, $now, 0);
     }
 }

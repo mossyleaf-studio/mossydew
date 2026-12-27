@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Domain\Social;
 
 use App\Domain\Identity\User;
 use App\Domain\Shared\Day;
+use App\Domain\Shared\Exception\DayOutOfRange;
 use App\Domain\Social\Exception\EmptyGoalTitle;
 use App\Domain\Social\Exception\GoalEndsInThePast;
 use App\Domain\Social\Exception\GoalNeedsFriends;
@@ -52,6 +53,14 @@ final class SharedGoalTest extends TestCase
         self::assertFalse($goal->isActiveOn(Day::of('2026-10-07')));
     }
 
+    public function testAGoalEndsAtTheLatestOn2099(): void
+    {
+        SharedGoal::set(self::user('louis'), 'Sprint', 5, Day::of('2099-12-31'), [self::user('mira')], self::now());
+
+        $this->expectExceptionObject(new DayOutOfRange('2100-01-01'));
+        SharedGoal::set(self::user('louis'), 'Sprint', 5, Day::of('2100-01-01'), [self::user('mira')], self::now());
+    }
+
     public function testTheLastMemberLeavingEmptiesTheGoal(): void
     {
         [$louis, $mira] = [self::user('louis'), self::user('mira')];
@@ -77,7 +86,7 @@ final class SharedGoalTest extends TestCase
     /** @return iterable<array{string, int, string, bool, class-string<\Throwable>}> */
     public static function invalidGoals(): iterable
     {
-        yield 'blank title' => [' ', 5, '2026-10-31', true, EmptyGoalTitle::class];
+        yield 'blank title' => ["\u{00A0}", 5, '2026-10-31', true, EmptyGoalTitle::class];
         yield 'no task' => ['Sprint', 0, '2026-10-31', true, InvalidGoalTarget::class];
         yield 'too many tasks' => ['Sprint', 1001, '2026-10-31', true, InvalidGoalTarget::class];
         yield 'alone' => ['Sprint', 5, '2026-10-31', false, GoalNeedsFriends::class];

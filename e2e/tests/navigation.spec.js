@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { freshAccount } from './support/adhd.js';
 import { adhdOn, rail, seedProjects } from './support/scroll.js';
 import { unique } from './support/session.js';
@@ -18,27 +18,32 @@ async function expectSevenEntries(page) {
     }
 }
 
-const REACH = [
-    ['Matrix', ['Tasks']],
-    ['Upcoming', ['Tasks', 'Upcoming']],
-    ['All tasks', ['Tasks', 'All tasks']],
-    ['Done', ['Tasks', 'Done']],
-    ['Herbarium', ['Garden', 'Herbarium']],
-    ['Greenhouse', ['Garden']],
-    ['Moss Mysteries', ['Garden', 'Mysteries']],
-    ['Achievements', ['Progress', 'Achievements']],
-    ['Statistics', ['Progress']],
-    ['Projects', ['All projects']],
-    ['Friends', ['Friends']],
-    ['Settings', ['Settings']],
-    ['Credits', ['Settings', 'Credits and licences']],
-];
+const REACH = {
+    'Tasks and Garden': [
+        ['Matrix', ['Tasks']],
+        ['Upcoming', ['Tasks', 'Upcoming']],
+        ['All tasks', ['Tasks', 'All tasks']],
+        ['Done', ['Tasks', 'Done']],
+        ['Herbarium', ['Garden', 'Herbarium']],
+        ['Greenhouse', ['Garden']],
+        ['Moss Mysteries', ['Garden', 'Mysteries']],
+    ],
+    'all other': [
+        ['Achievements', ['Progress', 'Achievements']],
+        ['Statistics', ['Progress']],
+        ['Projects', ['All projects']],
+        ['Friends', ['Friends']],
+        ['Settings', ['Settings']],
+        ['Credits', ['Settings', 'Credits and licences']],
+    ],
+};
 
-async function reachAll(page, act) {
+async function reachAll(page, pages, act) {
     await mysteriesOn(page);
-    for (const [title, steps] of REACH) {
+    for (const [title, steps] of pages) {
         expect(steps.length).toBeLessThanOrEqual(2);
-        await page.goto('/');
+        await rail(page).getByRole('link', { name: 'Today', exact: true })[act]();
+        await expect(page.getByRole('heading', { level: 1, name: 'Today', exact: true })).toBeVisible();
         await rail(page).getByRole('link', { name: steps[0], exact: true })[act]();
         if (steps[1]) await page.locator('#main').getByRole('link', { name: steps[1], exact: true }).first()[act]();
         await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
@@ -108,10 +113,12 @@ test('every old URL opens its page with the right entry and tab', async ({ page 
     }
 });
 
-test('every former page is two clicks away from Today', async ({ page }) => {
-    await freshAccount(page);
-    await reachAll(page, 'click');
-});
+for (const [group, pages] of Object.entries(REACH)) {
+    test(`${group} former pages are two clicks away from Today`, async ({ page }) => {
+        await freshAccount(page);
+        await reachAll(page, pages, 'click');
+    });
+}
 
 test('the projects group folds, remembers it, and keeps the current project', async ({ page }) => {
     await freshAccount(page);
@@ -152,10 +159,12 @@ test('the rail and the strip speak French', async ({ page }) => {
 test.describe('on an iPad', () => {
     test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true });
 
-    test('every former page is two taps away from Today', async ({ page }) => {
-        await freshAccount(page);
-        await reachAll(page, 'tap');
-    });
+    for (const [group, pages] of Object.entries(REACH)) {
+        test(`${group} former pages are two taps away from Today`, async ({ page }) => {
+            await freshAccount(page);
+            await reachAll(page, pages, 'tap');
+        });
+    }
 
     test('every rail and strip target is at least 2.75rem tall', async ({ page }) => {
         await freshAccount(page);

@@ -51,14 +51,14 @@ const locked = computed(() => (props.pots.length < props.maxPots ? { number: pro
                             <span class="pots__specimen">
                                 <img v-if="pot.moss" class="pots__photo" :src="pot.moss.photo" alt="" loading="lazy" />
                                 <span class="pots__names">
-                                    <span class="pots__name">{{ pot.name }}</span>
-                                    <span v-if="pot.moss && pot.moss.scientificName !== pot.name" class="pots__latin">{{ pot.moss.scientificName }}</span>
+                                    <span class="pots__name" :title="pot.name">{{ pot.name }}</span>
+                                    <span v-if="pot.moss && pot.moss.scientificName !== pot.name" class="pots__latin" :title="pot.moss.scientificName">{{ pot.moss.scientificName }}</span>
                                 </span>
                             </span>
                         </td>
                         <td class="pots__rarity"><RarityMark :rarity="pot.rarity" /></td>
                         <td class="pots__yield pots__numeric tabular">{{ t('greenhouse.pots.perTask', { dew: pot.yield }) }}</td>
-                        <td class="pots__since">{{ pot.plantedAt ? dates.short(pot.plantedAt.slice(0, 10)) : '' }}</td>
+                        <td class="pots__since">{{ pot.plantedAt ? dates.short(dates.dayOf(pot.plantedAt)) : '' }}</td>
                         <td class="pots__actions">
                             <BaseButton class="pots__main" variant="secondary" :disabled="busy" @click="emit('plant', pot.number)">{{ t('greenhouse.pots.change') }}</BaseButton>
                             <IconButton :icon="Shovel" :label="t('greenhouse.pots.unplant', { name: pot.name })" :disabled="busy" @click="emit('unplant', pot.number)" />
@@ -107,7 +107,7 @@ const locked = computed(() => (props.pots.length < props.maxPots ? { number: pro
 .pots__row--locked .pots__number { color: var(--color-subtle); }
 .pots__lock { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-subtle); }
 
-@container (max-width: 44rem) {
+@container (max-width: 52rem) {
     .pots, .pots tbody { display: block; }
     .pots__head { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip: rect(0 0 0 0); }
     .pots__row {
@@ -129,5 +129,10 @@ const locked = computed(() => (props.pots.length < props.maxPots ? { number: pro
     .pots__actions { grid-area: actions; display: flex; justify-content: flex-end; }
     .pots__empty { grid-area: moss; }
     .pots__row--empty, .pots__row--locked { grid-template-areas: "number moss moss moss" "number actions actions actions"; }
+}
+
+@container (max-width: 22rem) {
+    .pots__row:not(.pots__row--empty, .pots__row--locked) { grid-template-areas: "number moss moss moss" "number rarity yield yield" "number since since since" "number actions actions actions"; }
+    .pots__since { text-align: left; }
 }
 </style>

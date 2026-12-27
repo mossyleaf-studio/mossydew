@@ -10,11 +10,11 @@ export default defineConfig({
         testIdAttribute: 'data-test',
         locale: 'en-GB',
         timezoneId: 'Europe/Paris',
-        trace: 'retain-on-failure',
+        trace: process.env.CI ? 'retain-on-failure' : 'off',
     },
     projects: [
         { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }, testIgnore: /mobile\.spec\.js/ },
         { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /mobile\.spec\.js/ },
-        { name: 'tablet', use: { ...devices['Desktop Chrome'], viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: false }, testMatch: /adhd.*\.spec\.js/ },
+        { name: 'tablet', use: { ...devices['Desktop Chrome'], viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: false }, testMatch: /adhd-fresh-start\.spec\.js/ },
     ],
 });

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { row, signInFast, unique } from './support/session.js';
 
 async function signInAsSleuth(page) {
@@ -108,7 +108,7 @@ test('a smaller case opened on another device replaces the board on this one', a
     served = boardOf('small', 6);
     await comeBack();
     await expect(page.getByTestId('cell')).toHaveCount(36);
-    await expect(page.getByTestId('board-status')).toHaveText('Tap a square to see its room and furniture.');
+    await expect(page.getByTestId('board-status')).toHaveText('A1 · Kitchen');
 });
 
 test('the board rules of a case stand above its clues', async ({ page }) => {

@@ -143,11 +143,6 @@ class Investigation
         return $this->id;
     }
 
-    public function owner(): User
-    {
-        return $this->owner;
-    }
-
     public function floorplan(): Floorplan
     {
         return Floorplan::fromArray($this->floorplan);
@@ -214,16 +209,6 @@ class Investigation
     public function notes(): array
     {
         return $this->notes;
-    }
-
-    public function openedAt(): \DateTimeImmutable
-    {
-        return $this->openedAt;
-    }
-
-    public function solvedAt(): ?\DateTimeImmutable
-    {
-        return $this->solvedAt;
     }
 
     private function revealedClueCount(): int

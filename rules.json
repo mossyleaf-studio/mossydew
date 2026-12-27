@@ -5,6 +5,12 @@
         "src",
         "tests"
     ],
+    "ci": {
+        "crap": [
+            "assets/vue/herbarium/*",
+            "assets/vue/i18n/*"
+        ]
+    },
     "comments": {
         ".js": 0,
         ".vue": 0,

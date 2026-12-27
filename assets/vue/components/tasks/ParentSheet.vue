@@ -8,6 +8,7 @@ import { useProjects } from '../../composables/useProjects.js';
 import { useTaskActions } from '../../composables/useTaskActions.js';
 import { useToast } from '../../composables/useToast.js';
 import { parentChoices } from '../../tasks/overview.js';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
 
 const { t } = useI18n();
 const api = useApi();
@@ -70,7 +71,7 @@ async function pick(parent) {
                 <h3 class="parent-sheet__name" :style="group.project ? { '--project': `var(--project-${group.project.color})` } : undefined">{{ name(group) }}</h3>
                 <ul class="parent-sheet__list">
                     <li v-for="{ task } in group.entries" :key="task.id">
-                        <button type="button" class="parent-sheet__choice" :disabled="nesting" @click="pick(task)">{{ task.title }}</button>
+                        <button type="button" class="parent-sheet__choice" :aria-disabled="nesting || undefined" @click.capture="ignoreWhenUnavailable" @click="pick(task)">{{ task.title }}</button>
                     </li>
                 </ul>
             </section>
@@ -85,7 +86,7 @@ async function pick(parent) {
 .parent-sheet__name::before { content: ""; flex-shrink: 0; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--project); }
 .parent-sheet__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .parent-sheet__choice { width: 100%; min-height: 2.75rem; padding: var(--space-2) var(--space-3); border: none; border-radius: var(--radius-inner); background: none; color: var(--color-ink); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
-.parent-sheet__choice:is(:hover, :active):not(:disabled) { background: var(--color-hover); }
+.parent-sheet__choice:is(:hover, :active):not([aria-disabled="true"]) { background: var(--color-hover); }
 .parent-sheet__choice:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.parent-sheet__choice:disabled { color: var(--color-subtle); cursor: default; }
+.parent-sheet__choice[aria-disabled="true"] { color: var(--color-subtle); cursor: default; }
 </style>

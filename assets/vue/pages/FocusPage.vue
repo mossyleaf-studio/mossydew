@@ -14,6 +14,7 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import { useApi } from '../composables/useApi.js';
 import { useDates } from '../composables/useDates.js';
 import { useFocusTimer } from '../composables/useFocusTimer.js';
+import { focusPlaced } from '../composables/useKeptFocus.js';
 import { useStepSheet } from '../composables/useStepSheet.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
 import { useToast } from '../composables/useToast.js';
@@ -23,6 +24,7 @@ import { isOver } from '../focus/timer.js';
 import { durationWords } from '../tasks/estimates.js';
 import { reasonWords } from '../tasks/nextUp.js';
 import { canMakeSmaller, nextStep } from '../tasks/subtasks.js';
+import { progressChoice } from '../i18n/progressChoice.js';
 
 const props = defineProps({
     id: { type: String, required: true },
@@ -120,7 +122,7 @@ async function lookUp() {
     after.value = found && { ...found, today };
     announcement.value = [t('focus.finished.title', { title: item.title }), found && t(found.reason ? 'today.next.announce' : 'focus.next.announce', { title: found.task.title })].filter(Boolean).join('. ');
     await nextTick();
-    if (!document.activeElement || document.activeElement === document.body) doneState.value?.$el.querySelector('button')?.focus({ preventScroll: true });
+    if (!focusPlaced()) doneState.value?.$el.querySelector('button')?.focus({ preventScroll: true });
 }
 
 async function complete(source) {
@@ -245,7 +247,7 @@ function moved(when) {
                         <BaseButton ref="yes" :loading="busy === 'last'" @click="complete('last')">{{ t('focus.last.yes') }}</BaseButton>
                     </div>
                 </div>
-                <p v-else class="focus__progress">{{ t('focus.next.progress', progress) }}</p>
+                <p v-else class="focus__progress">{{ t('focus.next.progress', progress, progressChoice(progress.done, progress.total)) }}</p>
             </section>
             <FocusTimer ref="timerPanel" :task-id="id" :estimate="shownEstimate" :busy="busy !== null" :loading="busy === 'timer'" :done-label="doneLabel" @done="complete('timer')" />
             <CollapsibleRoot v-if="task.notes" class="focus__notes">
@@ -270,11 +272,11 @@ function moved(when) {
             <div class="focus__actions">
                 <BaseButton variant="ghost" @click="leave">{{ t('focus.leave') }}</BaseButton>
                 <DropdownMenuRoot :modal="false">
-                    <DropdownMenuTrigger as-child>
-                        <BaseButton variant="secondary" :loading="busy === 'later'" :disabled="busy !== null">{{ t('focus.notNow') }}<ChevronDown size="1rem" aria-hidden="true" /></BaseButton>
+                    <DropdownMenuTrigger as-child :disabled="busy !== null">
+                        <BaseButton variant="secondary" :loading="busy === 'later'">{{ t('focus.notNow') }}<ChevronDown size="1rem" aria-hidden="true" /></BaseButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuPortal>
-                        <DropdownMenuContent class="popover focus__menu" :side-offset="4" align="center">
+                        <DropdownMenuContent class="popover popover--bounded focus__menu" :side-offset="4" :collision-padding="8" prioritize-position align="center">
                             <DropdownMenuItem class="popover__item" @select="later('tomorrow')">{{ t('tasks.plan.tomorrow') }}</DropdownMenuItem>
                             <DropdownMenuItem class="popover__item" @select="later('next_week')">{{ t('tasks.plan.next_week') }}</DropdownMenuItem>
                         </DropdownMenuContent>
@@ -317,9 +319,10 @@ function moved(when) {
 .focus__helpers :deep(.button) { flex: 1; }
 .focus-step-enter-active, .focus-step-leave-active { transition: opacity 150ms ease-out; }
 .focus-step-enter-from, .focus-step-leave-to { opacity: 0; }
-.focus__actions { display: flex; gap: var(--space-3); margin-top: auto; padding-top: var(--space-5); }
-.focus__actions :deep(.button) { min-height: 3rem; }
-.focus__done { flex: 1; }
+.focus__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: auto; padding-top: var(--space-5); }
+.focus__actions :deep(.button) { position: relative; min-height: 3rem; }
+.focus__actions :deep(.spinner) { position: absolute; inset-inline-start: 0.0625rem; }
+.focus__done { flex: auto; }
 @media (max-width: 30rem) {
     .focus__helpers { flex-direction: column; }
 }

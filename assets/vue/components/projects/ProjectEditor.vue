@@ -1,12 +1,14 @@
 <script setup>
-import { reactive, ref, watch } from 'vue';
+import { reactive, ref, useId, watch } from 'vue';
 import { Check } from '../../icons.js';
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import { DialogClose } from 'reka-ui';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
 import { ApiError } from '../../composables/useApi.js';
+import { useChanged } from '../../composables/useChanged.js';
 import { useProjects } from '../../composables/useProjects.js';
 import { useToast } from '../../composables/useToast.js';
 
@@ -24,11 +26,14 @@ const projects = useProjects();
 const form = reactive({ name: '', color: 'moss' });
 const errors = ref({});
 const saving = ref(false);
+const formId = useId();
+const { changed, take } = useChanged(() => ({ ...form }));
 
 watch(open, (value) => {
     if (!value) return;
     Object.assign(form, { name: props.project?.name ?? '', color: props.project?.color ?? COLORS[Math.floor(Math.random() * COLORS.length)] });
     errors.value = {};
+    take();
 }, { immediate: true });
 
 async function save() {
@@ -48,8 +53,8 @@ async function save() {
 </script>
 
 <template>
-    <BaseModal v-model:open="open" :title="project ? t('projects.editor.editTitle') : t('projects.editor.newTitle')">
-        <form class="project-editor" @submit.prevent="save">
+    <BaseModal v-model:open="open" :title="project ? t('projects.editor.editTitle') : t('projects.editor.newTitle')" :name="project?.name" :changed="changed" :locked="saving">
+        <form :id="formId" class="project-editor" @submit.prevent="save">
             <FormField :label="t('projects.editor.name')" :error="errors.name">
                 <input v-model="form.name" type="text" maxlength="60" required>
             </FormField>
@@ -67,11 +72,11 @@ async function save() {
                     </RadioGroupItem>
                 </RadioGroupRoot>
             </FormField>
-            <div class="actions-row">
-                <BaseButton variant="ghost" @click="open = false">{{ t('common.cancel') }}</BaseButton>
-                <BaseButton type="submit" :loading="saving">{{ project ? t('common.save') : t('projects.editor.create') }}</BaseButton>
-            </div>
         </form>
+        <template #footer>
+            <DialogClose as-child><BaseButton variant="ghost">{{ t('common.cancel') }}</BaseButton></DialogClose>
+            <BaseButton type="submit" :form="formId" :loading="saving">{{ project ? t('common.save') : t('projects.editor.create') }}</BaseButton>
+        </template>
     </BaseModal>
 </template>
 

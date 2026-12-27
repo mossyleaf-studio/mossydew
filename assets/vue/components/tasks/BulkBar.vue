@@ -3,17 +3,20 @@ import { CalendarDays, Check, FolderInput, Grid2x2, Trash2, X } from '../../icon
 import {
     DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger,
 } from 'reka-ui';
+import { useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import { adhdMode } from '../../composables/useAdhdMode.js';
 import { useApi } from '../../composables/useApi.js';
+import { useBulkApply } from '../../composables/useBulkApply.js';
 import { useProjects } from '../../composables/useProjects.js';
 import { useSelection } from '../../composables/useSelection.js';
-import { useSubtaskQuestion } from '../../composables/useSubtaskQuestion.js';
-import { useTaskActions } from '../../composables/useTaskActions.js';
+import { settling, useTaskActions } from '../../composables/useTaskActions.js';
+import { useTaskDrag } from '../../composables/useTaskDrag.js';
 import { useToast } from '../../composables/useToast.js';
-import { movePayload, runEach, subtasksFirst } from '../../tasks/bulk.js';
+import { runEach, stillThere, subtasksFirst } from '../../tasks/bulk.js';
+import { pendingDeletes } from '../../tasks/pendingDeletes.js';
 import { QUADRANTS } from '../../tasks/quadrants.js';
 
 const { t } = useI18n();
@@ -21,76 +24,122 @@ const api = useApi();
 const toast = useToast();
 const actions = useTaskActions();
 const selection = useSelection();
-const question = useSubtaskQuestion();
+const drag = useTaskDrag();
+const { run, assign } = useBulkApply();
 const { projects } = useProjects();
 
 const PLANS = ['today', 'tomorrow', 'next_week', 'none'];
 
-async function run(action, tasks = selection.tasks.value) {
-    const { done, failed, error } = await runEach(tasks, action);
-    selection.clear();
-    if (failed) toast.error(t('tasks.bulk.partial', { done, failed, error }));
-    else toast.success(t('tasks.bulk.done', { count: done }, done));
-}
+const bar = useTemplateRef('bar');
+watch(bar, (shown, _, onCleanup) => {
+    if (!shown) return;
+    const observer = new ResizeObserver(() => {
+        if (!drag.state.selection && shown.offsetHeight) document.documentElement.style.setProperty('--bulk-bar-height', `${shown.offsetHeight}px`);
+    });
+    observer.observe(shown, { box: 'border-box' });
+    onCleanup(() => observer.disconnect());
+});
 
-async function completeOne(task, options) {
-    if (await actions.complete(task, options) === null) throw new Error(t('tasks.bulk.refused'));
+function completer(options) {
+    const completedParents = new Set();
+    return async (task) => {
+        if (completedParents.has(task.id)) {
+            if (options?.inPlace) settling.add(task.id);
+            return;
+        }
+        const completion = await actions.complete(task, options);
+        if (completion === null) throw new Error(t('tasks.bulk.refused'));
+        if (completion.parent?.done) completedParents.add(completion.parent.id);
+    };
 }
 
 async function completeHeld() {
     const release = api.hold();
-    const { done, failed, error, passed } = await runEach(subtasksFirst(selection.tasks.value), (task) => completeOne(task, { inPlace: true, undo: false }));
+    const { done, failed, error, passed } = await runEach(subtasksFirst(selection.tasks.value), completer({ inPlace: true, undo: false }));
     selection.clear();
     if (failed) toast.error(t('tasks.bulk.partial', { done, failed, error }));
     if (passed.length) actions.offerUndo(passed, release);
     else release();
 }
 
-const complete = () => (adhdMode.value ? completeHeld() : run(completeOne, subtasksFirst(selection.tasks.value)));
+const complete = () => (adhdMode.value ? completeHeld() : run(completer(), subtasksFirst(selection.tasks.value)));
 const plan = (when) => run((task) => api.post(`/api/tasks/${task.id}/plan`, { when, date: null }));
-async function classify(quadrant) {
-    const withSubtasks = await question.ask(selection.tasks.value, quadrant);
-    if (withSubtasks !== null) run((task) => api.post(`/api/tasks/${task.id}/classify`, { quadrant, withSubtasks }));
+const classify = (quadrant) => assign({ kind: 'quadrant', value: quadrant });
+const move = (projectId) => assign({ kind: 'project', value: projectId });
+
+async function deleteOne(task) {
+    try {
+        await api.del(`/api/tasks/${task.id}`);
+    } catch (error) {
+        if (error.status !== 404) throw error;
+    }
 }
-const move = (projectId) => run((task) => api.patch(`/api/tasks/${task.id}`, movePayload(task, projectId)), selection.tasks.value.filter((task) => !task.parentId));
-const remove = () => run((task) => api.del(`/api/tasks/${task.id}`));
+
+async function sendDeletes(tasks) {
+    const { error, passed } = await runEach(tasks, deleteOne);
+    const kept = stillThere(tasks, passed);
+    if (!kept.length) return;
+    kept.forEach((task) => pendingDeletes.delete(task.id));
+    toast.error(t('tasks.bulk.partial', { done: tasks.length - kept.length, failed: kept.length, error }));
+}
+
+function leaveDialog(event) {
+    if (selection.count.value) return;
+    event.preventDefault();
+    document.getElementById('main').focus({ preventScroll: true });
+}
+
+function remove() {
+    const tasks = subtasksFirst(selection.tasks.value);
+    selection.clear();
+    api.settle();
+    tasks.forEach((task) => pendingDeletes.add(task.id));
+    toast.success(t('tasks.bulk.deleted', { count: tasks.length }, tasks.length), {
+        label: t('ui.toast.undo'),
+        run: () => tasks.forEach((task) => pendingDeletes.delete(task.id)),
+        expire: () => sendDeletes(tasks),
+    });
+}
 </script>
 
 <template>
     <Transition name="bulk-bar">
-        <div v-if="selection.count.value" class="bulk-bar" role="toolbar" :aria-label="t('tasks.bulk.label')">
-            <span class="bulk-bar__count tabular" aria-live="polite">{{ t('tasks.bulk.selected', { count: selection.count.value }, selection.count.value) }}</span>
-            <BaseButton variant="secondary" @click="complete"><Check size="1rem" aria-hidden="true" />{{ t('tasks.bulk.complete') }}</BaseButton>
-            <DropdownMenuRoot :modal="false">
-                <DropdownMenuTrigger as-child><BaseButton variant="secondary"><CalendarDays size="1rem" aria-hidden="true" />{{ t('tasks.plan.open') }}</BaseButton></DropdownMenuTrigger>
-                <DropdownMenuPortal>
-                    <DropdownMenuContent class="popover" :side-offset="6" side="top">
-                        <DropdownMenuItem v-for="when in PLANS" :key="when" class="popover__item" @select="plan(when)">{{ t(`tasks.plan.${when}`) }}</DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenuPortal>
-            </DropdownMenuRoot>
-            <DropdownMenuRoot :modal="false">
-                <DropdownMenuTrigger as-child><BaseButton variant="secondary"><Grid2x2 size="1rem" aria-hidden="true" />{{ t('matrix.title') }}</BaseButton></DropdownMenuTrigger>
-                <DropdownMenuPortal>
-                    <DropdownMenuContent class="popover task-menu" :side-offset="6" side="top">
-                        <DropdownMenuItem v-for="known in QUADRANTS" :key="known.value" class="popover__item" @select="classify(known.value)">
-                            <span :class="['task-menu__dot', `task-menu__dot--${known.value}`]" aria-hidden="true" />{{ t(`matrix.quadrants.${known.value}.name`) }}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem class="popover__item" @select="classify(null)"><span class="task-menu__dot task-menu__dot--unsorted" aria-hidden="true" />{{ t('matrix.unsorted') }}</DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenuPortal>
-            </DropdownMenuRoot>
-            <DropdownMenuRoot :modal="false">
-                <DropdownMenuTrigger as-child><BaseButton variant="secondary"><FolderInput size="1rem" aria-hidden="true" />{{ t('tasks.bulk.move') }}</BaseButton></DropdownMenuTrigger>
-                <DropdownMenuPortal>
-                    <DropdownMenuContent class="popover" :side-offset="6" side="top">
-                        <DropdownMenuItem class="popover__item" @select="move(null)">{{ t('nav.inbox') }}</DropdownMenuItem>
-                        <DropdownMenuItem v-for="project in projects" :key="project.id" class="popover__item" @select="move(project.id)">{{ project.name }}</DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenuPortal>
-            </DropdownMenuRoot>
-            <ConfirmButton :icon="Trash2" :label="t('tasks.bulk.delete')" :message="t('tasks.bulk.deleteMessage', { count: selection.count.value }, selection.count.value)" @confirm="remove" />
-            <button type="button" class="bulk-bar__clear" :aria-label="t('tasks.bulk.clear')" @click="selection.clear()"><X size="1.125rem" aria-hidden="true" /></button>
+        <div v-if="selection.count.value" ref="bar" class="bulk-bar" role="toolbar" :aria-label="t('tasks.bulk.label')">
+            <span v-if="drag.state.selection" class="bulk-bar__count tabular" role="status">{{ t('tasks.bulk.dragging', { count: selection.count.value }, selection.count.value) }}</span>
+            <template v-else>
+                <span class="bulk-bar__count tabular" aria-live="polite">{{ t('tasks.bulk.selected', { count: selection.count.value }, selection.count.value) }}</span>
+                <BaseButton variant="secondary" @click="complete"><Check size="1rem" aria-hidden="true" />{{ t('tasks.bulk.complete') }}</BaseButton>
+                <DropdownMenuRoot :modal="false">
+                    <DropdownMenuTrigger as-child><BaseButton variant="secondary"><CalendarDays size="1rem" aria-hidden="true" />{{ t('tasks.plan.open') }}</BaseButton></DropdownMenuTrigger>
+                    <DropdownMenuPortal>
+                        <DropdownMenuContent class="popover popover--bounded" :side-offset="6" :collision-padding="8" prioritize-position side="top">
+                            <DropdownMenuItem v-for="when in PLANS" :key="when" class="popover__item" @select="plan(when)">{{ t(`tasks.plan.${when}`) }}</DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenuPortal>
+                </DropdownMenuRoot>
+                <DropdownMenuRoot :modal="false">
+                    <DropdownMenuTrigger as-child><BaseButton variant="secondary"><Grid2x2 size="1rem" aria-hidden="true" />{{ t('matrix.title') }}</BaseButton></DropdownMenuTrigger>
+                    <DropdownMenuPortal>
+                        <DropdownMenuContent class="popover popover--bounded task-menu" :side-offset="6" :collision-padding="8" prioritize-position side="top">
+                            <DropdownMenuItem v-for="known in QUADRANTS" :key="known.value" class="popover__item" @select="classify(known.value)">
+                                <span :class="['task-menu__dot', `task-menu__dot--${known.value}`]" aria-hidden="true" />{{ t(`matrix.quadrants.${known.value}.name`) }}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem class="popover__item" @select="classify(null)"><span class="task-menu__dot task-menu__dot--unsorted" aria-hidden="true" />{{ t('matrix.unsorted') }}</DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenuPortal>
+                </DropdownMenuRoot>
+                <DropdownMenuRoot :modal="false">
+                    <DropdownMenuTrigger as-child><BaseButton variant="secondary"><FolderInput size="1rem" aria-hidden="true" />{{ t('tasks.bulk.move') }}</BaseButton></DropdownMenuTrigger>
+                    <DropdownMenuPortal>
+                        <DropdownMenuContent class="popover popover--bounded" :side-offset="6" :collision-padding="8" prioritize-position side="top">
+                            <DropdownMenuItem class="popover__item" @select="move(null)">{{ t('nav.inbox') }}</DropdownMenuItem>
+                            <DropdownMenuItem v-for="project in projects" :key="project.id" class="popover__item" @select="move(project.id)">{{ project.name }}</DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenuPortal>
+                </DropdownMenuRoot>
+                <ConfirmButton :icon="Trash2" :label="t('tasks.bulk.delete')" :message="t('tasks.bulk.deleteMessage', { count: selection.count.value }, selection.count.value)" @confirm="remove" @close-auto-focus="leaveDialog" />
+                <button type="button" class="bulk-bar__clear" :aria-label="t('tasks.bulk.clear')" @click="selection.clear()"><X size="1.125rem" aria-hidden="true" /></button>
+            </template>
         </div>
     </Transition>
 </template>
@@ -99,7 +148,7 @@ const remove = () => run((task) => api.del(`/api/tasks/${task.id}`));
 .bulk-bar {
     position: fixed;
     z-index: var(--z-bulk);
-    bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+    bottom: var(--bulk-bar-bottom);
     left: 50%;
     display: flex;
     flex-wrap: wrap;
@@ -127,14 +176,25 @@ html[data-adhd="on"] .bulk-bar__clear { width: 2.75rem; height: 2.75rem; }
 @media (min-width: 48.0625rem) {
     html[data-adhd="on"] .bulk-bar { left: calc(50% + var(--rail-width) / 2); max-width: calc(100vw - var(--rail-width) - 2rem); }
 }
-
-@media (max-width: 48rem) {
-    .bulk-bar { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
-}
 </style>
 
 <style>
-@media (min-width: 48.0625rem) {
-    html[data-adhd="on"]:has(.bulk-bar) .shell__main { padding-bottom: calc(11rem + env(safe-area-inset-bottom)); }
+html { --bulk-bar-bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
+
+@media (max-width: 48rem) {
+    html { --bulk-bar-bottom: calc(var(--tab-bar-height) + var(--space-2)); }
+}
+
+html:has(.bulk-bar:not(.bulk-bar-leave-active)) {
+    --bulk-bar-room: calc(var(--bulk-bar-bottom) + var(--bulk-bar-height, 6rem) + var(--space-2));
+}
+
+html[data-tabbing]:has(.bulk-bar:not(.bulk-bar-leave-active)) { scroll-padding-bottom: var(--bulk-bar-room); }
+
+html:has(.bulk-bar:not(.bulk-bar-leave-active)) .shell__main { padding-bottom: var(--bulk-bar-room); scroll-padding-bottom: var(--bulk-bar-room); transition: none; }
+
+@media (max-width: 48rem) {
+    html:not([data-tabbing]):has(.bulk-bar:not(.bulk-bar-leave-active)) .task-row { scroll-margin-bottom: var(--bulk-bar-room); }
+    html:has(.bulk-bar:not(.bulk-bar-leave-active)) .shell__main:has(.brain-dump--header) { padding-bottom: max(var(--tab-bar-height) + 7rem, var(--bulk-bar-room)); }
 }
 </style>

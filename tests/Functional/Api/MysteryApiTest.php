@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Api;
 
 use App\Domain\Identity\User;
+use App\Domain\Mystery\CaseGenerator;
+use App\Domain\Mystery\CaseSource;
 use App\Domain\Mystery\Investigation;
 use App\Domain\Mystery\InvestigationRepository;
 use App\Infrastructure\Security\SecurityUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\Json;
+use App\Tests\Support\ReadyMadeCase;
 use App\Tests\Support\SignsInClient;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Ulid;
@@ -37,7 +42,7 @@ final class MysteryApiTest extends WebTestCase
 
     public function testTheFirstCaseShowsEveryClueButKeepsTheSolutionBack(): void
     {
-        $client = self::signedInClient();
+        $client = self::readyMadeClient();
 
         $client->jsonRequest('POST', '/api/mystery/investigations');
         self::assertResponseStatusCodeSame(201);
@@ -64,9 +69,24 @@ final class MysteryApiTest extends WebTestCase
         self::assertSame(['placements' => array_fill(0, $size, null), 'crosses' => []], Json::array($case, 'notes'));
     }
 
-    public function testOnlyOneCaseIsOpenAtATime(): void
+    public function testTheRouteDrawsACaseWithTheRealGenerator(): void
     {
         $client = self::signedInClient();
+        self::getContainer()->set(Randomizer::class, new Randomizer(new Mt19937(7)));
+
+        $client->jsonRequest('POST', '/api/mystery/investigations');
+
+        self::assertResponseStatusCodeSame(201);
+        $drawn = new CaseGenerator(new Randomizer(new Mt19937(7)))->generate();
+        $case = Json::array(self::body($client), 'investigation');
+        self::assertNotEquals((new ReadyMadeCase())->generate()->floorplan, $drawn->floorplan);
+        self::assertSame($drawn->floorplan->toArray(), ['size' => $case['size'], 'rooms' => $case['rooms'], 'kinds' => $case['kinds'], 'furniture' => $case['furniture']]);
+        self::assertSame($drawn->people, $case['people']);
+    }
+
+    public function testOnlyOneCaseIsOpenAtATime(): void
+    {
+        $client = self::readyMadeClient();
         $client->jsonRequest('POST', '/api/mystery/investigations');
 
         $client->jsonRequest('POST', '/api/mystery/investigations');
@@ -80,7 +100,7 @@ final class MysteryApiTest extends WebTestCase
 
     public function testNotesAreSavedWithTheCase(): void
     {
-        $client = self::signedInClient();
+        $client = self::readyMadeClient();
         $client->jsonRequest('POST', '/api/mystery/investigations');
         $size = Json::int(self::body($client), 'investigation', 'size');
         $case = Json::string(self::body($client), 'investigation', 'id');
@@ -96,7 +116,7 @@ final class MysteryApiTest extends WebTestCase
 
     public function testNotesThatDoNotFitAreRefused(): void
     {
-        $client = self::signedInClient();
+        $client = self::readyMadeClient();
         $client->jsonRequest('POST', '/api/mystery/investigations');
         $size = Json::int(self::body($client), 'investigation', 'size');
         $notes = self::notesUrl(Json::string(self::body($client), 'investigation', 'id'));
@@ -120,7 +140,7 @@ final class MysteryApiTest extends WebTestCase
 
     public function testNotesAndAccusationsNeedAnOpenCase(): void
     {
-        $client = self::signedInClient();
+        $client = self::readyMadeClient();
 
         $client->jsonRequest('PUT', self::notesUrl((string) new Ulid()), ['placements' => [], 'crosses' => []]);
         self::assertResponseStatusCodeSame(404);
@@ -268,7 +288,7 @@ final class MysteryApiTest extends WebTestCase
 
     public function testWritesCanAskForTheRefreshedCase(): void
     {
-        $client = self::signedInClient();
+        $client = self::readyMadeClient();
 
         $client->jsonRequest('POST', '/api/mystery/investigations', server: ['HTTP_X_REFRESH' => json_encode(['/api/mystery'])]);
 
@@ -289,11 +309,20 @@ final class MysteryApiTest extends WebTestCase
      */
     private static function client(): array
     {
-        $client = self::createClient();
+        $client = self::readyMadeClient();
         $user = self::createUser();
         $client->loginUser(SecurityUser::fromUser($user));
 
         return [$client, $user];
+    }
+
+    private static function readyMadeClient(): KernelBrowser
+    {
+        $client = self::signedInClient();
+        $client->disableReboot();
+        self::getContainer()->set(CaseSource::class, new ReadyMadeCase());
+
+        return $client;
     }
 
     private static function caseOf(User $user): Investigation

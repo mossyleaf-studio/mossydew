@@ -17,7 +17,7 @@ final readonly class Settings
         public bool $mysteries = false,
         public bool $adhdMode = false,
     ) {
-        if (!\in_array($timezone, \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true)) {
+        if (!User::knowsTimezone($timezone)) {
             throw new UnknownTimezone($timezone);
         }
     }

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { row, unique } from './support/session.js';
 import { freshAccount, MIN_TOUCH_REM, parisDay, seedCardFirst, seedStep, seedTask as seed, switchAdhdOn, touchHeight } from './support/adhd.js';
 
@@ -20,6 +20,27 @@ async function openStuck(page, id) {
     await page.getByRole('button', { name: "I'm stuck" }).click();
     return page.getByRole('dialog', { name: "I'm stuck" });
 }
+
+test.describe("I'm stuck on a phone", () => {
+    test.use({ viewport: { width: 360, height: 800 }, hasTouch: true });
+
+    test('closing a message keeps the sheet open on the day choices', async ({ page }) => {
+        const { id } = await setup(page);
+        await page.route('**/api/tasks/*/plan', (route) => route.fulfill({ status: 500 }));
+        const stuck = await openStuck(page, id);
+        await stuck.getByRole('button', { name: 'Not today' }).tap();
+        const tomorrow = stuck.getByRole('button', { name: 'Tomorrow' });
+        await tomorrow.tap();
+        const toast = page.getByTestId('toast');
+        await toast.locator('.toast__close').tap();
+
+        await expect(toast).toHaveCount(0);
+        await expect(stuck.locator('.stuck-sheet__lead')).toContainText('come back?');
+        await page.unroute('**/api/tasks/*/plan');
+        await tomorrow.tap();
+        await expect(page).toHaveURL('/');
+    });
+});
 
 test.describe("I'm stuck", () => {
     test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true });

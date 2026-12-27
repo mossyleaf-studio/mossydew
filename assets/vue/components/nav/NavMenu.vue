@@ -62,7 +62,7 @@ function toggle() {
             <ul :id="listId" class="nav-menu__links">
                 <li v-for="project in shown" :key="project.id">
                     <RouterLink :to="`/projects/${project.id}`" class="nav-menu__link nav-menu__link--project" active-class="nav-menu__link--active" :style="{ '--project': `var(--project-${project.color})` }">
-                        <span class="nav-menu__project-name">{{ project.name }}</span>
+                        <span class="nav-menu__project-name" :title="project.name">{{ project.name }}</span>
                         <span v-if="project.openTasks" class="nav-menu__count tabular">{{ project.openTasks }}</span>
                     </RouterLink>
                 </li>

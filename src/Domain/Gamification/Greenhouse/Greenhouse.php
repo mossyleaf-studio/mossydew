@@ -167,16 +167,6 @@ class Greenhouse
         return array_values($this->pots->toArray());
     }
 
-    public function id(): Ulid
-    {
-        return $this->id;
-    }
-
-    public function owner(): User
-    {
-        return $this->owner;
-    }
-
     public function dew(): int
     {
         return $this->dew;

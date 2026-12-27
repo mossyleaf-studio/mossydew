@@ -4,8 +4,8 @@ import { RouterLink } from 'vue-router';
 import { SwitchRoot, SwitchThumb } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import AdhdIntroSheet from '../components/settings/AdhdIntroSheet.vue';
+import ApiTokenSettings from '../components/settings/ApiTokenSettings.vue';
 import AppearanceSettings from '../components/settings/AppearanceSettings.vue';
-import InjustSettings from '../components/settings/InjustSettings.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseSelect from '../components/ui/BaseSelect.vue';
 import FormField from '../components/ui/FormField.vue';
@@ -13,13 +13,16 @@ import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
 import { adhdMode, chooseAdhdMode } from '../composables/useAdhdMode.js';
 import { useApi } from '../composables/useApi.js';
+import { dropZones } from '../composables/useDropZones.js';
 import { useInstall } from '../composables/useInstall.js';
 import { chooseMysteries, mysteriesEnabled } from '../composables/useMysteries.js';
 import { useSession } from '../composables/useSession.js';
 import { saveSettings, settings } from '../composables/useSettings.js';
 import { useSound } from '../composables/useSound.js';
+import { savedTimezone } from '../composables/useTimezone.js';
 import { useToast } from '../composables/useToast.js';
 import { LANGUAGES, currentLanguage } from '../i18n/locale.js';
+import { forgetAccount } from '../device/accountStorage.js';
 
 const { t } = useI18n();
 const api = useApi();
@@ -28,24 +31,34 @@ const session = useSession();
 const { enabled: sound, drip } = useSound();
 const { state: installState, install } = useInstall();
 const backupInput = ref(null);
+const importing = ref(false);
+const IMPORT_LIMIT_MIB = 16;
 
 async function importBackup(event) {
     const [file] = event.target.files;
     event.target.value = '';
     if (!file) return;
+    importing.value = true;
     try {
         const parsed = JSON.parse(await file.text());
         const { task, project, boards } = parsed.data ?? parsed;
-        const report = await api.post('/api/imports/super-productivity', { task, project, boards });
+        const backup = { task, project, boards };
+        if (new Blob([JSON.stringify(backup)]).size > IMPORT_LIMIT_MIB * 1024 * 1024) {
+            toast.error(t('settings.import.tooLarge', { limit: IMPORT_LIMIT_MIB }));
+            return;
+        }
+        const report = await api.post('/api/imports/super-productivity', backup);
         toast.success(t('settings.import.done', report));
     } catch (error) {
         toast.error(error instanceof SyntaxError ? t('settings.import.notJson') : error.message);
+    } finally {
+        importing.value = false;
     }
 }
 
-const timezones = Intl.supportedValuesOf('timeZone').map((zone) => ({ value: zone, label: zone.replaceAll('_', ' ') }));
-const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const timezone = computed(() => settings.timezone ?? browserZone);
+const timezones = computed(() => [...new Set([...Intl.supportedValuesOf('timeZone'), 'UTC', savedTimezone.value])].filter(Boolean)
+    .sort()
+    .map((zone) => ({ value: zone, label: zone.replaceAll('_', ' ') })));
 const language = ref(currentLanguage());
 const languages = computed(() => LANGUAGES.map((known) => ({ value: known.value, label: known.label })));
 
@@ -91,6 +104,14 @@ function returnFromAdhdIntro(event) {
     event.preventDefault();
     document.getElementById(adhdIntroFrom.value)?.focus();
 }
+
+function signOut() {
+    try {
+        forgetAccount(window.localStorage);
+    } catch {
+        return;
+    }
+}
 </script>
 
 <template>
@@ -99,7 +120,7 @@ function returnFromAdhdIntro(event) {
         <PageSection :title="t('settings.preferences')">
             <div class="settings">
                 <FormField :label="t('settings.timezone')" :hint="t('settings.timezoneHint')" as="div">
-                    <BaseSelect :model-value="timezone" :options="timezones" @update:model-value="saveTimezone" />
+                    <BaseSelect :model-value="savedTimezone" :options="timezones" @update:model-value="saveTimezone" />
                 </FormField>
                 <FormField :label="t('settings.language')" as="div">
                     <BaseSelect :model-value="language" :options="languages" @update:model-value="saveLanguage" />
@@ -108,6 +129,13 @@ function returnFromAdhdIntro(event) {
                     <SwitchRoot :model-value="sound" class="switch" @update:model-value="toggleSound"><SwitchThumb class="switch__thumb" /></SwitchRoot>
                     <span>{{ t('settings.sound') }}</span>
                 </label>
+                <div class="settings__switch settings__switch--hinted">
+                    <SwitchRoot id="settings-drop-zones" v-model="dropZones" class="switch" aria-describedby="settings-drop-zones-hint"><SwitchThumb class="switch__thumb" /></SwitchRoot>
+                    <span class="settings__switch-text">
+                        <label for="settings-drop-zones" class="settings__switch-label">{{ t('settings.dropZones') }}</label>
+                        <span id="settings-drop-zones-hint" class="settings__hint">{{ t('settings.dropZonesHint') }}</span>
+                    </span>
+                </div>
                 <div class="settings__switch settings__switch--hinted">
                     <SwitchRoot id="settings-mysteries" :model-value="mysteriesEnabled" class="switch" aria-describedby="settings-mysteries-hint" @update:model-value="toggleMysteries"><SwitchThumb class="switch__thumb" /></SwitchRoot>
                     <span class="settings__switch-text">
@@ -133,11 +161,11 @@ function returnFromAdhdIntro(event) {
             <p class="settings__intro">{{ t('settings.import.intro') }}</p>
             <div>
                 <input ref="backupInput" type="file" accept="application/json,.json" hidden @change="importBackup">
-                <BaseButton variant="secondary" @click="backupInput.click()">{{ t('settings.import.choose') }}</BaseButton>
+                <BaseButton variant="secondary" :loading="importing" @click="backupInput.click()">{{ t(importing ? 'settings.import.running' : 'settings.import.choose') }}</BaseButton>
             </div>
         </PageSection>
-        <PageSection :title="t('settings.injust.title')">
-            <InjustSettings />
+        <PageSection :title="t('settings.api.title')">
+            <ApiTokenSettings />
         </PageSection>
         <PageSection :title="t('settings.app.title')">
             <p class="settings__intro">{{ t(`settings.app.${installState}`) }}</p>
@@ -146,7 +174,7 @@ function returnFromAdhdIntro(event) {
         <PageSection :title="t('settings.account')">
             <div class="settings__account">
                 <BaseButton v-if="session?.accountsUrl" :href="session.accountsUrl" variant="secondary">{{ t('settings.manageAccount') }}</BaseButton>
-                <form method="post" action="/logout">
+                <form method="post" action="/logout" @submit="signOut">
                     <input type="hidden" name="_csrf_token" :value="session?.logoutToken">
                     <BaseButton type="submit" variant="secondary">{{ t('settings.logout') }}</BaseButton>
                 </form>

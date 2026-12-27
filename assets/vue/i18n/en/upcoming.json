@@ -4,5 +4,6 @@
     "previous": "Previous week",
     "next": "Next week",
     "thisWeek": "This week",
+    "unavailable": "Week not available",
     "free": "Nothing planned"
 }

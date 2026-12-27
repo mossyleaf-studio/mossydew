@@ -76,7 +76,7 @@ const tomorrow = () => run('tomorrow', tomorrowButton, () => actions.postpone(he
         <Transition name="next-up" mode="out-in">
             <div :key="task.id" class="next-up__text">
                 <TaskContext class="next-up__context" :task="task" />
-                <p class="next-up__title">{{ task.title }}</p>
+                <p class="next-up__title" :title="task.title">{{ task.title }}</p>
                 <template v-if="timer">
                     <div class="next-up__bar" aria-hidden="true"><span class="next-up__fill" :style="{ transform: `scaleX(${fill})` }" /></div>
                     <p class="next-up__reason next-up__time">{{ leftText }}</p>
@@ -110,11 +110,11 @@ const tomorrow = () => run('tomorrow', tomorrowButton, () => actions.postpone(he
 .next-up__fill { display: block; height: 100%; background: var(--color-accent); transform-origin: left; transition: transform 1s linear; }
 .next-up__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .next-up__actions :deep(.button) { min-height: 3rem; }
-.next-up__start { flex: 1; }
+.next-up__start { flex: 1 1 auto; }
 .next-up-enter-active, .next-up-leave-active { transition: opacity 150ms ease-out; }
 .next-up-enter-from, .next-up-leave-to { opacity: 0; }
 @media (max-width: 30rem) {
     .next-up__start { flex-basis: 100%; }
-    .next-up__actions > :not(.next-up__start) { flex: 1; }
+    .next-up__actions > :not(.next-up__start) { flex: 1 1 auto; }
 }
 </style>

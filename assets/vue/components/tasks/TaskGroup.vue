@@ -48,7 +48,7 @@ const caption = computed(() => [t('allTasks.tasks', props.group.tasks), ...(prop
 <style scoped>
 .task-group { display: flex; flex-direction: column; gap: var(--space-1); }
 .task-group__header { --project: var(--color-border-strong); display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--space-2); min-height: 2rem; padding: 0 var(--space-1); font-family: var(--font-body); font-size: var(--font-size); font-weight: 700; }
-.task-group__name { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-ink); text-decoration: none; }
+.task-group__name { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; color: var(--color-ink); text-decoration: none; overflow-wrap: anywhere; }
 .task-group__name::before { content: ""; flex-shrink: 0; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--project); }
 .task-group__name:hover { color: var(--color-accent-strong); }
 .task-group__name:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-ring); }

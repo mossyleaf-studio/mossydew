@@ -6,10 +6,12 @@
     "timezoneSaved": "Time zone saved.",
     "language": "Language",
     "sound": "Dewdrop sound when a task is done",
+    "dropZones": "Drop zones",
+    "dropZonesHint": "Drag a task onto a quadrant or a project from a side panel, on wide screens.",
     "mysteries": "Moss Mysteries",
     "mysteriesHint": "A logic puzzle: each task you complete reveals one clue. Turning it off stops new clues and keeps your open case.",
     "adhdMode": "ADHD mode",
-    "adhdModeHint": "Next up, a Focus screen, Brain dump, a lighter day and no guilt for what slipped.",
+    "adhdModeHint": "Next up, a Focus screen, a lighter day and no guilt for what slipped.",
     "adhdIntro": {
         "open": "What ADHD mode changes",
         "title": "ADHD mode is on",
@@ -22,13 +24,9 @@
                 "lead": "Focus",
                 "text": "One task alone on screen, a timer from 5 minutes, and I'm stuck or Make it smaller when it feels too big."
             },
-            "dump": {
-                "lead": "Brain dump",
-                "text": "On Today and the Inbox, type everything on your mind, then sort it one task at a time."
-            },
             "day": {
                 "lead": "A lighter day",
-                "text": "Durations add up, Low energy today favours small tasks, Wrap up the day moves what can wait to tomorrow."
+                "text": "Durations add up, and Low energy today favours small tasks."
             },
             "guilt": {
                 "lead": "No guilt",
@@ -43,23 +41,26 @@
         "intro": "Export a backup from Super Productivity’s settings, then choose the file here. Open tasks come over with their project, their urgent and important tags (as matrix quadrants), their planned day, deadline, notes and subtasks. Done tasks stay behind, and importing the same file again adds nothing new.",
         "choose": "Choose a backup file…",
         "done": "Imported: {imported} · New projects: {projects} · Already there: {skipped}",
-        "notJson": "This file is not a Super Productivity backup."
+        "running": "Import in progress…",
+        "notJson": "This file is not a Super Productivity backup.",
+        "tooLarge": "This is too large to send: the limit is {limit} MiB."
     },
-    "injust": {
-        "title": "Injust Release",
-        "intro": "Injust Release can send its steps, studio stages and posts to an Injust project here, and gets back what you tick, skip or reopen. MossyDew only shows what is late or due within 14 days. Create a token, then paste this address and the token in Injust Release › Settings › Tasks › MossyDew.",
-        "off": "Not connected.",
-        "waitingFirst": "Token ready: waiting for Injust Release to send its tasks.",
-        "lastFeed": "Injust Release last sent its tasks on {moment}. Changes waiting for Injust Release to fetch: {count}.",
-        "create": "Create a token",
-        "replace": "Replace the token",
-        "revoke": "Disconnect",
-        "revoked": "Injust Release is disconnected.",
-        "address": "Address",
-        "token": "Token",
+    "api": {
+        "title": "API access",
+        "intro": "Give another app its own token to manage your tasks and projects. It opens the API and nothing else, and you can revoke each one on its own.",
+        "name": "App name",
+        "create": "Add a token",
+        "token": "Token for {name}",
         "copy": "Copy",
         "copied": "Copied.",
-        "once": "The token is shown only now. Replacing it disconnects the old one."
+        "once": "The token is shown only now.",
+        "since": "Created {moment}",
+        "lastUsed": "Last used {moment}",
+        "neverUsed": "Never used",
+        "revoke": "Revoke",
+        "revokeTitle": "Revoke the token of {name}",
+        "revokeMessage": "{name} can no longer reach your tasks.",
+        "revoked": "{name} is revoked."
     },
     "app": {
         "title": "App",

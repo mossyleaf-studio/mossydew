@@ -16,11 +16,13 @@ use App\Domain\Gamification\Reward;
 use App\Domain\Identity\User;
 use App\Domain\Mystery\CaseGenerator;
 use App\Domain\Mystery\Investigation;
-use App\Domain\Planning\Injust\InjustLink;
+use App\Domain\Planning\Project;
+use App\Domain\Planning\ProjectColor;
 use App\Domain\Planning\Quadrant;
 use App\Domain\Planning\Recurrence;
 use App\Domain\Planning\RecurrenceUnit;
 use App\Domain\Planning\Task;
+use App\Domain\Shared\Day;
 use App\Domain\Social\FriendInvite;
 use App\Domain\Social\Friendship;
 use App\Domain\Social\SharedGoal;
@@ -61,6 +63,12 @@ $newTask = static function (User $user, string $title, Quadrant $quadrant = Quad
     return $task;
 };
 
+$newProject = static function (User $user, string $name) use ($save, $now): Project {
+    $save($project = Project::create($user, $name, ProjectColor::Moss, $now, 0));
+
+    return $project;
+};
+
 $newGoal = static function (int $target, User $one, User $two) use ($save, $now): SharedGoal {
     $goal = SharedGoal::set($one, 'Together', $target, $now->modify('+9 days'), [$two], $now);
     $save($goal);
@@ -90,19 +98,17 @@ $look = static function (User ...$users) use ($em): Closure {
             'shared goal' => $ask('SELECT contributed, reached_at IS NOT NULL AS reached FROM goal_member m JOIN shared_goal g ON g.id = m.goal_id WHERE user_id = :u'),
             'next occurrences' => $ask('SELECT count(*) FROM task WHERE owner_id = :u AND recurrence_unit IS NOT NULL'),
             'case' => $ask('SELECT solved_at IS NOT NULL AS solved, notes FROM investigation WHERE owner_id = :u'),
+            'task details' => $ask('SELECT t.title, t.notes, p.title AS parent, lower(project.name) AS project, t.recurrence_unit, t.planned_on, t.due_on, t.quadrant, t.rank FROM task t LEFT JOIN task p ON p.id = t.parent_id LEFT JOIN project ON project.id = t.project_id WHERE t.owner_id = :u ORDER BY t.title, t.completed_at IS NULL'),
+            'projects' => $ask('SELECT lower(name) AS name FROM project WHERE owner_id = :u ORDER BY name'),
+            'tokens' => $ask('SELECT lower(name) AS name FROM api_token WHERE owner_id = :u ORDER BY name'),
             'friends' => $ask('SELECT count(*) FROM friendship WHERE first_id = :u OR second_id = :u'),
+            'invites used' => $ask('SELECT count(*) FROM friend_invite WHERE inviter_id = :u AND accepted_by_id IS NOT NULL'),
         ];
     };
 };
 
-$feed = static fn (array $closed): array => [
-    'format' => 'injust-releases/task-feed', 'version' => 1, 'instance' => 'formal', 'seq' => 2, 'state' => 'on',
-    'journal' => ['epoch' => null, 'appliedThrough' => 0], 'open' => [], 'closed' => $closed,
-];
-
 $scenarios = [
     'the same task completed twice' => [
-        'known' => ['answers' => 'R1', 'XP' => 'R1', 'dew' => 'R1'],
         'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
             $save($task = $newTask($user = $newUser(), 'Water'));
 
@@ -110,7 +116,6 @@ $scenarios = [
         },
     ],
     'the first two tasks of a newcomer completed at once' => [
-        'known' => ['XP' => 'R2', 'answers' => 'R5'],
         'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
             $user = $newUser(newcomer: true);
             $save($one = $newTask($user, 'One'), $two = $newTask($user, 'Two'));
@@ -119,7 +124,6 @@ $scenarios = [
         },
     ],
     'two tasks completed at once, each enough for the next level, one moss left to find' => [
-        'known' => ['XP' => 'R2', 'answers' => 'R5', 'dew' => 'R5', 'tasks done' => 'R5'],
         'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
             $user = $newUser(xp: 145, species: count(SpeciesCatalog::all()) - 1);
             $save($one = $newTask($user, 'One'), $two = $newTask($user, 'Two'));
@@ -128,7 +132,6 @@ $scenarios = [
         },
     ],
     'the last two subtasks completed at once' => [
-        'known' => ['tasks done' => 'R3', 'XP' => 'R3', 'dew' => 'R3'],
         'set' => static function () use ($newUser, $newTask, $save, $by, $look, $now): array {
             $parent = $newTask($user = $newUser(), 'Parent');
             $one = $parent->addSubtask('One', $now);
@@ -139,7 +142,6 @@ $scenarios = [
         },
     ],
     'the same task reopened twice' => [
-        'known' => ['answers' => 'R1', 'XP' => 'R1', 'dew' => 'R1'],
         'set' => static function () use ($newUser, $newTask, $save, $by, $look, $complete): array {
             $save($task = $newTask($user = $newUser(xp: 60, dew: 40), 'Water'));
             $complete($user, $task);
@@ -148,7 +150,6 @@ $scenarios = [
         },
     ],
     'one task reopened while another is completed, with a shared goal' => [
-        'known' => ['XP' => 'R2', 'answers' => 'R4', 'tasks done' => 'R4', 'dew' => 'R4', 'shared goal' => 'R4'],
         'set' => static function () use ($newUser, $newTask, $save, $by, $look, $complete, $newGoal): array {
             $user = $newUser(xp: 30, dew: 40);
             $newGoal(9, $user, $friend = $newUser());
@@ -167,7 +168,6 @@ $scenarios = [
         },
     ],
     'a repeating task completed twice' => [
-        'known' => ['answers' => 'R1', 'XP' => 'R1', 'dew' => 'R1', 'next occurrences' => 'R1'],
         'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
             $task = $newTask($user = $newUser(), 'Water');
             $task->repeat(new Recurrence(1, RecurrenceUnit::Week));
@@ -183,6 +183,20 @@ $scenarios = [
             return [$by($user, 'complete', (string) $task->id()), $by($user, 'delete', (string) $task->id()), $look($user)];
         },
     ],
+    'two projects created at once, their names differing only by case' => [
+        'set' => static function () use ($newUser, $by, $look): array {
+            $user = $newUser();
+
+            return [$by($user, 'project', 'Home'), $by($user, 'project', 'home'), $look($user)];
+        },
+    ],
+    'two tokens created at once, their names differing only by case' => [
+        'set' => static function () use ($newUser, $by, $look): array {
+            $user = $newUser();
+
+            return [$by($user, 'token', 'Script'), $by($user, 'token', 'script'), $look($user)];
+        },
+    ],
     'a facility upgraded twice with the dew for one' => [
         'set' => static function () use ($newUser, $by, $look): array {
             $user = $newUser(dew: 120);
@@ -195,6 +209,29 @@ $scenarios = [
             $save($task = $newTask($user = $newUser(dew: 160), 'Water'));
 
             return [$by($user, 'expedition'), $by($user, 'complete', (string) $task->id()), $look($user)];
+        },
+    ],
+    'an expedition while a task is completed for a new level, one moss left to find' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $save($task = $newTask($user = $newUser(xp: 145, dew: 400, species: count(SpeciesCatalog::all()) - 1), 'Water'));
+
+            return [$by($user, 'expedition'), $by($user, 'complete', (string) $task->id()), $look($user)];
+        },
+    ],
+    'a friend on an expedition while a shared goal is reached, one moss left to find' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $newGoal): array {
+            $newGoal(1, $user = $newUser(), $friend = $newUser(dew: 400, species: count(SpeciesCatalog::all()) - 1));
+            $save($task = $newTask($user, 'Mine'));
+
+            return [$by($user, 'complete', (string) $task->id()), $by($friend, 'expedition'), $look($user, $friend)];
+        },
+    ],
+    'a friend completes a task for a new level while a shared goal is reached, one moss left to find' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $newGoal): array {
+            $newGoal(1, $user = $newUser(), $friend = $newUser(xp: 145, species: count(SpeciesCatalog::all()) - 1));
+            $save($mine = $newTask($user, 'Mine'), $theirs = $newTask($friend, 'Theirs'));
+
+            return [$by($user, 'complete', (string) $mine->id()), $by($friend, 'complete', (string) $theirs->id()), $look($user, $friend)];
         },
     ],
     'two expeditions with the dew for one' => [
@@ -220,33 +257,188 @@ $scenarios = [
             return [$by($user, 'accuse', $id, $case->solution, $open->murderer()), $by($user, 'notes', $id, [0, null, null, null, null, null]), $look($user)];
         },
     ],
-    'a feed drops a task while it is completed' => [
-        'known' => ['tasks done' => 'R6'],
-        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $feed): array {
-            $task = $newTask($user = $newUser(), 'Mix the single');
-            $task->linkTo('injust:step:1', 'aaaa');
-            $save($task, InjustLink::open($user));
-
-            return [$by($user, 'complete', (string) $task->id()), $by($user, 'feed', $feed([])), $look($user)];
-        },
-    ],
-    'a feed closes a task while it is completed' => [
-        'known' => ['XP' => 'R1', 'dew' => 'R1', 'answers' => 'R5'],
-        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $feed): array {
-            $task = $newTask($user = $newUser(), 'Mix the single');
-            $task->linkTo('injust:step:1', 'aaaa');
-            $save($task, InjustLink::open($user));
-
-            return [$by($user, 'complete', (string) $task->id()), $by($user, 'feed', $feed([['id' => 'step:1', 'status' => 'done']])), $look($user)];
-        },
-    ],
     'two people accept the same invite' => [
-        'known' => ['answers' => 'R7', 'friends' => 'R7'],
         'set' => static function () use ($newUser, $save, $by, $look, $now): array {
             $secret = bin2hex(random_bytes(24));
             $save(FriendInvite::send($inviter = $newUser(), $secret, $now));
 
             return [$by($one = $newUser(), 'accept', $secret), $by($two = $newUser(), 'accept', $secret), $look($inviter, $one, $two)];
+        },
+    ],
+    'one person accepts the same invite twice' => [
+        'set' => static function () use ($newUser, $save, $by, $look, $now): array {
+            $secret = bin2hex(random_bytes(24));
+            $save(FriendInvite::send($inviter = $newUser(), $secret, $now));
+            $user = $newUser();
+
+            return [$by($user, 'accept', $secret), $by($user, 'accept', $secret), $look($inviter, $user)];
+        },
+    ],
+    'two people accept each other\'s invite' => [
+        'set' => static function () use ($newUser, $save, $by, $look, $now): array {
+            [$hers, $his] = [bin2hex(random_bytes(24)), bin2hex(random_bytes(24))];
+            $save(FriendInvite::send($one = $newUser(), $hers, $now), FriendInvite::send($two = $newUser(), $his, $now));
+
+            return [$by($two, 'accept', $hers), $by($one, 'accept', $his), $look($one, $two)];
+        },
+    ],
+    'one person accepts two invites from the same friend' => [
+        'set' => static function () use ($newUser, $save, $by, $look, $now): array {
+            [$first, $second] = [bin2hex(random_bytes(24)), bin2hex(random_bytes(24))];
+            $inviter = $newUser();
+            $save(FriendInvite::send($inviter, $first, $now), FriendInvite::send($inviter, $second, $now));
+            $user = $newUser();
+
+            return [$by($user, 'accept', $first), $by($user, 'accept', $second), $look($inviter, $user)];
+        },
+    ],
+    'a task moved under another while a subtask is added to it' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $user = $newUser();
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'));
+
+            return [$by($user, 'nest', (string) $x->id(), (string) $y->id()), $by($user, 'subtask', (string) $x->id(), 'Step'), $look($user)];
+        },
+    ],
+    'a task moved under another while a third is moved under it' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $user = $newUser();
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'), $z = $newTask($user, 'Z'));
+
+            return [$by($user, 'nest', (string) $x->id(), (string) $y->id()), $by($user, 'nest', (string) $z->id(), (string) $x->id()), $look($user)];
+        },
+    ],
+    'a task moved under another while that one is moved under a third' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $user = $newUser();
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'), $w = $newTask($user, 'W'));
+
+            return [$by($user, 'nest', (string) $x->id(), (string) $y->id()), $by($user, 'nest', (string) $y->id(), (string) $w->id()), $look($user)];
+        },
+    ],
+    'two tasks moved under each other' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $user = $newUser();
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'));
+
+            return [$by($user, 'nest', (string) $x->id(), (string) $y->id()), $by($user, 'nest', (string) $y->id(), (string) $x->id()), $look($user)];
+        },
+    ],
+    'a task moved under another while an import brings it a subtask' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $user = $newUser();
+            $x = $newTask($user, 'X');
+            $x->linkTo('sp:x');
+            $save($x, $y = $newTask($user, 'Y'));
+            $backup = ['task' => ['entities' => ['step' => ['title' => 'Step', 'parentId' => 'x']]]];
+
+            return [$by($user, 'nest', (string) $x->id(), (string) $y->id()), $by($user, 'import', $backup), $look($user)];
+        },
+    ],
+    'two subtasks added to the same task at once' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $save($x = $newTask($user = $newUser(), 'X'));
+
+            return [$by($user, 'subtask', (string) $x->id(), 'One'), $by($user, 'subtask', (string) $x->id(), 'Two'), $look($user)];
+        },
+    ],
+    'two tasks moved under the same parent' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $user = $newUser();
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'), $z = $newTask($user, 'Z'));
+
+            return [$by($user, 'nest', (string) $x->id(), (string) $z->id()), $by($user, 'nest', (string) $y->id(), (string) $z->id()), $look($user)];
+        },
+    ],
+    'a task set to repeat while it is moved under another' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'));
+
+            return [$by($user, 'edit', (string) $x->id(), null, true), $by($user, 'nest', (string) $x->id(), (string) $y->id()), $look($user)];
+        },
+    ],
+    'a project changed in the editor while a subtask is added' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $home = $newProject($user, 'Home');
+            $save($x = $newTask($user, 'X'));
+
+            return [$by($user, 'edit', (string) $x->id(), (string) $home->id()), $by($user, 'subtask', (string) $x->id(), 'Step'), $look($user)];
+        },
+    ],
+    'a project changed through the public API while a subtask is added' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $home = $newProject($user, 'Home');
+            $save($x = $newTask($user, 'X'));
+
+            return [$by($user, 'patch', (string) $x->id(), (string) $home->id()), $by($user, 'subtask', (string) $x->id(), 'Step'), $look($user)];
+        },
+    ],
+    'a project changed while the task is moved under another' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $home = $newProject($user, 'Home');
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'));
+
+            return [$by($user, 'edit', (string) $x->id(), (string) $home->id()), $by($user, 'nest', (string) $x->id(), (string) $y->id()), $look($user)];
+        },
+    ],
+    'a parent\'s project changed while a task is moved under it' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $home = $newProject($user, 'Home');
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'));
+
+            return [$by($user, 'edit', (string) $y->id(), (string) $home->id()), $by($user, 'nest', (string) $x->id(), (string) $y->id()), $look($user)];
+        },
+    ],
+    'a task deleted while a subtask is added to it' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $save($x = $newTask($user, 'X'));
+
+            return [$by($user, 'delete', (string) $x->id()), $by($user, 'subtask', (string) $x->id(), 'Step'), $look($user)];
+        },
+    ],
+    'a task deleted while another is moved under it' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'));
+
+            return [$by($user, 'delete', (string) $y->id()), $by($user, 'nest', (string) $x->id(), (string) $y->id()), $look($user)];
+        },
+    ],
+    'a task planned with its subtasks while a subtask is added' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $x = $newTask($user, 'X');
+            $x->planFor(Day::of('2030-01-01'));
+            $x->addSubtask('One', new DateTimeImmutable());
+            $save($x);
+
+            return [$by($user, 'plan', (string) $x->id(), '2030-02-01'), $by($user, 'subtask', (string) $x->id(), 'Step'), $look($user)];
+        },
+    ],
+    'a parent sorted with its subtasks while a subtask is added' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $x = $newTask($user, 'X');
+            $x->addSubtask('One', new DateTimeImmutable());
+            $save($x);
+
+            return [$by($user, 'classify', (string) $x->id(), 'schedule'), $by($user, 'subtask', (string) $x->id(), 'Step'), $look($user)];
+        },
+    ],
+    'a parent dragged to a quadrant with its subtasks while a subtask is added' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $x = $newTask($user, 'X');
+            $x->addSubtask('One', new DateTimeImmutable());
+            $save($x);
+
+            return [$by($user, 'reorder', 'schedule', [(string) $x->id()]), $by($user, 'subtask', (string) $x->id(), 'Step'), $look($user)];
         },
     ],
 ];

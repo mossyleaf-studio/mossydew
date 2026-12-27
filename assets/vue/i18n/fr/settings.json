@@ -6,10 +6,12 @@
     "timezoneSaved": "Fuseau horaire enregistré.",
     "language": "Langue",
     "sound": "Son de goutte quand une tâche est faite",
+    "dropZones": "Zones de dépôt",
+    "dropZonesHint": "Glissez une tâche sur un quadrant ou un projet depuis un panneau latéral, sur grand écran.",
     "mysteries": "Mystères moussus",
     "mysteriesHint": "Une énigme de logique : chaque tâche terminée révèle un indice. La désactiver arrête les nouveaux indices et garde votre affaire en cours.",
     "adhdMode": "Mode TDAH",
-    "adhdModeHint": "À faire maintenant, un écran pour se concentrer, Vider ma tête, une journée plus légère et pas de culpabilité pour ce qui a glissé.",
+    "adhdModeHint": "À faire maintenant, un écran pour se concentrer, une journée plus légère et pas de culpabilité pour ce qui a glissé.",
     "adhdIntro": {
         "open": "Ce que change le mode TDAH",
         "title": "Le mode TDAH est activé",
@@ -22,13 +24,9 @@
                 "lead": "Se concentrer",
                 "text": "Une seule tâche à l’écran, un minuteur dès 5 minutes, et Je bloque ou Découper en petits pas quand c’est trop gros."
             },
-            "dump": {
-                "lead": "Vider ma tête",
-                "text": "Depuis Aujourd’hui ou la Boîte de réception, notez tout ce qui vous passe par la tête, puis triez une tâche à la fois."
-            },
             "day": {
                 "lead": "Une journée plus légère",
-                "text": "Les durées s’additionnent, Peu d’énergie aujourd’hui privilégie les petites tâches, Boucler la journée reporte à demain ce qui peut attendre."
+                "text": "Les durées s’additionnent, et Peu d’énergie aujourd’hui privilégie les petites tâches."
             },
             "guilt": {
                 "lead": "Sans culpabilité",
@@ -43,23 +41,26 @@
         "intro": "Exportez une sauvegarde depuis les réglages de Super Productivity, puis choisissez le fichier ici. Les tâches ouvertes arrivent avec leur projet, leurs étiquettes urgent et important (en quadrants de la matrice), leur jour prévu, leur échéance, leurs notes et leurs sous-tâches. Les tâches faites restent là-bas, et réimporter le même fichier n’ajoute rien de nouveau.",
         "choose": "Choisir une sauvegarde…",
         "done": "Importées : {imported} · Nouveaux projets : {projects} · Déjà présentes : {skipped}",
-        "notJson": "Ce fichier n’est pas une sauvegarde Super Productivity."
+        "running": "Import en cours…",
+        "notJson": "Ce fichier n’est pas une sauvegarde Super Productivity.",
+        "tooLarge": "C’est trop volumineux : la limite est de {limit} Mio."
     },
-    "injust": {
-        "title": "Injust Release",
-        "intro": "Injust Release peut envoyer ses étapes, étapes de studio et publications dans un projet Injust ici, et récupère ce que vous cochez, sautez ou rouvrez. MossyDew n’affiche que ce qui est en retard ou à faire dans les 14 jours. Créez un jeton, puis collez cette adresse et le jeton dans Injust Release › Réglages › Tâches › MossyDew.",
-        "off": "Non connecté.",
-        "waitingFirst": "Jeton prêt : en attente des tâches d’Injust Release.",
-        "lastFeed": "Injust Release a envoyé ses tâches le {moment}. Changements en attente de récupération par Injust Release : {count}.",
-        "create": "Créer un jeton",
-        "replace": "Remplacer le jeton",
-        "revoke": "Déconnecter",
-        "revoked": "Injust Release est déconnecté.",
-        "address": "Adresse",
-        "token": "Jeton",
+    "api": {
+        "title": "Accès à l’API",
+        "intro": "Donnez à une autre application son propre jeton pour gérer vos tâches et projets. Il n’ouvre que l’API, et chacun se révoque séparément.",
+        "name": "Nom de l’application",
+        "create": "Ajouter un jeton",
+        "token": "Jeton de {name}",
         "copy": "Copier",
         "copied": "Copié.",
-        "once": "Le jeton n’est affiché que maintenant. Le remplacer déconnecte l’ancien."
+        "once": "Le jeton n’est affiché que maintenant.",
+        "since": "Créé le {moment}",
+        "lastUsed": "Dernière utilisation : {moment}",
+        "neverUsed": "Jamais utilisé",
+        "revoke": "Révoquer",
+        "revokeTitle": "Révoquer le jeton de {name}",
+        "revokeMessage": "{name} ne pourra plus accéder à vos tâches.",
+        "revoked": "{name} est révoqué."
     },
     "app": {
         "title": "Application",

@@ -38,13 +38,13 @@ final readonly class AdvanceGoals
                 continue;
             }
             $reached[] = $goal->title();
-            foreach ($goal->members() as $member) {
-                ($this->collectSpecies)($member->user(), 1);
-                $this->greenhouses->lockedOf($member->user())->receive(new DewGain($goal->target()));
-            }
-        }
-        if ([] !== $reached) {
             $this->transaction->commit();
+            foreach ($goal->members() as $member) {
+                $greenhouse = $this->greenhouses->lockedOf($member->user());
+                ($this->collectSpecies)($member->user(), 1);
+                $greenhouse->receive(new DewGain($goal->target()));
+                $this->transaction->commit();
+            }
         }
 
         return $reached;

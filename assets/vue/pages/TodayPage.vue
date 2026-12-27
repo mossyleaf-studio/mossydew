@@ -23,6 +23,7 @@ import { useApi } from '../composables/useApi.js';
 import { readPick, savePick } from '../composables/useNextPick.js';
 import { useDates } from '../composables/useDates.js';
 import { useFocusTimer } from '../composables/useFocusTimer.js';
+import { focusPlaced } from '../composables/useKeptFocus.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
 import { useTodayPick } from '../composables/useTodayPick.js';
 import { calmToday } from '../tasks/calmToday.js';
@@ -84,7 +85,9 @@ const pickCard = ref(null);
 const planning = ref(false);
 const nextUp = ref(null);
 const listed = computed(() => [...(view.value?.today ?? []), ...(view.value?.earlier ?? [])]);
-const selectable = computed(() => Boolean(calm.value && (calmList.value.visible.length || calmList.value.folded.length || view.value.earlier.length)));
+const selectable = computed(() => (calm.value
+    ? Boolean(calmList.value.visible.length || calmList.value.folded.length || view.value.earlier.length)
+    : listed.value.some((task) => !task.done)));
 
 function choose(id) {
     shownId.value = id;
@@ -166,17 +169,17 @@ async function placeFocus(event = null) {
 
 async function titleAfterWrapUp() {
     await nextTick();
-    if ([document.body, null].includes(document.activeElement)) header.value.title.focus();
+    if (!document.activeElement?.closest('input, textarea, [role="dialog"]')) header.value.title.focus();
 }
 
 watch(freshRunning, (running) => {
-    if (!running && [document.body, header.value?.title].includes(document.activeElement)) placeFocus();
+    if (!running && (!focusPlaced() || document.activeElement === header.value?.title)) placeFocus();
 });
 </script>
 
 <template>
     <div class="page">
-        <PageHeader ref="header" :title="t('today.title')" :subtitle="subtitle"><template v-if="adhdMode" #default><SelectToggle :available="selectable" /><LowEnergyChip v-if="calm" v-model="lowEnergy" /><BrainDumpButton header /></template></PageHeader>
+        <PageHeader ref="header" :title="t('today.title')" :subtitle="subtitle"><SelectToggle :available="selectable" /><LowEnergyChip v-if="calm" v-model="lowEnergy" /><BrainDumpButton header /></PageHeader>
         <p v-if="calm" aria-live="polite" :class="['today__low-energy', { 'visually-hidden': !lowEnergy }]">{{ lowEnergy ? t('today.lowEnergy.line') : '' }}</p>
         <template v-if="card">
             <NextUpCard ref="nextUp" :entry="card" :timer="running?.timer ?? null" :now="now" :today="view.date" :listed="listed" :swappable="view.next.length > 1" @swap="choose(swapTo(view.next, entry.task.id))" />
@@ -208,6 +211,7 @@ watch(freshRunning, (running) => {
                 <WrapUpDay :tasks="view.today" :date="view.date" @done="titleAfterWrapUp" />
             </template>
             <TaskList v-else-if="view.today.length" :tasks="view.today" :show-planned="false" />
+            <WrapUpDay v-if="!calm" :tasks="view.today" :date="view.date" @done="titleAfterWrapUp" />
             <template v-if="view.earlier.length">
                 <PageSection v-if="adhdMode" v-model:open="earlierOpen" :title="t('today.adhd.waiting')" :count="view.earlier.length">
                     <template #actions>
@@ -227,7 +231,7 @@ watch(freshRunning, (running) => {
             </PageSection>
             <FreshStartSheet v-if="adhdMode" v-model:open="freshStart" v-model:running="freshRunning" :tasks="view.earlier" @close-auto-focus="placeFocus" />
         </template>
-        <BrainDumpButton v-if="adhdMode" />
+        <BrainDumpButton />
     </div>
 </template>
 

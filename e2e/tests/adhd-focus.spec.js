@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { row, unique } from './support/session.js';
 import { addStep, buttonsAfterH1, dismissCelebration, freshAccount, MIN_TOUCH_REM, newProject, newTask, openFocus, parisDay, seedStep, seedTask, switchAdhdOn, touchHeight } from './support/adhd.js';
 

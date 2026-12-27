@@ -13,6 +13,8 @@ use App\Domain\Identity\Exception\EmailAlreadyTaken;
 use App\Domain\Identity\Exception\InvalidEmail;
 use App\Domain\Identity\User;
 use App\Domain\Identity\UserRepository;
+use App\Domain\Shared\PlainText;
+use Mossyleaf\SignIn\Application\SignIn;
 use Psr\Clock\ClockInterface;
 
 final readonly class SignInHandler
@@ -84,13 +86,13 @@ final readonly class SignInHandler
 
     private function displayName(SignIn $command, string $email): string
     {
-        $name = trim($command->displayName ?? '');
+        $name = trim(PlainText::of($command->name ?? $command->username ?? ''));
 
-        return '' === $name ? (string) strstr($email, '@', true) : $name;
+        return PlainText::isBlank($name) ? (string) strstr($email, '@', true) : $name;
     }
 
     private function timezone(SignIn $command): string
     {
-        return \in_array($command->timezone, \DateTimeZone::listIdentifiers(), true) ? (string) $command->timezone : self::DEFAULT_TIMEZONE;
+        return User::knowsTimezone((string) $command->timezone) ? (string) $command->timezone : self::DEFAULT_TIMEZONE;
     }
 }

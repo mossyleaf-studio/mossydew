@@ -21,16 +21,6 @@ enum Quadrant: string
         };
     }
 
-    public function isUrgent(): bool
-    {
-        return self::DoFirst === $this || self::Delegate === $this;
-    }
-
-    public function isImportant(): bool
-    {
-        return self::DoFirst === $this || self::Schedule === $this;
-    }
-
     public function priority(): int
     {
         return match ($this) {

@@ -40,6 +40,21 @@ final class SettingsSerializerTest extends TestCase
         self::assertEquals(new Settings(), new SettingsSerializer()->read(['retired' => 'value']));
     }
 
+    public function testAStoredTimezoneTheServerNoLongerKnowsTakesItsDefault(): void
+    {
+        self::assertEquals(new Settings(adhdMode: true), new SettingsSerializer()->read(['timezone' => 'Mars/Olympus', 'adhdMode' => true]));
+    }
+
+    public function testEachStoredValueThatIsNoLongerValidTakesItsDefault(): void
+    {
+        $stored = [
+            'language' => 'de', 'theme' => ['background' => 'white', 'accent' => '#93bb6c'], 'design' => 'brutalist',
+            'icons' => null, 'mysteries' => 'maybe', 'adhdMode' => true,
+        ];
+
+        self::assertEquals(new Settings(adhdMode: true), new SettingsSerializer()->read($stored));
+    }
+
     public function testAChangeLeavesTheOtherSettingsAlone(): void
     {
         $edited = new SettingsSerializer()->edit(self::chosen(), ['design' => 'classic', 'theme' => null]);

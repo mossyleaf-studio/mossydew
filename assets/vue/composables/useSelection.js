@@ -1,9 +1,9 @@
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, shallowReactive } from 'vue';
 import { rangeBetween } from '../tasks/selectionRange.js';
 import { settling } from './useTaskActions.js';
 
 const selected = reactive(new Map());
-const shown = new Map();
+const shown = shallowReactive(new Map());
 const active = ref(false);
 let anchor = null;
 
@@ -26,15 +26,18 @@ function extend(task) {
 
 export function useSelection() {
     return {
-        tasks: computed(() => [...selected.values()]),
+        tasks: computed(() => [...selected.values()].map((task) => shown.get(task.id)?.() ?? task)),
         count: computed(() => selected.size),
+        active: computed(() => active.value),
         selecting: computed(() => active.value || selected.size > 0),
         start: () => { active.value = true; },
         has: (task) => selected.has(task.id),
         toggle,
         extend,
         show: (id, task) => shown.set(id, task),
-        hide: (id) => shown.delete(id),
+        hide: (id, task) => {
+            if (shown.get(id) === task) shown.delete(id);
+        },
         clear: () => {
             selected.clear();
             active.value = false;

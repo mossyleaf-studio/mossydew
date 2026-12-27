@@ -27,6 +27,12 @@ final class AccountApiTest extends WebTestCase
             'timezone' => 'Asia/Tokyo', 'language' => 'fr', 'theme' => ['background' => '#1d201b', 'accent' => '#93bb6c'],
             'design' => 'cozy', 'icons' => 'phosphor', 'mysteries' => true, 'adhdMode' => true,
         ], Json::array($session, 'settings'));
+
+        $client->jsonRequest('PATCH', '/api/me/settings', ['timezone' => 'Asia/Calcutta']);
+        self::assertResponseStatusCodeSame(204);
+
+        $client->jsonRequest('PATCH', '/api/me/settings', ['timezone' => 'Mars/Olympus']);
+        self::assertResponseStatusCodeSame(422);
     }
 
     public function testChangingNothingChangesNothing(): void

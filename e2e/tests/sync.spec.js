@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { row, signIn, unique } from './support/session.js';
 
 test('a task added on one device shows up on another when it comes back', async ({ browser }) => {

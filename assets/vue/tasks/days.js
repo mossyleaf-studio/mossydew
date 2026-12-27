@@ -1,7 +1,16 @@
+export const FIRST_DAY = '2000-01-01';
+export const LAST_DAY = '2099-12-31';
+
 const pad = (value) => String(value).padStart(2, '0');
 
 export function isoDay(date) {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function dayIn(instant, timeZone) {
+    const parts = new Intl.DateTimeFormat('en', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(instant);
+    const { year, month, day } = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+    return `${year}-${month}-${day}`;
 }
 
 export function parseDay(day) {

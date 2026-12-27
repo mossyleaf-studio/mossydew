@@ -34,6 +34,11 @@ final readonly class DoctrineTaskRepository implements TaskRepository
         return $this->scope->get(Task::class, $id, 'task');
     }
 
+    public function withExternalId(string $externalId): ?Task
+    {
+        return $this->scope->findOneBy(Task::class, ['externalId' => $externalId]);
+    }
+
     public function getAll(array $ids): array
     {
         $found = [];

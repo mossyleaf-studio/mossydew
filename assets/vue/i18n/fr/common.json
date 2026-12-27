@@ -3,5 +3,7 @@
     "save": "Enregistrer",
     "close": "Fermer",
     "choose": "Choisir…",
-    "error": "Une erreur est survenue. Réessayez."
+    "error": "Une erreur est survenue. Réessayez.",
+    "unreachable": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+    "copyFailed": "Copie impossible. Sélectionnez le texte et copiez-le vous-même."
 }

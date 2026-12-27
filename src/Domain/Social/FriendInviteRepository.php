@@ -9,4 +9,6 @@ interface FriendInviteRepository
     public function add(FriendInvite $invite): void;
 
     public function withSecret(string $secret): FriendInvite;
+
+    public function lockedWithSecret(string $secret): FriendInvite;
 }

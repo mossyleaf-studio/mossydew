@@ -21,23 +21,38 @@ final readonly class Recurrence
         }
     }
 
-    public function next(\DateTimeImmutable $day): \DateTimeImmutable
+    public function keepsDayOfMonth(): bool
     {
-        $day = Day::normalize($day);
-
-        return match ($this->unit) {
-            RecurrenceUnit::Day => $day->modify(\sprintf('+%d days', $this->interval)),
-            RecurrenceUnit::Week => $day->modify(\sprintf('+%d days', 7 * $this->interval)),
-            RecurrenceUnit::Month => self::addMonths($day, $this->interval),
-            RecurrenceUnit::Year => self::addMonths($day, 12 * $this->interval),
-        };
+        return RecurrenceUnit::Month === $this->unit || RecurrenceUnit::Year === $this->unit;
     }
 
-    private static function addMonths(\DateTimeImmutable $day, int $months): \DateTimeImmutable
+    public function nextAfter(\DateTimeImmutable $anchor, \DateTimeImmutable $today, int $dayOfMonth): \DateTimeImmutable
     {
-        $target = (int) $day->format('Y') * 12 + (int) $day->format('n') - 1 + $months;
-        $firstOfMonth = Day::of(\sprintf('%04d-%02d-01', intdiv($target, 12), $target % 12 + 1));
+        $anchor = Day::normalize($anchor);
+        if (!$this->keepsDayOfMonth()) {
+            $step = (RecurrenceUnit::Week === $this->unit ? 7 : 1) * $this->interval;
+            $steps = intdiv(max(0, Day::daysBetween($anchor, $today)), $step) + 1;
 
-        return Day::of(\sprintf('%s-%02d', $firstOfMonth->format('Y-m'), min((int) $day->format('j'), (int) $firstOfMonth->format('t'))));
+            return $anchor->modify(\sprintf('+%d days', $steps * $step));
+        }
+
+        $step = (RecurrenceUnit::Year === $this->unit ? 12 : 1) * $this->interval;
+        $months = max(1, intdiv(max(0, self::monthsOf($today) - self::monthsOf($anchor)), $step)) * $step;
+        $next = self::addMonths($anchor, $months, $dayOfMonth);
+
+        return $next > $today ? $next : self::addMonths($anchor, $months + $step, $dayOfMonth);
+    }
+
+    private static function addMonths(\DateTimeImmutable $day, int $months, int $dayOfMonth): \DateTimeImmutable
+    {
+        $target = self::monthsOf($day) + $months;
+        $firstOfMonth = $day->setDate(intdiv($target, 12), $target % 12 + 1, 1);
+
+        return $firstOfMonth->setDate(intdiv($target, 12), $target % 12 + 1, min($dayOfMonth, (int) $firstOfMonth->format('t')));
+    }
+
+    private static function monthsOf(\DateTimeImmutable $day): int
+    {
+        return (int) $day->format('Y') * 12 + (int) $day->format('n') - 1;
     }
 }

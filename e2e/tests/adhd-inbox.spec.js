@@ -1,6 +1,7 @@
-import { expect, test } from '@playwright/test';
-import { row, signInFast, unique } from './support/session.js';
+import { expect, test } from './support/test.js';
+import { holdToasts, row, signInFast, unique, written } from './support/session.js';
 import { parisDay, seedCardFirst } from './support/adhd.js';
+import { expectCleanLayout, SIZES } from './support/layout.js';
 
 async function signInFresh(page) {
     const account = unique('inbox').replace(' ', '-');
@@ -54,21 +55,84 @@ async function dump(page, lines) {
     await button(page, /^Save \d+ thoughts?$/).click();
 }
 
-test('with ADHD mode off, Today and the Inbox have no brain dump and no sorting', async ({ page }) => {
+test('with ADHD mode off, the Inbox offers sorting and selection, and Today only the brain dump', async ({ page }) => {
     await signInFresh(page);
     await seed(page, 'Loose thought');
 
-    for (const path of ['/', '/inbox']) {
-        await page.goto(path);
-        await expect(row(page, 'Loose thought').or(page.getByRole('heading', { name: 'Today' }))).toBeVisible();
-        await expect(button(page, 'Brain dump')).toHaveCount(0);
-        await expect(button(page, 'Sort one at a time')).toHaveCount(0);
-    }
+    await page.goto('/inbox');
+    await expect(row(page, 'Loose thought')).toBeVisible();
+    await expect(button(page, 'Sort one at a time')).toBeVisible();
+    await expect(button(page, 'Brain dump')).toBeVisible();
+    await expect(button(page, 'Select')).toBeVisible();
+
     await page.goto('/');
-    await expect(page.locator('.page-header__actions')).toHaveCount(0);
-    await page.goto('/inbox/sort');
-    await expect(page).toHaveURL(/\/inbox$/);
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+    await expect(button(page, 'Brain dump')).toBeVisible();
+    await expect(button(page, 'Sort one at a time')).toHaveCount(0);
+    await expect(button(page, 'Select')).toHaveCount(0);
+    await expect(page.locator('.page-header__actions button')).toHaveText(['Brain dump']);
 });
+
+test('with ADHD mode off, the sorting button follows the queue without a reload', async ({ page }) => {
+    await signInFresh(page);
+    await seed(page, 'Planned', { plan: 'today' });
+    await page.goto('/inbox');
+    await expect(row(page, 'Planned')).toBeVisible();
+    await expect(button(page, 'Sort one at a time')).toHaveCount(0);
+
+    await page.getByLabel('New task').fill('Fresh one');
+    await page.getByLabel('New task').press('Enter');
+    await expect(button(page, 'Sort one at a time')).toBeVisible();
+
+    await row(page, 'Fresh one').getByRole('button', { name: 'Add to today' }).click();
+    await expect(button(page, 'Sort one at a time')).toHaveCount(0);
+});
+
+test('with ADHD mode off, the inbox is sorted to the end by keyboard and shows no durations', async ({ page }) => {
+    await signInFresh(page);
+    const first = await seed(page, 'N1');
+    for (const title of ['N2', 'N3', 'N4']) await seed(page, title);
+    expect((await page.request.post(`/api/tasks/${first}/estimate`, { data: { minutes: 30 } })).ok()).toBeTruthy();
+    await page.goto('/inbox');
+
+    await button(page, 'Sort one at a time').press('Enter');
+    await expect(page).toHaveURL(/\/inbox\/sort$/);
+    await page.reload();
+
+    for (const [index, [title, choice]] of [['N1', /^Today/], ['N2', /^Tomorrow/], ['N3', /^Next week/], ['N4', /^Someday/]].entries()) {
+        await expect(progress(page)).toHaveText(`${index + 1} of 4`);
+        await expect(card(page)).toHaveText(title);
+        await expect(card(page)).toBeFocused();
+        await expect(group(page, 'Important?')).toBeVisible();
+        await expect(page.getByText('How long will it take?')).toHaveCount(0);
+        await expect(page.getByText('30 min')).toHaveCount(0);
+        await expect(page.locator('.sort__row')).toHaveCount(1);
+        await button(page, choice).press('Enter');
+    }
+    await expect(page.getByText('All sorted', { exact: true })).toBeVisible();
+    await expect(button(page, 'Back to the inbox')).toBeFocused();
+
+    expect((await inboxTask(page, 'N1')).plannedOn).toBe(parisDay(0));
+    expect((await inboxTask(page, 'N1')).estimateMinutes).toBe(30);
+    expect((await inboxTask(page, 'N2')).plannedOn).toBe(parisDay(1));
+    expect((await inboxTask(page, 'N3')).plannedOn).toBe(nextMondayParis());
+    expect((await inboxTask(page, 'N4')).plannedOn).toBeNull();
+});
+
+for (const [language, design, name] of [['en', 'classic', 'Sort one at a time'], ['en', 'cozy', 'Sort one at a time'], ['fr', 'classic', 'Trier une par une'], ['fr', 'cozy', 'Trier une par une']]) {
+    test(`with ADHD mode off, sorting fits every width (${language}, ${design})`, async ({ page }) => {
+        await signInFresh(page);
+        await projects(page, 2);
+        await seed(page, 'A rather long thought about repotting every single fern before winter');
+        expect((await page.request.patch('/api/me/settings', { data: { language } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { design } })).ok()).toBeTruthy();
+
+        await expectCleanLayout(page, '/inbox/sort');
+        await expectCleanLayout(page, '/inbox');
+        await page.setViewportSize(SIZES.phone);
+        expect((await button(page, name).boundingBox()).height).toBeGreaterThanOrEqual(44);
+    });
+}
 
 test('a brain dump from Today saves each line to the inbox in order', async ({ page }) => {
     await signInFresh(page);
@@ -294,6 +358,8 @@ test('Delete waits for its toast and can be undone', async ({ page }) => {
     await adhdOn(page, '/inbox/sort');
 
     await button(page, /^Delete/).click();
+    await expect(page.getByTestId('toast')).toBeVisible();
+    await holdToasts(page);
     await expect(progress(page)).toHaveText('2 of 2');
     await page.getByTestId('toast').getByRole('button', { name: 'Undo' }).click();
     await expect(card(page)).toHaveText('D1');
@@ -321,6 +387,8 @@ test('a pending delete is hidden from the Inbox until Undo', async ({ page }) =>
     });
 
     await button(page, /^Delete/).click();
+    await expect(page.getByTestId('toast')).toBeVisible();
+    await holdToasts(page);
     await page.getByTestId('sort-stop').click();
     await expect(page).toHaveURL(/\/inbox$/);
     await expect(row(page, 'D2')).toBeVisible();
@@ -340,6 +408,8 @@ test('deleting the last undecided task hides Sort one at a time, also after its 
     await adhdOn(page, '/inbox/sort');
 
     await button(page, /^Delete/).click();
+    await expect(page.getByTestId('toast')).toBeVisible();
+    await holdToasts(page);
     await page.getByTestId('sort-stop').click();
     await expect(button(page, 'Sort one at a time')).toHaveCount(0);
     await expect(row(page, 'Only one')).toHaveCount(0);
@@ -383,9 +453,11 @@ test('Stop here keeps what was decided and finishing shows All sorted', async ({
     await seed(page, 'S2');
     await adhdOn(page, '/inbox/sort');
 
+    const planned = written(page, '/plan');
     await button(page, /^Today/).click();
     await button(page, 'Stop here').click();
     await expect(page).toHaveURL(/\/inbox$/);
+    await planned;
     expect((await inboxTask(page, 'S1')).plannedOn).toBe(parisDay(0));
 
     await button(page, 'Sort one at a time').click();

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { row, signIn, unique } from './support/session.js';
 
 test('a completed task appears on done under today and can be reopened there', async ({ page }) => {

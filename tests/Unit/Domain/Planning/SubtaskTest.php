@@ -43,6 +43,19 @@ final class SubtaskTest extends TestCase
         self::assertSame([1, 1], [$drawing->subtaskCount(), $drawing->openSubtaskCount()]);
     }
 
+    public function testAFormerSubtaskCountsTheSubtasksItGetsAfterLeavingItsParent(): void
+    {
+        $sketch = $this->task('Fox drawing')->addSubtask('Sketch', $this->now());
+        self::assertSame([0, 0], [$sketch->subtaskCount(), $sketch->openSubtaskCount()]);
+        self::assertSame([], $sketch->subtasks());
+
+        $sketch->promote();
+        $pencils = $sketch->addSubtask('Pencils', $this->now());
+        self::assertSame([$pencils], $sketch->subtasks());
+
+        self::assertSame([1, 1], [$sketch->subtaskCount(), $sketch->openSubtaskCount()]);
+    }
+
     public function testASubtaskCannotHaveSubtasks(): void
     {
         $sketch = $this->task('Fox drawing')->addSubtask('Sketch', $this->now());

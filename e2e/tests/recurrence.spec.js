@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { row, signIn, unique } from './support/session.js';
 
 test('completing a weekly task plans its next occurrence a week later', async ({ page }) => {
@@ -13,7 +13,7 @@ test('completing a weekly task plans its next occurrence a week later', async ({
     await page.getByRole('option', { name: 'week', exact: true }).click();
     await expect(editor.getByLabel('Number of days, weeks, months or years')).toHaveValue('1');
     await expect(editor).toContainText('Every week');
-    await editor.getByRole('button', { name: 'Save' }).click();
+    await editor.getByRole('button', { name: 'Save changes' }).click();
     await expect(editor).toBeHidden();
     await expect(row(page, task)).toContainText('Every week');
 

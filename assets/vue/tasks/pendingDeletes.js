@@ -5,8 +5,14 @@ export const pendingDeletes = reactive(new Set());
 const pending = (entry, ids) => [entry?.id, entry?.parentId, entry?.task?.id, entry?.task?.parentId].some((id) => ids.has(id));
 
 function keep(list, ids) {
-    const kept = list.filter((entry) => !pending(entry, ids));
-    return kept.length === list.length ? list : kept;
+    const kept = list.flatMap((entry) => {
+        if (pending(entry, ids)) return [];
+        if (!Array.isArray(entry?.tasks)) return [entry];
+        const tasks = keep(entry.tasks, ids);
+        if (tasks === entry.tasks) return [entry];
+        return tasks.length ? [{ ...entry, tasks }] : [];
+    });
+    return kept.length === list.length && kept.every((entry, index) => entry === list[index]) ? list : kept;
 }
 
 export function withoutPending(payload, ids = pendingDeletes) {

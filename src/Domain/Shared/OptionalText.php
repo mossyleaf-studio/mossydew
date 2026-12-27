@@ -8,8 +8,8 @@ final class OptionalText
 {
     public static function of(?string $text): ?string
     {
-        $text = trim($text ?? '');
+        $text = trim(PlainText::of($text ?? ''));
 
-        return '' === $text ? null : $text;
+        return PlainText::isBlank($text) ? null : $text;
     }
 }

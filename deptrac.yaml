@@ -2,14 +2,54 @@ deptrac:
   paths:
     - ./src
   layers:
-    - name: Domain
+    - name: Shared.Domain
       collectors:
         - type: directory
-          value: src/Domain/.*
-    - name: Application
+          value: src/Domain/Shared/.*
+    - name: Identity.Domain
       collectors:
         - type: directory
-          value: src/Application/.*
+          value: src/Domain/Identity/.*
+    - name: Planning.Domain
+      collectors:
+        - type: directory
+          value: src/Domain/Planning/.*
+    - name: Gamification.Domain
+      collectors:
+        - type: directory
+          value: src/Domain/Gamification/.*
+    - name: Social.Domain
+      collectors:
+        - type: directory
+          value: src/Domain/Social/.*
+    - name: Mystery.Domain
+      collectors:
+        - type: directory
+          value: src/Domain/Mystery/.*
+    - name: Shared.Application
+      collectors:
+        - type: directory
+          value: src/Application/[^/]+\.php$
+    - name: Identity.Application
+      collectors:
+        - type: directory
+          value: src/Application/Identity/.*
+    - name: Planning.Application
+      collectors:
+        - type: directory
+          value: src/Application/Planning/.*
+    - name: Gamification.Application
+      collectors:
+        - type: directory
+          value: src/Application/Gamification/.*
+    - name: Social.Application
+      collectors:
+        - type: directory
+          value: src/Application/Social/.*
+    - name: Mystery.Application
+      collectors:
+        - type: directory
+          value: src/Application/Mystery/.*
     - name: Infrastructure
       collectors:
         - type: directory
@@ -18,8 +58,94 @@ deptrac:
       collectors:
         - type: directory
           value: src/Presentation/.*
+    - name: Unclaimed
+      collectors:
+        - type: directory
+          value: src/(Domain/(?!(Shared|Identity|Planning|Gamification|Social|Mystery)/)|Application/(?!(Identity|Planning|Gamification|Social|Mystery)/|[^/]+\.php$)).*
   ruleset:
-    Domain: ~
-    Application: [Domain]
-    Infrastructure: [Domain, Application]
-    Presentation: [Application, Domain]
+    Shared.Domain: ~
+    Identity.Domain:
+      - Shared.Domain
+    Planning.Domain:
+      - Shared.Domain
+      - Identity.Domain
+    Gamification.Domain:
+      - Shared.Domain
+      - Identity.Domain
+      - Planning.Domain
+    Social.Domain:
+      - Shared.Domain
+      - Identity.Domain
+    Mystery.Domain:
+      - Shared.Domain
+      - Identity.Domain
+    Shared.Application:
+      - Shared.Domain
+    Identity.Application:
+      - Identity.Domain
+      - Shared.Domain
+      - Shared.Application
+      - Gamification.Domain
+    Planning.Application:
+      - Planning.Domain
+      - Shared.Domain
+      - Shared.Application
+      - Gamification.Application
+      - Identity.Application
+      - Mystery.Application
+      - Social.Application
+      - Gamification.Domain
+      - Identity.Domain
+      - Social.Domain
+    Gamification.Application:
+      - Gamification.Domain
+      - Shared.Domain
+      - Shared.Application
+      - Identity.Application
+      - Planning.Application
+      - Identity.Domain
+      - Planning.Domain
+    Social.Application:
+      - Social.Domain
+      - Shared.Domain
+      - Shared.Application
+      - Gamification.Application
+      - Identity.Application
+      - Planning.Application
+      - Gamification.Domain
+      - Identity.Domain
+    Mystery.Application:
+      - Mystery.Domain
+      - Shared.Domain
+      - Shared.Application
+      - Gamification.Application
+      - Identity.Application
+      - Identity.Domain
+      - Planning.Domain
+    Infrastructure:
+      - Shared.Domain
+      - Identity.Domain
+      - Planning.Domain
+      - Gamification.Domain
+      - Social.Domain
+      - Mystery.Domain
+      - Shared.Application
+      - Identity.Application
+      - Planning.Application
+      - Gamification.Application
+      - Social.Application
+      - Mystery.Application
+    Presentation:
+      - Shared.Domain
+      - Identity.Domain
+      - Planning.Domain
+      - Gamification.Domain
+      - Social.Domain
+      - Mystery.Domain
+      - Shared.Application
+      - Identity.Application
+      - Planning.Application
+      - Gamification.Application
+      - Social.Application
+      - Mystery.Application
+    Unclaimed: ~

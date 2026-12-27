@@ -32,6 +32,8 @@ final class Deduction
     /** @var array<int, int> */
     private array $placed = [];
     private bool $changed = false;
+    /** @var \ArrayObject<string, array<int, int>> */
+    private readonly \ArrayObject $masks;
 
     /**
      * @param list<Gender> $genders
@@ -40,6 +42,9 @@ final class Deduction
     {
         $size = $plan->size;
         $this->size = $size;
+        /** @var \ArrayObject<string, array<int, int>> $masks */
+        $masks = new \ArrayObject();
+        $this->masks = $masks;
         $this->full = (1 << $size) - 1;
         while (\count(self::$bits) <= $this->full) {
             self::$bits[] = self::$bits[\count(self::$bits) >> 1] + (\count(self::$bits) & 1);
@@ -191,6 +196,14 @@ final class Deduction
      * @return array<int, int>
      */
     private function where(Clue $fact): array
+    {
+        return $this->masks[\sprintf('%s:%s:%s:%s', $fact->kind->value, $fact->room, $fact->number, $fact->furniture?->value)] ??= $this->scan($fact);
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function scan(Clue $fact): array
     {
         $mask = array_fill(0, $this->size, 0);
         foreach (array_keys($this->plan->rooms) as $cell) {

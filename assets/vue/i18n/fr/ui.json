@@ -12,5 +12,11 @@
     "toast": {
         "label": "Notifications",
         "undo": "Annuler"
+    },
+    "unsaved": {
+        "title": "Quitter sans enregistrer ?",
+        "message": "Ce que vous avez saisi dans « {name} » sera perdu.",
+        "keep": "Continuer la saisie",
+        "discard": "Abandonner les modifications"
     }
 }

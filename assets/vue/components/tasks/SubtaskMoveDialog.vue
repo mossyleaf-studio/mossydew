@@ -24,14 +24,13 @@ const body = computed(() => {
 <template>
     <BaseModal v-model:open="open" :title="t('tasks.subtasks.move.title')">
         <p class="subtask-move__body">{{ body }}</p>
-        <div class="subtask-move__actions">
+        <template #footer>
             <BaseButton variant="secondary" @click="question.answer(false)">{{ t('tasks.subtasks.move.only') }}</BaseButton>
             <BaseButton @click="question.answer(true)">{{ t('tasks.subtasks.move.all') }}</BaseButton>
-        </div>
+        </template>
     </BaseModal>
 </template>
 
 <style scoped>
-.subtask-move__body { margin: 0 0 var(--space-4); color: var(--color-ink); }
-.subtask-move__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.subtask-move__body { margin: 0; color: var(--color-ink); }
 </style>

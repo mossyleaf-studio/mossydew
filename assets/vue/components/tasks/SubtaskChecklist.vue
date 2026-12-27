@@ -5,21 +5,21 @@ import { useI18n } from 'vue-i18n';
 import DropCheck from './DropCheck.vue';
 import { useApi } from '../../composables/useApi.js';
 import { useTaskActions } from '../../composables/useTaskActions.js';
-import { useTaskEditor } from '../../composables/useTaskEditor.js';
 import { useToast } from '../../composables/useToast.js';
 
 const props = defineProps({
     task: { type: Object, required: true },
 });
+const title = defineModel('draft', { type: String, required: true });
+const saving = defineModel('saving', { type: Boolean, required: true });
+const emit = defineEmits(['edit']);
 
 const { t } = useI18n();
 const api = useApi();
 const toast = useToast();
 const actions = useTaskActions();
-const editor = useTaskEditor();
 const subtasks = ref(null);
-const title = ref('');
-const saving = ref(false);
+const input = ref(null);
 
 watch(() => props.task.id, (id) => {
     subtasks.value = null;
@@ -33,6 +33,7 @@ function toggle(subtask) {
 async function add() {
     const text = title.value.trim();
     if (!text || saving.value) return;
+    input.value.focus();
     saving.value = true;
     try {
         await api.post(`/api/tasks/${props.task.id}/subtasks`, { title: text });
@@ -50,12 +51,13 @@ async function add() {
         <ul v-if="subtasks?.length" class="subtasks__list">
             <li v-for="subtask in subtasks" :key="subtask.id" :class="['subtasks__item', { 'subtasks__item--done': subtask.done }]">
                 <DropCheck :done="subtask.done" :label="t(subtask.done ? 'tasks.reopen' : 'tasks.complete', { title: subtask.title })" @toggle="toggle(subtask)" />
-                <button type="button" class="subtasks__title" @click="editor.edit(subtask)">{{ subtask.title }}</button>
+                <button type="button" class="subtasks__title" @click="emit('edit', subtask)">{{ subtask.title }}</button>
             </li>
         </ul>
         <div class="subtasks__add">
             <Plus size="1rem" class="subtasks__icon" aria-hidden="true" />
             <input
+                ref="input"
                 v-model="title"
                 class="subtasks__input"
                 type="text"

@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { row, signIn, unique } from './support/session.js';
+import { freshAccount } from './support/adhd.js';
 
 test('the tab bar navigates on a phone', async ({ page }) => {
     await signIn(page);
@@ -21,12 +22,16 @@ test('the tab bar navigates on a phone', async ({ page }) => {
 });
 
 test('the completion burst stays on screen above the phone strip', async ({ page }) => {
-    await signIn(page);
+    await page.clock.install();
+    await freshAccount(page);
     const title = unique('Sow the cress');
     const created = await page.request.post('/api/tasks', { data: { title, plan: 'today', quadrant: 'schedule' } });
     expect(created.ok()).toBeTruthy();
     await page.reload();
-    await row(page, title).getByRole('checkbox', { name: `Complete “${title}”` }).click();
+    const checkbox = row(page, title).getByRole('checkbox', { name: `Complete “${title}”` });
+    await expect(checkbox).toBeVisible();
+    await page.clock.pauseAt(Date.now() + 60_000);
+    await checkbox.click();
     const burst = page.locator('.shell__strip .player-progress__burst').first();
     await expect(burst.getByTestId('dew-burst')).toBeVisible();
     expect((await burst.boundingBox()).y).toBeGreaterThanOrEqual(0);

@@ -42,6 +42,16 @@ interface TaskQueries
     public function open(): array;
 
     /**
+     * @return list<Task>
+     */
+    public function matching(?Project $project, ?bool $done, ?string $externalId): array;
+
+    /**
+     * @return list<Task>
+     */
+    public function changedSince(?\DateTimeImmutable $moment): array;
+
+    /**
      * @return array<string, int>
      */
     public function openCountByProject(): array;

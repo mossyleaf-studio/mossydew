@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.js';
 import { row, unique } from './support/session.js';
 import { addStep, dismissCelebration, freshAccount, MIN_TOUCH_REM, newProject, newTask, openFocus, switchAdhdOn, touchHeight } from './support/adhd.js';
 
@@ -163,6 +163,7 @@ test.describe('Make it smaller', () => {
         await saved;
         await expect(dialog.getByLabel('And then?')).toBeFocused();
         await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
         await expect(dialog.getByRole('button', { name: 'Done' })).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(dialog).toBeHidden();
@@ -183,7 +184,7 @@ test.describe('Make it smaller', () => {
         await dialog.getByRole('button', { name: 'Done' }).click();
 
         await expect(page.locator('.focus__step-title')).toHaveText('Open the file');
-        await expect(page.getByText('0 / 1 steps done')).toBeVisible();
+        await expect(page.getByText('0 / 1 step done')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Make it smaller' })).toHaveCount(0);
 
         await page.goto(`/focus/${data.id}`);

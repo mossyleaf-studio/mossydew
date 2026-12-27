@@ -1,0 +1,5 @@
+{
+    "the task editor": [{ "element": "p.modal__name", "kind": "ellipsis" }],
+    "the delete task confirmation": [{ "element": "p.modal__name", "kind": "ellipsis" }],
+    "the project editor": [{ "element": "p.modal__name", "kind": "ellipsis" }]
+}

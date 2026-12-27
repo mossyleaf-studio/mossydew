@@ -30,7 +30,7 @@ export const router = createRouter({
         { path: '/upcoming', name: 'upcoming', component: UpcomingPage },
         { path: '/all', name: 'all', component: AllTasksPage },
         { path: '/inbox', name: 'inbox', component: InboxPage },
-        { path: '/inbox/sort', name: 'inbox-sort', component: InboxSortPage, beforeEnter: () => adhdMode.value || '/inbox' },
+        { path: '/inbox/sort', name: 'inbox-sort', component: InboxSortPage },
         { path: '/matrix', name: 'matrix', component: MatrixPage },
         { path: '/done', name: 'done', component: DonePage },
         { path: '/projects', name: 'projects', component: ProjectsPage },

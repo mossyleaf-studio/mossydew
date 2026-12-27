@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
-import { parisDay, switchAdhdOn } from './support/adhd.js';
+import { expect, test } from './support/test.js';
+import { parisDay, seedStep, switchAdhdOn } from './support/adhd.js';
+import { splitWords } from './support/measure.js';
 import { row, signInFast, unique } from './support/session.js';
 
 async function freshAccount(page, adhd = true) {
@@ -323,5 +324,81 @@ test.describe('Next up time', () => {
         await expect(card(page)).toContainText(a);
         await expect(card(page).getByRole('button', { name: 'Start', exact: true })).toBeVisible();
         await expect(backToIt(page)).toHaveCount(0);
+    });
+});
+
+const misplacedButtons = (page) => page.locator('.next-up').evaluate((region) => {
+    const problems = [];
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const bounds = region.getBoundingClientRect();
+    const row = region.querySelector('.next-up__actions').getBoundingClientRect();
+    const buttons = [...region.querySelectorAll('.next-up__actions button')];
+    const lines = new Map();
+    for (const button of buttons) {
+        const name = button.textContent.trim();
+        const box = button.getBoundingClientRect();
+        if (box.left < bounds.left - 0.5 || box.right > bounds.right + 0.5) problems.push(`${name} leaves the card`);
+        if (box.width < 2.75 * rem - 0.5 || box.height < 2.75 * rem - 0.5) problems.push(`${name} is ${box.width}x${box.height}`);
+        const top = Math.round(button.offsetTop);
+        lines.set(top, [...(lines.get(top) ?? []), box]);
+    }
+    if (document.documentElement.scrollWidth > document.documentElement.clientWidth) problems.push('page scrolls sideways');
+    if (window.innerWidth < 480) {
+        if ([...lines.values()][0].length !== 1) problems.push('the first button shares its line');
+        for (const boxes of lines.values()) {
+            if (Math.abs(boxes[0].left - row.left) > 1 || Math.abs(boxes.at(-1).right - row.right) > 1) problems.push('a line is not filled');
+        }
+    }
+    return problems;
+});
+
+async function brokenButtons(page) {
+    const misplaced = await misplacedButtons(page);
+    return [...misplaced, ...await page.locator('.next-up__actions button').evaluateAll(splitWords)];
+}
+
+async function expectWholeWords(page, count) {
+    for (const language of ['en', 'fr']) {
+        for (const design of ['classic', 'cozy']) {
+            expect((await page.request.patch('/api/me/settings', { data: { language } })).ok()).toBeTruthy();
+            expect((await page.request.patch('/api/me/settings', { data: { design } })).ok()).toBeTruthy();
+            await page.goto('/');
+            await expect(page.locator('html')).toHaveAttribute('lang', language);
+            await expect(page.locator('.next-up__actions button')).toHaveCount(count);
+            for (const width of [390, 320, 360, 481, 600, 820, 1440]) {
+                await page.setViewportSize({ width, height: 844 });
+                await expect.poll(() => brokenButtons(page), { message: `${language} ${design} ${width}px`, timeout: 2000 }).toEqual([]);
+            }
+        }
+    }
+}
+
+test.describe('Next up buttons keep their words whole', () => {
+    test('with Done, Tomorrow and Swap', async ({ page }) => {
+        await freshAccount(page);
+        await seed(page, unique('Water the ferns'));
+        await seed(page, unique('Pay the rent'));
+
+        await expectWholeWords(page, 4);
+    });
+
+    test('with a step and Swap', async ({ page }) => {
+        await freshAccount(page);
+        await seedStep(page, await seed(page, unique('Repot'), { quadrant: 'do_first' }), unique('Buy soil'));
+        await seed(page, unique('Pay the rent'), { quadrant: 'eliminate' });
+
+        await expectWholeWords(page, 4);
+        await expect(page.getByRole('button', { name: 'Étape faite' })).toBeVisible();
+    });
+
+    test('with a single suggestion, then a running timer', async ({ page }) => {
+        await freshAccount(page);
+        const id = await seed(page, unique('Water the ferns'));
+        await page.reload();
+        await expectWholeWords(page, 3);
+
+        expect((await page.request.patch('/api/me/settings', { data: { language: 'en' } })).ok()).toBeTruthy();
+        await runFiveMinutes(page, id);
+        await expectWholeWords(page, 1);
     });
 });

@@ -19,6 +19,7 @@ use App\Domain\Planning\Exception\TaskWithSubtasksCannotBeNested;
 use App\Domain\Planning\Exception\UnknownEstimate;
 use App\Domain\Shared\Day;
 use App\Domain\Shared\OptionalText;
+use App\Domain\Shared\PlainText;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -30,10 +31,13 @@ use Symfony\Component\Uid\Ulid;
 #[ORM\Index(name: 'task_owner_planned', columns: ['owner_id', 'planned_on'])]
 #[ORM\Index(name: 'task_owner_quadrant', columns: ['owner_id', 'quadrant', 'rank'])]
 #[ORM\Index(name: 'task_owner_completed', columns: ['owner_id', 'completed_at'])]
+#[ORM\Index(name: 'task_owner_updated', columns: ['owner_id', 'updated_at'])]
 #[ORM\UniqueConstraint(name: 'task_owner_external', columns: ['owner_id', 'external_id'])]
 class Task
 {
     public const int MAX_TITLE_LENGTH = 200;
+    public const int MAX_NOTES_LENGTH = 50000;
+    public const int MAX_REVISION_LENGTH = 16;
     public const array ESTIMATES = [5, 15, 30, 60, 120, 240];
 
     #[ORM\Id]
@@ -84,6 +88,9 @@ class Task
     #[ORM\Column(type: 'smallint', nullable: true)]
     private ?int $recurrenceInterval = null;
 
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private ?int $seriesDay = null;
+
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $completedAt = null;
 
@@ -99,10 +106,13 @@ class Task
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
 
+    #[ORM\Column(type: 'datetime_immutable')]
+    private \DateTimeImmutable $updatedAt;
+
     #[ORM\Column(length: 120, nullable: true)]
     private ?string $externalId = null;
 
-    #[ORM\Column(length: 16, nullable: true)]
+    #[ORM\Column(length: self::MAX_REVISION_LENGTH, nullable: true)]
     private ?string $externalRevision = null;
 
     private function __construct(User $owner, string $title, \DateTimeImmutable $now)
@@ -111,6 +121,7 @@ class Task
         $this->owner = $owner;
         $this->title = self::validTitle($title);
         $this->createdAt = $now;
+        $this->updatedAt = $now;
         $this->subtasks = new ArrayCollection();
     }
 
@@ -122,7 +133,8 @@ class Task
     public function addSubtask(string $title, \DateTimeImmutable $now): self
     {
         $subtask = new self($this->owner, $title, $now);
-        $subtask->plannedOn = $this->plannedOn;
+        $plannedOn = $this->plannedOn();
+        $subtask->plannedOn = null !== $plannedOn && Day::isAccepted($plannedOn) ? $plannedOn : null;
         $subtask->nestUnder($this);
 
         return $subtask;
@@ -157,9 +169,19 @@ class Task
         $this->parent = null;
     }
 
+    public function touch(\DateTimeImmutable $now): void
+    {
+        $this->updatedAt = $now;
+    }
+
     public function linkTo(string $externalId, ?string $revision = null): void
     {
         $this->externalId = $externalId;
+        $this->externalRevision = $revision;
+    }
+
+    public function revise(?string $revision): void
+    {
         $this->externalRevision = $revision;
     }
 
@@ -175,22 +197,30 @@ class Task
 
     public function planFor(\DateTimeImmutable $day): void
     {
-        $this->plannedOn = Day::normalize($day);
+        $anchor = $this->anchor();
+        $this->plannedOn = Day::accept($day, $this->plannedOn());
+        $this->forgetSeriesDayIfMovedFrom($anchor);
     }
 
     public function unplan(): void
     {
+        $anchor = $this->anchor();
         $this->plannedOn = null;
+        $this->forgetSeriesDayIfMovedFrom($anchor);
     }
 
     public function dueBy(\DateTimeImmutable $day): void
     {
-        $this->dueOn = Day::normalize($day);
+        $anchor = $this->anchor();
+        $this->dueOn = Day::accept($day, $this->dueOn());
+        $this->forgetSeriesDayIfMovedFrom($anchor);
     }
 
     public function clearDeadline(): void
     {
+        $anchor = $this->anchor();
         $this->dueOn = null;
+        $this->forgetSeriesDayIfMovedFrom($anchor);
     }
 
     public function fileUnder(Project $project): void
@@ -255,6 +285,9 @@ class Task
         }
         $this->recurrenceUnit = $recurrence?->unit;
         $this->recurrenceInterval = $recurrence?->interval;
+        if (true !== $recurrence?->keepsDayOfMonth()) {
+            $this->seriesDay = null;
+        }
     }
 
     public function nextOccurrence(\DateTimeImmutable $today, \DateTimeImmutable $now): ?self
@@ -268,13 +301,16 @@ class Task
         }
 
         $today = Day::normalize($today);
-        $plannedOn = $this->plannedOn();
-        $dueOn = $this->dueOn();
-        $anchor = $plannedOn ?? $dueOn ?? $today;
-        $nextDay = $anchor;
-        do {
-            $nextDay = $recurrence->next($nextDay);
-        } while ($nextDay <= $today);
+        $anchor = $this->anchor() ?? $today;
+        $seriesDay = $this->seriesDay ?? (int) $anchor->format('j');
+        $nextDay = $recurrence->nextAfter($anchor, $today, $seriesDay);
+        $plannedOn = null !== $this->plannedOn || null === $this->dueOn ? $nextDay : null;
+        $dueOn = $this->dueOn()?->modify(\sprintf('+%d days', (int) $anchor->diff($nextDay)->days));
+        if (!Day::isAccepted($nextDay) || (null !== $dueOn && !Day::isAccepted($dueOn))) {
+            $this->repeat(null);
+
+            return null;
+        }
 
         $occurrence = new self($this->owner, $this->title, $now);
         $occurrence->notes = $this->notes;
@@ -282,12 +318,9 @@ class Task
         $occurrence->quadrant = $this->quadrant;
         $occurrence->rank = $this->rank;
         $occurrence->estimateMinutes = $this->estimateMinutes;
-        if (null !== $plannedOn || null === $dueOn) {
-            $occurrence->plannedOn = $nextDay;
-        }
-        if (null !== $dueOn) {
-            $occurrence->dueOn = $dueOn->modify(\sprintf('%+d days', Day::daysBetween($anchor, $nextDay)));
-        }
+        $occurrence->seriesDay = $seriesDay;
+        $occurrence->plannedOn = $plannedOn;
+        $occurrence->dueOn = $dueOn;
         foreach ($this->subtasks as $subtask) {
             $copy = $occurrence->addSubtask($subtask->title, $now);
             $copy->describe($subtask->notes);
@@ -442,17 +475,17 @@ class Task
      */
     public function subtasks(): array
     {
-        return array_values($this->subtasks->toArray());
+        return null === $this->parent ? array_values($this->subtasks->toArray()) : [];
     }
 
     public function subtaskCount(): int
     {
-        return $this->subtasks->count();
+        return null === $this->parent ? $this->subtasks->count() : 0;
     }
 
     public function openSubtaskCount(): int
     {
-        return \count(array_filter($this->subtasks->toArray(), static fn (self $subtask): bool => !$subtask->isDone()));
+        return null === $this->parent ? \count(array_filter($this->subtasks->toArray(), static fn (self $subtask): bool => !$subtask->isDone())) : 0;
     }
 
     public function plannedOn(): ?\DateTimeImmutable
@@ -499,6 +532,23 @@ class Task
         return $this->createdAt;
     }
 
+    public function updatedAt(): \DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+
+    private function anchor(): ?\DateTimeImmutable
+    {
+        return $this->plannedOn() ?? $this->dueOn();
+    }
+
+    private function forgetSeriesDayIfMovedFrom(?\DateTimeImmutable $anchor): void
+    {
+        if (Day::format($anchor) !== Day::format($this->anchor())) {
+            $this->seriesDay = null;
+        }
+    }
+
     private function move(?Project $project): void
     {
         if (null !== $this->parent && !self::sameProject($project, $this->parent->project)) {
@@ -517,12 +567,12 @@ class Task
 
     private static function validTitle(string $title): string
     {
-        $title = trim(preg_replace('/\s+/u', ' ', $title) ?? '');
-        if ('' === $title) {
+        $title = trim(preg_replace('/\s+/u', ' ', PlainText::of($title)) ?? '');
+        if (PlainText::isBlank($title)) {
             throw new EmptyTaskTitle();
         }
 
-        return mb_substr($title, 0, self::MAX_TITLE_LENGTH);
+        return rtrim(mb_substr($title, 0, self::MAX_TITLE_LENGTH));
     }
 
     public function externalId(): ?string

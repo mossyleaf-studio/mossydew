@@ -1,6 +1,7 @@
 shared:
-    not_found: 'This {subject, select, task {task} project {project} player {player} greenhouse {greenhouse} investigation {case} critter {critter} invite {invitation} friend {friend} goal {shared goal} other {item}} no longer exists.'
+    not_found: 'This {subject, select, task {task} project {project} player {player} greenhouse {greenhouse} investigation {case} critter {critter} invite {invitation} friend {friend} api_token {token} goal {shared goal} other {item}} no longer exists.'
     invalid_day: '“{day}” is not a valid date.'
+    day_out_of_range: '“{day}” is out of range: pick a day from {first} to {last}.'
 user:
     invalid_email: '“{email}” is not a valid email address.'
     empty_display_name: 'Tell us what to call you.'
@@ -10,9 +11,12 @@ project:
     empty_name: 'Give the project a name.'
     duplicate_name: 'You already have a project called “{name}”.'
 task:
+    revision_without_external_id: 'Only a task with your own external id can carry a revision.'
     empty_title: 'Give the task a title.'
     unreadable_backup: 'This file is not a Super Productivity backup. Export one from Super Productivity’s settings.'
-    unreadable_feed: 'Injust Release sent tasks MossyDew cannot read. Update both apps.'
+    too_many_imported: 'Up to {limit, number} open tasks in one import. Finish or delete some in Super Productivity, then export again.'
+    import_already_running: 'An import is already running. Wait for it to finish, then try again.'
+    batch_already_running: 'A batch is already running. Send this one again once it has finished.'
     already_done: '“{title}” is already done.'
     not_done: '“{title}” is not done yet.'
     not_open: '“{title}” is done: reopen it before moving it in the matrix.'
@@ -55,3 +59,12 @@ mystery:
     wrong_accusation: 'Not quite: someone is on the wrong square, or you accused the wrong person. Check the clues and try again.'
     case_still_open: 'Finish your current case before opening a new one.'
     invalid_notes: 'These marks do not fit the floor plan. Reload the page and try again.'
+api_token:
+    empty_name: 'Give the token a name.'
+    duplicate_name: 'You already have a token called “{name}”.'
+conflict:
+    general: 'Something was saved twice at the same moment. Reload the page and try again.'
+    api_token_name: 'A token with this name has just been saved. Reload the page to see it.'
+    open_case: 'A case has just been opened. Reload the page to work on it.'
+    project_name: 'A project with this name has just been saved. Reload the page to see it.'
+    task_external_id: 'A task with this external id has just been saved. Send the request again to get it.'

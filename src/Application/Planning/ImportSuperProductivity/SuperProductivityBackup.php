@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Application\Planning\ImportSuperProductivity;
 
+use App\Domain\Planning\Exception\TooManyImportedTasks;
 use App\Domain\Planning\Exception\UnreadableBackup;
+use App\Domain\Shared\PlainText;
 
 final readonly class SuperProductivityBackup
 {
+    private const int MAX_OPEN_TASKS = 5000;
     private const string INBOX = 'INBOX_PROJECT';
     private const string URGENT = 'EM_URGENT';
     private const string IMPORTANT = 'EM_IMPORTANT';
@@ -40,6 +43,9 @@ final readonly class SuperProductivityBackup
             $title = self::text($task['title'] ?? null);
             if (null === $title || true === ($task['isDone'] ?? false)) {
                 continue;
+            }
+            if (self::MAX_OPEN_TASKS === count($tasks)) {
+                throw new TooManyImportedTasks(self::MAX_OPEN_TASKS);
             }
             $parentId = self::text($task['parentId'] ?? null);
             $parent = null === $parentId ? [] : self::map($entities[$parentId] ?? null);
@@ -126,7 +132,7 @@ final readonly class SuperProductivityBackup
 
     private static function text(mixed $value): ?string
     {
-        return is_string($value) && '' !== trim($value) ? $value : null;
+        return is_string($value) && !PlainText::isBlank($value) ? $value : null;
     }
 
     private static function day(mixed $value): ?string

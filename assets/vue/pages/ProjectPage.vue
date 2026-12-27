@@ -3,9 +3,9 @@ import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { Pencil, Trash2 } from '../icons.js';
 import { useI18n } from 'vue-i18n';
+import BaseButton from '../components/ui/BaseButton.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
-import IconButton from '../components/ui/IconButton.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
 import ProjectEditor from '../components/projects/ProjectEditor.vue';
@@ -27,33 +27,68 @@ const toast = useToast();
 const projects = useProjects();
 const tasks = ref(null);
 const editing = ref(false);
+const missing = ref(false);
+const failure = ref(null);
+const removing = ref(false);
+const project = computed(() => projects.byId.value.get(props.id));
+const tasksUrl = (id) => `/api/projects/${encodeURIComponent(id)}/tasks`;
+const reason = (error) => (error.status ? error.message : t('common.error'));
+let tasksAnswer;
 
 watch(() => props.id, (id) => {
     tasks.value = null;
-    api.load(`/api/projects/${id}/tasks`, tasks).catch((error) => toast.error(error.message));
+    missing.value = false;
+    failure.value = null;
+    const gone = (error) => {
+        if (id === props.id && error.status === 404) missing.value = true;
+    };
+    tasksAnswer = api.load(tasksUrl(id), tasks, gone);
+    tasksAnswer.catch((error) => {
+        gone(error);
+        if (id === props.id && error.status !== 404) toast.error(error.message);
+    });
 }, { immediate: true });
 
-const project = computed(() => projects.byId.value.get(props.id));
+watch(() => (project.value || removing.value ? null : props.id), async (id) => {
+    if (!id) return;
+    try {
+        const [list] = await Promise.all([projects.reload(), tasks.value ?? tasksAnswer]);
+        if (id === props.id && !list.some((listed) => listed.id === id)) missing.value = true;
+    } catch (error) {
+        if (id !== props.id) return;
+        if (error.status === 404) missing.value = true;
+        else failure.value = reason(error);
+    }
+}, { immediate: true });
+
 const open = computed(() => (tasks.value ?? []).filter((task) => !task.done));
 const done = computed(() => (tasks.value ?? []).filter((task) => task.done));
 
 async function remove() {
+    const { name } = project.value;
+    removing.value = true;
     try {
         await projects.remove(props.id);
-        toast.success(t('projects.deleted', { name: project.value?.name }));
+        toast.success(t('projects.deleted', { name }));
         router.push('/');
     } catch (error) {
+        removing.value = false;
         toast.error(error.message);
     }
 }
 </script>
 
 <template>
-    <div v-if="project" class="page">
-        <PageHeader :title="project.name" :subtitle="t('projects.left', open.length)" :tone="`var(--project-${project.color})`">
-            <SelectToggle :available="open.length > 0" />
-            <IconButton :icon="Pencil" :label="t('projects.edit')" @click="editing = true" />
-            <ConfirmButton :icon="Trash2" :label="t('projects.delete')" :message="t('projects.deleteMessage', { name: project.name })" @confirm="remove" />
+    <div v-if="missing" class="page">
+        <EmptyState :title="t('projects.missing')">
+            <BaseButton @click="router.push('/projects')">{{ t('nav.allProjects') }}</BaseButton>
+        </EmptyState>
+    </div>
+    <div v-else-if="project" class="page">
+        <PageHeader :title="project.name" :subtitle="tasks ? t('projects.left', open.length) : '\u00a0'" :tone="`var(--project-${project.color})`">
+            <SelectToggle :available="tasks ? open.length > 0 : project.openTasks > 0" />
+            <ConfirmButton variant="danger-text" :icon="Trash2" :label="t('projects.delete')" :message="t('projects.deleteMessage', { name: project.name })" @confirm="remove" />
+            <BaseButton variant="secondary" @click="editing = true"><Pencil size="1rem" aria-hidden="true" />{{ t('projects.edit') }}</BaseButton>
         </PageHeader>
         <TaskComposer :defaults="{ projectId: id }" :placeholder="t('projects.composer', { name: project.name })" />
         <template v-if="tasks">
@@ -65,4 +100,14 @@ async function remove() {
         </template>
         <ProjectEditor v-model:open="editing" :project="project" />
     </div>
+    <div v-else-if="failure" class="page">
+        <EmptyState :title="t('projects.unavailable')" :hint="failure">
+            <BaseButton @click="router.push('/projects')">{{ t('nav.allProjects') }}</BaseButton>
+        </EmptyState>
+    </div>
 </template>
+
+<style scoped>
+:deep(.page-header__text) { min-width: min(10rem, 100%); }
+:deep(.page-header__actions) { margin-inline-start: auto; }
+</style>

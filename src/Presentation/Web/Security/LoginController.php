@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Presentation\Web\Security;
 
-use App\Application\Identity\SingleSignOn;
 use App\Presentation\Web\AuthPage;
+use Mossyleaf\SignIn\Application\SingleSignOn;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;

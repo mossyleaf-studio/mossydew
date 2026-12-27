@@ -29,9 +29,9 @@ const name = computed(() => t(`species.${props.slug}`));
             <h3 class="species-card__name">{{ name }}</h3>
             <p v-if="name !== species.scientificName" class="species-card__latin">{{ species.scientificName }}</p>
             <p class="species-card__note">{{ t(`speciesNotes.${slug}`) }}</p>
-            <p v-if="collectedAt" class="species-card__date">{{ t('herbarium.collectedOn', { date: dates.short(collectedAt.slice(0, 10)) }) }}</p>
+            <p v-if="collectedAt" class="species-card__date">{{ t('herbarium.collectedOn', { date: dates.short(dates.dayOf(collectedAt)) }) }}</p>
         </div>
-        <a class="species-card__credit" :href="species.source" target="_blank" rel="noopener">{{ t('herbarium.photoBy', { attribution: species.attribution }) }}</a>
+        <a class="species-card__credit" :href="species.source" target="_blank" rel="noopener" :title="t('herbarium.photoBy', { attribution: species.attribution })">{{ t('herbarium.photoBy', { attribution: species.attribution }) }}</a>
     </article>
 </template>
 

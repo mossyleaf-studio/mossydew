@@ -23,6 +23,7 @@ export function useProjects() {
         projects,
         byId: computed(() => new Map(projects.value.map((project) => [project.id, project]))),
         load: () => api.load('/api/projects', projects),
+        reload: () => api.reload('/api/projects'),
         create: (payload) => api.post('/api/projects', payload),
         edit: (id, payload) => api.patch(`/api/projects/${id}`, payload),
         remove: (id) => api.del(`/api/projects/${id}`),

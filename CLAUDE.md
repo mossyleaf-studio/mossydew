@@ -23,7 +23,7 @@ Generic Symfony conventions: see `AGENTS.md` (this file wins when they disagree)
 ## Running things (always in Docker)
 
 ```bash
-make up              # php + database + node (Vite dev server :5174) + mock mossyleaf accounts (:8091) → http://localhost:8090
+make up              # php + database + node (Vite dev server, 127.0.0.1:5174 only) + mock mossyleaf accounts (:8091) → http://localhost:8090
 make db              # create + migrate dev DB
 make fixtures        # demo data (fixtures/Story)
 make migration       # doctrine:migrations:diff after mapping changes
@@ -33,21 +33,33 @@ make test-js         # Vitest
 make deptrac / make cs / make cs-fix / make phpstan   # keep all at 0
 make e2e             # Playwright against php-e2e (APP_ENV=test), 4 lanes: one FrankenPHP worker and one database per lane (E2E_LANES=1 for one, 4 at most)
 make audit           # composer audit + npm audit (high and above)
-make qa              # the gate: the checks and e2e at the same time
+make gate            # before the pull request: the checks its CI runs for what the branch changed, the invariants when src, config or migrations changed, and only the browser specs the branch touched (CI runs the rest); a step that passed on the same files is not run again
+make qa              # every check and e2e at the same time, whatever changed
 ```
 
-Shared make targets (`common.mk`, `android.mk`), CI and the deptrac/PHPUnit configs are synced from `~/Sites/mossyleaf-studio/toolchain`: change them there and run its `./sync`, never edit the copies here.
+Shared make targets (`common.mk`, `android.mk`), CI and the PHPUnit config are synced from `~/Sites/mossyleaf-studio/toolchain`: change them there and run its `./sync`, never edit the copies here. `deptrac.yaml` belongs to MossyDew: `.toolchain-own` lists it so that `./sync` leaves it alone, edit it here.
 
 ## Backend architecture (Onion) — `src/`
 
 | Layer | Contains | May depend on |
 |---|---|---|
 | `Domain/` | Entities (rich, **no setters**), value objects, domain services (`RewardPolicy`, `AchievementReferee`), repository **interfaces**, exceptions | nothing |
-| `Application/` | Use cases `<Context>/<UseCase>/{Command, Handler}`, views (`TaskView`, `PlayerView`), ports (`TaskQueries`, `PlayerStatsLedger`, `CurrentUser`, `Transaction`, `SingleSignOn`) | Domain |
+| `Application/` | Use cases `<Context>/<UseCase>/{Command, Handler}`, views (`TaskView`, `PlayerView`), ports (`TaskQueries`, `PlayerStatsLedger`, `CurrentUser`, `Transaction`) | Domain |
 | `Infrastructure/` | Doctrine repositories and read ports, security adapters (mossyleaf accounts OIDC client), console | Domain, Application |
 | `Presentation/` | `Api/` JSON controllers + payload DTOs, `Web/` Twig shells and auth pages | Application, Domain |
 
-Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
+Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`. `make deptrac` enforces both rules below; a new context folder must be declared in `deptrac.yaml`.
+
+- **Allowed Domain dependencies** (each context also uses `Shared`, which uses no context): Identity none; Planning, Social, Mystery: Identity; Gamification: Identity, Planning.
+- **Application dependencies**: a context's Application may use its own Domain, `Domain\Shared`, the files directly in `src/Application/` (`Transaction`, `AtomicChange`, which use only `Domain\Shared`), and nothing else, except the edges below (frozen at today's: remove one when the code stops needing it, never add one).
+
+| Application of | also uses the Application of | also uses the Domain of |
+|---|---|---|
+| Identity | none | Gamification |
+| Planning | Gamification, Identity, Mystery, Social | Gamification, Identity, Social |
+| Gamification | Identity, Planning | Identity, Planning |
+| Social | Gamification, Identity, Planning | Gamification, Identity |
+| Mystery | Gamification, Identity | Identity, Planning |
 
 - Doctrine mapping = attributes on Domain entities. Dates without time (`plannedOn`, `dueOn`, streak days) are `date_immutable` built through `Domain\Shared\Day` — never `new \DateTimeImmutable()` for a day.
 - **"Today" depends on the user's time zone** (`User::today($now)`, `Application\Planning\Today`): never compare days with the server clock directly.
@@ -59,8 +71,9 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
 
 ## Accounts & security
 
-- **Sign-in = mossyleaf accounts** (Authentik at `accounts.mossyleaf.studio`, project `~/Sites/mossyleaf-studio/accounts`, shared with MossyTrunk): no password, sign-up or invitation code here. `/login` redirects there (OIDC code flow + PKCE, `OidcSingleSignOn`), `/login/check` (`AccountsAuthenticator`) exchanges the code, reads userinfo and runs `SignInHandler` (rules: `docs/business/accounts.md` A1, A1b). Config: `ACCOUNTS_URL`, `OIDC_*` env vars.
+- **Sign-in = mossyleaf accounts** (Authentik at `accounts.mossyleaf.studio`, project `~/Sites/mossyleaf-studio/accounts`, shared with MossyTrunk): no password, sign-up or invitation code here. `/login` redirects there (OIDC code flow + PKCE, `OidcSingleSignOn` of the bundle below), `/login/check` (`AccountsAuthenticator`) exchanges the code, reads userinfo and runs `SignInHandler` (rules: `docs/business/accounts.md` A1, A1b). Config: `ACCOUNTS_URL`, `OIDC_*` env vars.
 - Dev and e2e use a mock OIDC server (`oidc` service, http://localhost:8091): type `demo` (fixture account) or any name plus claims `{"email": "…", "name": "…"}` for a new account. PHPUnit uses `Tests\Support\FakeAccounts` (`https://accounts.test`).
+- The code shared with the other mossyleaf apps is the Composer package `mossyleaf-studio/sign-in-bundle` (namespace `Mossyleaf\SignIn`, repository https://github.com/mossyleaf-studio/sign-in-bundle, whose README says what an app must provide): change it there, release a version, then run `docker compose exec php composer update mossyleaf-studio/sign-in-bundle` here. `AccountsAuthenticator`, `UserProvider`, `SignInHandler`, `LoginController` and `AuthenticationEntryPoint` stay in `src`.
 - Session firewall with the `AccountsAuthenticator`, sessions in PostgreSQL (`PdoSessionHandler`), remember-me always on (so phones stay signed in), CSRF logout that also ends the mossyleaf session. The JSON API uses the session cookie; `SameOriginGuard` rejects cross-site writes.
 - Playwright signs in through the test-only `POST /login/e2e` (`Tests\Support\EndToEndSignInController`, routed under `when@test` only, so 404 in dev and prod); `auth.spec.js` keeps the real OIDC flow.
 - Sync between devices = same account; the server is the source of truth, the SPA refetches on focus and every minute while visible.
@@ -68,8 +81,10 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
 ## Frontend — `assets/`
 
 - `app.js` mounts the SPA in `templates/app.html.twig` (`#app-session`, `#app-preload` filled by `AppShellController` through `ApiPreload`). A new page that loads data on mount adds its URL to `AppShellController::pageUrls()`.
+- **Page header actions** (`PageHeader`): visible text, at most one primary button and it is the rightmost, delete first among the edit actions and set apart (`danger-text`); the Upcoming arrows are the exception.
 - `vue/layouts/AppShell.vue` keeps the rail (with **PlayerProgress**: level, XP bar, herbarium link, streak) or the phone strip and tab bar mounted across routes. Pages are thin orchestrators.
 - Data goes through `composables/useApi.js` (`load` = stale-while-revalidate, writes send `X-Refresh`, see MossyTrunk). Task ordering on the client uses `vue/tasks/compareTasks.js`, which must match `DoctrineTaskQueries::ordered()` (Vitest covers it).
+- **Keyboard focus is never lost**: `composables/useKeptFocus.js` (called once in `AppShell`) gives it to the control that replaces a removed one, to the opener of a closed dialog, or to `main` on a new page. A button that saves stays focusable: `aria-disabled` and `ignoreWhenUnavailable`, as in `BaseButton` and `IconButton`, never `disabled`; a composer whose button hides when empty puts the focus back in its field.
 - Interactive widgets on **Reka UI**; icons imported from `assets/vue/icons.js`, never from `@lucide/vue` directly: each name renders Lucide or Phosphor (duotone for navigation/decoration, bold for actions) depending on the user's icon set (`size` in rem); a new icon is added there with both. No native select/checkbox/date inputs.
 - CSS: BEM, `<style scoped>`, tokens in `assets/styles/tokens.css`, **rem only** (except inside SVG drawings, whose transforms and font sizes are in viewBox user units). Same look as MossyTrunk: tokens derived from the user's theme (`--theme-background`, `--theme-accent` on `<html>`, chosen in Settings › Appearance, same five presets as MossyTrunk, default mossy green on light grey): never hardcode a colour outside SVG drawings. White surfaces, thin borders, `--radius` 0.5rem. Fonts: Patua One (display, lowercase `mossydew` wordmark), Inter (text), self-hosted via `@fontsource`. The optional **cozy design** (`data-design="cozy"` on `<html>`, muhmeal's look with the user's colours) only overrides tokens at the end of `tokens.css` (Fredoka/Nunito, `--radius`, `--border-width`, `--lip`, `--font-display-weight`): use those tokens instead of hardcoding border widths or display weights.
 - **Never hardcode a user-visible string**: vue-i18n keys from `assets/vue/i18n/<locale>/<namespace>.json` (same keys in every locale).
@@ -84,9 +99,12 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`.
 
 ## Testing expectations
 
-- Every `src` method keeps a CRAP score ≤ 10, checked by `make crap` (paratest in `PHPUNIT_PROCESSES` processes, default 4, each on its own `app_testN` database, with pcov coverage, then `bin/crap` on the Crap4J report; part of `make qa` and the CI checks job): a method above complexity 10 is split, a lower one gets tests. Wall-clock budgets carry `#[Group('timing')]` and run outside coverage (`make test-timing`).
-- PHPStan level 10 on `src`, `tests`, `fixtures`; ignores only in `phpstan.dist.neon`.
+- Every `src` method keeps a CRAP score ≤ 10, checked by `make crap` (paratest in `PHPUNIT_PROCESSES` processes, default 4, each on its own `app_testN` database, with pcov coverage, then `bin/crap` on the Crap4J report; part of `make qa` and the CI checks job): a method above complexity 10 is split, a lower one gets tests. Wall-clock budgets carry `#[Group('timing')]` and run outside coverage (`make test-timing`), like the statistics and large boards of `CaseGeneratorTest` and the exhaustive check in `DeductionTest`, too slow to run with coverage.
+- PHPStan level 10 on `src`, `tests`, `fixtures`, with the dead methods of `src` (a call from a test does not count); ignores only in `phpstan.dist.neon`.
 - Unit test every business rule; functional test every handler (KernelTestCase, real DB) and endpoint (WebTestCase); Playwright for user journeys.
+- Every Playwright spec imports `test` and `expect` from `e2e/tests/support/test.js`, whose `context` fails the test when the keyboard focus is lost to the page. A new page or dialog joins `layout.spec.js` with its long names.
+- **Profile a request**: the dev image holds the [Turbofire](https://github.com/InjustFr/turbofire) extension, off without a token. `TURBOFIRE_TOKEN=scan make up`, then send the header `X-Turbofire: scan` with a request: its profile (exact calls, time and memory per function) lands in `var/turbofire/`. A command or a test run is traced with `TURBOFIRE_TRACE=1` instead. To judge the app's own code rather than Symfony's dev checks, serve it with `APP_ENV=prod` and `APP_DEBUG=0`. A new version of the extension is a new commit hash in the `turbofire-source` stage of the `Dockerfile`.
+- **`make gate`** (`bin/gate.py`, tested by `tests/test_gate.py`) picks its steps with the map of CI (`READS` in `bin/ci_plan.py`, plus `ci` in `rules.json`); a file no tool is known to read runs them all. `e2e` is narrower than in CI: it runs the specs the branch added or changed, `layout.spec.js` when `assets/` or `templates/` changed (a front unit test alone does not count), and the specs that use a changed `e2e/tests/support/` file, directly or not. It runs all of them when `fixtures/`, `.env.test`, the test-only PHP they load (`tests/Support/EndToEnd*.php`, `FakeAccounts.php`), any other file of `e2e/` no spec uses, or a file no tool is known to read changed, or nothing at all. Other files (`src/`, `config/`, `translations/`…) start no browser, and CI runs every spec before the merge. The gate prints which specs it runs. `var/check/passed.json` keeps, for each step that passed, a hash of the files it reads, the Docker image and the day: the next gate runs only the steps whose hash changed, and starts no container when none did. Nothing is kept from a failed step or from a gate during which a file changed. Delete that file to run everything. Each step has its whole output in `var/check/<step>.log`. Playwright records traces in CI only: replay a failure with `make e2e PLAYWRIGHT_ARGS="tests/<spec>.spec.js:<line> --trace on"`.
 
 ## Differences from MossyTrunk
 

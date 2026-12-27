@@ -8,6 +8,8 @@ use App\Infrastructure\Security\SecurityUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -63,6 +65,34 @@ final class TaskApiTest extends WebTestCase
 
         $client->jsonRequest('GET', '/api/matrix');
         self::assertSame([], self::body($client));
+    }
+
+    #[DataProvider('outOfRange')]
+    public function testADayOutOfRangeIsRefusedInTheUsersLanguage(string $locale, string $day, string $message): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('PATCH', '/api/me/settings', ['language' => $locale]);
+
+        foreach ([['plan' => 'date', 'planDate' => $day], ['dueOn' => $day]] as $days) {
+            $client->jsonRequest('POST', '/api/tasks', ['title' => 'Vet'] + $days);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame($message, Json::string(self::body($client), 'detail'));
+        }
+        $client->jsonRequest('GET', '/api/tasks/inbox');
+        self::assertSame([], self::body($client));
+
+        foreach (["/api/tasks/upcoming?from=$day", "/api/tasks/done?before=$day"] as $url) {
+            $client->jsonRequest('GET', $url);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame($message, Json::string(self::body($client), 'detail'));
+        }
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function outOfRange(): iterable
+    {
+        yield 'english' => ['en', '9999-12-31', '“9999-12-31” is out of range: pick a day from 2000-01-01 to 2099-12-31.'];
+        yield 'french' => ['fr', '1999-12-31', '« 1999-12-31 » est hors limites : choisissez un jour du 2000-01-01 au 2099-12-31.'];
     }
 
     public function testSubtasks(): void
@@ -490,6 +520,84 @@ final class TaskApiTest extends WebTestCase
 
         $client->jsonRequest('GET', '/api/tasks/inbox');
         self::assertSame([], self::body($client));
+    }
+
+    public function testABodyOverOneMebibyteIsRefusedBeforeItIsDecoded(): void
+    {
+        $client = self::signedInClient();
+        $server = ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
+
+        $client->request('POST', '/api/tasks/brain-dump', server: $server, content: '{"text":"Vet","pad":"'.str_repeat('a', 1_048_576).'"}');
+        self::assertResponseStatusCodeSame(413);
+        self::assertResponseHeaderSame('Content-Type', 'application/problem+json');
+        self::assertSame('This is too large to send: the limit is 1 MiB.', Json::string(self::body($client), 'detail'));
+        $client->request('POST', '/api/tasks', server: $server, content: str_repeat('[', 1_048_577));
+        self::assertResponseStatusCodeSame(413);
+        $client->jsonRequest('GET', '/api/tasks/inbox');
+        self::assertSame([], self::body($client));
+
+        $client->request('POST', '/api/tasks/brain-dump', server: $server, content: (string) json_encode(['text' => str_repeat('😀', 50000)]));
+        self::assertResponseStatusCodeSame(201);
+    }
+
+    public function testControlCharactersAreRemovedAndNeverCutAText(): void
+    {
+        $client = self::signedInClient();
+
+        $client->jsonRequest('POST', '/api/tasks', ['title' => "a\0b", 'notes' => "one\0\r\n\ttwo\u{0085}"]);
+        self::assertResponseStatusCodeSame(201);
+        $task = self::body($client);
+        $id = Json::string($task, 'id');
+        self::assertSame(['ab', "one\r\n\ttwo"], [$task['title'], $task['notes']]);
+        $client->jsonRequest('GET', '/api/tasks/inbox');
+        self::assertSame(['ab'], array_column(self::body($client), 'title'));
+        self::assertSame(["one\r\n\ttwo"], array_column(self::body($client), 'notes'));
+
+        $client->jsonRequest('PATCH', "/api/tasks/$id", ['title' => "c \0 d\0e", 'notes' => "x\0\n\ty"]);
+        self::assertSame(['c de', "x\n\ty"], [Json::at(self::body($client), 'title'), Json::at(self::body($client), 'notes')]);
+        $client->jsonRequest('POST', "/api/tasks/$id/subtasks", ['title' => "st\0ep"]);
+        $client->jsonRequest('GET', '/api/tasks/inbox');
+        self::assertSame(['c de', 'step'], array_column(self::body($client), 'title'));
+        self::assertSame(["x\n\ty", null], array_column(self::body($client), 'notes'));
+
+        $client->jsonRequest('POST', '/api/tasks', ['title' => " \0\u{0001} "]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Give the task a title.', Json::string(self::body($client), 'detail'));
+        $client->jsonRequest('PATCH', "/api/tasks/$id", ['title' => 'c de', 'notes' => "\0 \u{001F}"]);
+        self::assertNull(Json::at(self::body($client), 'notes'));
+    }
+
+    public function testABrainDumpIsCleanedLineByLine(): void
+    {
+        $client = self::signedInClient();
+        $long = str_repeat('a', 200);
+
+        $client->jsonRequest('POST', '/api/tasks/brain-dump', ['text' => "a\0b\n\0\n$long\0\n{$long}b\0c"]);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(['ab', $long, $long], array_column(self::body($client), 'title'));
+        self::assertSame([null, null, "{$long}bc"], array_column(self::body($client), 'notes'));
+        $client->jsonRequest('GET', '/api/tasks/inbox');
+        self::assertSame(['ab', $long, $long], array_column(self::body($client), 'title'));
+
+        $client->jsonRequest('POST', '/api/tasks/brain-dump', ['text' => "\0\n\u{0001}"]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Write at least one thought.', Json::string(self::body($client), 'detail'));
+        $client->jsonRequest('GET', '/api/tasks/inbox');
+        self::assertCount(3, self::body($client));
+    }
+
+    #[TestWith(['/api/tasks/upcoming?from=%FF'])]
+    #[TestWith(['/api/tasks/done?before=%FF'])]
+    public function testARefusedValueThatIsNotUtf8IsStillAProblem(string $url): void
+    {
+        $client = self::signedInClient();
+
+        $client->request('GET', $url);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertResponseHeaderSame('Content-Type', 'application/problem+json');
+        self::assertStringContainsString("\u{FFFD}", Json::string(self::body($client), 'detail'));
     }
 
     public function testSignedOutBrainDumpIs401(): void

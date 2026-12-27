@@ -5,6 +5,7 @@
 
 {% block body %}
     <script type="application/json" id="app-session">{{ {
+        id: app.user.userIdentifier,
         email: app.user.email,
         displayName: app.user.displayName,
         settings: app.user.settings,

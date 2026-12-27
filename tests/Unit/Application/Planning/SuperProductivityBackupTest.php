@@ -38,6 +38,25 @@ final class SuperProductivityBackupTest extends TestCase
         SuperProductivityBackup::read(['project' => []]);
     }
 
+    public function testABlankTextCountsAsMissing(): void
+    {
+        $tasks = self::byId(SuperProductivityBackup::read([
+            'project' => ['entities' => ['p' => ['title' => 'Home'], 'blank' => ['title' => "\u{00A0}"]]],
+            'task' => ['entities' => [
+                'empty' => ['title' => "\u{2028}", 'projectId' => 'p'],
+                'child' => ['title' => 'child', 'parentId' => 'empty'],
+                'lost' => ['title' => 'lost', 'projectId' => 'blank', 'notes' => "\u{00A0}\n"],
+                'kept' => ['title' => 'kept', 'notes' => "\u{00A0}note"],
+            ]],
+        ]));
+
+        self::assertSame(['child', 'lost', 'kept'], array_keys($tasks));
+        self::assertSame('Home', $tasks['child']->projectName);
+        self::assertNull($tasks['lost']->projectName);
+        self::assertNull($tasks['lost']->notes);
+        self::assertSame("\u{00A0}note", $tasks['kept']->notes);
+    }
+
     /**
      * @return array<string, SuperProductivityTask>
      */
