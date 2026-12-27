@@ -1,7 +1,7 @@
 import { expect, test } from './support/test.js';
 import { authenticate, DEMO, written } from './support/session.js';
-import { freshAccount, parisDay, seedStep, seedTask } from './support/adhd.js';
-import { measureLayout } from './support/measure.js';
+import { freshAccount, MIN_TOUCH_REM, parisDay, seedStep, seedTask, touchHeight } from './support/adhd.js';
+import { measureLayout, splitWords } from './support/measure.js';
 import { PAGES } from './support/pages.js';
 
 const LOOKS = [['en', 'classic'], ['en', 'cozy'], ['fr', 'classic'], ['fr', 'cozy']];
@@ -186,6 +186,61 @@ test('the demo greenhouse and tasks fit narrow phones', async ({ page }) => {
     expect(found).toEqual([]);
 });
 
+const cutOff = (buttons) => buttons.filter((button) => button.scrollWidth > button.clientWidth).map((button) => `“${button.textContent.trim()}” cut off`);
+
+async function focusFaults(page, where) {
+    const found = [];
+    for (const width of NARROW) {
+        await resize(page, width);
+        const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        if (extra > 0) found.push(`${where} at ${width}px: ${extra}px too wide`);
+        const buttons = page.locator('.focus button');
+        found.push(...[...await buttons.evaluateAll(splitWords), ...await buttons.evaluateAll(cutOff)].map((fault) => `${where} at ${width}px: ${fault}`));
+        if (width !== 320) continue;
+        for (const button of await page.locator('.focus button').all()) {
+            if (await button.isEnabled()) await button.click({ trial: true, timeout: 5000 });
+            const height = await touchHeight(page, button);
+            if (height < MIN_TOUCH_REM - 0.01) found.push(`${where}: “${await button.textContent()}” is ${height}rem high`);
+        }
+    }
+    return found;
+}
+
+const runTimer = (page, taskId, endsIn) => page.evaluate(([id, ms]) => localStorage.setItem('mossydew.focus', JSON.stringify({ taskId: id, minutes: 240, endsAt: Date.now() + ms })), [taskId, endsIn]);
+
+for (const [language, design] of LOOKS) {
+    test(`no button of Focus breaks a word on a narrow phone, ${language} ${design}`, async ({ page }) => {
+        test.slow();
+        await freshAccount(page);
+        const plain = await seedTask(page, 'Water the moss');
+        const stepped = await seedTask(page, 'Repot the ferns');
+        await seedStep(page, stepped, 'Buy potting soil');
+        expect((await page.request.post(`/api/tasks/${stepped}/estimate`, { data: { minutes: 240 } })).ok()).toBeTruthy();
+        await choose(page, { language, design, adhd: true });
+        const found = [];
+        for (const [name, id] of [['plain', plain], ['with a step', stepped]]) {
+            await open(page, `/focus/${id}`);
+            found.push(...await focusFaults(page, `${name}, idle`));
+            await resize(page, NARROW[0]);
+            await page.locator('.focus__actions button[aria-haspopup]').click();
+            await expect(page.getByRole('menu')).toBeInViewport({ ratio: 1 });
+            await page.keyboard.press('Escape');
+            for (const [state, endsIn] of [['running', 240 * 60_000], ['over', -1000]]) {
+                await runTimer(page, id, endsIn);
+                await open(page, `/focus/${id}`);
+                await expect(page.locator(state === 'over' ? '.focus-timer__over' : '.focus-timer__row')).toBeVisible();
+                found.push(...await focusFaults(page, `${name}, timer ${state}`));
+            }
+            await page.evaluate(() => localStorage.removeItem('mossydew.focus'));
+        }
+        await open(page, `/focus/${stepped}`);
+        await page.locator('.focus__done').click();
+        await expect(page.locator('.focus__last')).toBeVisible();
+        found.push(...await focusFaults(page, 'last step question'));
+        expect(found).toEqual([]);
+    });
+}
+
 const WORDS = 'Repot every delicate maidenhair fern growing along the northern balcony before winter';
 const ADDRESS = 'https://example.org/moss/identification/keys/pleurocarpous/brachythecium';
 const LISTS = ['/', '/inbox', '/upcoming', '/all', '/matrix'];
@@ -265,6 +320,44 @@ for (const [language, design] of LOOKS) {
         expect(found).toEqual([]);
     });
 }
+
+test('the three bottom buttons of Focus share one line when they fit', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await freshAccount(page);
+    const id = await seedTask(page, 'Water the moss');
+    await choose(page, { adhd: true });
+    await open(page, `/focus/${id}`);
+    const bar = page.locator('.focus__actions');
+    const boxes = await Promise.all((await bar.getByRole('button').all()).map((button) => button.boundingBox()));
+    expect(new Set(boxes.map(({ y, height }) => Math.round(y + height / 2))).size).toBe(1);
+    const done = boxes.at(-1);
+    const { x, width } = await bar.boundingBox();
+    expect(Math.round(done.x + done.width)).toBe(Math.round(x + width));
+});
+
+const barBoxes = (page) => Promise.all(['Quitter', 'Pas maintenant', 'Étape faite'].map((name) => page.locator('.focus__actions').getByRole('button', { name }).boundingBox()));
+
+test('the bottom bar of Focus does not move while a step is being saved', async ({ page }) => {
+    await page.setViewportSize({ width: 400, height: 844 });
+    await freshAccount(page);
+    const id = await seedTask(page, 'Repot the ferns');
+    await seedStep(page, id, 'Buy potting soil');
+    await seedStep(page, id, 'Find a bigger pot');
+    await choose(page, { language: 'fr', adhd: true });
+    await open(page, `/focus/${id}`);
+    const { promise: held, resolve: release } = Promise.withResolvers();
+    await page.route('**/api/tasks/*/complete', async (route) => {
+        await held;
+        await route.continue();
+    });
+    const before = await barBoxes(page);
+    expect(new Set(before.map(({ y }) => y)).size).toBe(1);
+
+    await page.locator('.focus__done').click();
+    await expect(page.locator('.focus__done .spinner')).toBeVisible();
+    expect(await barBoxes(page)).toEqual(before);
+    release();
+});
 
 const rowHeights = (page) => page.locator('.shell__main .task-row').evaluateAll((rows) => rows.map((row) => Math.round(row.getBoundingClientRect().height)));
 
