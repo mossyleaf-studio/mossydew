@@ -101,6 +101,7 @@ const rows = computed(() => props.sources.map((source) => {
 
 @media (max-width: 30rem) {
     .sources__table, .sources__table tbody { display: block; }
+    .sources__table { overflow: hidden; }
     .sources__table thead { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip: rect(0 0 0 0); }
     .sources__row {
         display: grid;

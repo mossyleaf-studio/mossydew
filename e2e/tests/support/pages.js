@@ -1,0 +1,1 @@
+export const PAGES = ['/', '/upcoming', '/all', '/inbox', '/inbox/sort', '/matrix', '/done', '/projects', '/herbarium', '/greenhouse', '/mysteries', '/achievements', '/friends', '/stats', '/settings', '/credits'];
