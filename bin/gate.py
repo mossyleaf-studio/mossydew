@@ -21,6 +21,8 @@ SPECS = ["e2e/tests/*.spec.js"]
 LAYOUT_SPEC = "e2e/tests/layout.spec.js"
 FRONT = ("assets/", "templates/")
 EVERY_SPEC_NEEDS = ["fixtures/*", ".env.test", "tests/Support/EndToEnd*.php", "tests/Support/FakeAccounts.php"]
+TOOLING = ["bin/*.py", "rules.json", ".toolchain-own", "Makefile", "*.mk", ".github/*"]
+RUNS_THE_APP = ("e2e", "invariants")
 RELATIVE_PATH = re.compile(r"""['"](\.\.?/[^'"\n]+)['"]""")
 
 
@@ -79,12 +81,13 @@ def steps(changed, checks, after, extra, root=Path(".")):
     names = ["rules"] + [job["id"] for job in planned["jobs"].values()]
     known = [glob for globs in ci_plan.READS.values() for glob in globs] + ci_plan.READ_BY_NO_TOOL
     commands = {"invariants": INVARIANTS_COMMAND}
-    specs = browser_specs(changed, known, root)
+    app = [path for path in changed if not ci_plan.matches(path, TOOLING)]
+    specs = browser_specs(app, known, root) if app or not changed else []
     if specs is None or specs:
         names.append("e2e")
     if specs:
         commands["e2e"] = ["make", "e2e", "PLAYWRIGHT_ARGS=" + " ".join(spec.removeprefix("e2e/") for spec in specs)]
-    if any(ci_plan.matches(path, COVERED) or not ci_plan.matches(path, known) for path in changed):
+    if any(ci_plan.matches(path, COVERED) or not ci_plan.matches(path, known) for path in app):
         names.append("invariants")
     last = [(name, ["make", name], tuple(names)) for name in after if "crap" in names]
     return [(name, commands.get(name, ["make", name]), ()) for name in names] + last
@@ -99,7 +102,9 @@ def fingerprints(planned, files, extra, around):
     def read_by(name):
         return sorted(
             (path, digest) for path, digest in files.items()
-            if (path in unknown or name not in reads or ci_plan.matches(path, reads[name])) and not (name == "e2e" and is_unit_test(path))
+            if (path in unknown or name not in reads or ci_plan.matches(path, reads[name]))
+            and not (name == "e2e" and is_unit_test(path))
+            and not (name in RUNS_THE_APP and ci_plan.matches(path, TOOLING))
         )
 
     return {name: hashlib.sha256(json.dumps([command, read_by(name), around(name)]).encode()).hexdigest() for name, command, _ in planned}
