@@ -411,6 +411,18 @@ final class CaseGeneratorTest extends TestCase
         self::assertLessThan(2 * $standing / $bare, $seated / $seats);
     }
 
+    #[Group('timing')]
+    public function testDrawsGridsFromSixToFourteenOnItsOwn(): void
+    {
+        $sizes = [];
+        foreach (self::timedSeeds() as [$seed]) {
+            $sizes[] = self::generate($seed)->floorplan->size;
+        }
+
+        self::assertNotSame([], $sizes);
+        self::assertSame([6, 14], [min($sizes), max($sizes)]);
+    }
+
     #[DataProvider('everySizeSeeds')]
     #[Group('timing')]
     public function testProvesCasesOfTheSmallestToTheLargestGrids(int $seed, int $size): void
@@ -456,7 +468,7 @@ final class CaseGeneratorTest extends TestCase
     /** @return iterable<array{int, int}> */
     public static function cases(): iterable
     {
-        foreach ([6 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 20], 7 => [1, 2, 3, 4, 5, 17], 8 => [3, 4, 12]] as $size => $seeds) {
+        foreach ([6 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 20, 62], 7 => [1, 2, 3, 4, 5, 17], 8 => [3, 4, 12]] as $size => $seeds) {
             foreach ($seeds as $seed) {
                 yield 'seed '.$seed.' on '.$size => [$seed, $size];
             }
