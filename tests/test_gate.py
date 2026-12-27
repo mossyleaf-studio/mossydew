@@ -14,6 +14,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).parents[1] / "bin"))
 import ci_plan
 import gate
+from test_verify import VerifyStackTest
 
 CHECKS = ["cs", "phpstan", "deptrac", "audit", "crap", "test-js"]
 PHP = ["cs", "phpstan", "deptrac", "crap"]

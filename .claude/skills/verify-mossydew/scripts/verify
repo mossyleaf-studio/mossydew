@@ -1,15 +1,25 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const skill = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const root = resolve(skill, '../../..');
 const evidence = join(root, '.verify');
-const PORTS = { HTTP_PORT: 21000, VITE_DEV_PORT: 21001, OIDC_PORT: 21002, POSTGRES_PORT: 21003 };
-const env = { ...process.env, COMPOSE_PROJECT_NAME: 'verify-mossydew', ...Object.fromEntries(Object.entries(PORTS).map(([k, v]) => [k, String(v)])) };
+const ticket = process.env.VERIFY_TICKET ?? '';
+if (ticket && !(/^[1-9]\d{0,3}$/.test(ticket) && Number(ticket) <= 1099)) {
+    console.error(`bad VERIFY_TICKET '${ticket}': a whole number from 1 to 1099, or empty for the shared stack`);
+    process.exit(1);
+}
+const project = ticket ? `verify-mossydew-ticket-${ticket}` : 'verify-mossydew';
+const first = ticket ? 10004 + 10 * Number(ticket) : 21000;
+const PORTS = { HTTP_PORT: first, VITE_DEV_PORT: first + 1, OIDC_PORT: first + 2, POSTGRES_PORT: first + 3 };
+const lock = join(tmpdir(), `${project}.lock`);
+const locked = process.env.VERIFY_LOCKED === project;
+delete process.env.VERIFY_LOCKED;
+const env = { ...process.env, COMPOSE_PROJECT_NAME: project, ...Object.fromEntries(Object.entries(PORTS).map(([k, v]) => [k, String(v)])) };
 const base = `http://localhost:${PORTS.HTTP_PORT}`;
 const compose = ['compose', '--project-directory', root, '-f', 'compose.yaml', '-f', 'compose.override.yaml', '-f', join(skill, 'compose.verify.yaml')];
 
@@ -39,7 +49,7 @@ async function up() {
     if (!existsSync(join(root, 'vendor/autoload.php'))) dc(['run', '--rm', '--no-deps', 'php', 'composer', 'install', '--no-interaction']);
     if (!existsSync(join(root, 'e2e/node_modules/@playwright'))) sh('npm', ['ci', '--no-audit', '--no-fund', '--prefix', join(root, 'e2e')]);
     dc(['up', '-d', '--wait', 'php', 'database', 'node', 'oidc']);
-    await until('vite dev server', async () => (await get(`http://localhost:${PORTS.VITE_DEV_PORT}/build/@vite/client`))?.ok);
+    await until('vite dev server', async () => (await get(`http://localhost:${PORTS.VITE_DEV_PORT}/build-verify/@vite/client`))?.ok);
     const artisan = (...a) => dc(['exec', '-T', 'php', 'php', 'bin/console', ...a, '--no-interaction']);
     artisan('doctrine:migrations:migrate', '--allow-no-migration');
     artisan('doctrine:fixtures:load', '--purge-with-truncate');
@@ -49,17 +59,20 @@ async function up() {
 async function doctor() {
     const checks = [];
     const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? `: ${detail}` : ''}`); };
+    console.log(`stack ${project} at ${base}`);
     const ps = dc(['ps', '--format', '{{.Service}} {{.State}}'], { quiet: true }).out;
-    for (const s of ['php', 'database', 'node', 'oidc']) check(`${s} running in verify-mossydew`, new RegExp(`^${s} running`, 'm').test(ps));
-    const published = dc(['port', 'php', '80'], { quiet: true }).out;
-    check('php published on our port', published.endsWith(`:${PORTS.HTTP_PORT}`), published);
+    for (const s of ['php', 'database', 'node', 'oidc']) check(`${s} running in ${project}`, new RegExp(`^${s} running`, 'm').test(ps));
+    for (const [service, inner, port] of [['php', 80, PORTS.HTTP_PORT], ['node', 5174, PORTS.VITE_DEV_PORT], ['oidc', 8080, PORTS.OIDC_PORT], ['database', 5432, PORTS.POSTGRES_PORT]]) {
+        const published = dc(['port', service, String(inner)], { quiet: true }).out;
+        check(`${service} published on :${port}`, published.endsWith(`:${port}`), published);
+    }
     const home = await get(`${base}/login`);
     const location = home?.headers.get('location') ?? '';
     check('/login redirects to our oidc mock', home?.status === 302 && location.startsWith(`http://localhost:${PORTS.OIDC_PORT}/mossyleaf/authorize`), location.slice(0, 70));
     check('redirect_uri follows HTTP_PORT', decodeURIComponent(location).includes(`redirect_uri=${base}/login/check`));
-    const entry = existsSync(join(root, 'public/build/.vite/entrypoints.json')) ? readFileSync(join(root, 'public/build/.vite/entrypoints.json'), 'utf8') : '';
+    const entry = existsSync(join(root, 'public/build-verify/.vite/entrypoints.json')) ? readFileSync(join(root, 'public/build-verify/.vite/entrypoints.json'), 'utf8') : '';
     check('dev assets point at our vite port', entry.includes(`localhost:${PORTS.VITE_DEV_PORT}`));
-    check('vite serves the app entry', (await get(`http://localhost:${PORTS.VITE_DEV_PORT}/build/assets/app.js`))?.ok === true);
+    check('vite serves the app entry', (await get(`http://localhost:${PORTS.VITE_DEV_PORT}/build-verify/assets/app.js`))?.ok === true);
     const demo = sql(`select count(*) from app_user where account_id = 'demo'`);
     check('fixtures loaded (demo user)', demo.out === '1', demo.out);
     if (checks.includes(false)) process.exit(1);
@@ -146,6 +159,31 @@ async function run(file, account = 'demo') {
     }
 }
 
+const real = (path) => { try { return realpathSync(path); } catch { return path; } };
+
+function ownStack() {
+    const format = '{{.Label "com.docker.compose.service"}}\t{{.Label "com.docker.compose.project.working_dir"}}';
+    const ps = sh('docker', ['ps', '-a', '--filter', `label=com.docker.compose.project=${project}`, '--format', format], { quiet: true });
+    if (!ps.ok) throw new Error(ps.out);
+    const containers = ps.out.split('\n').filter(Boolean).map((line) => line.split('\t'));
+    const mounting = containers.filter(([service]) => service === 'php' || service === 'node');
+    const other = (mounting.length ? mounting : containers).find(([, folder]) => real(folder) !== real(root));
+    if (!other) return;
+    const way = ticket ? `remove it with: docker compose -p ${project} down -v` : '"verify up" here takes it over';
+    throw new Error(`stack ${project} runs from ${other[1]}, not from your worktree ${root}; ${way}`);
+}
+
+function underLock() {
+    const r = spawnSync('lockf', ['-k', '-t', '0', lock, process.execPath, fileURLToPath(import.meta.url), cmd, ...args], { stdio: 'inherit', env: { ...process.env, VERIFY_LOCKED: project } });
+    if (r.error) console.error(r.error.message);
+    if (r.status === 75) {
+        const holder = existsSync(`${lock}.folder`) ? readFileSync(`${lock}.folder`, 'utf8') : 'an unknown folder';
+        console.error(`stack ${project} is in use by ${holder}: wait for its up, run, reset or down to end`);
+        process.exit(1);
+    }
+    process.exit(r.status ?? 1);
+}
+
 const [cmd, ...args] = process.argv.slice(2);
 const commands = {
     up, doctor,
@@ -155,4 +193,11 @@ const commands = {
     down: () => dc(['down', '-v', '--remove-orphans']),
 };
 if (!commands[cmd]) { console.error('usage: verify up | doctor | reset | run <steps.mjs> [account] | sql "<query>" | down'); process.exit(2); }
-try { await commands[cmd](); } catch (e) { console.error(e.message); process.exit(1); }
+try {
+    if (['up', 'run', 'reset', 'down'].includes(cmd)) {
+        if (!locked) underLock();
+        writeFileSync(`${lock}.folder`, root);
+    }
+    if (ticket || cmd !== 'up') ownStack();
+    await commands[cmd]();
+} catch (e) { console.error(e.message); process.exit(1); }
