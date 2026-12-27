@@ -9,10 +9,21 @@ Surface: the Vue SPA in a browser. One helper, `.claude/skills/verify-mossydew/s
 
 ## Isolation
 
-- Compose project `verify-mossydew`, image `verify-mossydew-dev`, own database volume.
-- Ports 21000 app, 21001 Vite dev server (container side stays 5174, only the host side moves), 21002 OIDC mock, 21003 PostgreSQL. 21004-21009 are free.
-- `compose.verify.yaml` points `ACCOUNTS_URL` and `DEFAULT_URI` at those ports, so the sign-in redirect and `redirect_uri` follow them. `doctor` checks both.
-- Another run on the same ports means another agent is using this stack: stop, do not share it.
+On a ticket, give its number to every command: `VERIFY_TICKET=<N> .claude/skills/verify-mossydew/scripts/verify up`. The ticket's worktree then verifies its own code on a stack of its own, at the same time as other tickets and as its `make gate`.
+
+| | Without a number | `VERIFY_TICKET=<N>` (1 to 1099) |
+|---|---|---|
+| Compose project | `verify-mossydew` | `verify-mossydew-ticket-<N>` |
+| App | 21000 | `10000 + 10 × N + 4` |
+| Vite dev server (container side stays 5174) | 21001 | `+ 5` |
+| OIDC mock | 21002 | `+ 6` |
+| PostgreSQL | 21003 | `+ 7` |
+
+- Each project has its own database volume; all share the image `verify-mossydew-dev`.
+- `compose.verify.yaml` points `ACCOUNTS_URL` and `DEFAULT_URI` at those ports, so the sign-in redirect and `redirect_uri` follow them. `doctor` checks both. It also sets `ASSETS_DIR=build-verify`, so `make assets` does not replace the dev server's assets.
+- Refused, with nothing changed: `up`, `run`, `reset` or `down` while one of these four is going on the same stack; any command on a ticket stack that runs from another folder; without a number, `run`, `reset`, `sql`, `doctor` and `down` when the stack serves another folder (`up` takes it over). `sql` and `doctor` work during a run.
+- A stack whose folder is gone: `docker compose -p verify-mossydew-ticket-<N> down -v`.
+- Several agents on one ticket share its stack and database: they go one after the other.
 
 ## Launch
 
@@ -20,7 +31,7 @@ Surface: the Vue SPA in a browser. One helper, `.claude/skills/verify-mossydew/s
 .claude/skills/verify-mossydew/scripts/verify up
 ```
 
-First run builds the image if missing, runs `composer install` in a container, `npm ci` in `e2e/`, then starts php, database, node (Vite) and oidc, runs migrations and loads the demo fixtures. A first run takes several minutes, later runs under one. Ready means the last line reads `ready: http://localhost:21000 ...`. `verify reset` reloads the fixtures (do it before a feature that expects the demo state).
+A second `up` in the same worktree reuses the stack and reloads the fixtures. First run builds the image if missing, runs `composer install` in a container, `npm ci` in `e2e/`, then starts php, database, node (Vite) and oidc, runs migrations and loads the demo fixtures. A first run takes several minutes, later runs under one. Ready means the last line reads `ready: <app address> ...` (`http://localhost:21000` without a number). `verify reset` reloads the fixtures (do it before a feature that expects the demo state).
 
 ## Doctor
 
@@ -28,7 +39,7 @@ First run builds the image if missing, runs `composer install` in a container, `
 .claude/skills/verify-mossydew/scripts/verify doctor
 ```
 
-Read-only. Exits 1 if a service is down, port 21000 is not ours, `/login` does not redirect to the OIDC mock on 21002 with `redirect_uri=http://localhost:21000/login/check`, the dev assets do not point at 21001, or the `demo` user is missing. Run it before driving and whenever something looks off.
+Read-only. Names the stack and its address, and exits 1 if a service is down or not published on the stack's port, `/login` does not redirect to its OIDC mock with `redirect_uri=<app address>/login/check`, the dev assets do not point at its Vite port, or the `demo` user is missing. Run it before driving and whenever something looks off.
 
 ## Drive
 
@@ -47,7 +58,7 @@ export default async ({ page, expect, shot, sql, base, session, rail, main, go, 
 };
 ```
 
-- `base` is the app's address, `http://localhost:21000`, for URL assertions.
+- `base` is the app's address (`http://localhost:21000` without a number), for URL assertions.
 - `page` and `expect` are Playwright's. `getByTestId` uses `data-test`. Prefer roles and accessible names: a task checkbox is `Complete “<title>”` then `Reopen “<title>”`, a row menu is `More actions for “<title>”`, the composer is labelled `New task`, the rail is `.shell__rail`, the page is `.shell__main`.
 - `session(name, claims)` opens a second signed-in browser, for another account: `claims` is the JSON for the mock sign-in, e.g. `{ email, name }`.
 - `shot(name, tab = page)` writes `.verify/<name>.png`.
@@ -68,7 +79,7 @@ Everything goes to `.verify/` at the worktree root (gitignored, never deleted by
 .claude/skills/verify-mossydew/scripts/verify down
 ```
 
-Runs `docker compose -p verify-mossydew down -v`: removes the containers, network and database volume of this stack only. `vendor/`, `node_modules/`, `e2e/node_modules/` and `.verify/` stay. Run it after a failed attempt too.
+Runs `down -v` on the stack of this command (with `VERIFY_TICKET=<N>`, that ticket's): removes its containers, network and database volume only, and exits 0 when there is none. `vendor/`, `node_modules/`, `e2e/node_modules/` and `.verify/` stay. Run it after a failed attempt too.
 
 ## Features
 
