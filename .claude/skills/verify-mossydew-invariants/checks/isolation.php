@@ -143,7 +143,7 @@ $plain = [
 
 $notOwnerScoped = [
     'api_friends_invites_show' => 'an invite link is meant for another user', 'api_friends_invites_accept' => 'an invite link is meant for another user',
-    'e2e_sign_in' => 'exists only in the test environment', 'login' => 'public', 'login_check' => 'public', 'logout' => 'acts on the session only', 'app' => 'probed below through the pages it preloads',
+    'e2e_sign_in' => 'exists only in the test environment', 'e2e_rollback' => 'exists only in the test environment', 'login' => 'public', 'login_check' => 'public', 'logout' => 'acts on the session only', 'app' => 'probed below through the pages it preloads',
 ];
 
 $ask = static function (array $person, string $method, string $url, ?array $body, array $headers = []) use ($kernel, $em): Symfony\Component\HttpFoundation\Response {

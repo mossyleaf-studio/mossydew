@@ -303,8 +303,9 @@ test('select mode keeps the height of every row at 320px', async ({ page }) => {
 const focused = (page) => page.evaluate(() => {
     const element = document.activeElement;
     if (!element?.closest('#main')) return null;
-    element.dataset.stop ??= String(document.querySelectorAll('[data-stop]').length);
-    return `${element.dataset.stop} ${element.getAttribute('aria-label') ?? element.textContent.trim().slice(0, 30)}`;
+    document.querySelector('[data-last-stop]')?.removeAttribute('data-last-stop');
+    element.dataset.lastStop = '';
+    return `${element.closest('[data-task]')?.dataset.task ?? 'page'} ${element.tagName} ${element.getAttribute('aria-label') ?? element.textContent.trim().slice(0, 30)}`;
 });
 
 test('Shift+Tab walks All tasks in the exact reverse of Tab, and rows keep still', async ({ page }) => {
@@ -330,7 +331,8 @@ test('Shift+Tab walks All tasks in the exact reverse of Tab, and rows keep still
         expect(await places()).toEqual(rest);
     }
     expect(forward.filter((stop) => / More actions/.test(stop))).toHaveLength(3);
-    await page.locator(`[data-stop="${parseInt(forward.at(-1), 10)}"]`).focus();
+    expect(new Set(forward).size, forward.join(', ')).toBe(forward.length);
+    await page.locator('[data-last-stop]').focus();
     const backward = [forward.at(-1)];
     for (let stop = 1; stop < forward.length; stop += 1) {
         await page.keyboard.press('Shift+Tab');

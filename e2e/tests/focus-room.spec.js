@@ -66,18 +66,20 @@ test.describe('phone', () => {
     test('closing the Plan menu of a row behind the pill does not move the page', async ({ page }) => {
         await freshAccount(page);
         await longInbox(page);
-        const trigger = page.locator('.shell__main .task-row').nth(10).locator('.plan-menu__trigger');
+        const row = page.locator('.shell__main .task-row').nth(10);
+        const trigger = row.locator('.plan-menu__trigger');
         const choice = page.locator('.plan-menu').getByRole('button', { name: /^Today/ });
         for (const close of [() => choice.tap(), () => page.keyboard.press('Escape')]) {
             await trigger.evaluate((element) => window.scrollBy(0, element.getBoundingClientRect().top - document.querySelector('.brain-dump--floating').getBoundingClientRect().top + 20));
             const before = await page.evaluate(() => window.scrollY);
             const box = await trigger.boundingBox();
-            await page.touchscreen.tap(box.x + box.width / 2, box.y + 8);
+            await trigger.tap({ position: { x: box.width / 2, y: 8 } });
             await expect(choice).toBeVisible();
             await close();
             await expect(page.locator('.plan-menu')).toHaveCount(0);
             await expect(trigger).toBeFocused();
             expect(await page.evaluate(() => window.scrollY)).toBe(before);
+            await expect(row.locator('.task-row__planned')).toBeVisible();
         }
     });
 

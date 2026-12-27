@@ -3,3 +3,7 @@ when@test:
         path: /login/e2e
         controller: App\Tests\Support\EndToEndSignInController
         methods: [POST]
+    e2e_rollback:
+        path: /login/e2e/rollback
+        controller: App\Tests\Support\EndToEnd\RollbackController
+        methods: [POST]
