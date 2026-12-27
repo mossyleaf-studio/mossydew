@@ -53,7 +53,7 @@ trait ArrangesFirstOwner
 
         $case = (new ReadyMadeCase())->generate();
         $solved = Investigation::open($user, $case, $now);
-        $solved->accuse($case->solution, $case->floorplan->murdererIn($case->solution, $case->victim), $now);
+        $solved->accuse($case->solution, (int) $case->floorplan->murdererIn($case->solution, $case->victim), $now);
         $gift = Investigation::open($user, $case, $now, true);
 
         $apiToken = ApiToken::issue($user, 'Secret app', 'secret', $now);

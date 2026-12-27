@@ -58,14 +58,14 @@ final class OwnerFiltersTest extends KernelTestCase
         $first = self::arrangeFirstOwner();
         $second = self::createUser();
 
-        self::assertSame([], $this->found($read, $second, $first), \sprintf('%s: another user finds the data of the first one', $this->dataName()));
-        self::assertNotSame([], $this->found($read, $first->user, $first), \sprintf('%s: its owner finds nothing, so the row proves nothing', $this->dataName()));
+        self::assertSame(0, $this->found($read, $second, $first), \sprintf('%s: another user finds the data of the first one', $this->dataName()));
+        self::assertGreaterThan(0, $this->found($read, $first->user, $first), \sprintf('%s: its owner finds nothing, so the row proves nothing', $this->dataName()));
     }
 
     public function testEveryReaderHasARow(): void
     {
         $readers = self::publicReaders();
-        $rows = array_keys(iterator_to_array(self::readers()));
+        $rows = array_keys(self::rows());
         $exempted = array_keys(self::WITHOUT_ROW);
 
         self::assertSame([], array_values(array_diff($readers, $rows, $exempted)), 'add a row to OwnerFiltersTest::readers() for these readers');
@@ -78,7 +78,17 @@ final class OwnerFiltersTest extends KernelTestCase
      */
     public static function readers(): iterable
     {
-        $rows = [
+        foreach (self::rows() as $reader => $read) {
+            yield $reader => [$read];
+        }
+    }
+
+    /**
+     * @return array<string, \Closure(User, FirstOwner): mixed>
+     */
+    private static function rows(): array
+    {
+        return [
             'DoctrineApiTokenRepository::get' => static fn (User $reader, FirstOwner $first): mixed => self::getContainer()->get(DoctrineApiTokenRepository::class)->get($first->apiToken),
             'DoctrineApiTokenRepository::all' => static fn (): mixed => self::getContainer()->get(DoctrineApiTokenRepository::class)->all(),
             'DoctrineFriendshipRepository::between' => static fn (User $reader, FirstOwner $first): mixed => self::getContainer()->get(DoctrineFriendshipRepository::class)->between($reader, $first->friend),
@@ -137,18 +147,12 @@ final class OwnerFiltersTest extends KernelTestCase
             'OwnerScope::findOneBy' => static fn (User $reader, FirstOwner $first): mixed => self::getContainer()->get(OwnerScope::class)->findOneBy(Task::class, ['id' => $first->task]),
             'OwnerScope::get' => static fn (User $reader, FirstOwner $first): mixed => self::getContainer()->get(OwnerScope::class)->get(Task::class, $first->task, 'task'),
         ];
-
-        foreach ($rows as $reader => $read) {
-            yield $reader => [$read];
-        }
     }
 
     /**
      * @param \Closure(User, FirstOwner): mixed $read
-     *
-     * @return array<mixed>
      */
-    private function found(\Closure $read, User $as, FirstOwner $first): array
+    private function found(\Closure $read, User $as, FirstOwner $first): int
     {
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $entityManager->clear();
@@ -157,12 +161,12 @@ final class OwnerFiltersTest extends KernelTestCase
         try {
             $result = $read($entityManager->find(User::class, $as->id()) ?? self::fail('the reader is gone'), $first);
         } catch (NotFound) {
-            return [];
+            return 0;
         } finally {
             $entityManager->getConnection()->rollBack();
         }
 
-        return array_filter(\is_array($result) ? $result : [$result]);
+        return \count(array_filter(\is_array($result) ? $result : [$result]));
     }
 
     /**
