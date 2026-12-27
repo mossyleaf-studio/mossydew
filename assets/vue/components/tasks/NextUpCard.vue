@@ -110,11 +110,11 @@ const tomorrow = () => run('tomorrow', tomorrowButton, () => actions.postpone(he
 .next-up__fill { display: block; height: 100%; background: var(--color-accent); transform-origin: left; transition: transform 1s linear; }
 .next-up__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .next-up__actions :deep(.button) { min-height: 3rem; }
-.next-up__start { flex: 1; }
+.next-up__start { flex: 1 1 auto; }
 .next-up-enter-active, .next-up-leave-active { transition: opacity 150ms ease-out; }
 .next-up-enter-from, .next-up-leave-to { opacity: 0; }
 @media (max-width: 30rem) {
     .next-up__start { flex-basis: 100%; }
-    .next-up__actions > :not(.next-up__start) { flex: 1; }
+    .next-up__actions > :not(.next-up__start) { flex: 1 1 auto; }
 }
 </style>
