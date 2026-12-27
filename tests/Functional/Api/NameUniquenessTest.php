@@ -10,11 +10,9 @@ use App\Domain\Planning\Project;
 use App\Domain\Planning\ProjectColor;
 use App\Infrastructure\Security\SecurityUser;
 use App\Tests\Support\Json;
+use App\Tests\Support\RunsMigrations;
 use App\Tests\Support\SignsInClient;
-use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
-use Doctrine\DBAL\Schema\Schema;
-use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -22,6 +20,7 @@ use Symfony\Component\Uid\Ulid;
 
 final class NameUniquenessTest extends WebTestCase
 {
+    use RunsMigrations;
     use SignsInClient;
 
     private const string MIGRATION = 'DoctrineMigrations\\Version20261227090000';
@@ -106,7 +105,7 @@ final class NameUniquenessTest extends WebTestCase
         $client->getCookieJar()->clear();
         $shared = Json::string(self::call($client, $kept, 'POST', '/api/v1/tasks', ['title' => 'Shared', 'externalId' => 'one']), 'id');
 
-        self::migrate('down');
+        self::migrate(self::MIGRATION, 'down');
         self::database()->executeStatement("UPDATE api_token SET name = 'tok', created_at = created_at + INTERVAL '1 hour' WHERE name = 'Spare'");
         $long = str_repeat('a', 60);
         $projects = [
@@ -122,7 +121,7 @@ final class NameUniquenessTest extends WebTestCase
         self::database()->executeStatement('UPDATE task SET project_id = ?', [$projects['second']]);
         $tasks = self::database()->fetchAllAssociative('SELECT id, project_id, external_id FROM task ORDER BY id');
 
-        self::migrate('up');
+        self::migrate(self::MIGRATION, 'up');
 
         $names = self::database()->fetchAllKeyValue('SELECT id, name FROM project ORDER BY id');
         self::assertCount(\count($projects), $names);
@@ -141,8 +140,8 @@ final class NameUniquenessTest extends WebTestCase
         self::assertSame([], self::call($client, $renamed, 'GET', '/api/v1/tasks?externalId=one'));
         self::assertSame(['Tok', 'tok (2)'], self::database()->fetchFirstColumn('SELECT name FROM api_token ORDER BY created_at'));
 
-        self::migrate('down');
-        self::migrate('up');
+        self::migrate(self::MIGRATION, 'down');
+        self::migrate(self::MIGRATION, 'up');
 
         self::assertSame($names, self::database()->fetchAllKeyValue('SELECT id, name FROM project ORDER BY id'));
     }
@@ -158,28 +157,6 @@ final class NameUniquenessTest extends WebTestCase
         return $id;
     }
 
-    private static function migrate(string $direction): void
-    {
-        $factory = self::getContainer()->get('doctrine.migrations.dependency_factory');
-        $factory->getMigrationRepository()->getMigrations();
-        $migration = $factory->getMigrationFactory()->createVersion(self::MIGRATION);
-        'up' === $direction ? $migration->up(new Schema()) : $migration->down(new Schema());
-        foreach ($migration->getSql() as $query) {
-            self::database()->executeStatement($query->getStatement(), array_values($query->getParameters()));
-        }
-        self::entities()->clear();
-    }
-
-    private static function database(): Connection
-    {
-        return self::getContainer()->get(Connection::class);
-    }
-
-    private static function entities(): EntityManagerInterface
-    {
-        return self::getContainer()->get(EntityManagerInterface::class);
-    }
-
     /**
      * @param array<string, mixed> $body
      *
@@ -188,19 +165,6 @@ final class NameUniquenessTest extends WebTestCase
     private static function send(KernelBrowser $client, string $method, string $url, array $body): array
     {
         $client->jsonRequest($method, $url, $body);
-        self::assertResponseIsSuccessful();
-
-        return Json::decode((string) $client->getResponse()->getContent());
-    }
-
-    /**
-     * @param array<string, mixed>|null $body
-     *
-     * @return array<mixed>
-     */
-    private static function call(KernelBrowser $client, string $token, string $method, string $url, ?array $body = null): array
-    {
-        $client->request($method, $url, server: ['CONTENT_TYPE' => 'application/json', 'HTTP_AUTHORIZATION' => "Bearer $token"], content: null === $body ? null : (string) json_encode($body));
         self::assertResponseIsSuccessful();
 
         return Json::decode((string) $client->getResponse()->getContent());

@@ -9,10 +9,8 @@ use App\Domain\Planning\Task;
 use App\Infrastructure\Security\SecurityUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\Json;
+use App\Tests\Support\RunsMigrations;
 use App\Tests\Support\SignsInClient;
-use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Schema\Schema;
-use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -21,6 +19,7 @@ use Symfony\Component\Uid\Ulid;
 final class InjustRemovalTest extends WebTestCase
 {
     use FreezesClock;
+    use RunsMigrations;
     use SignsInClient;
 
     private const string MIGRATION = 'DoctrineMigrations\\Version20261224120000';
@@ -73,7 +72,7 @@ final class InjustRemovalTest extends WebTestCase
         $script = self::token($client, 'Script');
         $client->getCookieJar()->clear();
 
-        self::migrate('down');
+        self::migrate(self::MIGRATION, 'down');
         self::assertSame(['access_token', 'injust_event', 'injust_link'], self::oldTables());
         $cover = self::linked($user, 'injust:step:cover', 'a1');
         $deleted = self::linked($user, 'injust:step:deleted', 'b2', done: true);
@@ -95,7 +94,7 @@ final class InjustRemovalTest extends WebTestCase
         $before = self::stored();
 
         self::freezeAt('2026-10-06 09:00 UTC');
-        self::migrate('up');
+        self::migrate(self::MIGRATION, 'up');
 
         self::assertSame([], self::oldTables());
         $expected = $before;
@@ -126,7 +125,7 @@ final class InjustRemovalTest extends WebTestCase
         self::assertSame([['id' => $deletedId, 'externalId' => 'step:deleted', 'deletedAt' => '2026-10-06T08:00:00+00:00', 'completedAt' => '2026-10-06T08:00:00+00:00']], $gone);
 
         $migrated = self::stored();
-        self::migrate('down');
+        self::migrate(self::MIGRATION, 'down');
 
         self::assertSame(['access_token', 'injust_event', 'injust_link'], self::oldTables());
         $restored = $migrated;
@@ -136,18 +135,6 @@ final class InjustRemovalTest extends WebTestCase
         $restored['tasks'][(string) $untouched[2]->id()]['external_id'] = 'injust:step:other';
         $restored['deleted'][$deletedId]['external_id'] = 'injust:step:deleted';
         self::assertSame($restored, self::stored());
-    }
-
-    private static function migrate(string $direction): void
-    {
-        $factory = self::getContainer()->get('doctrine.migrations.dependency_factory');
-        $factory->getMigrationRepository()->getMigrations();
-        $migration = $factory->getMigrationFactory()->createVersion(self::MIGRATION);
-        'up' === $direction ? $migration->up(new Schema()) : $migration->down(new Schema());
-        foreach ($migration->getSql() as $query) {
-            self::database()->executeStatement($query->getStatement());
-        }
-        self::entities()->clear();
     }
 
     private static function linked(User $user, ?string $externalId, ?string $revision, bool $done = false): Task
@@ -196,34 +183,11 @@ final class InjustRemovalTest extends WebTestCase
         return self::database()->fetchFirstColumn("SELECT table_name FROM information_schema.tables WHERE table_name IN ('access_token', 'injust_event', 'injust_link') ORDER BY 1");
     }
 
-    private static function database(): Connection
-    {
-        return self::getContainer()->get(Connection::class);
-    }
-
-    private static function entities(): EntityManagerInterface
-    {
-        return self::getContainer()->get(EntityManagerInterface::class);
-    }
-
     private static function token(KernelBrowser $client, string $name): string
     {
         $client->jsonRequest('POST', '/api/tokens', ['name' => $name]);
         self::assertResponseStatusCodeSame(201);
 
         return Json::string(Json::decode((string) $client->getResponse()->getContent()), 'token');
-    }
-
-    /**
-     * @param array<string, mixed>|null $body
-     *
-     * @return array<mixed>
-     */
-    private static function call(KernelBrowser $client, string $token, string $method, string $url, ?array $body = null): array
-    {
-        $client->request($method, $url, server: ['CONTENT_TYPE' => 'application/json', 'HTTP_AUTHORIZATION' => "Bearer $token"], content: null === $body ? null : (string) json_encode($body));
-        self::assertResponseIsSuccessful();
-
-        return Json::decode((string) $client->getResponse()->getContent());
     }
 }
