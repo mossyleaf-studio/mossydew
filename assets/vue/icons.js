@@ -3,10 +3,10 @@ import * as Lucide from '@lucide/vue';
 import {
     PhArmchair, PhArrowElbowDownRight, PhArrowRight, PhArrowUp, PhBathtub, PhBed, PhBooks, PhBrain, PhCalendarDots, PhCaretDown, PhCaretLeft,
     PhCaretRight, PhChartBar, PhCheck, PhCheckCircle, PhClock, PhCloudFog, PhCloudRain, PhCompass, PhCookingPot, PhCouch, PhDotsThree, PhDrop,
-    PhDropHalfBottom, PhFire, PhFolderSimplePlus, PhGear, PhGenderFemale, PhGenderMale, PhGridFour, PhLamp, PhLeaf, PhList, PhListChecks, PhLock, PhMagnifyingGlass,
+    PhDropHalfBottom, PhFire, PhFolderSimplePlus, PhGear, PhGenderFemale, PhGenderMale, PhGridFour, PhInfo, PhLamp, PhLeaf, PhList, PhListChecks, PhLock, PhMagnifyingGlass,
     PhPencilSimple, PhPianoKeys, PhPlant, PhPlus, PhPottedPlant, PhRecycle, PhRepeat, PhScissors, PhShovel, PhSignOut, PhStack, PhSun,
     PhSunHorizon, PhTarget,
-    PhTelevision, PhTextAlignLeft, PhToilet, PhTrash, PhTray, PhTrophy, PhUserMinus, PhUsers, PhWarehouse, PhWashingMachine, PhX,
+    PhTelevision, PhTextAlignLeft, PhToilet, PhTrash, PhTray, PhTrophy, PhUserMinus, PhUsers, PhWarehouse, PhWarning, PhWashingMachine, PhX,
 } from '@phosphor-icons/vue';
 import { useSession } from './composables/useSession.js';
 
@@ -48,6 +48,7 @@ export const Flame = icon(Lucide.Flame, PhFire, 'duotone');
 export const FolderInput = icon(Lucide.FolderInput, PhFolderSimplePlus);
 export const Grid2x2 = icon(Lucide.Grid2x2, PhGridFour, 'duotone');
 export const Inbox = icon(Lucide.Inbox, PhTray, 'duotone');
+export const Info = icon(Lucide.Info, PhInfo, 'duotone');
 export const LampFloor = icon(Lucide.LampFloor, PhLamp, 'duotone');
 export const Layers = icon(Lucide.Layers, PhStack, 'duotone');
 export const Leaf = icon(Lucide.Leaf, PhLeaf, 'duotone');
@@ -74,6 +75,7 @@ export const Sunrise = icon(Lucide.Sunrise, PhSunHorizon);
 export const Target = icon(Lucide.Target, PhTarget);
 export const Toilet = icon(Lucide.Toilet, PhToilet, 'duotone');
 export const Trash2 = icon(Lucide.Trash2, PhTrash);
+export const TriangleAlert = icon(Lucide.TriangleAlert, PhWarning, 'duotone');
 export const Trophy = icon(Lucide.Trophy, PhTrophy, 'duotone');
 export const Tv = icon(Lucide.Tv, PhTelevision, 'duotone');
 export const UserMinus = icon(Lucide.UserMinus, PhUserMinus);
