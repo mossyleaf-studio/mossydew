@@ -3,6 +3,7 @@ import { CalendarDays, Check, FolderInput, Grid2x2, Trash2, X } from '../../icon
 import {
     DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger,
 } from 'reka-ui';
+import { useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
@@ -28,6 +29,16 @@ const { projects } = useProjects();
 
 const PLANS = ['today', 'tomorrow', 'next_week', 'none'];
 
+const bar = useTemplateRef('bar');
+watch(bar, (shown, _, onCleanup) => {
+    if (!shown) return;
+    const observer = new ResizeObserver(() => {
+        if (!drag.state.selection && shown.offsetHeight) document.documentElement.style.setProperty('--bulk-bar-height', `${shown.offsetHeight}px`);
+    });
+    observer.observe(shown, { box: 'border-box' });
+    onCleanup(() => observer.disconnect());
+});
+
 async function completeOne(task, options) {
     if (await actions.complete(task, options) === null) throw new Error(t('tasks.bulk.refused'));
 }
@@ -50,7 +61,7 @@ const remove = () => run((task) => api.del(`/api/tasks/${task.id}`));
 
 <template>
     <Transition name="bulk-bar">
-        <div v-if="selection.count.value" class="bulk-bar" role="toolbar" :aria-label="t('tasks.bulk.label')">
+        <div v-if="selection.count.value" ref="bar" class="bulk-bar" role="toolbar" :aria-label="t('tasks.bulk.label')">
             <span v-if="drag.state.selection" class="bulk-bar__count tabular" role="status">{{ t('tasks.bulk.dragging', { count: selection.count.value }, selection.count.value) }}</span>
             <template v-else>
                 <span class="bulk-bar__count tabular" aria-live="polite">{{ t('tasks.bulk.selected', { count: selection.count.value }, selection.count.value) }}</span>
@@ -94,7 +105,7 @@ const remove = () => run((task) => api.del(`/api/tasks/${task.id}`));
 .bulk-bar {
     position: fixed;
     z-index: var(--z-bulk);
-    bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+    bottom: var(--bulk-bar-bottom);
     left: 50%;
     display: flex;
     flex-wrap: wrap;
@@ -122,14 +133,23 @@ html[data-adhd="on"] .bulk-bar__clear { width: 2.75rem; height: 2.75rem; }
 @media (min-width: 48.0625rem) {
     html[data-adhd="on"] .bulk-bar { left: calc(50% + var(--rail-width) / 2); max-width: calc(100vw - var(--rail-width) - 2rem); }
 }
-
-@media (max-width: 48rem) {
-    .bulk-bar { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
-}
 </style>
 
 <style>
-@media (min-width: 48.0625rem) {
-    html[data-adhd="on"]:has(.bulk-bar) .shell__main { padding-bottom: calc(11rem + env(safe-area-inset-bottom)); }
+html { --bulk-bar-bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
+
+@media (max-width: 48rem) {
+    html { --bulk-bar-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+}
+
+html:has(.bulk-bar:not(.bulk-bar-leave-active)) {
+    --bulk-bar-room: calc(var(--bulk-bar-bottom) + var(--bulk-bar-height, 6rem) + var(--space-2));
+    scroll-padding-bottom: var(--bulk-bar-room);
+}
+
+html:has(.bulk-bar:not(.bulk-bar-leave-active)) .shell__main { padding-bottom: var(--bulk-bar-room); scroll-padding-bottom: var(--bulk-bar-room); transition: none; }
+
+@media (max-width: 48rem) {
+    html:has(.bulk-bar:not(.bulk-bar-leave-active)) .shell__main:has(.brain-dump--header) { padding-bottom: max(11rem + env(safe-area-inset-bottom), var(--bulk-bar-room)); }
 }
 </style>
