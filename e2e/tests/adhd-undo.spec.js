@@ -1,6 +1,6 @@
 import { expect, test } from './support/test.js';
 import { row, signInFast, unique } from './support/session.js';
-import { seedCardFirst, seedStep } from './support/adhd.js';
+import { seedCardFirst, seedStep, warmUp } from './support/adhd.js';
 
 test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true });
 
@@ -20,12 +20,6 @@ async function seed(page, title, data = {}) {
 async function adhdOn(page) {
     expect((await page.request.put('/api/me/adhd-mode', { data: { enabled: true } })).ok()).toBeTruthy();
     await page.goto('/');
-}
-
-async function warmUp(page) {
-    const id = await seed(page, unique('Warm up'));
-    expect((await page.request.post(`/api/tasks/${id}/complete`)).ok()).toBeTruthy();
-    expect((await page.request.post('/api/achievements/seen')).ok()).toBeTruthy();
 }
 
 async function start(page, count = 3) {

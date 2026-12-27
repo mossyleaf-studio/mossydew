@@ -1,16 +1,10 @@
 import { expect, test } from './support/test.js';
-import { freshAccount, seedCardFirst, seedTask, switchAdhdOn } from './support/adhd.js';
+import { freshAccount, seedCardFirst, seedTask, switchAdhdOn, warmUp } from './support/adhd.js';
 import { holdToasts, row, unique } from './support/session.js';
 import { expectCleanWidths } from './support/layout.js';
 
 const toast = (page, type) => page.locator(`.toast--${type}`);
 const complete = (page, title) => row(page, title).getByRole('checkbox', { name: `Complete “${title}”` }).click();
-
-async function warmUp(page) {
-    const id = await seedTask(page, unique('Warm up'), { plan: 'today' });
-    expect((await page.request.post(`/api/tasks/${id}/complete`)).ok()).toBeTruthy();
-    expect((await page.request.post('/api/achievements/seen')).ok()).toBeTruthy();
-}
 
 async function save(page, url, data) {
     expect((await page.request.put(url, { data })).ok()).toBeTruthy();
@@ -43,6 +37,14 @@ test('each type of message starts with its own icon, from the chosen set', async
         await expect(icon).toHaveAttribute('aria-hidden', 'true');
     }
     await expect(toast(page, 'success').locator('.toast__action')).toHaveCSS('text-decoration-line', 'underline');
+    await expect(toast(page, 'success')).toHaveCSS('width', '320px');
+    await expect(toast(page, 'success')).toHaveCSS('border-left-width', '0px');
+
+    const desktop = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const close = await toast(page, 'success').locator('.toast__close').boundingBox();
+    expect(Math.min(close.width, close.height)).toBeGreaterThanOrEqual(43.9);
+    await page.setViewportSize(desktop);
 
     await save(page, '/api/me/icons', { icons: 'phosphor' });
     const again = unique('Again');
