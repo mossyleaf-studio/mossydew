@@ -147,5 +147,9 @@ html:has(.bulk-bar:not(.bulk-bar-leave-active)) {
     scroll-padding-bottom: var(--bulk-bar-room);
 }
 
-html:has(.bulk-bar:not(.bulk-bar-leave-active)) .shell__main { padding-bottom: var(--bulk-bar-room); scroll-padding-bottom: var(--bulk-bar-room); }
+html:has(.bulk-bar:not(.bulk-bar-leave-active)) .shell__main { padding-bottom: var(--bulk-bar-room); scroll-padding-bottom: var(--bulk-bar-room); transition: none; }
+
+@media (max-width: 48rem) {
+    html:has(.bulk-bar:not(.bulk-bar-leave-active)) .shell__main:has(.brain-dump--header) { padding-bottom: max(11rem + env(safe-area-inset-bottom), var(--bulk-bar-room)); }
+}
 </style>

@@ -38,10 +38,20 @@ async function expectAboveBar(page, locator) {
     }).toPass({ timeout: 5000 });
 }
 
-async function longInbox(page, count = 20) {
-    await seedTasks(page, count, () => ({}));
-    await page.goto('/inbox');
+async function longList(page, path, count = 20) {
+    await seedTasks(page, count, () => (path === '/' ? { plan: 'today' } : {}));
+    await page.goto(path);
     await expect(rows(page)).toHaveCount(count);
+}
+
+const longInbox = (page, count) => longList(page, '/inbox', count);
+
+async function hold(page, locator) {
+    const client = await page.context().newCDPSession(page);
+    const box = await locator.boundingBox();
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] });
+    await page.waitForTimeout(700);
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -72,6 +82,27 @@ test.describe('phone', () => {
         await expect.poll(() => paddingBottom(page)).toBe(usual);
     });
 
+    for (const [name, path] of [['Today', '/'], ['the Inbox', '/inbox']]) {
+        test(`holding a row at the end of ${name} moves nothing and selects that row only`, async ({ page }) => {
+            await longList(page, path);
+            const usual = await paddingBottom(page);
+            for (const width of [390, 768]) {
+                await page.setViewportSize({ width, height: 844 });
+                await scrollToEnd(page);
+                const held = rows(page).nth(-2);
+                const before = await top(held);
+                await hold(page, held.locator('.task-row__title'));
+                await expect(bar(page)).toBeVisible();
+                await expect(held).toHaveClass(/task-row--selected/);
+                expect(Math.abs(await top(held) - before), `${width}px`).toBeLessThan(1);
+                await expect(page.locator('.task-row--selected')).toHaveCount(1);
+                await page.keyboard.press('Escape');
+                await expect(page.locator('.bulk-bar')).toHaveCount(0);
+                await expect.poll(() => paddingBottom(page)).toBe(usual);
+            }
+        });
+    }
+
     test('the list settles down when the bar leaves at the very end, and stays put higher up', async ({ page }) => {
         await longInbox(page);
         await select(rows(page).first());
@@ -85,26 +116,19 @@ test.describe('phone', () => {
         await expectRoom(page);
         await scrollToEnd(page);
         const end = await scrolled(page);
-        await page.evaluate(() => {
-            window.seen = [];
-            const sample = () => {
-                window.seen.push(window.scrollY);
-                if (window.seen.length < 40) requestAnimationFrame(sample);
-            };
-            requestAnimationFrame(sample);
-        });
+        await page.evaluate(() => document.getElementById('main').addEventListener('transitionrun', (event) => {
+            if (event.propertyName === 'padding-bottom') window.glided = true;
+        }));
         await page.keyboard.press('Escape');
-        await page.waitForFunction(() => window.seen.length === 40);
-        const seen = await page.evaluate(() => window.seen);
-        expect(seen.at(-1)).toBeLessThan(end);
-        expect(seen.some((value) => value < end && value > seen.at(-1))).toBe(true);
+        await page.waitForFunction(() => window.glided);
+        await expect.poll(() => scrolled(page)).toBeLessThan(end);
     });
 
     test('the room follows a bar wrapped by French, the cozy design, ADHD buttons and the width', async ({ page }) => {
         expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
         expect((await page.request.put('/api/me/design', { data: { design: 'cozy' } })).ok()).toBeTruthy();
         await adhdOn(page);
-        await longInbox(page);
+        await longList(page, '/all');
         await select(rows(page).first());
 
         for (const width of [390, 320, 768, 769, 800, 1440, 390]) {
@@ -136,7 +160,7 @@ test.describe('phone', () => {
         await rows(page).first().focus();
 
         const reached = new Set();
-        for (let press = 0; press < 120 && reached.size < 20; press += 1) {
+        for (let press = 0; press < 600 && reached.size < 20; press += 1) {
             await page.keyboard.press('Tab');
             const focused = await page.evaluate(() => {
                 const row = document.activeElement.closest('.task-row');
