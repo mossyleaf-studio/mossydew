@@ -25,8 +25,7 @@ watch(open, (value) => {
 const selected = computed({
     get: () => (props.task.plannedOn ? parseDate(props.task.plannedOn) : undefined),
     set: (value) => {
-        if (!value) return;
-        emit('plan', 'date', value.toString());
+        if (value) emit('plan', 'date', value.toString());
         open.value = false;
     },
 });

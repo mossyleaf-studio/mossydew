@@ -1,6 +1,6 @@
 import { expect, test } from './support/test.js';
 import { row, signIn, unique } from './support/session.js';
-import { freshAccount, seedTask, switchAdhdOn } from './support/adhd.js';
+import { freshAccount, parisDay, seedTask, switchAdhdOn } from './support/adhd.js';
 
 test.beforeEach(async ({ page }) => {
     await signIn(page);
@@ -241,4 +241,88 @@ test('keyboard shortcut t brings a task back to today', async ({ page }) => {
     await row(page, task).focus();
     await page.keyboard.press('t');
     await expect(row(page, task).getByRole('button', { name: 'Remove from today' })).toBeVisible();
+});
+
+const KEYS = ['click', 'Enter', 'Space'];
+
+const press = (locator, key) => (key === 'click' ? locator.click() : locator.press(key));
+
+function writes(page) {
+    const sent = [];
+    page.on('request', (request) => request.method() !== 'GET' && sent.push(request.url()));
+    return sent;
+}
+
+test('choosing the planned day again closes the plan menu and sends nothing', async ({ page }) => {
+    await freshAccount(page);
+    const task = unique('Same day');
+    await seedTask(page, task, { plan: 'today' });
+    await page.goto('/inbox');
+    const button = row(page, task).getByRole('button', { name: 'Plan' });
+    const sent = writes(page);
+
+    for (const key of KEYS) {
+        await button.click();
+        await page.getByRole('button', { name: 'Pick a date' }).click();
+        await press(page.locator('.plan-menu__calendar .calendar__day[data-selected]'), key);
+        await expect(page.locator('.plan-menu')).toBeHidden();
+        await expect(button).toBeFocused();
+    }
+    await expect(row(page, task).getByRole('button', { name: 'Remove from today' })).toBeVisible();
+    expect(sent).toEqual([]);
+});
+
+async function editTask(page, task) {
+    await row(page, task).getByRole('button', { name: task, exact: true }).click();
+    return page.getByRole('dialog', { name: 'Edit task' });
+}
+
+async function chooseDay(page, editor, day, key) {
+    const trigger = editor.getByRole('button', { name: 'Open the calendar' });
+    await trigger.click();
+    const calendar = page.locator('.date-field__content');
+    await press(calendar.locator(day), key);
+    await expect(calendar).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(editor).toBeVisible();
+}
+
+const dueOn = async (page, id) => (await (await page.request.get(`/api/tasks/${id}`)).json()).dueOn;
+
+test('choosing the deadline again closes the calendar and keeps the date', async ({ page }) => {
+    await freshAccount(page);
+    const task = unique('Same deadline');
+    const id = await seedTask(page, task, { dueOn: parisDay(3) });
+    await page.goto('/inbox');
+    const editor = await editTask(page, task);
+    const segments = editor.getByRole('spinbutton');
+    const before = await segments.allTextContents();
+
+    for (const key of KEYS) {
+        await chooseDay(page, editor, '.calendar__day[data-selected]', key);
+        expect(await segments.allTextContents()).toEqual(before);
+    }
+    await editor.getByRole('button', { name: 'Save changes' }).click();
+    await expect(editor).toBeHidden();
+    expect(await dueOn(page, id)).toBe(parisDay(3));
+});
+
+test('a first and another deadline close the calendar, and the date can still be cleared', async ({ page }) => {
+    await freshAccount(page);
+    const task = unique('New deadline');
+    const id = await seedTask(page, task);
+    await page.goto('/inbox');
+    const editor = await editTask(page, task);
+    const day = (number) => `.calendar__day:not([data-outside-view]):text-is("${number}")`;
+
+    await chooseDay(page, editor, day(10), 'click');
+    await chooseDay(page, editor, day(10), 'Enter');
+    await chooseDay(page, editor, day(20), 'Space');
+    await expect(editor.getByRole('spinbutton').first()).toHaveText('20');
+    await editor.getByRole('button', { name: 'Clear the date' }).click();
+    await expect(editor.getByRole('button', { name: 'Clear the date' })).toHaveCount(0);
+    await chooseDay(page, editor, day(15), 'click');
+    await editor.getByRole('button', { name: 'Save changes' }).click();
+    await expect(editor).toBeHidden();
+    expect(await dueOn(page, id)).toMatch(/-15$/);
 });
