@@ -1,5 +1,5 @@
 <script setup>
-import { Check, Droplet } from '../../icons.js';
+import { Check, Droplet } from '../../icons.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
 defineProps({

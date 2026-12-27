@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
-import { AlignLeft, Check, ChevronRight, Clock, CornerDownRight, ListChecks, Repeat, Sun, Sunrise, Target } from '../../icons.js';
+import { AlignLeft, Check, ChevronRight, Clock, CornerDownRight, ListChecks, Repeat, Sun, Sunrise, Target } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import IconButton from '../ui/IconButton.vue';
@@ -24,7 +24,7 @@ import { isOverdue, isPlannedFor } from '../../tasks/days.ts';
 import { durationLabel } from '../../tasks/estimates.ts';
 import { recurrenceLabel } from '../../tasks/recurrence.ts';
 import { canNest, hasOpenSubtasks } from '../../tasks/subtasks.ts';
-import { progressChoice } from '../../i18n/progressChoice.js';
+import { progressChoice } from '../../i18n/progressChoice.ts';
 
 const props = defineProps({
     task: { type: Object, required: true },

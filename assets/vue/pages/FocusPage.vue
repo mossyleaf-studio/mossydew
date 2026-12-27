@@ -3,7 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { ChevronRight } from '../icons.js';
+import { ChevronRight } from '../icons.ts';
 import FocusTimer from '../components/focus/FocusTimer.vue';
 import LaterMenu from '../components/focus/LaterMenu.vue';
 import StuckSheet from '../components/focus/StuckSheet.vue';
@@ -19,13 +19,13 @@ import { focusPlaced } from '../composables/useKeptFocus.ts';
 import { useStepSheet } from '../composables/useStepSheet.ts';
 import { useTaskActions } from '../composables/useTaskActions.ts';
 import { useToast } from '../composables/useToast.ts';
-import { afterDone } from '../focus/afterDone.js';
-import { dueText } from '../focus/due.js';
-import { isOver } from '../focus/timer.js';
+import { afterDone } from '../focus/afterDone.ts';
+import { dueText } from '../focus/due.ts';
+import { isOver } from '../focus/timer.ts';
 import { durationWords } from '../tasks/estimates.ts';
 import { reasonWords } from '../tasks/nextUp.ts';
 import { canMakeSmaller, nextStep } from '../tasks/subtasks.ts';
-import { progressChoice } from '../i18n/progressChoice.js';
+import { progressChoice } from '../i18n/progressChoice.ts';
 
 const props = defineProps({
     id: { type: String, required: true },

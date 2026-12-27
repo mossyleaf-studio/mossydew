@@ -11,8 +11,8 @@ const lint = async (code, filePath) => {
 };
 
 const page = 'assets/vue/pages/TodayPage.vue';
-const module = 'assets/vue/focus/due.js';
-const testFile = 'assets/vue/focus/due.test.js';
+const module = 'assets/vue/components/nav/sections.js';
+const testFile = 'assets/vue/components/nav/sections.test.js';
 const typedModule = 'assets/vue/tasks/days.ts';
 const typedTestFile = 'assets/vue/tasks/days.test.ts';
 

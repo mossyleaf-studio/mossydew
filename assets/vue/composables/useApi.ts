@@ -1,5 +1,5 @@
 import { getCurrentScope, onScopeDispose, ref, watch } from 'vue';
-import { t } from '../i18n/index.js';
+import { t } from '../i18n/index.ts';
 import { pendingDeletes, withoutPending } from '../tasks/pendingDeletes.ts';
 import { ApiError, type Changed, type Problem, type Target, type Write } from './apiShapes.ts';
 

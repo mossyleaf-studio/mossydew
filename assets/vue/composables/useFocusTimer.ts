@@ -1,20 +1,14 @@
 import { ref } from 'vue';
 import { withStorage } from '../device/storage.ts';
-import { isStale, parse, resumable, start } from '../focus/timer.js';
+import { isStale, parse, resumable, start, type Timer } from '../focus/timer.ts';
 import { useSound } from './useSound.ts';
-
-interface Timer {
-    taskId: string;
-    minutes: number;
-    endsAt: number;
-}
 
 const KEY = 'mossydew.focus';
 
 function read(): Timer | null {
     return withStorage((storage) => {
         const now = Date.now();
-        const stored: Timer | null = parse(storage.getItem(KEY), now);
+        const stored = parse(storage.getItem(KEY), now);
         return stored && !isStale(stored, now) ? stored : null;
     });
 }

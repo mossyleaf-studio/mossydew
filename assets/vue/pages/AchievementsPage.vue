@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Lock, Trophy } from '../icons.js';
+import { Lock, Trophy } from '../icons.ts';
 import { useI18n } from 'vue-i18n';
 import PageHeader from '../components/ui/PageHeader.vue';
 import { useApi } from '../composables/useApi.ts';

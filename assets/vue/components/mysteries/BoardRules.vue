@@ -1,6 +1,6 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
-import { clueText } from '../../mysteries/clues.js';
+import { clueText } from '../../mysteries/clues.ts';
 
 defineProps({
     investigation: { type: Object, required: true },

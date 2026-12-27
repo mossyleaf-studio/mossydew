@@ -1,12 +1,12 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Lock, Shovel, Sprout } from '../../icons.js';
+import { Lock, Shovel, Sprout } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import IconButton from '../ui/IconButton.vue';
 import RarityMark from '../herbarium/RarityMark.vue';
 import { useDates } from '../../composables/useDates.ts';
-import { speciesOf } from '../../herbarium/catalog.js';
+import { speciesOf } from '../../herbarium/catalog.ts';
 
 const props = defineProps({
     pots: { type: Array, required: true },

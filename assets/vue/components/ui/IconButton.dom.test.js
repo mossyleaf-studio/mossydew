@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Plus } from '../../icons.js';
+import { Plus } from '../../icons.ts';
 import IconButton from './IconButton.vue';
 import { button, find, mount, until } from './mountComponent.js';
 

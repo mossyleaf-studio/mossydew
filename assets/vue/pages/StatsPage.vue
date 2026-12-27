@@ -10,7 +10,7 @@ import QuadrantSplit from '../components/stats/QuadrantSplit.vue';
 import StatTile from '../components/stats/StatTile.vue';
 import { adhdMode } from '../composables/useAdhdMode.ts';
 import { useApi } from '../composables/useApi.ts';
-import { intlLocale } from '../i18n/locale.js';
+import { intlLocale } from '../i18n/locale.ts';
 
 const { t } = useI18n();
 const statistics = ref(null);

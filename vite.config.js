@@ -20,8 +20,8 @@ export default defineConfig({
         emptyOutDir: true,
         rollupOptions: {
             input: {
-                app: './assets/app.js',
-                auth: './assets/auth.js',
+                app: './assets/app.ts',
+                auth: './assets/auth.ts',
             },
         },
     },

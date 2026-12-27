@@ -1,5 +1,5 @@
 <script setup>
-import { Sprout } from '../../icons.js';
+import { Sprout } from '../../icons.ts';
 
 defineProps({
     title: { type: String, required: true },

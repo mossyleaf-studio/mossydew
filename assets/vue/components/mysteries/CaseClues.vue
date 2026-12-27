@@ -1,7 +1,7 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
-import { Lock } from '../../icons.js';
-import { clueText } from '../../mysteries/clues.js';
+import { Lock } from '../../icons.ts';
+import { clueText } from '../../mysteries/clues.ts';
 
 const LOCKED_ROWS = 4;
 

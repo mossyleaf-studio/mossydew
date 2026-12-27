@@ -2,8 +2,8 @@
 import { computed } from 'vue';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { Mars, Venus } from '../../icons.js';
-import { cellName } from '../../mysteries/board.js';
+import { Mars, Venus } from '../../icons.ts';
+import { cellName } from '../../mysteries/board.ts';
 
 const props = defineProps({
     people: { type: Array, required: true },

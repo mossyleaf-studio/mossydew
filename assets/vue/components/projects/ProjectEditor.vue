@@ -1,6 +1,6 @@
 <script setup>
 import { reactive, ref, useId, watch } from 'vue';
-import { Check } from '../../icons.js';
+import { Check } from '../../icons.ts';
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { DialogClose } from 'reka-ui';

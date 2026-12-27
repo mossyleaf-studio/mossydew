@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { intlLocale } from '../i18n/locale.js';
+import { intlLocale } from '../i18n/locale.ts';
 import { timezone } from './useTimezone.ts';
 import { dayIn, parseDay, relativeDay } from '../tasks/days.ts';
 

@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDates } from '../../composables/useDates.ts';
-import { axis, busiest, percent } from '../../stats/scale.js';
+import { axis, busiest, percent } from '../../stats/scale.ts';
 
 const props = defineProps({
     days: { type: Array, required: true },

@@ -20,8 +20,8 @@ import { useSession } from '../composables/useSession.ts';
 import { useSound } from '../composables/useSound.ts';
 import { savedTimezone } from '../composables/useTimezone.ts';
 import { useToast } from '../composables/useToast.ts';
-import { LANGUAGES, currentLanguage } from '../i18n/locale.js';
-import { forgetAccount } from '../device/accountStorage.js';
+import { LANGUAGES, currentLanguage } from '../i18n/locale.ts';
+import { forgetAccount } from '../device/accountStorage.ts';
 import { withStorage } from '../device/storage.ts';
 
 const { t } = useI18n();

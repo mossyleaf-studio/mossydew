@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
-import { Droplet, Droplets, Leaf } from '../../icons.js';
+import { Droplet, Droplets, Leaf } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import XpBar from './XpBar.vue';
 import { adhdMode } from '../../composables/useAdhdMode.ts';

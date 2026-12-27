@@ -15,7 +15,7 @@ import { useApi } from '../composables/useApi.ts';
 import { useCaseNotes } from '../composables/useCaseNotes.ts';
 import { mysteriesEnabled } from '../composables/useMysteries.ts';
 import { useToast } from '../composables/useToast.ts';
-import { everyonePlaced } from '../mysteries/notes.js';
+import { everyonePlaced } from '../mysteries/notes.ts';
 
 const { t } = useI18n();
 const api = useApi();

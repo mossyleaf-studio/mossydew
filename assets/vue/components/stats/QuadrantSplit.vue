@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { percent } from '../../stats/scale.js';
+import { percent } from '../../stats/scale.ts';
 
 const props = defineProps({
     counts: { type: Object, required: true },

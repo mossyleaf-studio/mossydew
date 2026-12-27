@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { Pencil, Trash2 } from '../icons.js';
+import { Pencil, Trash2 } from '../icons.ts';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../components/ui/BaseButton.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';

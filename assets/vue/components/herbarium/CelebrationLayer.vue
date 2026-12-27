@@ -1,6 +1,6 @@
 <script setup>
 import { computed, watch } from 'vue';
-import { Trophy } from '../../icons.js';
+import { Trophy } from '../../icons.ts';
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';

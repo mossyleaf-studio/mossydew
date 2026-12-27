@@ -1,6 +1,6 @@
 import { nextTick } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
-import { Trash2 } from '../../icons.js';
+import { Trash2 } from '../../icons.ts';
 import ConfirmButton from './ConfirmButton.vue';
 import { button, find, mount, nameOf, press, until } from './mountComponent.js';
 

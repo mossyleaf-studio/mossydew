@@ -1,6 +1,6 @@
 import { useApi } from './useApi.ts';
 import { useSession } from './useSession.ts';
-import { iconSet } from '../icons.js';
+import { iconSet } from '../icons.ts';
 
 interface Theme {
     background: string;
