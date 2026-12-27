@@ -11,6 +11,7 @@ import DurationChips from '../components/tasks/DurationChips.vue';
 import DropCheck from '../components/tasks/DropCheck.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
+import { showFocused } from '../composables/showFocused.js';
 import { useApi } from '../composables/useApi.js';
 import { useDates } from '../composables/useDates.js';
 import { useFocusTimer } from '../composables/useFocusTimer.js';
@@ -276,7 +277,7 @@ function moved(when) {
                         <BaseButton variant="secondary" :loading="busy === 'later'">{{ t('focus.notNow') }}<ChevronDown size="1rem" aria-hidden="true" /></BaseButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuPortal>
-                        <DropdownMenuContent class="popover popover--bounded focus__menu" :side-offset="4" :collision-padding="8" prioritize-position align="center">
+                        <DropdownMenuContent class="popover popover--bounded focus__menu" :side-offset="4" :collision-padding="8" prioritize-position align="center" @keydown="showFocused">
                             <DropdownMenuItem class="popover__item" @select="later('tomorrow')">{{ t('tasks.plan.tomorrow') }}</DropdownMenuItem>
                             <DropdownMenuItem class="popover__item" @select="later('next_week')">{{ t('tasks.plan.next_week') }}</DropdownMenuItem>
                         </DropdownMenuContent>

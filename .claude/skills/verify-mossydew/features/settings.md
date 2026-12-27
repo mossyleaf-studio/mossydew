@@ -34,7 +34,7 @@ Preconditions: `verify reset`.
 ```
 
 - **Journey drives.** The account e-mail and section labels, Night, Cozy and Phosphor then back to Moss, Classic and Lucide, French then English, the time zone list opening, the import button and install hint being shown, adding and revoking an API token, Credits, and the widget request without a token (401 or 403).
-- Handles: switches and radios by name, `getByRole('combobox')` (first Time zone, second Language), `.api-tokens__secret code`. A token reads `Last used …` after `curl -H 'Authorization: Bearer <token>' <base>/api/v1/projects`.
+- Handles: switches and radios by name, `getByRole('combobox', { name: /time zone/i })` and `{ name: /language/i }`, `.api-tokens__secret code`. A token reads `Last used …` after `curl -H 'Authorization: Bearer <token>' <base>/api/v1/projects`.
 - **Not driven.** changing `timezone`; toggling `sound` and `drop-zones-switch`; `mysteries-switch` (in `mysteries`) and `adhd-switch` (in `adhd-mode`); an `import` (file chooser); copying a token, `Last used` and the duplicate name in `api-tokens`; pressing `install` (needs the browser's offer); following `manage-account` (leaves the app); `sign-out` (ends the session).
 
 ## Gotchas

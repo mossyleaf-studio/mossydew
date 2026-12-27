@@ -1,0 +1,201 @@
+import { expect, test } from './support/test.js';
+import { seedTask, switchAdhdOn } from './support/adhd.js';
+import { authenticate, DEMO, row, unique } from './support/session.js';
+import { openDrawn } from './support/layout.js';
+import { PAGES } from './support/pages.js';
+import { expectAccessible } from './support/accessibility.js';
+
+const LOOKS = {
+    classic: { design: 'classic', background: '#f5f5f3', accent: '#5b7f3a' },
+    cozy: { design: 'cozy', background: '#f5f5f3', accent: '#5b7f3a' },
+    night: { design: 'classic', background: '#1d201b', accent: '#93bb6c' },
+};
+
+async function send(page, method, url, data = {}) {
+    const response = await page.request[method](url, { data });
+    expect(response.ok(), `${url} answered ${response.status()}`).toBeTruthy();
+    return response.status() === 204 ? null : response.json();
+}
+
+async function signInLooking(page, look) {
+    await authenticate(page, DEMO.account);
+    const { design, background, accent } = LOOKS[look];
+    await send(page, 'put', '/api/me/theme', { background, accent });
+    await send(page, 'put', '/api/me/design', { design });
+}
+
+async function invite(page) {
+    const account = unique('friend').replace(' ', '-');
+    await authenticate(page, account, { email: `${account}@mossyleaf.test`, name: 'Fern' });
+    const { token } = await send(page, 'post', '/api/friends/invites');
+    await page.context().clearCookies();
+    return token;
+}
+
+async function seedProjectTask(page) {
+    const project = await send(page, 'post', '/api/projects', { name: unique('Shed'), color: 'moss' });
+    const title = unique('Oil the shears');
+    const id = await seedTask(page, title, { projectId: project.id });
+    await send(page, 'post', `/api/tasks/${id}/subtasks`, { title: 'Find the oil' });
+    return { project, title, id };
+}
+
+const dialog = (page) => page.getByRole('dialog');
+
+async function openEditor(page) {
+    const { title } = await seedProjectTask(page);
+    await page.goto('/all');
+    await row(page, title).getByRole('button', { name: title, exact: true }).click();
+    await expect(dialog(page).getByRole('combobox', { name: /project/i })).toBeVisible();
+}
+
+async function openGoal(page, look) {
+    const token = await invite(page);
+    await signInLooking(page, look);
+    await send(page, 'post', `/api/friends/invites/${token}/accept`);
+    await openDrawn(page, '/friends');
+    await page.getByRole('button', { name: 'New goal' }).click();
+    await expect(dialog(page)).toBeVisible();
+}
+
+const DIALOGS = {
+    'the task row menu': async (page) => {
+        const { title } = await seedProjectTask(page);
+        await page.goto('/all');
+        await row(page, title).getByRole('button', { name: `More actions for “${title}”` }).click();
+        await expect(page.getByRole('menu')).toBeVisible();
+    },
+    'the task editor': openEditor,
+    'the project list of the task editor': async (page) => {
+        await openEditor(page);
+        await dialog(page).getByRole('combobox', { name: /project/i }).click();
+        await expect(page.getByRole('listbox')).toBeVisible();
+    },
+    'the delete task confirmation': async (page) => {
+        await openEditor(page);
+        await dialog(page).getByRole('button', { name: 'Delete' }).click();
+        await expect(page.getByRole('alertdialog')).toBeVisible();
+    },
+    'the Move menu of the selection bar': async (page) => {
+        const { title } = await seedProjectTask(page);
+        await page.goto('/all');
+        await row(page, title).focus();
+        await page.keyboard.press('x');
+        await page.getByRole('toolbar').getByRole('button', { name: 'Move' }).click();
+        await expect(page.getByRole('menu')).toBeVisible();
+    },
+    'the project editor': async (page) => {
+        const { project } = await seedProjectTask(page);
+        await openDrawn(page, `/projects/${project.id}`);
+        await page.getByRole('button', { name: 'Edit project' }).click();
+        await expect(dialog(page)).toBeVisible();
+    },
+    'the goal dialog': openGoal,
+    'the calendar of the goal dialog': async (page, look) => {
+        await openGoal(page, look);
+        await dialog(page).getByRole('button', { name: 'Open the calendar' }).click();
+        await expect(page.locator('.date-field__content')).toBeVisible();
+    },
+    'the brain dump': async (page) => {
+        await openDrawn(page, '/inbox');
+        await page.getByRole('button', { name: 'Brain dump', exact: true }).click();
+        await expect(dialog(page)).toBeVisible();
+    },
+    'the plant dialog': async (page) => {
+        await openDrawn(page, '/greenhouse');
+        await page.getByTestId('pot-1').getByRole('button', { name: /^(Plant a moss|Change)$/ }).click();
+        await expect(dialog(page)).toBeVisible();
+    },
+    'the stuck sheet': async (page) => {
+        await switchAdhdOn(page);
+        const id = await seedTask(page, unique('Repot'));
+        await openDrawn(page, `/focus/${id}`);
+        await page.getByRole('button', { name: "I'm stuck" }).click();
+        await expect(dialog(page)).toBeVisible();
+    },
+    'the phone navigation drawer': async (page) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openDrawn(page, '/');
+        await page.locator('.shell__tabs').getByRole('button', { name: 'Menu' }).click();
+        await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+    },
+};
+
+for (const look of Object.keys(LOOKS)) {
+    for (const path of PAGES) {
+        test(`no accessibility fault on ${path}, ${look}`, async ({ page }) => {
+            await signInLooking(page, look);
+            await openDrawn(page, path);
+            await expectAccessible(page, path, look);
+        });
+    }
+
+    test(`no accessibility fault on a project page, ${look}`, async ({ page }) => {
+        await signInLooking(page, look);
+        const { project } = await seedProjectTask(page);
+        await openDrawn(page, `/projects/${project.id}`);
+        await expectAccessible(page, '/projects/:id', look);
+    });
+
+    test(`no accessibility fault on a task in Focus, ${look}`, async ({ page }) => {
+        await signInLooking(page, look);
+        await switchAdhdOn(page);
+        const id = await seedTask(page, unique('Repot'));
+        await openDrawn(page, `/focus/${id}`);
+        await expectAccessible(page, '/focus/:id', look);
+    });
+
+    test(`no accessibility fault on a friend invitation, ${look}`, async ({ page }) => {
+        const token = await invite(page);
+        await signInLooking(page, look);
+        await openDrawn(page, `/friends/join/${token}`);
+        await expectAccessible(page, '/friends/join/:token', look);
+    });
+
+    test(`no accessibility fault on the not-found page, ${look}`, async ({ page }) => {
+        await signInLooking(page, look);
+        await openDrawn(page, '/nowhere', page.locator('#main .page a'));
+        await expectAccessible(page, 'the not-found page', look);
+    });
+
+    for (const [name, open] of Object.entries(DIALOGS)) {
+        test(`no accessibility fault in ${name}, ${look}`, async ({ page }) => {
+            await signInLooking(page, look);
+            await open(page, look);
+            await expectAccessible(page, name, look);
+        });
+    }
+}
+
+test('no accessibility fault on the sign-in error page', async ({ page }) => {
+    await page.goto('/login/check?error=access_denied');
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expectAccessible(page, 'the sign-in error page', 'classic');
+});
+
+test('a planted fault fails the check', async ({ page }) => {
+    await authenticate(page, DEMO.account);
+    await openDrawn(page, '/credits');
+    await page.evaluate(() => document.querySelector('#main').append(document.createElement('button')));
+    await expect(expectAccessible(page, '/credits', 'classic', [])).rejects.toThrow('button-name');
+});
+
+test('a listed fault that is gone fails the check', async ({ page }) => {
+    await authenticate(page, DEMO.account);
+    await openDrawn(page, '/credits');
+    const listed = [{ rule: 'button-name', element: '.gone', reason: 'planted', on: ['/credits'] }];
+    await expect(expectAccessible(page, '/credits', 'classic', listed)).rejects.toThrow('remove it from accessibility-known.json');
+});
+
+test('selects are named by the label of their field', async ({ page }) => {
+    await authenticate(page, DEMO.account);
+    await openDrawn(page, '/settings');
+    const zone = page.getByRole('combobox', { name: /time zone/i });
+    await expect(page.getByRole('combobox', { name: /language/i })).toContainText('English');
+    await zone.click();
+    await page.getByRole('option', { name: 'UTC', exact: true }).click();
+    await expect(zone).toContainText('UTC');
+
+    await openEditor(page);
+    await expect(dialog(page).getByRole('combobox', { name: /repeat/i })).toBeVisible();
+});

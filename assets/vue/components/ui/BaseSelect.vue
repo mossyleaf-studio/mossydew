@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, inject } from 'vue';
 import { Check, ChevronDown } from '../../icons.js';
 import { SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectPortal, SelectRoot, SelectTrigger, SelectValue, SelectViewport } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -13,6 +13,8 @@ const props = defineProps({
     placeholder: { type: String, default: undefined },
 });
 const model = defineModel({ type: [String, Number, null], default: '' });
+
+const fieldLabelId = inject('fieldLabelId', undefined);
 
 const NONE = '__none__';
 const toItemValue = (value) => (value === '' || value === null ? NONE : String(value));
@@ -30,7 +32,7 @@ const selected = computed({
 
 <template>
     <SelectRoot v-model="selected">
-        <SelectTrigger class="control select" :title="selectedLabel" v-bind="$attrs">
+        <SelectTrigger class="control select" :title="selectedLabel" :aria-labelledby="$attrs['aria-label'] ? undefined : fieldLabelId" v-bind="$attrs">
             <SelectValue class="select__value" :placeholder="placeholder ?? t('common.choose')" />
             <ChevronDown class="select__chevron" size="1rem" aria-hidden="true" />
         </SelectTrigger>

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { parseDate } from '@internationalized/date';
 import { CalendarDays, ChevronLeft, ChevronRight, X } from '../../icons.js';
 import {
@@ -15,6 +15,13 @@ const { today } = useDates();
 const model = defineModel({ type: [String, null], default: null });
 const open = ref(false);
 
+async function clear({ currentTarget }) {
+    const field = currentTarget.parentElement;
+    model.value = null;
+    await nextTick();
+    field.querySelector('.date-field__segment').focus();
+}
+
 const date = computed({
     get: () => (model.value ? parseDate(model.value) : undefined),
     set: (value) => { model.value = value ? value.toString().slice(0, 10) : null; },
@@ -28,7 +35,7 @@ const date = computed({
                 <DatePickerInput v-if="item.part === 'literal'" :part="item.part" class="date-field__literal">{{ item.value }}</DatePickerInput>
                 <DatePickerInput v-else :part="item.part" class="date-field__segment">{{ item.value }}</DatePickerInput>
             </template>
-            <button v-if="model" type="button" class="date-field__clear" :aria-label="t('ui.date.clear')" @click="model = null"><X size="0.875rem" aria-hidden="true" /></button>
+            <button v-if="model" type="button" class="date-field__clear" :aria-label="t('ui.date.clear')" @click="clear"><X size="0.875rem" aria-hidden="true" /></button>
             <DatePickerTrigger class="date-field__trigger" :aria-label="t('ui.date.open')"><CalendarDays size="1rem" aria-hidden="true" /></DatePickerTrigger>
         </DatePickerField>
         <DatePickerContent class="popover popover--bounded date-field__content" :side-offset="4" :collision-padding="8" prioritize-position align="start" @focusin="$event.target.matches(':focus-visible') && $event.target.scrollIntoView({ block: 'nearest' })">

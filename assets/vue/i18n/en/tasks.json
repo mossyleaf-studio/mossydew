@@ -89,8 +89,8 @@
             "loading": "Loading your tasks…"
         },
         "promoted": "“{title}” is a task again.",
-        "hide": "Hide the subtasks of “{title}”",
-        "show": "Show the subtasks of “{title}”",
+        "hide": "Hide the subtasks of “{title}”, {done}/{total}",
+        "show": "Show the subtasks of “{title}”, {done}/{total}",
         "move": {
             "title": "Move the subtasks too?",
             "one": "“{title}” has open subtasks. Move them with it, or leave them where they are?",

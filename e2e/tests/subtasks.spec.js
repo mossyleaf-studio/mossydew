@@ -160,6 +160,12 @@ test('a task with subtasks folds them away with its progress pill and remembers 
     await expect(row(page, sketch)).toBeHidden();
     await page.reload();
     await expect(row(page, drawing).getByRole('button', { name: `Show the subtasks of “${drawing}”` })).toHaveText('0/1');
+    await expect(row(page, drawing).getByRole('button', { name: `Show the subtasks of “${drawing}”, 0/1` })).toBeVisible();
+    expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
+    await page.reload();
+    await expect(row(page, drawing).getByRole('button', { name: `Afficher les sous-tâches de « ${drawing} », 0/1` })).toBeVisible();
+    expect((await page.request.put('/api/me/language', { data: { language: 'en' } })).ok()).toBeTruthy();
+    await page.reload();
     await expect(row(page, sketch)).toBeHidden();
 
     await row(page, drawing).focus();
