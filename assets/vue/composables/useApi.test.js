@@ -170,8 +170,8 @@ describe('useApi with no answer from the server', () => {
     beforeEach(async () => {
         vi.resetModules();
         vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
-        vi.stubGlobal('document', { getElementById: () => null });
         const { useApi } = await import('./useApi.js');
+        vi.stubGlobal('document', { getElementById: () => null });
         api = useApi();
     });
 
