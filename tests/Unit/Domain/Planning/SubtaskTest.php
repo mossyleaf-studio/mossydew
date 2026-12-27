@@ -47,9 +47,11 @@ final class SubtaskTest extends TestCase
     {
         $sketch = $this->task('Fox drawing')->addSubtask('Sketch', $this->now());
         self::assertSame([0, 0], [$sketch->subtaskCount(), $sketch->openSubtaskCount()]);
+        self::assertSame([], $sketch->subtasks());
 
         $sketch->promote();
-        $sketch->addSubtask('Pencils', $this->now());
+        $pencils = $sketch->addSubtask('Pencils', $this->now());
+        self::assertSame([$pencils], $sketch->subtasks());
 
         self::assertSame([1, 1], [$sketch->subtaskCount(), $sketch->openSubtaskCount()]);
     }

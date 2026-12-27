@@ -475,7 +475,7 @@ class Task
      */
     public function subtasks(): array
     {
-        return array_values($this->subtasks->toArray());
+        return null === $this->parent ? array_values($this->subtasks->toArray()) : [];
     }
 
     public function subtaskCount(): int

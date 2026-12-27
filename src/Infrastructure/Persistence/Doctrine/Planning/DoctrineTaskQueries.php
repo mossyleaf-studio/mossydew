@@ -94,7 +94,7 @@ final readonly class DoctrineTaskQueries implements TaskQueries
             $query->andWhere('t.externalId = :externalId')->setParameter('externalId', $externalId);
         }
 
-        return $this->list($query);
+        return $this->tasks($query);
     }
 
     public function changedSince(?\DateTimeImmutable $moment): array
@@ -104,7 +104,7 @@ final readonly class DoctrineTaskQueries implements TaskQueries
             $query->andWhere('t.updatedAt >= :since')->setParameter('since', $moment, 'datetime_immutable');
         }
 
-        return $this->list($query);
+        return $this->tasks($query);
     }
 
     public function openCountByProject(): array
@@ -155,29 +155,69 @@ final readonly class DoctrineTaskQueries implements TaskQueries
      */
     private function list(QueryBuilder $query): array
     {
-        $tasks = $query->getQuery()->getResult();
-        $tasks = \is_array($tasks) ? array_values(array_filter($tasks, static fn (mixed $task): bool => $task instanceof Task)) : [];
-        $this->loadFamilies($tasks);
+        $tasks = $this->tasks($query);
+        $this->loadSubtasks(array_values(array_filter($tasks, static fn (Task $task): bool => null === $task->parent())));
+        $this->loadParents($tasks);
 
         return $tasks;
     }
 
     /**
-     * @param list<Task> $tasks
+     * @return list<Task>
      */
-    private function loadFamilies(array $tasks): void
+    private function tasks(QueryBuilder $query): array
     {
-        if ([] === $tasks) {
+        $tasks = $query->getQuery()->getResult();
+
+        return \is_array($tasks) ? array_values(array_filter($tasks, static fn (mixed $task): bool => $task instanceof Task)) : [];
+    }
+
+    /**
+     * @param list<Task> $roots
+     */
+    private function loadSubtasks(array $roots): void
+    {
+        if ([] === $roots) {
             return;
         }
         $this->entityManager->createQueryBuilder()
-            ->select('t', 'parent', 'subtask')
+            ->select('PARTIAL t.{id}', 'subtask')
             ->from(Task::class, 't')
-            ->leftJoin('t.parent', 'parent')
             ->leftJoin('t.subtasks', 'subtask')
             ->where('t.id IN (:ids)')
-            ->setParameter('ids', array_map(static fn (Task $task): string => $task->id()->toRfc4122(), $tasks))
+            ->setParameter('ids', self::ids($roots))
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * @param list<Task> $tasks
+     */
+    private function loadParents(array $tasks): void
+    {
+        $parents = array_filter(
+            array_map(static fn (Task $task): ?Task => $task->parent(), $tasks),
+            fn (?Task $parent): bool => null !== $parent && $this->entityManager->isUninitializedObject($parent),
+        );
+        if ([] === $parents) {
+            return;
+        }
+        $this->entityManager->createQueryBuilder()
+            ->select('t')
+            ->from(Task::class, 't')
+            ->where('t.id IN (:ids)')
+            ->setParameter('ids', array_values(array_unique(self::ids(array_values($parents)))))
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * @param list<Task> $tasks
+     *
+     * @return list<string>
+     */
+    private static function ids(array $tasks): array
+    {
+        return array_map(static fn (Task $task): string => $task->id()->toRfc4122(), $tasks);
     }
 }

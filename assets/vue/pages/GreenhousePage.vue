@@ -128,7 +128,7 @@ onUnmounted(releaseAchievements);
 .greenhouse__hint { max-width: 48rem; color: var(--color-muted); font-size: var(--font-size-md); }
 .greenhouse__columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-5); }
 
-@media (max-width: 64rem) {
+@media (max-width: 68rem) {
     .greenhouse__columns { grid-template-columns: minmax(0, 1fr); }
 }
 </style>
