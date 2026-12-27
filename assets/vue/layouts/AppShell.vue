@@ -24,6 +24,7 @@ import { useKeptFocus } from '../composables/useKeptFocus.js';
 import { useProjects } from '../composables/useProjects.js';
 import { useSelection } from '../composables/useSelection.js';
 import { useSync } from '../composables/useSync.js';
+import { useTabInView } from '../composables/useTabInView.js';
 import { useTaskEditor } from '../composables/useTaskEditor.js';
 import { intlLocale } from '../i18n/locale.js';
 
@@ -42,6 +43,7 @@ loadProjects();
 loadPlayer();
 useSync();
 useKeptFocus();
+useTabInView();
 
 const TABS = [
     { to: '/', icon: Sun, label: 'nav.today' },
@@ -94,7 +96,7 @@ onBeforeUnmount(() => tabBarObserver.disconnect());
 
 <template>
     <ConfigProvider :locale="intlLocale()">
-        <TooltipProvider :delay-duration="400">
+        <TooltipProvider :delay-duration="400" ignore-non-keyboard-focus>
             <div class="shell" :class="{ 'shell--bare': route.name === 'focus', 'shell--zones': zonesShown }">
                 <a class="shell__skip" href="#main">{{ t('nav.skip') }}</a>
                 <nav class="shell__rail" :aria-label="t('nav.label')">
@@ -217,4 +219,10 @@ onBeforeUnmount(() => tabBarObserver.disconnect());
 
 <style>
 html { --tab-bar-height: calc(4rem + env(safe-area-inset-bottom)); }
+
+@media (max-width: 48rem) {
+    html:where(:has(.shell:not(.shell--bare))) { scroll-padding-bottom: calc(var(--tab-bar-height) + var(--space-2)); }
+    html:where(:has(.brain-dump--floating)) { scroll-padding-bottom: calc(var(--tab-bar-height) + 3.5rem + 2 * var(--space-2)); }
+    html:where(:has(.brain-dump--floating:focus, .shell__tabs :focus)) { scroll-padding-bottom: 0; }
+}
 </style>

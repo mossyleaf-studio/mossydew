@@ -374,7 +374,6 @@ html[data-adhd="on"] .task-row--dense .task-row__meta { flex-wrap: wrap; white-s
 
 @media (max-width: 30rem) {
     .task-row { gap: var(--space-2); padding-left: var(--space-3); }
-    .task-row__sun { display: none; }
     html[data-adhd="on"] .task-row--quick { flex-wrap: wrap; }
     html[data-adhd="on"] .task-row--quick .task-row__actions { flex-basis: 100%; justify-content: flex-end; }
     .task-row--dense .task-row__main { flex-wrap: wrap; gap: 0 var(--space-3); }
