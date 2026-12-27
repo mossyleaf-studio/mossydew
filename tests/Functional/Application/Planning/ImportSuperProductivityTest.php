@@ -10,13 +10,16 @@ use App\Application\Planning\ImportSuperProductivity\ImportSuperProductivityHand
 use App\Application\Planning\ImportSuperProductivity\SuperProductivityBackup;
 use App\Application\Planning\ListProjects\ListProjectsHandler;
 use App\Application\Planning\ProjectView;
+use App\Domain\Planning\Exception\ImportAlreadyRunning;
 use App\Domain\Planning\ProjectRepository;
 use App\Domain\Planning\Quadrant;
 use App\Domain\Planning\Task;
 use App\Domain\Planning\TaskRepository;
 use App\Domain\Shared\Day;
+use App\Infrastructure\Persistence\Doctrine\DoctrineImportSlot;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\FreezesClock;
+use App\Tests\Support\OpensAnotherConnection;
 use App\Tests\Support\PlansTasks;
 use App\Tests\Support\SuperProductivityBackups;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,12 +30,30 @@ final class ImportSuperProductivityTest extends KernelTestCase
 {
     use ActsAsUser;
     use FreezesClock;
+    use OpensAnotherConnection;
     use PlansTasks;
 
     protected function setUp(): void
     {
         self::freezeAt('2026-10-06 08:00 UTC');
         self::actAsNewUser('Europe/Paris');
+    }
+
+    public function testASecondImportOfTheSameUserIsRefusedWhileOneRuns(): void
+    {
+        $user = self::actAsNewUser();
+        $other = self::otherConnection();
+        $other->beginTransaction();
+        $other->executeQuery('SELECT pg_advisory_xact_lock(?, hashtext(?))', [DoctrineImportSlot::NAMESPACE, (string) $user->id()]);
+
+        try {
+            self::import();
+            self::fail('The second import was accepted.');
+        } catch (ImportAlreadyRunning) {
+            self::assertSame([], self::imported());
+        } finally {
+            $other->rollBack();
+        }
     }
 
     public function testImportsOpenTasksIntoProjectsAndQuadrants(): void

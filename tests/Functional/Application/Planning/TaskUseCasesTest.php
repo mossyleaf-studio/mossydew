@@ -21,16 +21,19 @@ use App\Application\Planning\TaskView;
 use App\Domain\Planning\Exception\DoneTaskCannotRepeat;
 use App\Domain\Planning\Exception\EmptyTaskTitle;
 use App\Domain\Planning\Exception\MissingPlanDate;
+use App\Domain\Planning\Exception\RevisionWithoutExternalId;
 use App\Domain\Planning\Exception\TaskAlreadyDone;
 use App\Domain\Planning\Exception\TaskNotDone;
 use App\Domain\Planning\PlanShortcut;
 use App\Domain\Planning\Quadrant;
 use App\Domain\Planning\Recurrence;
 use App\Domain\Planning\RecurrenceUnit;
+use App\Domain\Planning\Task;
 use App\Domain\Shared\Day;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\PlansTasks;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Ulid;
@@ -65,6 +68,16 @@ final class TaskUseCasesTest extends KernelTestCase
             ['Book the vet', 'Bring the booklet', $project->id, '2026-10-07', '2026-10-09', 'do_first', 0, false, null],
             [$task->title, $task->notes, $task->projectId, $task->plannedOn, $task->dueOn, $task->quadrant, $task->rank, $task->done, $task->completedAt],
         );
+    }
+
+    public function testARevisionWithoutAnExternalIdCreatesNothing(): void
+    {
+        try {
+            self::getContainer()->get(CreateTaskHandler::class)(new CreateTask('Book the vet', externalRevision: '2'));
+            self::fail('The revision was accepted.');
+        } catch (RevisionWithoutExternalId) {
+            self::assertSame(0, self::getContainer()->get(EntityManagerInterface::class)->getRepository(Task::class)->count());
+        }
     }
 
     public function testANewTaskGoesLastInItsQuadrant(): void

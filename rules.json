@@ -197,5 +197,47 @@
             "App\\Domain\\Mystery\\Clue": 90,
             "App\\Infrastructure\\Console\\ImportSpeciesCommand": 55
         }
+    },
+    "unprovenRefusals": {
+        "AlreadyFriends": {
+            "reason": "thrown by AcceptInviteHandler, a handler",
+            "test": "tests/Functional/Application/Social/AcceptInviteTest.php"
+        },
+        "BatchAlreadyRunning": {
+            "reason": "thrown by BatchTasksController, a controller",
+            "test": "tests/Functional/Api/BatchSlotTest.php"
+        },
+        "CaseStillOpen": {
+            "reason": "thrown by OpenInvestigationHandler, a handler",
+            "test": "tests/Functional/Application/Mystery/MysteryUseCasesTest.php"
+        },
+        "DuplicateApiTokenName": {
+            "reason": "thrown by CreateApiTokenHandler, a handler",
+            "test": "tests/Functional/Application/Identity/ApiTokenUseCasesTest.php"
+        },
+        "DuplicateProjectName": {
+            "reason": "thrown by CreateProjectHandler, a handler",
+            "test": "tests/Functional/Application/Planning/ProjectUseCasesTest.php"
+        },
+        "EmailAlreadyTaken": {
+            "reason": "thrown by SignInHandler, a handler",
+            "test": "tests/Functional/Application/Identity/AccountUseCasesTest.php"
+        },
+        "HerbariumComplete": {
+            "reason": "thrown by LaunchExpeditionHandler, a handler",
+            "test": "tests/Functional/Application/Gamification/GreenhouseUseCasesTest.php"
+        },
+        "ImportAlreadyRunning": {
+            "reason": "thrown by ImportSuperProductivityHandler, a handler",
+            "test": "tests/Functional/Application/Planning/ImportSuperProductivityTest.php"
+        },
+        "RevisionWithoutExternalId": {
+            "reason": "thrown by CreateTaskHandler, a handler",
+            "test": "tests/Functional/Application/Planning/TaskUseCasesTest.php"
+        },
+        "TaskNotOpen": {
+            "reason": "thrown by ReorderQuadrantHandler, a handler",
+            "test": "tests/Functional/Application/Planning/MatrixTest.php"
+        }
     }
 }
