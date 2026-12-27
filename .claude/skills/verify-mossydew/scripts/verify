@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const skill = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -74,16 +74,50 @@ function browserPath() {
     return join(dir, arch, 'chrome-headless-shell');
 }
 
+function helpers(page, expect, shot, journey) {
+    const rail = page.locator('.shell__rail');
+    const main = page.locator('.shell__main');
+    const go = async (path) => { await page.keyboard.press('Escape'); await page.goto(path); await page.waitForLoadState('networkidle'); };
+    const setSwitch = async (name, on) => {
+        await go('/settings');
+        const toggle = page.getByRole('switch', { name });
+        if ((await toggle.isChecked()) === on) return;
+        await Promise.all([page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/api/me/')), toggle.click()]);
+    };
+    const step = async (id, fn) => {
+        try {
+            await fn();
+        } catch (e) {
+            e.message = `FAIL ${journey} / ${id}: ${e.message}`;
+            throw e;
+        }
+        await shot(`${journey}-${id}`);
+        console.log(`ok ${journey} / ${id}`);
+    };
+    return {
+        rail,
+        main,
+        go,
+        setSwitch,
+        step,
+        row: (title) => main.locator('.task-row', { hasText: title }),
+        heading: (name) => expect(page.getByRole('heading', { level: 1, name })).toBeVisible(),
+        nav: (name) => rail.getByRole('link', { name, exact: true }),
+    };
+}
+
 async function run(file, account = 'demo') {
     if (!file) throw new Error('usage: verify run <steps.mjs> [account]');
     const { chromium, expect, selectors } = await import(pathToFileURL(join(root, 'e2e/node_modules/@playwright/test/index.mjs')));
     mkdirSync(evidence, { recursive: true });
     selectors.setTestIdAttribute('data-test');
     const browser = await chromium.launch({ executablePath: browserPath(), headless: true });
+    const tabs = [];
     const open = async (name, claims) => {
         const context = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 900 }, locale: 'en-GB', timezoneId: 'Europe/Paris' });
         await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.sf-toolbar, .sf-toolbarreset { display: none !important }'; document.head.append(s); }));
         const tab = await context.newPage();
+        tabs.push({ name, tab });
         tab.on('pageerror', (e) => console.log(`pageerror: ${e.message}`));
         tab.on('console', (m) => m.type() === 'error' && console.log(`console.error: ${m.text()}`));
         tab.on('response', (r) => r.status() >= 400 && console.log(`http ${r.status()} ${r.request().method()} ${r.url()}`));
@@ -96,14 +130,15 @@ async function run(file, account = 'demo') {
         return tab;
     };
     let page;
-    const shot = async (name) => { await page.waitForTimeout(500); const path = join(evidence, `${name}.png`); await page.screenshot({ path }); console.log(`screenshot: ${path}`); return path; };
+    const shot = async (name, tab = page) => { await tab.waitForTimeout(500); const path = join(evidence, `${name}.png`); await tab.screenshot({ path }); console.log(`screenshot: ${path}`); return path; };
+    const journey = basename(file, '.mjs');
     try {
         page = await open(account);
         const steps = await import(pathToFileURL(resolve(file)));
-        await steps.default({ page, expect, shot, sql: (q) => sql(q).out, base, session: open });
+        await steps.default({ page, expect, shot, sql: (q) => sql(q).out, base, session: open, ...helpers(page, expect, shot, journey) });
         console.log('steps finished');
     } catch (e) {
-        await shot('failure').catch(() => {});
+        for (const [i, { name, tab }] of tabs.entries()) await shot(i ? `${journey}-failure-${name}` : `${journey}-failure`, tab).catch(() => {});
         console.error(e.message);
         process.exitCode = 1;
     } finally {

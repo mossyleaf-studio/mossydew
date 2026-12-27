@@ -23,15 +23,18 @@ Each level crossed (150 XP) adds a random moss to the herbarium. Mosses grow in 
 
 ## Driving it with verify
 
-Preconditions: `verify reset` (74 dew, level 2, 1 moss planted, glasshouse level 1).
+Preconditions: `verify reset`.
 
-- **Recipe `greenhouse.mjs`.** Completes two Plant tasks (74 to about 106 dew), checks the page and the rail, upgrades the Glasshouse, then reads `greenhouse` (`2|<dew-80>`).
-- **Tour.** Reads the page, opens the Change and Plant dialogs, opens the upgrade confirmation and cancels, reads the Herbarium, crosses level 3 with eight tasks and checks the reveal dialog, `2 of 48 mosses`, then plants and unplants in pot 2 (when every moss is already planted, it takes the one in pot 1 and puts it back).
+```
+.claude/skills/verify-mossydew/scripts/verify run .claude/skills/verify-mossydew/steps/garden.mjs
+```
+
+- **Journey drives.** The greenhouse page, the Change and Plant dialogs, the herbarium and the rail's moss link; completes one Plant task and cancels the Glasshouse upgrade (Misters still disabled); completes a second, upgrades and reads `greenhouse`; completes tasks up to level 3 and checks the reveal and `2 of 48 mosses`; plants and unplants in pot 2.
 - Handles: `getByTestId('dew-balance' | 'yield' | 'watering' | 'expedition' | 'pot-N' | 'facility-glasshouse' | 'facility-misters' | 'facility-rain_barrel' | 'dew-source-<quadrant>' | 'species-card')`, `[data-test^=plant-]`.
+- **Not driven.** choosing a moss through `Change`; upgrading `Misters` or `Rain barrel` and `Max level`; `Set out` (150 dew, more than the journey earns); the `dew-sources` figures; the empty herbarium and `No moss to plant yet`; several mosses at once, `Your herbarium is complete` and reduced motion; `shared-goal-moss`.
 
 ## Gotchas
 
 - The locked pot row has no handle: match its text.
 - Upgrades cost 80, 100 and 150 dew; without enough the button is disabled.
-- `Set out` is not driven: the first trip costs 150 dew, more than a fresh demo holds.
-- The tour's level-up changes the account for good: `verify reset`.
+- A level-up changes the account for good: `verify reset`.

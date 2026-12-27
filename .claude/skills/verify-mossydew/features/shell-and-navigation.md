@@ -37,18 +37,17 @@ The frame around every page: the left rail on wide screens, the strip and tab ba
 
 ## Driving it with verify
 
-Preconditions: stack up, `verify reset`. The tour (`tour.mjs`) drives all of this at 1440x900 and 390x800.
+Preconditions: `verify reset`.
 
-- **Rail.** Links by role and exact name inside `.shell__rail`; `[data-test=species]`, `[data-test=dew]`, `[data-test=streak]` for the progress; project links `.nav-menu__link--project` (4 on the demo account).
-- **Section tabs.** `getByRole('navigation', { name: 'Task views' | 'Garden' | 'Progress' })`.
-- **Phone.** `page.setViewportSize({ width: 390, height: 800 })`, tabs in `.shell__tabs`, drawer is a dialog with a `Close` button.
-- **Not found and redirects.** Visit `/no-such-page`, `/today`, `/focus/<id>`: assert the text, the URL.
-- **Toasts.** `getByTestId('toast')`.
-- **Unreachable.** `page.route('**/api/**', (route) => route.abort())` or `page.context().setOffline(true)`, then make a change.
-- **Sign-in.** The helper's own sign-in goes through the OIDC mock and proves the redirect follows the port. A second account is opened with `session(name, claims)`.
+```
+.claude/skills/verify-mossydew/scripts/verify run .claude/skills/verify-mossydew/steps/shell-and-navigation.mjs
+```
+
+- **Journey drives.** At 1440x900: the rail links, moss count, dew, streak and 4 project links, the `Projects` fold, the skip link taking focus, the three sets of section tabs (no `Mysteries` while off), page not found, the `/today` and `/focus/<id>` redirects, the New project dialog from the rail with its eight colours. At 390x800: tab bar, strip, `Menu` drawer and its close button.
+- Handles: `.shell__rail`, `[data-test=species|dew|streak]`, `.nav-menu__link--project`, navigations `Task views`, `Garden`, `Progress`, `.shell__tabs`. A second account is opened with `session(name, claims)`; `page.route('**/api/**', (route) => route.abort())` fakes an unreachable server.
+- **Not driven.** `no-projects-hint` (the demo account has projects); the level, XP bar and links of `player-progress` (the moss link is in `garden`); project counts in `rail-projects`; closing the drawer on a route change; `xp-burst` and `shortcut-n` (in `today-and-inbox`); `toasts` (in `tasks` and `adhd-mode`); `unreachable` (needs the network cut); `kept-focus` and `focus-in-view` (keyboard focus rules, not checked here); `sign-in` (the helper signs in, nothing is asserted); `sign-out` (ends the mock session); `auth-error-page` (needs a failed sign-in); `language` and `theme` (in `settings`).
 
 ## Gotchas
 
 - The Symfony debug toolbar is hidden by the helper. Without that it covers the phone tab bar.
-- `Sign out` ends the mock session: do it last. Not driven in the tour.
-- The auth error page and the French UI shell were only reached through the Language switch, not by forcing a failed sign-in.
+- `Sign out` ends the mock session: do it last.

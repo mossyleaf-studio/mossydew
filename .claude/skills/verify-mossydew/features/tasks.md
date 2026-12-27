@@ -32,18 +32,18 @@ One task row is drawn the same way on every list. It carries the drop check, the
 
 ## Driving it with verify
 
-Preconditions: `verify reset`. The tour covers the row parts, the plan popover, the row menu, the editor, `e` and `s`, folding on All tasks, selection with the bar and `Esc`, the header `Select` button, and delete with its toast.
+Preconditions: `verify reset`.
 
-- **Row.** `.shell__main .task-row` filtered by `hasText`; buttons by name; the popover of `Plan` is not a menu: assert `Plan it for…` and buttons.
-- **Editor.** `getByRole('dialog', { name: 'Edit task' })` with the labels above.
-- **Selection bar.** `.bulk-bar` with the buttons above.
-- **Keys.** `row.focus()` then `page.keyboard.press('e')`.
-- **Stored result.** `select quadrant from task where title = ...` returns `do_first`, `schedule`, `delegate` or `eliminate`.
-- Recipe `matrix.mjs` drives the Water classification from the row menu and checks it on the Matrix.
+```
+.claude/skills/verify-mossydew/scripts/verify run .claude/skills/verify-mossydew/steps/tasks.mjs
+```
+
+- **Journey drives.** The row's parts, the `Plan` popover entries, the row menu and `Make it a standalone task`, the editor's fields and buttons, keys `e` and `s`, unfolding subtasks on All tasks, selection from the menu with the bar and `Esc`, the header `Select` button, that rows are draggable, deleting from the editor with its toast.
+- Handles: `.task-row`, `.bulk-bar`, dialog `Edit task`; `Plan` is a popover, not a menu: assert `Plan it for…` and buttons.
+- **Not driven.** pressing `row-check` (in `today-and-inbox`) and `row-sun`; opening by `row-title`; choosing a day in `row-plan`; `row-layout` (visual); `menus` placement and calendars; `popin` closing with changes; saving the `editor` (a duration is saved in `adhd-mode`); adding a subtask to the end; `subtask-move`; `nest-by-drag` (real drag and drop); `recurrence` (the next occurrence is not checked); in `selection`, key `x`, hold (e2e `hold-select.spec.js`), and the bar's `Plan`, `Matrix`, `Move` and delete (`Complete` is in `adhd-mode`); the `row-keys` `t`, `m`, `n`, `d`, `x`, Space and arrows.
 
 ## Gotchas
 
 - Rows in the Today calm list use drop checks too, but the quick buttons `Do next` and `Tomorrow` replace some actions (ADHD mode).
 - A done row loses the sun, plan and menu buttons.
-- Drag and drop (row onto row, row to quadrant, row to day) and hold-to-select are listed but not driven: the tour only checks that rows are draggable; e2e `hold-select.spec.js` drives the hold with real touch events.
-- Pick a date, the repeat fields and subtask moving are not driven to the end.
+- Holding to select needs real touch events (e2e `hold-select.spec.js`).

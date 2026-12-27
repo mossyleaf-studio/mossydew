@@ -27,17 +27,18 @@ Everything the user chooses for their account: the day's time zone, language, so
 
 ## Driving it with verify
 
-Preconditions: `verify reset`. The tour covers all of it except the file chooser, sign out and install.
+Preconditions: `verify reset`.
 
-- **Page.** Labels by text; switches by `getByRole('switch', { name })`; selects are `getByRole('combobox')` (first is Time zone, second Language).
-- **Appearance.** `getByRole('radiogroup', { name: 'Theme' | 'Design' | 'Icons' }).getByRole('radio', { name })`; `data-design="cozy"` on `<html>`. The tour restores Moss, Classic, Lucide.
-- **Language.** Choose `Français`, expect the heading `Réglages` or `Paramètres`, choose English back.
-- **API access.** `getByLabel('App name')`, `Add a token`, the token in `.api-tokens__secret code`; `Revoke the token of <name>`, then `Revoke token` in the `alertdialog`. A new token reads `Never used`; after `curl -H 'Authorization: Bearer <token>' <base>/api/v1/projects` and a reload it reads `Last used …` (`SELECT name, last_used_at FROM api_token` is null before the call, set after). Proof row: `SELECT name, length(hash) FROM api_token` has the row, then none after revoking.
-- **Credits.** Heading `Credits`, text `Moss photos`.
+```
+.claude/skills/verify-mossydew/scripts/verify run .claude/skills/verify-mossydew/steps/settings.mjs
+```
+
+- **Journey drives.** The account e-mail and section labels, Night, Cozy and Phosphor then back to Moss, Classic and Lucide, French then English, the time zone list opening, the import button and install hint being shown, adding and revoking an API token, Credits, and the widget request without a token (401 or 403).
+- Handles: switches and radios by name, `getByRole('combobox')` (first Time zone, second Language), `.api-tokens__secret code`. A token reads `Last used …` after `curl -H 'Authorization: Bearer <token>' <base>/api/v1/projects`.
+- **Not driven.** changing `timezone`; toggling `sound` and `drop-zones-switch`; `mysteries-switch` (in `mysteries`) and `adhd-switch` (in `adhd-mode`); an `import` (file chooser); copying a token, `Last used` and the duplicate name in `api-tokens`; pressing `install` (needs the browser's offer); following `manage-account` (leaves the app); `sign-out` (ends the session).
 
 ## Gotchas
 
-- An API token is shown once; the tour revokes it again.
+- An API token is shown once.
 - To see the copy failure: `page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new DOMException('denied', 'NotAllowedError')); })` before pressing `Copy`.
 - Switching the language changes the UI at once but not the URLs.
-- `Choose a backup file…`, a real import, `Sign out`, `Manage my mossyleaf account` (leaves the app) and `Install MossyDew` are listed but not driven.

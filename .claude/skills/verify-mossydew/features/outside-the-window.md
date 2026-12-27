@@ -20,7 +20,7 @@ Parts of MossyDew that are not the web page in a desktop browser. None of them c
 
 ## Driving it with verify
 
-Not driven, except `widget-feed`: the tour requests `/widget/today` without a token and expects 401 or 403. The rest needs a device, Xcode or the Android SDK, a production site, or a third-party app.
+No journey. Only `widget-feed` is checked, in `steps/settings.mjs`: `/widget/today` without a token answers 401 or 403. The rest needs a device, Xcode or the Android SDK, a production site, or a third-party app.
 
 ## Gotchas
 

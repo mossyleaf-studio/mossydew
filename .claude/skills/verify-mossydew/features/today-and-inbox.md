@@ -33,18 +33,16 @@ Today gathers the tasks planned for the day from every project. The Inbox holds 
 
 Preconditions: `verify reset`.
 
-- **Recipe `complete-task.mjs`.** Adds a task with `New task`, ticks `Complete “<title>”`, checks the rail burst, the row now reading `Reopen “<title>”`, and `task` plus `player` in the database (`t|10|1`, XP 235 to 245).
-- **Lists.** `.shell__main .task-row` filtered by title. Section titles `Planned for earlier days`, `Done today` are text.
-- **Wrap up.** `/`, `Wrap up the day`, then read `planned_on` in `task`; `Undo` in the toast brings the tasks back.
-- **Move all.** Click `Move all to today`: the section disappears.
-- **Inbox.** `/inbox`, add a task, the row shows with no project name.
-- **Sort.** `/inbox`, `Sort one at a time`, press a day, read `planned_on` in `task`. The card is `getByTestId('sort-card')`, the count `sort-progress`.
-- **Brain dump.** ADHD mode off, `/`, `Brain dump`, fill `Your thoughts` with one line each, `Save N thoughts`, `Sort them now`; read `task` in the database. A phone pill is `getByTestId('brain-dump')`.
-- **Drop zones.** Open `/` at 1440 px wide: `.drop-zone` items inside the `Drop zones` aside, `.drop-zone--drop` under the pointer while dragging. Needs real drag and drop (`dragTo`), which the tour does not drive; e2e `drop-zones.spec.js` does.
-- The tour covers the header, the composer, the earlier section, `Wrap up the day` (shown, not pressed), `Move all`, the Inbox, and the brain dump and sorting with ADHD mode off.
+```
+.claude/skills/verify-mossydew/scripts/verify run .claude/skills/verify-mossydew/steps/today-and-inbox.mjs
+```
+
+- **Journey drives.** Today's header, composer, earlier days, `Wrap up the day` (shown) and `Done today`; key `n`; adds and completes a task, checking the rail burst and `task` and `player` in the database; adds a task to the Inbox; sorts with ADHD mode off (`Someday`, stop); a brain dump of two thoughts sorted to `All sorted`; `Move all to today` last.
+- Handles: `.shell__main .task-row` filtered by title, `getByTestId('sort-progress' | 'sort-card' | 'brain-dump')`.
+- **Not driven.** the order of `today-list`; the `Add` button (Enter is used); pressing `Wrap up the day` and its `Undo`; reopening from `today-done`; `today-empty` and `inbox-empty` (the demo lists are not empty); `drop-zones` (real drag and drop, e2e `drop-zones.spec.js`); `adhd-today` (in `adhd-mode`); in `sort-inbox`, `Today`, `Next week`, `Delete`, `Optional` and `Nothing to sort`; in `brain-dump`, `Later`, Cmd + Enter and the phone pill.
 
 ## Gotchas
 
 - Completing a task with open subtasks is refused (422): the row's checkbox is locked until its subtasks are done.
-- `Move all to today` changes the demo data for the rest of a run; the tour does it last.
-- Crossing a level opens a dialog that blocks later clicks (see Garden). Run `verify reset` between recipes.
+- `Move all to today` changes the demo data for the rest of a run: do it last.
+- Crossing a level opens a dialog that blocks later clicks (see Garden). Run `verify reset` between runs.

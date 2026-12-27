@@ -22,14 +22,17 @@ Tasks live in the inbox or in a project. A project has a name and one of eight c
 
 ## Driving it with verify
 
-Preconditions: `verify reset` for a known list (Health, Home, Music, Work).
+Preconditions: `verify reset`.
 
-- **Recipe `projects.mjs`.** Creates a project, adds a task in it, opens `/projects`, reads `project` joined with `task` (`<name>|<title>`).
-- **Tour.** Checks the 5 rows, Alt+ArrowUp on Work, the edit dialog, the delete confirmation (cancelled) and an empty project page.
-- Handles: `.projects__link`, `.projects__name`, `.projects__link--inbox`, dialog `New project`, radios by colour name.
+```
+.claude/skills/verify-mossydew/scripts/verify run .claude/skills/verify-mossydew/steps/projects.mjs
+```
+
+- **Journey drives.** The 5 rows of the list, `Alt` + up on Work, the Health page, its edit dialog (cancelled) and delete confirmation (cancelled), an empty new project, then a project created with a task, read back from `project` joined with `task`.
+- Handles: `.projects__link`, `.projects__name`, `.projects__link--inbox`, dialog `New project`.
+- **Not driven.** drag reordering and `Alt` + down; the list's counts and `No projects yet`; choosing a colour; `Done recently`; `project-missing`; saving `project-edit`; confirming `project-delete`; `project-drop-zones` (real drag and drop); `project-select`.
 
 ## Gotchas
 
 - Runs add projects until `verify reset`.
-- Deleting is only driven as far as the confirmation. Mouse drag reordering is not driven.
 - A new project gets a random colour unless one is chosen.

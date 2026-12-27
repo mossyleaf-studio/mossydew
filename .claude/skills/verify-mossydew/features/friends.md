@@ -19,16 +19,18 @@ Friends see each other's level, XP, streak and herbarium size, and can share goa
 
 ## Driving it with verify
 
-The new goal dialog has a fixed footer (`Cancel`, `Start the goal`) and asks `Leave without saving?` once changed.
+Preconditions: `verify reset`.
 
-Preconditions: `verify reset` (no friends). Needs a second account: `session('fern-tour', { email, name })` in the steps.
+```
+.claude/skills/verify-mossydew/scripts/verify run .claude/skills/verify-mossydew/steps/friends.mjs
+```
 
-- **Tour.** Demo creates a link and reads it from the page, the second session opens it, checks `Friend invitation` and accepts, demo sees Fern in the list, opens `New goal`, fills it (date via `Open the calendar`; Fern is already pressed), starts it, leaves it, removes Fern.
+- **Journey drives.** `demo` creates an invitation link, the second account `fern` opens and accepts it, `demo` sees Fern, starts a goal (date picked in the calendar), leaves it and removes Fern.
 - Handles: `.friends__invite code` for the link; buttons by name.
+- **Not driven.** pressing `Copy the link` and its failure; a used or expired link; progress, `Reached` and `Ended` of a goal; `Choose at least one friend.` and `Invite a friend first`; `goal-reached` (needs tasks completed by every member).
 
 ## Gotchas
 
 - To see the copy failure: `page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new DOMException('denied', 'NotAllowedError')); })` before pressing `Copy the link`.
 - A new second account has an empty herbarium and level 1; its name comes from the claims.
-- The goal date must be after today; the tour picks the 15th of next month.
-- `goal-reached` and the moss reward are listed but not driven: it needs tasks completed by every member.
+- The goal date must be after today; the journey picks the 15th of next month.
