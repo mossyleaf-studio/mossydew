@@ -14,11 +14,11 @@ import { useDueLabel } from '../composables/useDueLabel.js';
 import { useProjects } from '../composables/useProjects.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
 import { useToast } from '../composables/useToast.js';
-import { movePayload } from '../tasks/bulk.js';
-import { addDays, isOverdue, nextMonday } from '../tasks/days.js';
-import { pendingDeletes } from '../tasks/pendingDeletes.js';
-import { QUADRANTS } from '../tasks/quadrants.js';
-import { putBack, sortQueue } from '../tasks/sortQueue.js';
+import { movePayload } from '../tasks/bulk.ts';
+import { addDays, isOverdue, nextMonday } from '../tasks/days.ts';
+import { pendingDeletes } from '../tasks/pendingDeletes.ts';
+import { QUADRANTS } from '../tasks/quadrants.ts';
+import { putBack, sortQueue } from '../tasks/sortQueue.ts';
 import { ignoreWhenUnavailable } from '../composables/unavailableClick.js';
 
 const { t } = useI18n();

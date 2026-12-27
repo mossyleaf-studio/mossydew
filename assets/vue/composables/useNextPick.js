@@ -1,4 +1,4 @@
-import { pickedOn } from '../tasks/nextUp.js';
+import { pickedOn } from '../tasks/nextUp.ts';
 import { withStorage } from '../device/storage.js';
 
 const KEY = 'mossydew.nextUp';

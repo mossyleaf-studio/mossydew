@@ -7,8 +7,8 @@ import BaseButton from '../ui/BaseButton.vue';
 import { useDates } from '../../composables/useDates.js';
 import { useTaskActions } from '../../composables/useTaskActions.js';
 import { minutesLeft, remaining } from '../../focus/timer.js';
-import { doneAround, durationWords } from '../../tasks/estimates.js';
-import { reasonWords } from '../../tasks/nextUp.js';
+import { doneAround, durationWords } from '../../tasks/estimates.ts';
+import { reasonWords } from '../../tasks/nextUp.ts';
 import TaskContext from './TaskContext.vue';
 
 const props = defineProps({

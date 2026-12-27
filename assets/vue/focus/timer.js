@@ -1,4 +1,4 @@
-import { ESTIMATES } from '../tasks/estimates.js';
+import { ESTIMATES } from '../tasks/estimates.ts';
 
 const MINUTE = 60_000;
 

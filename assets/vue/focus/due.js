@@ -1,4 +1,4 @@
-import { daysBetween, pastDay } from '../tasks/days.js';
+import { daysBetween, pastDay } from '../tasks/days.ts';
 
 export function wasDueText(day, today, t, dates) {
     const when = pastDay(day, today);

@@ -5,7 +5,7 @@ import BaseModal from '../ui/BaseModal.vue';
 import { useApi } from '../../composables/useApi.js';
 import { useTaskActions } from '../../composables/useTaskActions.js';
 import { useToast } from '../../composables/useToast.js';
-import { runEach } from '../../tasks/bulk.js';
+import { runEach } from '../../tasks/bulk.ts';
 
 const props = defineProps({
     tasks: { type: Array, required: true },

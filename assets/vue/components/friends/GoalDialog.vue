@@ -10,7 +10,7 @@ import { ApiError, useApi } from '../../composables/useApi.js';
 import { useChanged } from '../../composables/useChanged.js';
 import { useDates } from '../../composables/useDates.js';
 import { useToast } from '../../composables/useToast.js';
-import { addDays } from '../../tasks/days.js';
+import { addDays } from '../../tasks/days.ts';
 
 const props = defineProps({ friends: { type: Array, required: true } });
 const open = defineModel('open', { type: Boolean, required: true });

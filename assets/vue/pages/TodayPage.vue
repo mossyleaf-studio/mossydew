@@ -26,9 +26,9 @@ import { useFocusTimer } from '../composables/useFocusTimer.js';
 import { focusPlaced } from '../composables/useKeptFocus.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
 import { useTodayPick } from '../composables/useTodayPick.js';
-import { calmToday } from '../tasks/calmToday.js';
+import { calmToday } from '../tasks/calmToday.ts';
 import { isOver } from '../focus/timer.js';
-import { entryFor, runningTask, shownEntry, swapTo } from '../tasks/nextUp.js';
+import { entryFor, runningTask, shownEntry, swapTo } from '../tasks/nextUp.ts';
 
 const { t } = useI18n();
 const api = useApi();

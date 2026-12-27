@@ -109,7 +109,8 @@ test('a week that fails for another reason is not called unavailable', async ({ 
     await (await failed).finished();
 
     await expect(thisWeek(page)).toBeVisible();
-    await expect(refusal(page)).toHaveCount(0);
+    await expect(refusal(page)).toContainText('This week could not be loaded');
+    await expect(refusal(page)).not.toContainText('Week not available');
 });
 
 test('the refusal is in French and wraps on a narrow screen', async ({ page }) => {

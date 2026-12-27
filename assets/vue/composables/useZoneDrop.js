@@ -1,8 +1,8 @@
 import { useApi } from './useApi.js';
 import { useBulkApply } from './useBulkApply.js';
 import { useTaskActions } from './useTaskActions.js';
-import { movePayload } from '../tasks/bulk.js';
-import { accepts, unchanged } from '../tasks/dropZones.js';
+import { movePayload } from '../tasks/bulk.ts';
+import { accepts, unchanged } from '../tasks/dropZones.ts';
 
 export function useZoneDrop() {
     const api = useApi();

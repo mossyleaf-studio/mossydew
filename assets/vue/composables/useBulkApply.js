@@ -1,6 +1,6 @@
 import { useI18n } from 'vue-i18n';
-import { movePayload, runEach } from '../tasks/bulk.js';
-import { accepts, unchanged } from '../tasks/dropZones.js';
+import { movePayload, runEach } from '../tasks/bulk.ts';
+import { accepts, unchanged } from '../tasks/dropZones.ts';
 import { useApi } from './useApi.js';
 import { useSelection } from './useSelection.js';
 import { useSubtaskQuestion } from './useSubtaskQuestion.js';

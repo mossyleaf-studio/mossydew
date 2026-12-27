@@ -22,9 +22,9 @@ import { useToast } from '../composables/useToast.js';
 import { afterDone } from '../focus/afterDone.js';
 import { dueText } from '../focus/due.js';
 import { isOver } from '../focus/timer.js';
-import { durationWords } from '../tasks/estimates.js';
-import { reasonWords } from '../tasks/nextUp.js';
-import { canMakeSmaller, nextStep } from '../tasks/subtasks.js';
+import { durationWords } from '../tasks/estimates.ts';
+import { reasonWords } from '../tasks/nextUp.ts';
+import { canMakeSmaller, nextStep } from '../tasks/subtasks.ts';
 import { progressChoice } from '../i18n/progressChoice.js';
 
 const props = defineProps({

@@ -13,8 +13,8 @@ import { useDates } from '../../composables/useDates.js';
 import { settling, useTaskActions } from '../../composables/useTaskActions.js';
 import { timezone } from '../../composables/useTimezone.js';
 import { useToast } from '../../composables/useToast.js';
-import { runEach } from '../../tasks/bulk.js';
-import { isEvening, wrapUp } from '../../tasks/wrapUp.js';
+import { runEach } from '../../tasks/bulk.ts';
+import { isEvening, wrapUp } from '../../tasks/wrapUp.ts';
 
 const props = defineProps({
     tasks: { type: Array, required: true },

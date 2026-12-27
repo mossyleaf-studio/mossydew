@@ -6,7 +6,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import { useDates } from '../../composables/useDates.js';
 import { useProjects } from '../../composables/useProjects.js';
 import { dueText } from '../../focus/due.js';
-import { pickReason } from '../../tasks/todayPick.js';
+import { pickReason } from '../../tasks/todayPick.ts';
 
 const props = defineProps({
     task: { type: Object, required: true },

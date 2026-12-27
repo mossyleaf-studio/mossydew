@@ -6,10 +6,10 @@
 | Project | `Domain\Planning\Project` | [tasks.md](tasks.md) |
 | Subtask | `Domain\Planning\Task` (`parent`) | [tasks.md](tasks.md) |
 | Today, Upcoming, Inbox | `Application\Planning\List*TasksHandler` | [tasks.md](tasks.md) |
-| Sort one at a time | `assets/vue/pages/InboxSortPage.vue`, `assets/vue/tasks/sortQueue.js` | [tasks.md](tasks.md) |
+| Sort one at a time | `assets/vue/pages/InboxSortPage.vue`, `assets/vue/tasks/sortQueue.ts` | [tasks.md](tasks.md) |
 | Brain dump | `assets/vue/components/tasks/BrainDumpButton.vue`, `Domain\Planning\BrainDump` | [tasks.md](tasks.md) |
 | Wrap up the day | `assets/vue/components/tasks/WrapUpDay.vue`, `Application\Planning\WrapUpDay\*` | [tasks.md](tasks.md) |
-| All tasks | `assets/vue/pages/AllTasksPage.vue`, `assets/vue/tasks/overview.js` | [tasks.md](tasks.md) |
+| All tasks | `assets/vue/pages/AllTasksPage.vue`, `assets/vue/tasks/overview.ts` | [tasks.md](tasks.md) |
 | Matrix: Water / Plant / Trim / Compost | `Domain\Planning\Quadrant` (`DoFirst`, `Schedule`, `Delegate`, `Eliminate`) | [tasks.md](tasks.md) |
 | XP, level, streak | `Domain\Gamification\{Player, LevelCurve, RewardPolicy, Streak}` | [gamification.md](gamification.md) |
 | Herbarium, species, specimen | `Domain\Gamification\Herbarium\{SpeciesCatalog, SpeciesDraw, Specimen}` | [gamification.md](gamification.md) |

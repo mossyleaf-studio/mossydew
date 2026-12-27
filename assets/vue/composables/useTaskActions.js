@@ -1,7 +1,7 @@
 import { reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { runEach, undoOrder } from '../tasks/bulk.js';
-import { tomorrowBlock, undoPlan } from '../tasks/tomorrow.js';
+import { runEach, undoOrder } from '../tasks/bulk.ts';
+import { tomorrowBlock, undoPlan } from '../tasks/tomorrow.ts';
 import { adhdMode } from './useAdhdMode.js';
 import { useApi } from './useApi.js';
 import { useCelebration } from './useCelebration.js';

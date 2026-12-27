@@ -11,12 +11,15 @@ const lint = async (code, filePath) => {
 };
 
 const page = 'assets/vue/pages/TodayPage.vue';
-const module = 'assets/vue/tasks/days.js';
-const testFile = 'assets/vue/tasks/days.test.js';
+const module = 'assets/vue/focus/due.js';
+const testFile = 'assets/vue/focus/due.test.js';
+const typedModule = 'assets/vue/tasks/days.ts';
+const typedTestFile = 'assets/vue/tasks/days.test.ts';
 
 const messagesFor = async (code, filePath, expected) => (await lint(code, filePath)).filter((message) => message.message.includes(expected));
 
 const vue = (template) => `<template>\n    <ul>${template}</ul>\n</template>\n`;
+const typed = (script) => `<script setup lang="ts">\n${script}</script>\n\n<template>\n    <p />\n</template>\n`;
 const indexed = (row) => vue(`<li v-for="(item, index) in 3" :key="index">${row}</li>`);
 
 describe('project rules', { timeout: 60000 }, () => {
@@ -32,6 +35,16 @@ describe('project rules', { timeout: 60000 }, () => {
         ['an awaited read', 'export async function go(api, view) { view.value = await api.get("/a"); }\n', 'api.load'],
     ])('refuses %s', async (_name, code, expected) => {
         expect(await messagesFor(code, module, expected)).toHaveLength(1);
+        expect(await messagesFor(code, typedModule, expected)).toHaveLength(1);
+        expect(await messagesFor(typed(code), page, expected)).toHaveLength(1);
+    });
+
+    it.each([
+        [typedModule, 'export const twice = (value: number): number => value * 2;\n', 'const unused: number = 1;\n'],
+        [page, typed('defineProps<{ value: number }>();\n'), typed('const unused: number = 1;\n')],
+    ])('parses TypeScript in %s and refuses an unused variable', async (file, correct, unused) => {
+        expect(await lint(correct, file)).toEqual([]);
+        expect((await lint(unused, file)).map((message) => message.ruleId)).toEqual(['@typescript-eslint/no-unused-vars']);
     });
 
     it.each([
@@ -55,6 +68,10 @@ describe('project rules', { timeout: 60000 }, () => {
         expect(await lint(code, page)).toEqual([]);
     });
 
+    it('refuses an undefined name in a component that is not typed yet', async () => {
+        expect((await lint('<script setup>\nmissing();\n</script>\n\n<template>\n    <p />\n</template>\n', page)).map((message) => message.ruleId)).toEqual(['no-undef']);
+    });
+
     it('refuses v-html and accepts text', async () => {
         const rules = async (code) => (await lint(code, page)).map((message) => message.ruleId);
 
@@ -69,6 +86,9 @@ describe('project rules', { timeout: 60000 }, () => {
         [testFile, "fetch('/a');\n", 'useApi'],
         [testFile, "window.localStorage.getItem('a');\n", 'device/storage.js'],
         [testFile, 'export const now = new Date();\n', 'useDates'],
+        [typedTestFile, "fetch('/a');\n", 'useApi'],
+        [typedTestFile, "window.localStorage.getItem('a');\n", 'device/storage.js'],
+        [typedTestFile, 'export const now = new Date();\n', 'useDates'],
     ])('exempts %s from its rule', async (file, code, expected) => {
         expect(await messagesFor(code, file, expected)).toEqual([]);
     });
