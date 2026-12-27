@@ -4,9 +4,9 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ChevronRight } from '../../icons.js';
 import BaseButton from '../ui/BaseButton.vue';
-import { adhdMode } from '../../composables/useAdhdMode.js';
-import { useTaskActions } from '../../composables/useTaskActions.js';
-import { withStorage } from '../../device/storage.js';
+import { adhdMode } from '../../composables/useAdhdMode.ts';
+import { useTaskActions } from '../../composables/useTaskActions.ts';
+import { withStorage } from '../../device/storage.ts';
 import { dayBudget, durationWords } from '../../tasks/estimates.ts';
 
 const KEY = 'mossydew.dayBudget';

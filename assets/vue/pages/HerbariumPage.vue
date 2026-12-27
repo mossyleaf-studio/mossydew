@@ -5,7 +5,7 @@ import RarityMark from '../components/herbarium/RarityMark.vue';
 import SpeciesCard from '../components/herbarium/SpeciesCard.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
-import { useApi } from '../composables/useApi.js';
+import { useApi } from '../composables/useApi.ts';
 
 const RARITIES = ['common', 'uncommon', 'rare', 'very_rare'];
 

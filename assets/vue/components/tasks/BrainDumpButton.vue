@@ -13,8 +13,8 @@ import { Brain } from '../../icons.js';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FieldError from '../ui/FieldError.vue';
-import { useApi } from '../../composables/useApi.js';
-import { useSelection } from '../../composables/useSelection.js';
+import { useApi } from '../../composables/useApi.ts';
+import { useSelection } from '../../composables/useSelection.ts';
 
 defineProps({ header: { type: Boolean, default: false } });
 

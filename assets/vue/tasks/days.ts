@@ -9,7 +9,7 @@ export function isoDay(date: Date) {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-export function dayIn(instant: Date | number, timeZone: string) {
+export function dayIn(instant: Date | number, timeZone: string | undefined) {
     const parts = new Intl.DateTimeFormat('en', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(instant);
     const { year, month, day } = Object.fromEntries(parts.map((part) => [part.type, part.value]));
     return `${year}-${month}-${day}`;

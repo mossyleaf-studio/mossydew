@@ -8,7 +8,7 @@ import {
     PhSunHorizon, PhTarget,
     PhTelevision, PhTextAlignLeft, PhToilet, PhTrash, PhTray, PhTrophy, PhUserMinus, PhUsers, PhWarehouse, PhWarning, PhWashingMachine, PhX,
 } from '@phosphor-icons/vue';
-import { useSession } from './composables/useSession.js';
+import { useSession } from './composables/useSession.ts';
 
 export const ICON_SETS = ['lucide', 'phosphor'];
 

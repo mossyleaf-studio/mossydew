@@ -12,9 +12,9 @@ import ProjectEditor from '../components/projects/ProjectEditor.vue';
 import SelectToggle from '../components/tasks/SelectToggle.vue';
 import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
-import { useApi } from '../composables/useApi.js';
-import { useProjects } from '../composables/useProjects.js';
-import { useToast } from '../composables/useToast.js';
+import { useApi } from '../composables/useApi.ts';
+import { useProjects } from '../composables/useProjects.ts';
+import { useToast } from '../composables/useToast.ts';
 
 const props = defineProps({
     id: { type: String, required: true },

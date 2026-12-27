@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import RarityMark from './RarityMark.vue';
-import { useDates } from '../../composables/useDates.js';
+import { useDates } from '../../composables/useDates.ts';
 import { speciesOf } from '../../herbarium/catalog.js';
 
 const props = defineProps({

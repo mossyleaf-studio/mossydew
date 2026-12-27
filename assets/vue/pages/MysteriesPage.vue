@@ -11,10 +11,10 @@ import PeoplePalette from '../components/mysteries/PeoplePalette.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
-import { useApi } from '../composables/useApi.js';
-import { useCaseNotes } from '../composables/useCaseNotes.js';
-import { mysteriesEnabled } from '../composables/useMysteries.js';
-import { useToast } from '../composables/useToast.js';
+import { useApi } from '../composables/useApi.ts';
+import { useCaseNotes } from '../composables/useCaseNotes.ts';
+import { mysteriesEnabled } from '../composables/useMysteries.ts';
+import { useToast } from '../composables/useToast.ts';
 import { everyonePlaced } from '../mysteries/notes.js';
 
 const { t } = useI18n();

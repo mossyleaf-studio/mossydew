@@ -2,7 +2,7 @@ import { TooltipProvider } from 'reka-ui';
 import { createApp, h, nextTick, reactive } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { afterEach, vi } from 'vitest';
-import { useToast } from '../../composables/useToast.js';
+import { useToast } from '../../composables/useToast.ts';
 import { i18n } from '../../i18n/index.js';
 
 const apps = [];

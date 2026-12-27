@@ -5,7 +5,7 @@ import { DialogDescription, DialogTitle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import SpeciesCard from './SpeciesCard.vue';
-import { useSound } from '../../composables/useSound.js';
+import { useSound } from '../../composables/useSound.ts';
 
 const RARITIES = ['common', 'uncommon', 'rare', 'very_rare'];
 const SPORES = { common: 22, uncommon: 28, rare: 38, very_rare: 50 };

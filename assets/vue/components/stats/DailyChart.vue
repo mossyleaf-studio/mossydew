@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useDates } from '../../composables/useDates.js';
+import { useDates } from '../../composables/useDates.ts';
 import { axis, busiest, percent } from '../../stats/scale.js';
 
 const props = defineProps({

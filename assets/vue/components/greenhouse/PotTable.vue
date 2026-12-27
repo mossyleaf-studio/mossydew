@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import IconButton from '../ui/IconButton.vue';
 import RarityMark from '../herbarium/RarityMark.vue';
-import { useDates } from '../../composables/useDates.js';
+import { useDates } from '../../composables/useDates.ts';
 import { speciesOf } from '../../herbarium/catalog.js';
 
 const props = defineProps({

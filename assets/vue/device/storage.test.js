@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { withStorage } from './storage.js';
+import { withStorage } from './storage.ts';
 
 describe('withStorage', () => {
     afterEach(() => vi.unstubAllGlobals());

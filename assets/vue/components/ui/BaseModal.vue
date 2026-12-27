@@ -20,8 +20,8 @@ import {
 import { nextTick, onScopeDispose, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from './BaseButton.vue';
-import { ignoreToasts } from '../../composables/ignoreToasts.js';
-import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
+import { ignoreToasts } from '../../composables/ignoreToasts.ts';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
 const CONTROLS = ':is(input, textarea, button, [role="combobox"]):not(:disabled, [aria-disabled="true"])';
 

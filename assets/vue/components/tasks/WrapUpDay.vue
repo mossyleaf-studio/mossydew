@@ -8,11 +8,11 @@ const running = ref(false);
 import { computed, nextTick, ref as localRef, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
-import { useApi } from '../../composables/useApi.js';
-import { useDates } from '../../composables/useDates.js';
-import { settling, useTaskActions } from '../../composables/useTaskActions.js';
-import { timezone } from '../../composables/useTimezone.js';
-import { useToast } from '../../composables/useToast.js';
+import { useApi } from '../../composables/useApi.ts';
+import { useDates } from '../../composables/useDates.ts';
+import { settling, useTaskActions } from '../../composables/useTaskActions.ts';
+import { timezone } from '../../composables/useTimezone.ts';
+import { useToast } from '../../composables/useToast.ts';
 import { runEach } from '../../tasks/bulk.ts';
 import { isEvening, wrapUp } from '../../tasks/wrapUp.ts';
 

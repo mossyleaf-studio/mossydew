@@ -6,9 +6,9 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
 import TaskList from '../components/tasks/TaskList.vue';
-import { useApi } from '../composables/useApi.js';
-import { useDates } from '../composables/useDates.js';
-import { useToast } from '../composables/useToast.js';
+import { useApi } from '../composables/useApi.ts';
+import { useDates } from '../composables/useDates.ts';
+import { useToast } from '../composables/useToast.ts';
 
 const { t } = useI18n();
 const api = useApi();

@@ -16,7 +16,7 @@ const staleAnswerGuard = {
 
 const currentTimeGuard = {
     selector: "NewExpression[callee.name='Date'][arguments.length=0]",
-    message: 'Take the current day or time from useDates() (composables/useDates.js), never new Date().',
+    message: 'Take the current day or time from useDates() (composables/useDates.ts), never new Date().',
 };
 
 const banned = (names, message) => ({
@@ -24,19 +24,19 @@ const banned = (names, message) => ({
     properties: names.flatMap((property) => ['window', 'globalThis'].map((object) => ({ object, property, message }))),
 });
 
-const network = banned(['fetch', 'XMLHttpRequest'], 'Call the server through useApi (composables/useApi.js).');
-const storage = banned(['localStorage', 'sessionStorage'], 'Go through withStorage (device/storage.js), which survives a browser that refuses storage.');
+const network = banned(['fetch', 'XMLHttpRequest'], 'Call the server through useApi (composables/useApi.ts).');
+const storage = banned(['localStorage', 'sessionStorage'], 'Go through withStorage (device/storage.ts), which survives a browser that refuses storage.');
 
 const rawNetwork = {
-    'assets/vue/composables/useApi.js': 'the one place that sends requests',
+    'assets/vue/composables/useApi.ts': 'the one place that sends requests',
 };
 
 const rawStorage = {
-    'assets/vue/device/storage.js': 'the storage module itself',
+    'assets/vue/device/storage.ts': 'the storage module itself',
 };
 
 const currentTime = {
-    'assets/vue/composables/useDates.js': 'the clock every other file reads',
+    'assets/vue/composables/useDates.ts': 'the clock every other file reads',
 };
 
 const testFiles = {
