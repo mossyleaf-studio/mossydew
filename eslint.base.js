@@ -11,13 +11,14 @@ const typescript = (tseslint) => [
     },
     {
         files: ['**/*.vue'],
-        languageOptions: { parserOptions: { parser: { js: tseslint.parser, ts: tseslint.parser, '<template>': 'espree' } } },
+        languageOptions: { parserOptions: { parser: { js: tseslint.parser, ts: tseslint.parser } } },
     },
     {
         files: ['**/*.{ts,mts,cts,vue}'],
         plugins: { '@typescript-eslint': tseslint.plugin },
         rules: {
             'no-undef': 'off',
+            'getter-return': 'off',
             'no-redeclare': 'off',
             'no-unused-vars': 'off',
             '@typescript-eslint/no-unused-vars': unused,
