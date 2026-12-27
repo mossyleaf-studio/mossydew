@@ -137,6 +137,11 @@ function fresh(url) {
     return fetching.get(url);
 }
 
+async function reload(url) {
+    await fetching.get(url)?.catch(() => {});
+    return fresh(url);
+}
+
 async function load(url, target) {
     follow(url, target);
     const preload = takePreloaded(url);
@@ -167,6 +172,7 @@ async function refreshAll() {
 export function useApi() {
     return {
         load,
+        reload,
         refreshAll,
         hold,
         settle,

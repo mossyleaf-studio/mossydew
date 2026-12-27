@@ -4,6 +4,7 @@
     "new": "Nouveau projet",
     "none": "Aucun projet",
     "missing": "Projet introuvable",
+    "unavailable": "Projet indisponible",
     "edit": "Modifier le projet",
     "delete": "Supprimer le projet",
     "deleted": "« {name} » supprimé. Ses tâches sont dans la boîte de réception.",
