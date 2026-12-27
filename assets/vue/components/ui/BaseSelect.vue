@@ -35,7 +35,7 @@ const selected = computed({
             <ChevronDown class="select__chevron" size="1rem" aria-hidden="true" />
         </SelectTrigger>
         <SelectPortal>
-            <SelectContent class="popover select__content" position="popper" :side-offset="4">
+            <SelectContent class="popover select__content" position="popper" :side-offset="4" :collision-padding="8">
                 <SelectViewport>
                     <SelectItem v-for="item in items" :key="item.itemValue" :value="item.itemValue" class="popover__item">
                         <span v-if="item.color" class="select__swatch" :style="{ background: `var(--project-${item.color})` }" aria-hidden="true" />

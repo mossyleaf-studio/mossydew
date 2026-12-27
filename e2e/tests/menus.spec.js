@@ -230,3 +230,83 @@ for (const viewport of [ROOMY, { width: 390, height: 844 }]) {
         await expectUnscrolled(page, 'top');
     });
 }
+
+const LONG = 'Renovation of the grandparents farmhouse in Ardèche, phase ';
+const NAMES = [`${LONG}1`, `${LONG}2`, 'W'.repeat(60)];
+
+async function seedNamed(page, names) {
+    for (const name of names) {
+        expect((await page.request.post('/api/projects', { data: { name, color: 'berry' } })).ok()).toBeTruthy();
+    }
+}
+
+async function expectNothingCutOff(list) {
+    await expect(list).toBeInViewport({ ratio: 1 });
+    expect(await list.evaluate((element) => [element, ...element.querySelectorAll('*')]
+        .filter((node) => node.clientWidth && getComputedStyle(node).position !== 'absolute' && node.scrollWidth > node.clientWidth)
+        .map((node) => node.className))).toEqual([]);
+}
+
+async function selectForMove(page, names) {
+    await freshAccount(page);
+    await seedNamed(page, names);
+    const title = unique('Moved');
+    await seedTask(page, title);
+    await page.goto('/inbox');
+    await row(page, title).focus();
+    await page.keyboard.press('x');
+    return { title, move: bulkBar(page).getByRole('button', { name: 'Move' }) };
+}
+
+for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+    test(`long project names wrap inside the Move menu, ${viewport.width}x${viewport.height}`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        const { move } = await selectForMove(page, NAMES);
+
+        await move.click();
+        await expectNothingCutOff(menuOf(page));
+        for (const name of NAMES) {
+            const item = menuOf(page).getByRole('menuitem', { name, exact: true });
+            await expect(item).toHaveText(name);
+            expect((await item.boundingBox()).height).toBeGreaterThan(45);
+        }
+    });
+}
+
+for (const viewport of [{ width: 320, height: 568 }, SHORT]) {
+    test.describe(`with many long project names at ${viewport.width}x${viewport.height}`, () => {
+        test.use({ viewport, hasTouch: true });
+
+        test('every project of the Move menu is chosen by touch and by keyboard', async ({ page }) => {
+            const { title, move } = await selectForMove(page, Array.from({ length: 12 }, (_, index) => `${LONG.slice(2)}${index + 10}`));
+
+            await move.tap();
+            await expectNothingCutOff(menuOf(page));
+            await expectEveryItemReachable(page);
+            await closeMenu(page);
+            await openByKeyboard(page, move);
+            await expectWalkableByKeyboard(page);
+            await page.keyboard.press('End');
+            await page.keyboard.press('Enter');
+            await expect(row(page, title)).toBeHidden();
+        });
+    });
+}
+
+test('the Project list of the task editor fits a small phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await freshAccount(page);
+    await seedNamed(page, NAMES);
+    const title = unique('Filed');
+    await seedTask(page, title);
+    await page.goto('/inbox');
+    await opener(page, title).click();
+    await page.getByRole('menuitem', { name: 'Edit' }).click();
+    const project = page.getByRole('group', { name: 'Project' }).getByRole('combobox');
+
+    await project.click();
+    const list = page.getByRole('listbox');
+    await expectNothingCutOff(list);
+    await list.getByRole('option', { name: NAMES[1], exact: true }).click();
+    await expect(project).toHaveText(NAMES[1]);
+});

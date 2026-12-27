@@ -146,9 +146,9 @@ describe('useApi pending deletes', () => {
             headers: new Headers(),
             json: async () => [{ id: 'a', parentId: null }, { id: 's', parentId: 'a' }, { id: 'b', parentId: null }],
         })));
-        vi.stubGlobal('document', { getElementById: () => null });
         ({ useApi } = await import('./useApi.js'));
         ({ pendingDeletes } = await import('../tasks/pendingDeletes.js'));
+        vi.stubGlobal('document', { getElementById: () => null });
     });
 
     it('a followed list loses a pending task and gets it back without a new request', async () => {

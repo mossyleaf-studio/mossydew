@@ -5,6 +5,7 @@ import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRo
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import LevelUpReveal from './LevelUpReveal.vue';
+import { ignoreToasts } from '../../composables/ignoreToasts.js';
 import { useCelebration } from '../../composables/useCelebration.js';
 import { usePlayer } from '../../composables/usePlayer.js';
 
@@ -32,7 +33,7 @@ const achievementsOpen = computed({
     <DialogRoot v-model:open="levelUpOpen">
         <DialogPortal>
             <DialogOverlay class="modal">
-                <DialogContent class="modal__panel celebration celebration--level-up">
+                <DialogContent class="modal__panel celebration celebration--level-up" @interact-outside="ignoreToasts">
                     <LevelUpReveal v-if="state.levelUp" :level="state.levelUp" :species="state.newSpecies" @continue="levelUpOpen = false" />
                 </DialogContent>
             </DialogOverlay>
@@ -42,7 +43,7 @@ const achievementsOpen = computed({
     <DialogRoot v-model:open="achievementsOpen">
         <DialogPortal>
             <DialogOverlay class="modal">
-                <DialogContent class="modal__panel celebration">
+                <DialogContent class="modal__panel celebration" @interact-outside="ignoreToasts">
                     <DialogTitle class="celebration__title">{{ t('celebration.achievement', state.achievements.length) }}</DialogTitle>
                     <DialogDescription as="div">
                         <ul class="celebration__list">

@@ -68,6 +68,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .popover {
     z-index: var(--z-menu);
+    max-width: calc(100vw - 1rem);
+    overflow-wrap: anywhere;
     padding: var(--space-1);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius);

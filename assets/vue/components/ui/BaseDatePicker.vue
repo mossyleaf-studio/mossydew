@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { parseDate } from '@internationalized/date';
 import { CalendarDays, ChevronLeft, ChevronRight, X } from '../../icons.js';
 import {
@@ -13,6 +13,7 @@ import { useDates } from '../../composables/useDates.js';
 const { t } = useI18n();
 const { today } = useDates();
 const model = defineModel({ type: [String, null], default: null });
+const open = ref(false);
 
 const date = computed({
     get: () => (model.value ? parseDate(model.value) : undefined),
@@ -21,7 +22,7 @@ const date = computed({
 </script>
 
 <template>
-    <DatePickerRoot v-model="date" :default-placeholder="date ?? parseDate(today)" granularity="day" :week-starts-on="1" fixed-weeks>
+    <DatePickerRoot v-model="date" v-model:open="open" prevent-deselect :default-placeholder="date ?? parseDate(today)" granularity="day" :week-starts-on="1" fixed-weeks>
         <DatePickerField v-slot="{ segments }" class="control date-field">
             <template v-for="item in segments" :key="item.part">
                 <DatePickerInput v-if="item.part === 'literal'" :part="item.part" class="date-field__literal">{{ item.value }}</DatePickerInput>
@@ -44,7 +45,7 @@ const date = computed({
                     <DatePickerGridBody>
                         <DatePickerGridRow v-for="(week, index) in month.rows" :key="index">
                             <DatePickerCell v-for="day in week" :key="day.toString()" :date="day" class="calendar__cell">
-                                <DatePickerCellTrigger :day="day" :month="month.value" class="calendar__day" :data-today="day.toString() === today ? '' : undefined" />
+                                <DatePickerCellTrigger :day="day" :month="month.value" class="calendar__day" :data-today="day.toString() === today ? '' : undefined" @click="open = false" @keydown.enter.exact="open = false" @keydown.space.exact="open = false" />
                             </DatePickerCell>
                         </DatePickerGridRow>
                     </DatePickerGridBody>
