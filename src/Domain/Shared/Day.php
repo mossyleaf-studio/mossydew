@@ -15,7 +15,7 @@ final class Day
 
     public static function of(string $day): \DateTimeImmutable
     {
-        $parsed = \DateTimeImmutable::createFromFormat('!'.self::FORMAT, $day, new \DateTimeZone('UTC'));
+        $parsed = str_contains($day, "\0") ? false : \DateTimeImmutable::createFromFormat('!'.self::FORMAT, $day, new \DateTimeZone('UTC'));
         if (false === $parsed || $parsed->format(self::FORMAT) !== $day) {
             throw new InvalidDay($day);
         }

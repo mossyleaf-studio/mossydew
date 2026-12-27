@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { Pencil, Trash2 } from '../icons.js';
 import { useI18n } from 'vue-i18n';
+import BaseButton from '../components/ui/BaseButton.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import IconButton from '../components/ui/IconButton.vue';
@@ -27,20 +28,33 @@ const toast = useToast();
 const projects = useProjects();
 const tasks = ref(null);
 const editing = ref(false);
+const missing = ref(false);
+const project = computed(() => projects.byId.value.get(props.id));
+const tasksUrl = (id) => `/api/projects/${encodeURIComponent(id)}/tasks`;
+
+function refused(id, error) {
+    if (error.status !== 404) toast.error(error.message);
+    else if (id === props.id) missing.value = true;
+}
 
 watch(() => props.id, (id) => {
     tasks.value = null;
-    api.load(`/api/projects/${id}/tasks`, tasks).catch((error) => toast.error(error.message));
+    missing.value = false;
+    api.load(tasksUrl(id), tasks).catch((error) => refused(id, error));
 }, { immediate: true });
 
-const project = computed(() => projects.byId.value.get(props.id));
+watch(() => (tasks.value && !project.value ? props.id : null), (id) => {
+    if (id) api.get(tasksUrl(id)).catch((error) => refused(id, error));
+}, { immediate: true });
+
 const open = computed(() => (tasks.value ?? []).filter((task) => !task.done));
 const done = computed(() => (tasks.value ?? []).filter((task) => task.done));
 
 async function remove() {
+    const { name } = project.value;
     try {
         await projects.remove(props.id);
-        toast.success(t('projects.deleted', { name: project.value?.name }));
+        toast.success(t('projects.deleted', { name }));
         router.push('/');
     } catch (error) {
         toast.error(error.message);
@@ -49,7 +63,12 @@ async function remove() {
 </script>
 
 <template>
-    <div v-if="project" class="page">
+    <div v-if="missing" class="page">
+        <EmptyState :title="t('projects.missing')">
+            <BaseButton @click="router.push('/projects')">{{ t('nav.allProjects') }}</BaseButton>
+        </EmptyState>
+    </div>
+    <div v-else-if="project" class="page">
         <PageHeader :title="project.name" :subtitle="t('projects.left', open.length)" :tone="`var(--project-${project.color})`">
             <SelectToggle :available="open.length > 0" />
             <IconButton :icon="Pencil" :label="t('projects.edit')" @click="editing = true" />
