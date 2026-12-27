@@ -3,6 +3,8 @@ import os
 import re
 import subprocess
 
+from rules import files_under, read_text
+
 ROUTE = re.compile(r"#\[Route\((.*?)\)\]\s*\n", re.S)
 METHODS = re.compile(r"methods:\s*(\[[^\]]*\]|['\"]\w+['\"])")
 USED = re.compile(r"^use App\\(Application\\[\w\\]+)", re.M)
@@ -155,5 +157,28 @@ def rule_untyped_front(root, files, config):
             yield "rules.json", 1, "%s is new in untypedFront: the list only shrinks, write the file in TypeScript" % path
 
 
+def rule_claude_guide(root, files, config):
+    text = read_text(root, "CLAUDE.md")
+    limit = config.get("claudeMdMaxBytes")
+    size = len(text.encode("utf-8"))
+    if limit is not None and size > limit:
+        yield "CLAUDE.md", 1, "%d bytes, %d allowed: move the rules a ticket rarely needs into docs/guides/" % (size, limit)
+    for path in files_under(root, "docs/guides", (".md",)):
+        if "](%s" % path not in text:
+            yield path, 1, "link it from CLAUDE.md with when to read it"
+
+
+def rule_business_numbers(root, files, config):
+    seen = {}
+    for path in files_under(root, "docs/business", (".md",)):
+        text = read_text(root, path)
+        for match in BUSINESS_RULE.finditer(text):
+            line = text.count("\n", 0, match.start()) + 1
+            first = seen.setdefault(match.group(1), "%s:%d" % (path, line))
+            if first != "%s:%d" % (path, line):
+                yield path, line, "%s is already the rule of %s: give this one a free number" % (match.group(1), first)
+
+
+BUSINESS_RULE = re.compile(r"^- \*\*([A-Z]+\d+[a-z]?)\*\*", re.M)
 PER_FILE = {"unique-order": rule_unique_order}
-PER_REPO = {"get-route-writes": rule_get_route_writes, "untyped-front": rule_untyped_front}
+PER_REPO = {"get-route-writes": rule_get_route_writes, "untyped-front": rule_untyped_front, "claude-guide": rule_claude_guide, "business-numbers": rule_business_numbers}

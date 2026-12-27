@@ -1,6 +1,6 @@
 # Android and iPad apps
 
-Both apps show https://mossydew.mossyleaf.studio in a WebView and add a home-screen **Today** widget that talks to `/widget/*` with a device token. Rules: [business/apps.md](business/apps.md). The widget needs the `/widget/*` endpoints in production: deploy the server first.
+Both apps show https://mossydew.mossyleaf.studio in a WebView and add a home-screen **Today** widget that talks to `/widget/*` with a device token. Rules: [business/apps.md](business/apps.md). Both are built on the Mac, not in Docker. A change to `GET /widget/today` updates both clients. The widget needs the `/widget/*` endpoints in production: deploy the server first.
 
 ## Android (`android/`)
 
@@ -13,14 +13,15 @@ make apk-install     # install or update it on the phone adb sees
 make android-test    # JVM unit tests + lint
 ```
 
-- **Signing key**: the first `make apk` creates `android/keystore.jks` and `android/keystore.properties` (git-ignored); it stops when only one of them is there. Back both up (a password manager): Android installs an update only when it is signed with the same key. Lost key = uninstall, install the new APK, sign in again.
+- Strings are in `android/app/src/main/res/values{,-fr}/strings.xml`.
+- **Signing key**: the first `make apk` creates `android/keystore.jks` and `android/keystore.properties` (git-ignored, `android/keystore.*` is never committed); it stops when only one of them is there. Back both up (a password manager): Android installs an update only when it is signed with the same key. Lost key = uninstall, install the new APK, sign in again.
 - **Installing**: on the phone, turn on Developer options › USB debugging, plug it in and run `make apk-install`. Over Wi-Fi: Developer options › Wireless debugging, then `~/Library/Android/sdk/platform-tools/adb pair <ip:port>` and `adb connect <ip:port>` with the codes it shows. Without adb, copy the APK to the phone and open it, allowing the file manager to install unknown apps. Updates install over the app and keep the session.
 - **Widget**: long-press the home screen › Widgets › MossyDew › Today. It stays signed out until the app has been opened and signed in once.
 - `versionCode` is the commit count, so commit before building an update.
 
 ## iPad (`ios/`)
 
-SwiftUI + WKWebView, interactive WidgetKit widget (iPadOS 17+; also runs on iPhone). `ios/project.yml` is the XcodeGen spec; the Xcode project, Info.plists and entitlements are generated and git-ignored.
+SwiftUI + WKWebView, interactive WidgetKit widget (iPadOS 17+; also runs on iPhone). Swift 6, strings in `ios/Shared/Localizable.xcstrings` (en + fr). `ios/project.yml` is the XcodeGen spec, the source; the Xcode project, Info.plists and entitlements are generated and git-ignored.
 
 1. Install Xcode from the App Store, open it once, then `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` and `brew install xcodegen`.
 2. Xcode › Settings › Accounts › + › your Apple ID: creates your **Personal Team** (free).
