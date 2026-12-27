@@ -77,7 +77,7 @@ model() {
         cp "$here/model/Rewards.tla" "$dir"
         sed "/^INVARIANTS/,\$d" "$here/model/today.cfg" >"$dir/Rewards.cfg"
         echo "INVARIANT $promise" >>"$dir/Rewards.cfg"
-        ( cd "$dir" && java -XX:+UseSerialGC -cp "$jar" tlc2.TLC -nowarning -workers 1 Rewards.tla >log 2>&1 ) || true
+        ( cd "$dir" && java -XX:+UseSerialGC -Djava.io.tmpdir="$dir" -cp "$jar" tlc2.TLC -nowarning -workers 1 Rewards.tla >log 2>&1 ) || true
         if grep -q 'No error has been found' "$dir/log"; then said=holds
         elif grep -q "Invariant $promise is violated" "$dir/log"; then said=broken
         else said="not checked: $(grep -m1 Error "$dir/log" || tail -1 "$dir/log")"; fi
