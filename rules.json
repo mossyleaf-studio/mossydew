@@ -23,7 +23,7 @@
         "assets/vue/composables/useApi.test.js": 198,
         "assets/vue/composables/useTaskActions.test.js": 182,
         "assets/vue/mysteries/clues.test.js": 354,
-        "assets/vue/pages/FocusPage.vue": 333,
+        "assets/vue/pages/FocusPage.vue": 320,
         "assets/vue/pages/InboxSortPage.vue": 263,
         "assets/vue/tasks/overview.test.js": 202,
         "src/Domain/Mystery/ClueDraw.php": 531,
