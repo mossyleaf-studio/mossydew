@@ -572,7 +572,7 @@ class Task
             throw new EmptyTaskTitle();
         }
 
-        return mb_substr($title, 0, self::MAX_TITLE_LENGTH);
+        return rtrim(mb_substr($title, 0, self::MAX_TITLE_LENGTH));
     }
 
     public function externalId(): ?string
