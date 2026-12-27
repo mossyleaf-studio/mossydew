@@ -89,6 +89,7 @@ $look = static function (User ...$users) use ($em): Closure {
             'shared goal' => $ask('SELECT contributed, reached_at IS NOT NULL AS reached FROM goal_member m JOIN shared_goal g ON g.id = m.goal_id WHERE user_id = :u'),
             'next occurrences' => $ask('SELECT count(*) FROM task WHERE owner_id = :u AND recurrence_unit IS NOT NULL'),
             'case' => $ask('SELECT solved_at IS NOT NULL AS solved, notes FROM investigation WHERE owner_id = :u'),
+            'parents' => $ask('SELECT t.title, p.title AS parent FROM task t LEFT JOIN task p ON p.id = t.parent_id WHERE t.owner_id = :u ORDER BY t.title'),
             'projects' => $ask('SELECT lower(name) AS name FROM project WHERE owner_id = :u ORDER BY name'),
             'tokens' => $ask('SELECT lower(name) AS name FROM api_token WHERE owner_id = :u ORDER BY name'),
             'friends' => $ask('SELECT count(*) FROM friendship WHERE first_id = :u OR second_id = :u'),
@@ -280,6 +281,64 @@ $scenarios = [
             $user = $newUser();
 
             return [$by($user, 'accept', $first), $by($user, 'accept', $second), $look($inviter, $user)];
+        },
+    ],
+    'a task moved under another while a subtask is added to it' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $user = $newUser();
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'));
+
+            return [$by($user, 'nest', (string) $x->id(), (string) $y->id()), $by($user, 'subtask', (string) $x->id(), 'Step'), $look($user)];
+        },
+    ],
+    'a task moved under another while a third is moved under it' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $user = $newUser();
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'), $z = $newTask($user, 'Z'));
+
+            return [$by($user, 'nest', (string) $x->id(), (string) $y->id()), $by($user, 'nest', (string) $z->id(), (string) $x->id()), $look($user)];
+        },
+    ],
+    'a task moved under another while that one is moved under a third' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $user = $newUser();
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'), $w = $newTask($user, 'W'));
+
+            return [$by($user, 'nest', (string) $x->id(), (string) $y->id()), $by($user, 'nest', (string) $y->id(), (string) $w->id()), $look($user)];
+        },
+    ],
+    'two tasks moved under each other' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $user = $newUser();
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'));
+
+            return [$by($user, 'nest', (string) $x->id(), (string) $y->id()), $by($user, 'nest', (string) $y->id(), (string) $x->id()), $look($user)];
+        },
+    ],
+    'a task moved under another while an import brings it a subtask' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $user = $newUser();
+            $x = $newTask($user, 'X');
+            $x->linkTo('sp:x');
+            $save($x, $y = $newTask($user, 'Y'));
+            $backup = ['task' => ['entities' => ['step' => ['title' => 'Step', 'parentId' => 'x']]]];
+
+            return [$by($user, 'nest', (string) $x->id(), (string) $y->id()), $by($user, 'import', $backup), $look($user)];
+        },
+    ],
+    'two subtasks added to the same task at once' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $save($x = $newTask($user = $newUser(), 'X'));
+
+            return [$by($user, 'subtask', (string) $x->id(), 'One'), $by($user, 'subtask', (string) $x->id(), 'Two'), $look($user)];
+        },
+    ],
+    'two tasks moved under the same parent' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look): array {
+            $user = $newUser();
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'), $z = $newTask($user, 'Z'));
+
+            return [$by($user, 'nest', (string) $x->id(), (string) $z->id()), $by($user, 'nest', (string) $y->id(), (string) $z->id()), $look($user)];
         },
     ],
 ];

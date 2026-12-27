@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Application\Planning\ImportSuperProductivity;
 
+use App\Application\AtomicChange;
 use App\Application\Identity\CurrentUser;
 use App\Application\Planning\Today;
 use App\Application\Transaction;
+use App\Domain\Gamification\PlayerRepository;
+use App\Domain\Identity\User;
 use App\Domain\Planning\ProjectRepository;
 use App\Domain\Planning\Quadrant;
 use App\Domain\Planning\Task;
@@ -22,12 +25,24 @@ final readonly class ImportSuperProductivityHandler
         private CurrentUser $currentUser,
         private Today $today,
         private Transaction $transaction,
+        private AtomicChange $atomicChange,
+        private PlayerRepository $players,
     ) {
     }
 
     public function __invoke(ImportSuperProductivity $command): ImportReport
     {
         $owner = $this->currentUser->get();
+
+        return $this->atomicChange->apply(function () use ($command, $owner): ImportReport {
+            $this->players->lockedOf($owner);
+
+            return $this->import($command, $owner);
+        });
+    }
+
+    private function import(ImportSuperProductivity $command, User $owner): ImportReport
+    {
         $zone = $owner->zone();
         $today = $this->today->date();
         $now = $this->today->now();
