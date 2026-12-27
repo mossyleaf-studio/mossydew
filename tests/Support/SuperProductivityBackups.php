@@ -42,4 +42,17 @@ final class SuperProductivityBackups
             ],
         ];
     }
+
+    /**
+     * @return array{task: array{entities: array<string, array<string, mixed>>}}
+     */
+    public static function large(int $open, int $done = 0, int $untitled = 0): array
+    {
+        $entities = [];
+        for ($i = 0; $i < $open + $done + $untitled; ++$i) {
+            $entities["t$i"] = ['title' => $i < $open + $done ? "Task $i" : ' ', 'isDone' => $i >= $open && $i < $open + $done];
+        }
+
+        return ['task' => ['entities' => $entities]];
+    }
 }

@@ -10,6 +10,7 @@ use App\Application\Planning\Today;
 use App\Application\Transaction;
 use App\Domain\Gamification\PlayerRepository;
 use App\Domain\Identity\User;
+use App\Domain\Planning\Exception\ImportAlreadyRunning;
 use App\Domain\Planning\ProjectRepository;
 use App\Domain\Planning\Quadrant;
 use App\Domain\Planning\Task;
@@ -27,6 +28,7 @@ final readonly class ImportSuperProductivityHandler
         private Transaction $transaction,
         private AtomicChange $atomicChange,
         private PlayerRepository $players,
+        private ImportSlot $slot,
     ) {
     }
 
@@ -35,13 +37,17 @@ final readonly class ImportSuperProductivityHandler
         $owner = $this->currentUser->get();
 
         return $this->atomicChange->apply(function () use ($command, $owner): ImportReport {
+            if (!$this->slot->claim($owner)) {
+                throw new ImportAlreadyRunning();
+            }
+            $backup = ($command->backup)();
             $this->players->lockedOf($owner);
 
-            return $this->import($command, $owner);
+            return $this->import($backup, $owner);
         });
     }
 
-    private function import(ImportSuperProductivity $command, User $owner): ImportReport
+    private function import(SuperProductivityBackup $backup, User $owner): ImportReport
     {
         $zone = $owner->zone();
         $today = $this->today->date();
@@ -52,7 +58,7 @@ final readonly class ImportSuperProductivityHandler
         $imported = [];
         $skipped = 0;
 
-        $sorted = $command->backup->tasks;
+        $sorted = $backup->tasks;
         usort($sorted, static fn (SuperProductivityTask $a, SuperProductivityTask $b): int => [null !== $a->parentId, $a->order] <=> [null !== $b->parentId, $b->order]);
 
         foreach ($sorted as $source) {
