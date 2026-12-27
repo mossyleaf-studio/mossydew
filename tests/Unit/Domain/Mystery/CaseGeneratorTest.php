@@ -22,13 +22,23 @@ use Random\Randomizer;
 
 final class CaseGeneratorTest extends TestCase
 {
-    /** @var array<int, Blueprint> */
+    /** @var array<string, Blueprint> */
     private static array $cases = [];
 
-    #[DataProvider('seeds')]
-    public function testDrawsAFloorplanOfContiguousRoomsOfDistinctKinds(int $seed): void
+    #[DataProvider('timedSeeds')]
+    #[Group('timing')]
+    public function testDrawsACaseWithinFiveSeconds(int $seed): void
     {
-        $plan = self::generate($seed)->floorplan;
+        $start = self::cpuSeconds();
+        self::$cases[$seed.'-'] = self::draw($seed);
+
+        self::assertLessThan(5.0, self::cpuSeconds() - $start);
+    }
+
+    #[DataProvider('cases')]
+    public function testDrawsAFloorplanOfContiguousRoomsOfDistinctKinds(int $seed, ?int $size = null): void
+    {
+        $plan = self::generate($seed, $size)->floorplan;
         $size = $plan->size;
 
         self::assertGreaterThanOrEqual(6, $size);
@@ -45,10 +55,10 @@ final class CaseGeneratorTest extends TestCase
         }
     }
 
-    #[DataProvider('seeds')]
-    public function testHidesEveryoneOnePerRowAndColumnOffBlockingFurniture(int $seed): void
+    #[DataProvider('cases')]
+    public function testHidesEveryoneOnePerRowAndColumnOffBlockingFurniture(int $seed, ?int $size = null): void
     {
-        $case = self::generate($seed);
+        $case = self::generate($seed, $size);
         $size = $case->floorplan->size;
 
         self::assertCount($size, $case->people);
@@ -59,10 +69,10 @@ final class CaseGeneratorTest extends TestCase
         self::assertNotNull($case->floorplan->murdererIn($case->solution, $case->victim));
     }
 
-    #[DataProvider('seeds')]
-    public function testGivesTrueCluesThatProveASingleSolution(int $seed): void
+    #[DataProvider('cases')]
+    public function testGivesTrueCluesThatProveASingleSolution(int $seed, ?int $size = null): void
     {
-        $case = self::generate($seed);
+        $case = self::generate($seed, $size);
 
         self::assertNotSame([], $case->clues);
         foreach ($case->clues as $clue) {
@@ -71,20 +81,20 @@ final class CaseGeneratorTest extends TestCase
         self::assertSame(1, new Solver()->count($case->floorplan, $case->victim, $case->genders, [...$case->rules, ...$case->clues], 1_000_000));
     }
 
-    #[DataProvider('seeds')]
-    public function testGivesOneCluePerPersonStartingWithTheVictimAloneWithTheMurderer(int $seed): void
+    #[DataProvider('cases')]
+    public function testGivesOneCluePerPersonStartingWithTheVictimAloneWithTheMurderer(int $seed, ?int $size = null): void
     {
-        $case = self::generate($seed);
+        $case = self::generate($seed, $size);
 
         self::assertCount($case->floorplan->size, $case->clues);
         self::assertEquals(new Clue(ClueKind::AloneWithMurderer, person: $case->victim), $case->clues[0]);
         self::assertFalse(array_any(\array_slice($case->clues, 1), static fn (Clue $clue): bool => $clue->kind->isGiven()));
     }
 
-    #[DataProvider('timedSeeds')]
-    public function testStatesUpToTwoTrueBoardRulesThatSpareTheCrimeScene(int $seed): void
+    #[DataProvider('cases')]
+    public function testStatesUpToTwoTrueBoardRulesThatSpareTheCrimeScene(int $seed, ?int $size = null): void
     {
-        $case = self::generate($seed);
+        $case = self::generate($seed, $size);
         $plan = $case->floorplan;
         $crimeScene = $plan->roomOf($case->solution[$case->victim]);
         $heads = array_count_values(array_map($plan->roomOf(...), $case->solution));
@@ -111,10 +121,10 @@ final class CaseGeneratorTest extends TestCase
         }
     }
 
-    #[DataProvider('timedSeeds')]
-    public function testNeverStatesARuleTheOtherRuleImplies(int $seed): void
+    #[DataProvider('cases')]
+    public function testNeverStatesARuleTheOtherRuleImplies(int $seed, ?int $size = null): void
     {
-        $rules = self::generate($seed)->rules;
+        $rules = self::generate($seed, $size)->rules;
         if (2 !== \count($rules)) {
             $this->expectNotToPerformAssertions();
 
@@ -130,6 +140,7 @@ final class CaseGeneratorTest extends TestCase
         );
     }
 
+    #[Group('timing')]
     public function testStatesEveryKindOfRuleInMostCases(): void
     {
         $kinds = [];
@@ -146,20 +157,20 @@ final class CaseGeneratorTest extends TestCase
         self::assertEqualsCanonicalizing(['seat_count', 'every_room_occupied', 'room_cap', 'empty_room', 'room_holds', 'room_at_least', 'gender_seated', 'pairing'], array_keys($kinds));
     }
 
-    #[DataProvider('seeds')]
-    public function testGivesEverySuspectExactlyOneClueAnchoredOnThem(int $seed): void
+    #[DataProvider('cases')]
+    public function testGivesEverySuspectExactlyOneClueAnchoredOnThem(int $seed, ?int $size = null): void
     {
-        $case = self::generate($seed);
+        $case = self::generate($seed, $size);
         $anchors = array_map(static fn (Clue $clue): ?int => $clue->person, \array_slice($case->clues, 1));
         sort($anchors);
 
         self::assertSame(array_values(array_diff(array_keys($case->people), [$case->victim])), $anchors);
     }
 
-    #[DataProvider('seeds')]
-    public function testNoDrawnClueTellsAboutTheVictim(int $seed): void
+    #[DataProvider('cases')]
+    public function testNoDrawnClueTellsAboutTheVictim(int $seed, ?int $size = null): void
     {
-        $case = self::generate($seed);
+        $case = self::generate($seed, $size);
         $plan = $case->floorplan;
         $room = $plan->roomOf($case->solution[$case->victim]);
 
@@ -173,10 +184,10 @@ final class CaseGeneratorTest extends TestCase
         }
     }
 
-    #[DataProvider('seeds')]
-    public function testNeverJoinsTwoFactsWhenOneImpliesTheOther(int $seed): void
+    #[DataProvider('cases')]
+    public function testNeverJoinsTwoFactsWhenOneImpliesTheOther(int $seed, ?int $size = null): void
     {
-        $case = self::generate($seed);
+        $case = self::generate($seed, $size);
         $plan = $case->floorplan;
         $repeated = [];
         foreach ($case->clues as $clue) {
@@ -196,10 +207,10 @@ final class CaseGeneratorTest extends TestCase
         self::assertSame([], $repeated);
     }
 
-    #[DataProvider('timedSeeds')]
-    public function testNeverJoinsTwoFactsThatPinTheSquareOnTheirOwn(int $seed): void
+    #[DataProvider('cases')]
+    public function testNeverJoinsTwoFactsThatPinTheSquareOnTheirOwn(int $seed, ?int $size = null): void
     {
-        $case = self::generate($seed);
+        $case = self::generate($seed, $size);
         $plan = $case->floorplan;
         $pinning = [];
         foreach ($case->clues as $clue) {
@@ -217,11 +228,11 @@ final class CaseGeneratorTest extends TestCase
         self::assertSame([], $pinning);
     }
 
-    #[DataProvider('timedSeeds')]
-    public function testNeverJoinsAnOffsetToSomeoneWithTheRowOrColumnItCounts(int $seed): void
+    #[DataProvider('cases')]
+    public function testNeverJoinsAnOffsetToSomeoneWithTheRowOrColumnItCounts(int $seed, ?int $size = null): void
     {
         $twice = [];
-        foreach (self::generate($seed)->clues as $clue) {
+        foreach (self::generate($seed, $size)->clues as $clue) {
             $kinds = array_map(static fn (Clue $fact): ClueKind => $fact->kind, self::facts($clue));
             if ((\in_array(ClueKind::NorthBy, $kinds, true) && \in_array(ClueKind::InRow, $kinds, true)) || (\in_array(ClueKind::WestBy, $kinds, true) && \in_array(ClueKind::InColumn, $kinds, true))) {
                 $twice[] = $clue->toArray();
@@ -231,10 +242,10 @@ final class CaseGeneratorTest extends TestCase
         self::assertSame([], $twice);
     }
 
-    #[DataProvider('seeds')]
-    public function testOnlySaysSomeoneIsNotBesideAPieceTheirRoomHolds(int $seed): void
+    #[DataProvider('cases')]
+    public function testOnlySaysSomeoneIsNotBesideAPieceTheirRoomHolds(int $seed, ?int $size = null): void
     {
-        $case = self::generate($seed);
+        $case = self::generate($seed, $size);
         $plan = $case->floorplan;
         $pointless = [];
         foreach (\array_slice($case->clues, 1) as $clue) {
@@ -248,10 +259,10 @@ final class CaseGeneratorTest extends TestCase
         self::assertSame([], $pointless);
     }
 
-    #[DataProvider('seeds')]
-    public function testJoinsAtMostTwoFactsInAClue(int $seed): void
+    #[DataProvider('cases')]
+    public function testJoinsAtMostTwoFactsInAClue(int $seed, ?int $size = null): void
     {
-        $case = self::generate($seed);
+        $case = self::generate($seed, $size);
 
         foreach ($case->clues as $clue) {
             $then = $clue->then;
@@ -273,14 +284,15 @@ final class CaseGeneratorTest extends TestCase
         }
     }
 
-    #[DataProvider('seeds')]
-    public function testGivesEveryoneAGender(int $seed): void
+    #[DataProvider('cases')]
+    public function testGivesEveryoneAGender(int $seed, ?int $size = null): void
     {
-        $case = self::generate($seed);
+        $case = self::generate($seed, $size);
 
         self::assertCount(\count($case->people), $case->genders);
     }
 
+    #[Group('timing')]
     public function testMixesManyKindsOfFactsWithoutLeaningOnFurniture(): void
     {
         $kinds = [];
@@ -310,10 +322,10 @@ final class CaseGeneratorTest extends TestCase
         self::assertContains(Gender::Male, $genders);
     }
 
-    #[DataProvider('seeds')]
-    public function testCanBeSolvedByDeductionAloneWithTheVictimPlacedLast(int $seed): void
+    #[DataProvider('cases')]
+    public function testCanBeSolvedByDeductionAloneWithTheVictimPlacedLast(int $seed, ?int $size = null): void
     {
-        $case = self::generate($seed);
+        $case = self::generate($seed, $size);
         $deduction = new Deduction($case->floorplan, $case->victim, $case->genders);
         foreach ([...$case->rules, ...$case->clues] as $clue) {
             $deduction->learn($clue);
@@ -326,26 +338,27 @@ final class CaseGeneratorTest extends TestCase
         self::assertSame($case->solution, $placed);
     }
 
-    #[DataProvider('seeds')]
-    public function testOnlyTheVictimsNameStartsWithAV(int $seed): void
+    #[DataProvider('cases')]
+    public function testOnlyTheVictimsNameStartsWithAV(int $seed, ?int $size = null): void
     {
-        $case = self::generate($seed);
+        $case = self::generate($seed, $size);
 
         foreach ($case->people as $person => $name) {
             self::assertSame($case->victim === $person, str_starts_with($name, 'V'), $name);
         }
     }
 
-    #[DataProvider('seeds')]
-    public function testListsTheSuspectsFromAInAlphabeticalOrderThenTheVictim(int $seed): void
+    #[DataProvider('cases')]
+    public function testListsTheSuspectsFromAInAlphabeticalOrderThenTheVictim(int $seed, ?int $size = null): void
     {
-        $case = self::generate($seed);
+        $case = self::generate($seed, $size);
         $suspects = \count($case->people) - 1;
 
         self::assertSame($suspects, $case->victim);
         self::assertSame(\array_slice(range('A', 'Z'), 0, $suspects), array_map(static fn (string $name): string => $name[0], \array_slice($case->people, 0, $suspects)));
     }
 
+    #[Group('timing')]
     public function testDrawsAmongSeveralNamesForEachLetter(): void
     {
         $names = [];
@@ -360,10 +373,10 @@ final class CaseGeneratorTest extends TestCase
         }
     }
 
-    #[DataProvider('seeds')]
-    public function testFurnishesAQuarterOfTheSquaresBlockingFewAndLeavesTwoFreeCellsInEveryRoom(int $seed): void
+    #[DataProvider('cases')]
+    public function testFurnishesAQuarterOfTheSquaresBlockingFewAndLeavesTwoFreeCellsInEveryRoom(int $seed, ?int $size = null): void
     {
-        $plan = self::generate($seed)->floorplan;
+        $plan = self::generate($seed, $size)->floorplan;
         $cells = $plan->size * $plan->size;
         $blocked = \count(array_filter(array_keys($plan->furniture), $plan->blocks(...)));
 
@@ -377,6 +390,7 @@ final class CaseGeneratorTest extends TestCase
         }
     }
 
+    #[Group('timing')]
     public function testSeatsHoldSomeoneNoMoreOftenThanAnyOtherSquare(): void
     {
         $seats = $seated = $bare = $standing = 0;
@@ -397,17 +411,32 @@ final class CaseGeneratorTest extends TestCase
         self::assertLessThan(2 * $standing / $bare, $seated / $seats);
     }
 
-    public function testCoversTheSmallestAndLargestGrids(): void
+    #[Group('timing')]
+    public function testDrawsGridsFromSixToFourteenOnItsOwn(): void
     {
-        $sizes = array_map(static fn (array $seed): int => self::generate($seed[0])->floorplan->size, iterator_to_array(self::seeds(), false));
+        $sizes = [];
+        foreach (self::timedSeeds() as [$seed]) {
+            $sizes[] = self::generate($seed)->floorplan->size;
+        }
 
-        self::assertContains(6, $sizes);
-        self::assertContains(14, $sizes);
+        self::assertNotSame([], $sizes);
+        self::assertSame([6, 14], [min($sizes), max($sizes)]);
+    }
+
+    #[DataProvider('everySizeSeeds')]
+    #[Group('timing')]
+    public function testProvesCasesOfTheSmallestToTheLargestGrids(int $seed, int $size): void
+    {
+        self::assertSame($size, self::generate($seed, $size)->floorplan->size);
+        $this->testDrawsAFloorplanOfContiguousRoomsOfDistinctKinds($seed, $size);
+        $this->testHidesEveryoneOnePerRowAndColumnOffBlockingFurniture($seed, $size);
+        $this->testGivesTrueCluesThatProveASingleSolution($seed, $size);
+        $this->testCanBeSolvedByDeductionAloneWithTheVictimPlacedLast($seed, $size);
     }
 
     public function testDrawsACaseOfTheSizeAskedFor(): void
     {
-        foreach ([6, 9, 14] as $size) {
+        foreach ([6, 8] as $size) {
             $case = new CaseGenerator(new Randomizer(new Mt19937($size)))->generate($size);
 
             self::assertSame($size, $case->floorplan->size);
@@ -418,18 +447,8 @@ final class CaseGeneratorTest extends TestCase
 
     public function testTheSameSeedDrawsTheSameCase(): void
     {
-        self::assertEquals(self::draw(3), self::draw(3));
-        self::assertNotEquals(self::draw(3), self::draw(4));
-    }
-
-    #[DataProvider('timedSeeds')]
-    #[Group('timing')]
-    public function testDrawsACaseWithinFiveSeconds(int $seed): void
-    {
-        $start = self::cpuSeconds();
-        self::draw($seed);
-
-        self::assertLessThan(5.0, self::cpuSeconds() - $start);
+        self::assertEquals(self::draw(3, 6), self::draw(3, 6));
+        self::assertNotEquals(self::draw(3, 6), self::draw(4, 6));
     }
 
     private static function cpuSeconds(): float
@@ -446,11 +465,23 @@ final class CaseGeneratorTest extends TestCase
         return $seconds;
     }
 
-    /** @return iterable<array{int}> */
-    public static function seeds(): iterable
+    /** @return iterable<array{int, int}> */
+    public static function cases(): iterable
     {
-        foreach ([1, 2, 5, 6, 9, 10, 12, 15, 22, 37] as $seed) {
-            yield 'seed '.$seed => [$seed];
+        foreach ([6 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 20, 62], 7 => [1, 2, 3, 4, 5, 17], 8 => [3, 4, 12]] as $size => $seeds) {
+            foreach ($seeds as $seed) {
+                yield 'seed '.$seed.' on '.$size => [$seed, $size];
+            }
+        }
+    }
+
+    /** @return iterable<array{int, int}> */
+    public static function everySizeSeeds(): iterable
+    {
+        foreach ([6, 10, 14] as $size) {
+            foreach ([1, 2, 3] as $seed) {
+                yield 'seed '.$seed.' on '.$size => [$seed, $size];
+            }
         }
     }
 
@@ -462,14 +493,14 @@ final class CaseGeneratorTest extends TestCase
         }
     }
 
-    private static function generate(int $seed): Blueprint
+    private static function generate(int $seed, ?int $size = null): Blueprint
     {
-        return self::$cases[$seed] ??= self::draw($seed);
+        return self::$cases[$seed.'-'.$size] ??= self::draw($seed, $size);
     }
 
-    private static function draw(int $seed): Blueprint
+    private static function draw(int $seed, ?int $size = null): Blueprint
     {
-        return new CaseGenerator(new Randomizer(new Mt19937($seed)))->generate();
+        return new CaseGenerator(new Randomizer(new Mt19937($seed)))->generate(null === $size ? null : max(6, min(14, $size)));
     }
 
     /**

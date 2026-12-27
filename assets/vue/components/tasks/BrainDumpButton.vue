@@ -118,7 +118,7 @@ function sortNow() {
 .brain-dump__text { min-height: 14rem; font-size: 1.125rem; resize: vertical; }
 
 @media (max-width: 48rem) {
-    .brain-dump--floating.button { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+    .brain-dump--floating.button { bottom: calc(var(--tab-bar-height) + var(--space-2)); }
     .brain-dump--header.button { display: none; }
 }
 

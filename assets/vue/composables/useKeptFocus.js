@@ -51,7 +51,7 @@ export function useKeptFocus() {
     const letGo = () => { if (lostFocus()) held = null; };
     const press = ({ type }) => { pressing = type === 'pointerdown'; };
     const giveBack = () => { if (held && !pressing && lostFocus()) targetOf(held)?.focus({ preventScroll: true }); };
-    const observer = new MutationObserver(giveBack);
+    const observer = new MutationObserver(() => setTimeout(giveBack));
 
     onMounted(() => {
         document.addEventListener('focusin', follow);

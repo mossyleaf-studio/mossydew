@@ -19,7 +19,7 @@ use App\Domain\Gamification\Achievement\UnlockedAchievementRepository;
 use App\Domain\Identity\User;
 use App\Domain\Identity\UserRepository;
 use App\Domain\Mystery\Blueprint;
-use App\Domain\Mystery\CaseGenerator;
+use App\Domain\Mystery\CaseSource;
 use App\Domain\Mystery\Clue;
 use App\Domain\Mystery\Exception\CaseStillOpen;
 use App\Domain\Mystery\Exception\InvalidNotes;
@@ -30,9 +30,8 @@ use App\Domain\Shared\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\PlansTasks;
+use App\Tests\Support\ReadyMadeCase;
 use Doctrine\ORM\EntityManagerInterface;
-use Random\Engine\Mt19937;
-use Random\Randomizer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Uid\Ulid;
@@ -49,6 +48,7 @@ final class MysteryUseCasesTest extends KernelTestCase
     {
         self::freezeAt('2026-10-06 08:00 UTC');
         $this->user = self::actAsNewUser();
+        self::getContainer()->set(CaseSource::class, new ReadyMadeCase());
     }
 
     public function testThereIsNoCaseUntilOneIsOpened(): void
@@ -490,7 +490,7 @@ final class MysteryUseCasesTest extends KernelTestCase
 
     private static function blueprint(): Blueprint
     {
-        return new CaseGenerator(new Randomizer(new Mt19937(5)))->generate();
+        return new ReadyMadeCase()->generate();
     }
 
     private static function clear(): void

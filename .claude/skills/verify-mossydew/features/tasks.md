@@ -17,7 +17,7 @@ One task row is drawn the same way on every list. It carries the drop check, the
 - `subtask-move` dialog `Move the subtasks too?` with `Move them too` / `Leave them` when moving a task that has open subtasks.
 - `nest-by-drag` dragging a row onto another makes it a subtask.
 - `recurrence` completing a repeating task creates the next occurrence.
-- `selection` `Select` in the row menu, key `x`, the header `Select` button (Today, Inbox, a project), or holding a row with a finger or pen for half a second and letting go (hold, then move = drag): checkboxes `Select “<title>”` and the selection bar `N selected` with `Complete`, `Plan`, `Matrix`, `Move`, delete (confirm) and `Deselect all`.
+- `selection` `Select` in the row menu, key `x`, the header `Select` button (Today, Inbox, a project), or holding a row with a finger or pen for half a second and letting go (hold, then move = drag): checkboxes `Select “<title>”` and the selection bar `N selected` with `Complete`, `Plan`, `Matrix`, `Move`, delete (confirm) and `Deselect all`. While it shows, the page leaves room under the list so the last row scrolls above it.
 - `select-mode` header button `Select` on Today, the Inbox and a project, ADHD mode or not, while an open task is listed: it reads `Cancel`, open rows get a square checkbox `Select “<title>”` instead of the check and lose their actions, a tap anywhere on a row toggles it. `Cancel`, the bar's ✕, Escape, a bulk action or a page change ends it.
 - `delete` from the editor or the bar, with a toast `“<title>” deleted.` and XP already earned kept.
 - `row-keys` on a focused row: `t` today, `m` tomorrow, `n` next week, `d` pick a date, `e` or Enter edit, `s` add subtask, `x` select, Space complete, left and right arrows fold.

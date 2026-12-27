@@ -6,7 +6,7 @@ namespace App\Domain\Mystery;
 
 use Random\Randomizer;
 
-final readonly class CaseGenerator
+final readonly class CaseGenerator implements CaseSource
 {
     private const int MIN_SIZE = 6;
     private const int MAX_SIZE = 14;
