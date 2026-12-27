@@ -16,5 +16,56 @@
         ".vue": 0,
         ".css": 0,
         ".php": 0
+    },
+    "fileLimits": {
+        "assets/vue/components/tasks/TaskRow.vue": 399,
+        "assets/vue/composables/useApi.js": 189,
+        "assets/vue/composables/useApi.test.js": 198,
+        "assets/vue/composables/useTaskActions.test.js": 182,
+        "assets/vue/mysteries/clues.test.js": 354,
+        "assets/vue/pages/FocusPage.vue": 333,
+        "assets/vue/pages/InboxSortPage.vue": 263,
+        "assets/vue/tasks/overview.test.js": 202,
+        "src/Domain/Mystery/ClueDraw.php": 531,
+        "src/Domain/Mystery/Deduction.php": 762,
+        "src/Domain/Mystery/Search.php": 622,
+        "src/Domain/Planning/Task.php": 587,
+        "tests/Functional/Api/MysteryApiTest.php": 362,
+        "tests/Functional/Api/PublicApiTest.php": 796,
+        "tests/Functional/Api/TaskApiTest.php": 644,
+        "tests/Functional/Api/UniqueViolationTest.php": 304,
+        "tests/Functional/Application/Gamification/GreenhouseUseCasesTest.php": 334,
+        "tests/Functional/Application/Mystery/MysteryUseCasesTest.php": 511,
+        "tests/Functional/Application/Planning/CompleteTaskTest.php": 371,
+        "tests/Functional/Infrastructure/Monitoring/ExceptionReportingTest.php": 317,
+        "tests/Unit/Domain/Mystery/CaseGeneratorTest.php": 532,
+        "tests/Unit/Domain/Planning/SubtaskTest.php": 318,
+        "tests/Unit/Domain/Planning/TaskTest.php": 613,
+        "tests/test_gate.py": 411
+    },
+    "paramLimits": {
+        "src/Application/Gamification/AchievementCheck.php::__construct": 8,
+        "src/Application/Gamification/LaunchExpedition/LaunchExpeditionHandler.php::__construct": 8,
+        "src/Application/Planning/CompleteTask/CompleteTaskHandler.php::__construct": 15,
+        "src/Application/Planning/ImportSuperProductivity/ImportSuperProductivityHandler.php::__construct": 8,
+        "src/Application/Planning/ReopenTask/ReopenTaskHandler.php::__construct": 8,
+        "src/Application/Social/AcceptInvite/AcceptInviteHandler.php::__construct": 8
+    },
+    "publicMethodLimits": {
+        "src/Application/Planning/TaskQueries.php": {
+            "max": 10,
+            "reason": "the read port of tasks, one query per view"
+        }
+    },
+    "classCrap": {
+        "max": 40,
+        "ratchet": {
+            "App\\Domain\\Mystery\\Deduction": 216,
+            "App\\Domain\\Mystery\\Search": 158,
+            "App\\Domain\\Mystery\\ClueDraw": 128,
+            "App\\Domain\\Planning\\Task": 117,
+            "App\\Domain\\Mystery\\Clue": 90,
+            "App\\Infrastructure\\Console\\ImportSpeciesCommand": 55
+        }
     }
 }
