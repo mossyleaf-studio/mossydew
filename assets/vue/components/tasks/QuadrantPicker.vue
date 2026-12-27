@@ -1,9 +1,10 @@
-<script setup>
+<script setup lang="ts">
+import type { Quadrant } from '../../tasks/task.ts';
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { QUADRANTS } from '../../tasks/quadrants.ts';
 
-const model = defineModel({ type: [String, null], default: null });
+const model = defineModel<Quadrant | null>({ default: null });
 const { t } = useI18n();
 const UNSORTED = 'unsorted';
 </script>
@@ -13,7 +14,7 @@ const UNSORTED = 'unsorted';
         :model-value="model ?? UNSORTED"
         class="quadrant-picker"
         :aria-label="t('matrix.title')"
-        @update:model-value="(value) => (model = value === UNSORTED ? null : value)"
+        @update:model-value="(value) => (model = value === UNSORTED ? null : value as Quadrant)"
     >
         <RadioGroupItem v-for="quadrant in QUADRANTS" :key="quadrant.value" :value="quadrant.value" :class="['quadrant-picker__option', `quadrant-picker__option--${quadrant.value}`]">
             <span class="quadrant-picker__name">{{ t(`matrix.quadrants.${quadrant.value}.name`) }}</span>

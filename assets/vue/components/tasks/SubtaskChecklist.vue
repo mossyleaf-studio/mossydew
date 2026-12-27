@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { Task } from '../../tasks/task.ts';
 import { ref, watch } from 'vue';
 import { Plus } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
@@ -7,41 +8,41 @@ import { useApi } from '../../composables/useApi.ts';
 import { useTaskActions } from '../../composables/useTaskActions.ts';
 import { useToast } from '../../composables/useToast.ts';
 
-const props = defineProps({
-    task: { type: Object, required: true },
-});
-const title = defineModel('draft', { type: String, required: true });
-const saving = defineModel('saving', { type: Boolean, required: true });
-const emit = defineEmits(['edit']);
+const props = defineProps<{
+    task: Pick<Task, 'id'>;
+}>();
+const title = defineModel<string>('draft', { required: true });
+const saving = defineModel<boolean>('saving', { required: true });
+const emit = defineEmits<{ edit: [subtask: Task] }>();
 
 const { t } = useI18n();
 const api = useApi();
 const toast = useToast();
 const actions = useTaskActions();
-const subtasks = ref(null);
-const input = ref(null);
+const subtasks = ref<Task[] | null>(null);
+const input = ref<HTMLInputElement | null>(null);
 
 watch(() => props.task.id, (id) => {
     subtasks.value = null;
-    api.load(`/api/tasks/${id}/subtasks`, subtasks).catch((error) => toast.error(error.message));
+    api.load(`/api/tasks/${id}/subtasks`, subtasks).catch((error: Error) => toast.error(error.message));
 }, { immediate: true });
 
 defineExpose({ subtasks });
 
-function toggle(subtask) {
+function toggle(subtask: Task) {
     return subtask.done ? actions.reopen(subtask) : actions.complete(subtask);
 }
 
 async function add() {
     const text = title.value.trim();
     if (!text || saving.value) return;
-    input.value.focus();
+    input.value!.focus();
     saving.value = true;
     try {
         await api.post(`/api/tasks/${props.task.id}/subtasks`, { title: text });
         title.value = '';
     } catch (error) {
-        toast.error(error.message);
+        toast.error((error as Error).message);
     } finally {
         saving.value = false;
     }

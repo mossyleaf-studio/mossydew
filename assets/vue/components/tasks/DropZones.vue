@@ -1,10 +1,10 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useProjects } from '../../composables/useProjects.ts';
 import { useTaskDrag } from '../../composables/useTaskDrag.ts';
 import { useZoneDrop } from '../../composables/useZoneDrop.ts';
-import { acceptsAny, projectZones, quadrantZones, zoneKey as keyOf } from '../../tasks/dropZones.ts';
+import { acceptsAny, projectZones, quadrantZones, zoneKey as keyOf, type Zone } from '../../tasks/dropZones.ts';
 
 const { t } = useI18n();
 const drag = useTaskDrag();
@@ -16,39 +16,39 @@ const zones = computed(() => [
     { id: 'projects', label: t('tasks.dropZones.projects'), items: projectZones(projects.value) },
 ]);
 
-const available = (zone) => acceptsAny(drag.state.tasks, zone);
+const available = (zone: Zone) => acceptsAny(drag.state.tasks, zone);
 
-function name(zone) {
+function name(zone: Zone) {
     if (zone.kind === 'quadrant') return zone.value ? t(`matrix.quadrants.${zone.value}.name`) : t('tasks.dropZones.noQuadrant');
-    return zone.value ? byId.value.get(zone.value).name : t('tasks.dropZones.noProject');
+    return zone.value ? byId.value.get(zone.value)!.name : t('tasks.dropZones.noProject');
 }
 
-function notch(zone) {
+function notch(zone: Zone) {
     if (zone.kind === 'quadrant') return zone.value ?? 'unsorted';
     return zone.value ? 'project' : 'unsorted';
 }
 
-const style = (zone) => (zone.kind === 'project' && zone.value ? { '--notch': `var(--project-${byId.value.get(zone.value).color})` } : undefined);
+const style = (zone: Zone) => (zone.kind === 'project' && zone.value ? { '--notch': `var(--project-${byId.value.get(zone.value)!.color})` } : undefined);
 
-function onDragOver(event, zone) {
+function onDragOver(event: DragEvent, zone: Zone) {
     if (!available(zone)) return;
     event.preventDefault();
-    event.dataTransfer.dropEffect = 'move';
+    event.dataTransfer!.dropEffect = 'move';
     drag.state.over = keyOf(zone);
 }
 
-function onDragLeave(event, zone) {
-    if (!event.currentTarget.contains(event.relatedTarget) && drag.state.over === keyOf(zone)) drag.state.over = null;
+function onDragLeave(event: DragEvent, zone: Zone) {
+    if (!(event.currentTarget as Element).contains(event.relatedTarget as Node | null) && drag.state.over === keyOf(zone)) drag.state.over = null;
 }
 
-async function onDrop(event, zone) {
+async function onDrop(event: DragEvent, zone: Zone) {
     drag.state.over = null;
     const dragged = { ...drag.state };
     if (!available(zone)) return;
     event.preventDefault();
     drag.state.zoned = true;
     drag.end();
-    await dropOnZone(dragged, zone);
+    await dropOnZone({ ...dragged, task: dragged.task! }, zone);
 }
 </script>
 

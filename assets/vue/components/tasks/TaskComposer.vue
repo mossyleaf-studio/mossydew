@@ -1,24 +1,24 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import { Plus } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import { useTaskActions } from '../../composables/useTaskActions.ts';
 
-const props = defineProps({
-    defaults: { type: Object, default: () => ({}) },
-    placeholder: { type: String, default: null },
-});
+const props = withDefaults(defineProps<{
+    defaults?: { projectId?: string; plan?: 'today' };
+    placeholder?: string | null | undefined;
+}>(), { defaults: () => ({}), placeholder: null });
 
 const { t } = useI18n();
 const actions = useTaskActions();
 const title = ref('');
 const saving = ref(false);
-const input = ref(null);
+const input = ref<HTMLInputElement | null>(null);
 
 async function submit() {
     const text = title.value.trim();
     if (!text || saving.value) return;
-    input.value.focus();
+    input.value!.focus();
     saving.value = true;
     const created = await actions.create({ title: text, ...props.defaults });
     saving.value = false;

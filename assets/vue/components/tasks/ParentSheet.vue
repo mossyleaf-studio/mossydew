@@ -1,5 +1,6 @@
-<script setup>
-import { computed, effectScope, nextTick, ref, watch } from 'vue';
+<script setup lang="ts">
+import type { Task } from '../../tasks/task.ts';
+import { computed, effectScope, nextTick, ref, watch, type EffectScope } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseModal from '../ui/BaseModal.vue';
 import { useApi } from '../../composables/useApi.ts';
@@ -16,10 +17,10 @@ const sheet = useParentSheet();
 const { projects } = useProjects();
 const actions = useTaskActions();
 const toast = useToast();
-const tasks = ref(null);
-const error = ref(null);
+const tasks = ref<Task[] | null>(null);
+const error = ref<string | null>(null);
 const nesting = ref(false);
-let scope = null;
+let scope: EffectScope | null = null;
 
 const open = computed({
     get: () => sheet.state.task !== null,
@@ -28,7 +29,7 @@ const open = computed({
     },
 });
 const groups = computed(() => (tasks.value && sheet.state.task ? parentChoices(sheet.state.task, tasks.value, projects.value) : []));
-const name = (group) => (group.id === null ? t('nav.inbox') : group.project?.name ?? t('allTasks.unknownProject'));
+const name = (group: (typeof groups.value)[number]) => (group.id === null ? t('nav.inbox') : group.project?.name ?? t('allTasks.unknownProject'));
 
 watch(() => sheet.state.task, (task) => {
     scope?.stop();
@@ -37,8 +38,8 @@ watch(() => sheet.state.task, (task) => {
     error.value = null;
     if (!task) return;
     scope = effectScope();
-    scope.run(() => api.load('/api/matrix', tasks)).catch((failure) => {
-        error.value = failure.message || t('common.error');
+    scope.run(() => api.load('/api/matrix', tasks))!.catch((failure) => {
+        error.value = (failure as Error).message || t('common.error');
     });
 });
 
@@ -46,11 +47,11 @@ watch(tasks, async (loaded) => {
     if (!loaded) return;
     await nextTick();
     const active = document.activeElement;
-    if (active?.matches('.modal__close, [role="dialog"], body')) document.querySelector('.parent-sheet__choice')?.focus();
+    if (active?.matches('.modal__close, [role="dialog"], body')) document.querySelector<HTMLElement>('.parent-sheet__choice')?.focus();
 });
 
-async function pick(parent) {
-    const task = sheet.state.task;
+async function pick(parent: Task) {
+    const task = sheet.state.task!;
     nesting.value = true;
     const nested = await actions.nest(task, parent);
     nesting.value = false;

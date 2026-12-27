@@ -1,12 +1,12 @@
-<script setup>
+<script setup lang="ts">
 import { computed, useId } from 'vue';
 import { ChevronRight } from '../../icons.ts';
 
-const props = defineProps({
-    title: { type: String, required: true },
-    count: { type: Number, default: null },
-});
-const open = defineModel('open', { type: Boolean, default: null });
+const props = withDefaults(defineProps<{
+    title: string;
+    count?: number | null;
+}>(), { count: null });
+const open = defineModel<boolean | null>('open', { default: null });
 const foldable = computed(() => open.value !== null);
 const contentId = useId();
 const toggleLabel = computed(() => (props.count === null ? props.title : `${props.title}, ${props.count}`));
@@ -16,7 +16,7 @@ const toggleLabel = computed(() => (props.count === null ? props.title : `${prop
     <section class="page-section">
         <header class="page-section__header">
             <h2 class="page-section__title">
-                <button v-if="foldable" type="button" class="page-section__toggle" :aria-expanded="open" :aria-controls="open ? contentId : undefined" :aria-label="toggleLabel" @click="open = !open">
+                <button v-if="foldable" type="button" class="page-section__toggle" :aria-expanded="open!" :aria-controls="open ? contentId : undefined" :aria-label="toggleLabel" @click="open = !open">
                     <ChevronRight size="0.875rem" :class="['page-section__chevron', { 'page-section__chevron--open': open }]" aria-hidden="true" />{{ title }}<span v-if="count !== null" class="page-section__count tabular">{{ count }}</span>
                 </button>
                 <template v-else>{{ title }}<span v-if="count !== null" class="page-section__count tabular">{{ count }}</span></template>

@@ -1,6 +1,6 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
-import { parseDate } from '@internationalized/date';
+import { parseDate, type DateValue } from '@internationalized/date';
 import { CalendarDays, ChevronLeft, ChevronRight, X } from '../../icons.ts';
 import {
     DatePickerCalendar, DatePickerCell, DatePickerCellTrigger, DatePickerContent, DatePickerField, DatePickerGrid,
@@ -12,24 +12,24 @@ import { useDates } from '../../composables/useDates.ts';
 
 const { t } = useI18n();
 const { today } = useDates();
-const model = defineModel({ type: [String, null], default: null });
+const model = defineModel<string | null>({ default: null });
 const open = ref(false);
 
-async function clear({ currentTarget }) {
-    const field = currentTarget.parentElement;
+async function clear({ currentTarget }: Event) {
+    const field = (currentTarget as HTMLElement).parentElement!;
     model.value = null;
     await nextTick();
-    field.querySelector('.date-field__segment').focus();
+    field.querySelector<HTMLElement>('.date-field__segment')!.focus();
 }
 
 const date = computed({
     get: () => (model.value ? parseDate(model.value) : undefined),
-    set: (value) => { model.value = value ? value.toString().slice(0, 10) : null; },
+    set: (value: DateValue | undefined) => { model.value = value ? value.toString().slice(0, 10) : null; },
 });
 </script>
 
 <template>
-    <DatePickerRoot v-model="date" v-model:open="open" prevent-deselect :default-placeholder="date ?? parseDate(today)" granularity="day" :week-starts-on="1" fixed-weeks>
+    <DatePickerRoot v-bind="date ? { modelValue: date } : {}" v-model:open="open" @update:model-value="date = $event" prevent-deselect :default-placeholder="date ?? parseDate(today)" granularity="day" :week-starts-on="1" fixed-weeks>
         <DatePickerField v-slot="{ segments }" class="control date-field">
             <template v-for="item in segments" :key="item.part">
                 <DatePickerInput v-if="item.part === 'literal'" :part="item.part" class="date-field__literal">{{ item.value }}</DatePickerInput>

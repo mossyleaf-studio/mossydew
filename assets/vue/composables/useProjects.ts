@@ -2,7 +2,7 @@ import { computed, ref } from 'vue';
 import { useApi } from './useApi.ts';
 import { useToast } from './useToast.ts';
 
-interface Project {
+export interface Project {
     id: string;
     name: string;
     color: string;

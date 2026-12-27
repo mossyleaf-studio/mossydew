@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { QuickActions, Task } from '../../tasks/task.ts';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 import { AlignLeft, Check, ChevronRight, Clock, CornerDownRight, ListChecks, Repeat, Sun, Sunrise, Target } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
@@ -26,21 +27,21 @@ import { recurrenceLabel } from '../../tasks/recurrence.ts';
 import { canNest, hasOpenSubtasks } from '../../tasks/subtasks.ts';
 import { progressChoice } from '../../i18n/progressChoice.ts';
 
-const props = defineProps({
-    task: { type: Object, required: true },
-    showProject: { type: Boolean, default: true },
-    showPlanned: { type: Boolean, default: true },
-    compact: { type: Boolean, default: false },
-    nested: { type: Boolean, default: false },
-    nestable: { type: Boolean, default: false },
-    collapsible: { type: Boolean, default: false },
-    dense: { type: Boolean, default: false },
-    expanded: { type: Boolean, default: null },
-    nextDue: { type: String, default: null },
-    quick: { type: Object, default: null },
-});
+const props = withDefaults(defineProps<{
+    task: Task;
+    showProject?: boolean;
+    showPlanned?: boolean;
+    compact?: boolean;
+    nested?: boolean;
+    nestable?: boolean;
+    collapsible?: boolean;
+    dense?: boolean;
+    expanded?: boolean | null | undefined;
+    nextDue?: string | null;
+    quick?: QuickActions | null;
+}>(), { showProject: true, showPlanned: true, expanded: null, nextDue: null, quick: null });
 
-const emit = defineEmits(['fold']);
+const emit = defineEmits<{ fold: [open: boolean] }>();
 
 const { t } = useI18n();
 const dates = useDates();
@@ -55,7 +56,7 @@ const selection = useSelection();
 const collapse = useCollapsed();
 const controlled = computed(() => props.expanded !== null);
 const foldable = computed(() => props.collapsible || controlled.value);
-const unfolded = computed(() => (controlled.value ? props.expanded : !collapse.isCollapsed(props.task)));
+const unfolded = computed(() => (controlled.value ? props.expanded === true : !collapse.isCollapsed(props.task)));
 const planOpen = ref(false);
 const dropping = ref(false);
 
@@ -78,7 +79,7 @@ const postponing = ref(false);
 
 async function postpone() {
     postponing.value = true;
-    await props.quick.postpone(props.task);
+    await props.quick!.postpone(props.task);
     postponing.value = false;
 }
 
@@ -86,12 +87,12 @@ function select() {
     if (!done.value) selection.toggle(props.task);
 }
 
-const line = useTemplateRef('line');
+const line = useTemplateRef<HTMLElement>('line');
 
 async function selectFromMenu() {
     select();
     await nextTick();
-    const selector = line.value?.querySelector('.task-row__selector');
+    const selector = line.value?.querySelector<HTMLElement>('.task-row__selector');
     if (!selector) return;
     selector.focus();
     requestAnimationFrame(() => requestAnimationFrame(() => line.value?.scrollIntoView({ block: 'nearest' })));
@@ -100,10 +101,11 @@ async function selectFromMenu() {
 const hold = useHoldToSelect(() => done.value, select);
 const { held } = hold;
 
-function onClick(event) {
-    if (event.target.closest('.task-row') !== event.currentTarget) return;
-    const onTitle = event.target.closest('.task-row__title') !== null;
-    if (!onTitle && event.target.closest('button, a, input')) return;
+function onClick(event: MouseEvent) {
+    const target = event.target as Element;
+    if (target.closest('.task-row') !== event.currentTarget) return;
+    const onTitle = target.closest('.task-row__title') !== null;
+    if (!onTitle && target.closest('button, a, input')) return;
     const selecting = event.metaKey || event.ctrlKey || event.shiftKey || selection.count.value > 0 || selectMode.value;
     if (selecting && !done.value) {
         if (event.shiftKey) selection.extend(props.task);
@@ -129,7 +131,7 @@ const showQuadrant = computed(() => !props.compact && !done.value && props.task.
 
 const dueLabel = computed(() => (due.value ? labelForDue(due.value, calm.value) : null));
 
-function fold(open) {
+function fold(open: boolean) {
     if (controlled.value) emit('fold', open);
     else collapse.toggle(props.task, !open);
 }
@@ -152,56 +154,56 @@ async function promote() {
 const draggable = computed(() => props.nestable && !done.value && (selection.count.value ? selected.value : !selectMode.value));
 const dragged = computed(() => drag.state.tasks.some((each) => each.id === props.task.id));
 
-function onDragStart(event) {
+function onDragStart(event: DragEvent) {
     hold.lifted();
     if (!draggable.value) return;
     drag.start(props.task, selected.value ? selection.tasks.value : null);
-    event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData('text/plain', props.task.title);
+    event.dataTransfer!.effectAllowed = 'move';
+    event.dataTransfer!.setData('text/plain', props.task.title);
 }
 
-function onDragEnd(event) {
+function onDragEnd(event: DragEvent) {
     hold.drop(event);
     drag.end();
 }
 
-function onDragOver(event) {
-    if (!props.nestable || drag.state.selection || !canNest(drag.state.task, props.task)) return;
+function onDragOver(event: DragEvent) {
+    if (!props.nestable || drag.state.selection || !canNest(drag.state.task!, props.task)) return;
     event.preventDefault();
-    event.dataTransfer.dropEffect = 'move';
+    event.dataTransfer!.dropEffect = 'move';
     dropping.value = true;
 }
 
-function onDragLeave(event) {
-    if (!event.currentTarget.contains(event.relatedTarget)) dropping.value = false;
+function onDragLeave(event: DragEvent) {
+    if (!(event.currentTarget as Element).contains(event.relatedTarget as Node | null)) dropping.value = false;
 }
 
-async function onDrop(event) {
+async function onDrop(event: DragEvent) {
     dropping.value = false;
-    const task = drag.state.task;
+    const task = drag.state.task!;
     if (!props.nestable || drag.state.selection || !canNest(task, props.task)) return;
     event.preventDefault();
     drag.end();
     if (await actions.nest(task, props.task)) toast.success(t('tasks.subtasks.nested', { title: task.title, parent: props.task.title }));
 }
 
-function plan(when, date = null) {
+function plan(when: string, date: string | null = null) {
     actions.plan(props.task, when, date);
 }
 
-function selectKey(event) {
+function selectKey(event: KeyboardEvent) {
     if (![' ', 'Enter', 'x'].includes(event.key)) return;
     event.preventDefault();
     select();
 }
 
-function onKeydown(event) {
+function onKeydown(event: KeyboardEvent) {
     if (event.target !== event.currentTarget || event.metaKey || event.ctrlKey || event.altKey) return;
     if (selectMode.value) {
         selectKey(event);
         return;
     }
-    const shortcuts = {
+    const shortcuts: Record<string, () => unknown> = {
         t: () => plan('today'),
         m: () => plan('tomorrow'),
         n: () => plan('next_week'),
@@ -215,7 +217,7 @@ function onKeydown(event) {
     };
     if (shortcuts[event.key]) {
         event.preventDefault();
-        shortcuts[event.key]();
+        shortcuts[event.key]!();
     }
 }
 </script>
@@ -247,7 +249,7 @@ function onKeydown(event) {
         <div class="task-row__main">
             <button type="button" class="task-row__title" :title="dense ? task.title : undefined">{{ task.title }}</button>
             <p v-if="showQuadrant || parentLabel || (showProject && project) || task.subtaskCount || plannedLabel || dueLabel || repeatLabel || estimateLabel || task.notes" class="task-row__meta">
-                <QuadrantTag v-if="showQuadrant" :quadrant="task.quadrant" />
+                <QuadrantTag v-if="showQuadrant" :quadrant="task.quadrant!" />
                 <span v-if="parentLabel" class="task-row__parent"><CornerDownRight size="0.875rem" aria-hidden="true" />{{ t('tasks.subtasks.of', { title: parentLabel }) }}</span>
                 <span v-if="showProject && project" class="task-row__project" :style="{ '--project': `var(--project-${project.color})` }"><span class="task-row__project-name" :title="project.name">{{ project.name }}</span></span>
                 <span v-if="plannedLabel" class="task-row__planned">{{ plannedLabel }}</span>

@@ -1,6 +1,7 @@
-<script setup>
+<script setup lang="ts">
+import type { Task } from '../../tasks/task.ts';
 import { computed, ref, watch } from 'vue';
-import { parseDate } from '@internationalized/date';
+import { parseDate, type DateValue } from '@internationalized/date';
 import { CalendarDays, ChevronLeft, ChevronRight } from '../../icons.ts';
 import {
     CalendarCell, CalendarCellTrigger, CalendarGrid, CalendarGridBody, CalendarGridHead, CalendarGridRow, CalendarHeadCell,
@@ -9,11 +10,11 @@ import {
 import { useI18n } from 'vue-i18n';
 import { useDates } from '../../composables/useDates.ts';
 
-const props = defineProps({
-    task: { type: Object, required: true },
-});
-const emit = defineEmits(['plan']);
-const open = defineModel('open', { type: Boolean, default: false });
+const props = defineProps<{
+    task: Pick<Task, 'plannedOn'>;
+}>();
+const emit = defineEmits<{ plan: [when: 'today' | 'tomorrow' | 'next_week' | 'none' | 'date', date?: string] }>();
+const open = defineModel<boolean>('open', { default: false });
 
 const { t } = useI18n();
 const { today } = useDates();
@@ -24,13 +25,13 @@ watch(open, (value) => {
 
 const selected = computed({
     get: () => (props.task.plannedOn ? parseDate(props.task.plannedOn) : undefined),
-    set: (value) => {
+    set: (value: DateValue | undefined) => {
         if (value) emit('plan', 'date', value.toString());
         open.value = false;
     },
 });
 
-function choose(when) {
+function choose(when: 'today' | 'tomorrow' | 'next_week' | 'none') {
     emit('plan', when);
     open.value = false;
 }
@@ -39,7 +40,7 @@ const SHORTCUTS = [
     { when: 'today', key: 't' },
     { when: 'tomorrow', key: 'm' },
     { when: 'next_week', key: 'n' },
-];
+] as const;
 </script>
 
 <template>
@@ -56,7 +57,7 @@ const SHORTCUTS = [
                 <button type="button" class="popover__item plan-menu__item" :aria-expanded="picking" @click="picking = !picking">
                     {{ t('tasks.plan.pick') }}<kbd class="popover__hint">d</kbd>
                 </button>
-                <CalendarRoot v-if="picking" v-slot="{ weekDays, grid }" v-model="selected" class="plan-menu__calendar" :default-placeholder="selected ?? parseDate(today)" :week-starts-on="1" fixed-weeks initial-focus>
+                <CalendarRoot v-if="picking" v-slot="{ weekDays, grid }" v-bind="selected ? { modelValue: selected } : {}" class="plan-menu__calendar" @update:model-value="selected = $event as DateValue | undefined" :default-placeholder="selected ?? parseDate(today)" :week-starts-on="1" fixed-weeks initial-focus>
                     <CalendarHeader class="calendar__header">
                         <CalendarPrev class="calendar__nav" :aria-label="t('ui.date.previousMonth')"><ChevronLeft size="1rem" aria-hidden="true" /></CalendarPrev>
                         <CalendarHeading class="calendar__heading" />

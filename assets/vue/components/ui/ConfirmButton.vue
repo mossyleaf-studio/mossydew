@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { ButtonVariant } from './buttonVariant.ts';
 import {
     AlertDialogAction,
     AlertDialogCancel,
@@ -9,26 +10,26 @@ import {
     AlertDialogRoot,
     AlertDialogTitle,
 } from 'reka-ui';
-import { ref } from 'vue';
+import { ref, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from './BaseButton.vue';
 import IconButton from './IconButton.vue';
 
 const { t } = useI18n();
 
-defineProps({
-    label: { type: String, required: true },
-    title: { type: String, default: undefined },
-    confirmLabel: { type: String, required: true },
-    consequence: { type: String, default: undefined },
-    message: { type: String, required: true },
-    icon: { type: [Object, Function], default: null },
-    shortLabel: { type: String, default: undefined },
-    variant: { type: String, default: 'ghost' },
-    confirmVariant: { type: String, default: 'danger' },
-    disabled: { type: Boolean, default: false },
-});
-const emit = defineEmits(['confirm', 'closeAutoFocus']);
+withDefaults(defineProps<{
+    label: string;
+    title?: string | undefined;
+    confirmLabel: string;
+    consequence?: string | undefined;
+    message: string;
+    icon?: Component | null;
+    shortLabel?: string | undefined;
+    variant?: ButtonVariant;
+    confirmVariant?: ButtonVariant;
+    disabled?: boolean;
+}>(), { title: undefined, consequence: undefined, icon: null, shortLabel: undefined, variant: 'ghost', confirmVariant: 'danger' });
+const emit = defineEmits<{ confirm: []; closeAutoFocus: [event: Event] }>();
 
 const open = ref(false);
 </script>

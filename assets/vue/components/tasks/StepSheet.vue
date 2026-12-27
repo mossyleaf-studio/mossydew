@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { DialogClose } from 'reka-ui';
@@ -14,12 +14,12 @@ const MAX_STEPS = 5;
 const { t } = useI18n();
 const sheet = useStepSheet();
 const actions = useTaskActions();
-const added = ref([]);
+const added = ref<string[]>([]);
 const title = ref('');
 const saving = ref(false);
 const announcement = ref('');
-const input = ref(null);
-const doneButton = ref(null);
+const input = ref<HTMLInputElement | null>(null);
+const doneButton = ref<InstanceType<typeof BaseButton> | null>(null);
 const changed = computed(() => title.value.trim() !== '');
 
 const open = computed({
@@ -37,13 +37,13 @@ watch(() => sheet.state.task, () => {
     announcement.value = '';
 });
 
-async function add(text) {
+async function add(text: string) {
     const step = text.trim();
     if (!step || saving.value || full.value) return;
     const { task, onFirstAdd } = sheet.state;
     const first = added.value.length === 0;
     saving.value = true;
-    const created = await actions.addSubtask(task, step);
+    const created = await actions.addSubtask(task!, step);
     saving.value = false;
     if (created === null) return;
     if (first) onFirstAdd?.();

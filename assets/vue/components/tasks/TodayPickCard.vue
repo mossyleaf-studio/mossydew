@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { Task } from '../../tasks/task.ts';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Sun } from '../../icons.ts';
@@ -8,27 +9,27 @@ import { useProjects } from '../../composables/useProjects.ts';
 import { dueText } from '../../focus/due.ts';
 import { pickReason } from '../../tasks/todayPick.ts';
 
-const props = defineProps({
-    task: { type: Object, required: true },
-    today: { type: String, required: true },
-    busy: { type: Boolean, default: false },
-});
-const emit = defineEmits(['today', 'skip']);
+const props = defineProps<{
+    task: Task;
+    today: string;
+    busy?: boolean;
+}>();
+const emit = defineEmits<{ today: []; skip: [] }>();
 
-const OWN = { inbox: 'today.pick.reason.inbox', eliminate: 'today.pick.reason.eliminate', unsorted: 'today.pick.reason.unsorted' };
+const OWN: Partial<Record<ReturnType<typeof pickReason>, string>> = { inbox: 'today.pick.reason.inbox', eliminate: 'today.pick.reason.eliminate', unsorted: 'today.pick.reason.unsorted' };
 
 const { t } = useI18n();
 const dates = useDates();
 const projects = useProjects();
-const todayButton = ref(null);
+const todayButton = ref<InstanceType<typeof BaseButton> | null>(null);
 defineExpose({ today: todayButton });
 const announcement = ref('');
 
-const project = computed(() => projects.byId.value.get(props.task.projectId));
+const project = computed(() => projects.byId.value.get(props.task.projectId!));
 const reason = computed(() => {
     const kind = pickReason(props.task, props.today);
     if (kind !== 'due') return t(OWN[kind] ?? `today.next.reason.${kind}`);
-    return dueText(props.task.dueOn, props.today, t, dates);
+    return dueText(props.task.dueOn!, props.today, t, dates);
 });
 
 watch(() => props.task.id, (id, before) => {
