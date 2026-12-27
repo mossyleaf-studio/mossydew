@@ -19,6 +19,7 @@ CHECKS ?= cs phpstan deptrac audit crap test-js
 CHECKS_AFTER ?=
 MUTATION ?=
 RULES_BEFORE ?=
+MUTATION_BEFORE ?=
 RULES_TESTS ?=
 QA_BEFORE ?=
 QA_AFTER ?= :
@@ -101,6 +102,15 @@ ifeq ($(shell grep -E '^lint-js[[:space:]]*:' $(firstword $(MAKEFILE_LIST))),)
 lint-js: ## ESLint on LINT_JS_PATHS, then vue-tsc when the app has a tsconfig.json
 	$(RUN) --no-deps node npx --no-install eslint --max-warnings 0 $(LINT_JS_PATHS)
 	$(if $(wildcard tsconfig.json),$(RUN) --no-deps node npx --no-install vue-tsc --noEmit)
+endif
+
+ifneq ($(MUTATION),)
+ifeq ($(shell grep -E '^mutation-changed[[:space:]]*:' $(firstword $(MAKEFILE_LIST))),)
+.PHONY: mutation-changed
+mutation-changed: $(if $(CI)$(COVERED),,crap) $(MUTATION_BEFORE) ## Infection on the lines of src changed since MUTATION_BASE or BASE (origin/main), in FILES only when given, with PHPUNIT_PROCESSES processes (4); CI and COVERED reuse the coverage of the PHPUnit run before it
+	$(CONSOLE) cache:warmup --env=test
+	lines="$$(bin/changed-lines $(or $(MUTATION_BASE),$(BASE),origin/main) $(FILES))" && printf '%s\n' "$$lines" | $(DC) exec -T php bin/mutation-changed $(or $(PHPUNIT_PROCESSES),4)
+endif
 endif
 
 deptrac: ## Check onion layer dependencies
