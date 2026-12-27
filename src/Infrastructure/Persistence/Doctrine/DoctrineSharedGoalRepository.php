@@ -32,12 +32,12 @@ final readonly class DoctrineSharedGoalRepository implements SharedGoalRepositor
         $this->entityManager->remove($goal);
     }
 
-    public function get(User $member, Ulid $id): SharedGoal
+    public function lockedGet(User $member, Ulid $id): SharedGoal
     {
         /** @var SharedGoal|null $goal */
-        $goal = $this->joined($member)->andWhere('g.id = :id')->setParameter('id', $id, UlidType::NAME)->getQuery()->getOneOrNullResult();
+        $goal = $this->joined($member)->andWhere('g.id = :id')->setParameter('id', $id, UlidType::NAME)->getQuery()->setLockMode(LockMode::PESSIMISTIC_WRITE)->getOneOrNullResult();
 
-        return $goal ?? throw new NotFound('goal', (string) $id);
+        return null !== $goal?->memberOf($member) ? $goal : throw new NotFound('goal', (string) $id);
     }
 
     public function of(User $member): array

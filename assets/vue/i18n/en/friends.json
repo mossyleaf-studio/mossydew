@@ -38,6 +38,7 @@
         "needFriends": "Invite a friend first to share a goal.",
         "progress": "{total} of {target} task | {total} of {target} tasks",
         "member": "{name}: {count}",
+        "departed": "Members who left: {count}",
         "you": "You",
         "until": "Until {date}",
         "ended": "Ended {date} without reaching it",
