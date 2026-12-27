@@ -89,4 +89,7 @@ export async function walkTodayBothWays(page) {
     expect(back.map((stop) => stop.name)).toEqual(expect.arrayContaining(card));
 }
 
-export const scrollPadding = (page) => page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBottom);
+export const tabbingScrollPadding = (page) => page.evaluate(() => {
+    document.documentElement.toggleAttribute('data-tabbing', true);
+    return getComputedStyle(document.documentElement).scrollPaddingBottom;
+});

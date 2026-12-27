@@ -1,13 +1,13 @@
 import { onBeforeUnmount, onMounted } from 'vue';
 
 export function useTabInView() {
-    let tabbed = false;
+    const root = document.documentElement;
 
-    const key = (event) => { tabbed = event.key === 'Tab'; };
-    const press = () => { tabbed = false; };
+    const key = (event) => { root.toggleAttribute('data-tabbing', event.key === 'Tab'); };
+    const press = () => { root.removeAttribute('data-tabbing'); };
     const show = ({ target }) => {
-        if (tabbed && target.matches('#main *')) target.scrollIntoView({ block: 'nearest' });
-        tabbed = false;
+        if (root.hasAttribute('data-tabbing') && target.matches('#main *')) target.scrollIntoView({ block: 'nearest' });
+        press();
     };
 
     onMounted(() => {

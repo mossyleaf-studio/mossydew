@@ -221,8 +221,8 @@ onBeforeUnmount(() => tabBarObserver.disconnect());
 html { --tab-bar-height: calc(4rem + env(safe-area-inset-bottom)); }
 
 @media (max-width: 48rem) {
-    html:where(:has(.shell:not(.shell--bare))) { scroll-padding-bottom: calc(var(--tab-bar-height) + var(--space-2)); }
-    html:where(:has(.brain-dump--floating)) { scroll-padding-bottom: calc(var(--tab-bar-height) + 3.5rem + 2 * var(--space-2)); }
-    html:where(:has(.brain-dump--floating:focus, .shell__tabs :focus)) { scroll-padding-bottom: 0; }
+    html:where([data-tabbing]:has(.shell:not(.shell--bare))) { scroll-padding-bottom: calc(var(--tab-bar-height) + var(--space-2)); }
+    html:where([data-tabbing]:has(.brain-dump--floating)) { scroll-padding-bottom: calc(var(--tab-bar-height) + 3.5rem + 2 * var(--space-2)); }
+    html:where([data-tabbing]:has(.brain-dump--floating:focus, .shell__tabs :focus)) { scroll-padding-bottom: 0; }
 }
 </style>

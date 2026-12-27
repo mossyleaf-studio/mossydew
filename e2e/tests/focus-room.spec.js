@@ -1,7 +1,7 @@
 import { expect, test } from './support/test.js';
 import { freshAccount, seedTask } from './support/adhd.js';
 import { adhdOn } from './support/scroll.js';
-import { frenchCozyToday, longInbox, scrollPadding, walkRowsBothWays, walkRowsWithSelectionBar, walkTodayBothWays } from './support/focus-room.js';
+import { frenchCozyToday, longInbox, tabbingScrollPadding, walkRowsBothWays, walkRowsWithSelectionBar, walkTodayBothWays } from './support/focus-room.js';
 
 test.describe('phone', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -63,15 +63,33 @@ test.describe('phone', () => {
         expect(await page.evaluate(() => window.scrollY)).toBe(before);
     });
 
+    test('closing the Plan menu of a row behind the pill does not move the page', async ({ page }) => {
+        await freshAccount(page);
+        await longInbox(page);
+        const trigger = page.locator('.shell__main .task-row').nth(10).locator('.plan-menu__trigger');
+        const choice = page.locator('.plan-menu').getByRole('button', { name: /^Today/ });
+        for (const close of [() => choice.tap(), () => page.keyboard.press('Escape')]) {
+            await trigger.evaluate((element) => window.scrollBy(0, element.getBoundingClientRect().top - document.querySelector('.brain-dump--floating').getBoundingClientRect().top + 20));
+            const before = await page.evaluate(() => window.scrollY);
+            const box = await trigger.boundingBox();
+            await page.touchscreen.tap(box.x + box.width / 2, box.y + 8);
+            await expect(choice).toBeVisible();
+            await close();
+            await expect(page.locator('.plan-menu')).toHaveCount(0);
+            await expect(trigger).toBeFocused();
+            expect(await page.evaluate(() => window.scrollY)).toBe(before);
+        }
+    });
+
     test('the Focus page gets no room for a tab bar it does not show', async ({ page }) => {
         await freshAccount(page);
         await adhdOn(page);
         const id = await seedTask(page, 'Water the ferns', { plan: 'today' });
         await page.goto('/inbox');
-        expect(await scrollPadding(page)).not.toBe('auto');
+        expect(await tabbingScrollPadding(page)).not.toBe('auto');
         await page.goto(`/focus/${id}`);
         await expect(page.locator('.focus h1')).toBeVisible();
-        expect(await scrollPadding(page)).toBe('auto');
+        expect(await tabbingScrollPadding(page)).toBe('auto');
     });
 });
 
@@ -79,7 +97,7 @@ test('on a wide screen Tab goes through a long Inbox, with no room added', async
     test.slow();
     await freshAccount(page);
     await longInbox(page);
-    expect(await scrollPadding(page)).toBe('auto');
+    expect(await tabbingScrollPadding(page)).toBe('auto');
     await walkRowsBothWays(page, ['Tab']);
 });
 
