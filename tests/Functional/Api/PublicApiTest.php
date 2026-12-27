@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Api;
 
+use App\Domain\Identity\User;
 use App\Domain\Planning\Task;
 use App\Domain\Shared\Day;
+use App\Infrastructure\Persistence\Doctrine\DoctrineBatchSlot;
 use App\Infrastructure\Security\SecurityUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\Json;
+use App\Tests\Support\OpensAnotherConnection;
 use App\Tests\Support\SignsInClient;
+use App\Tests\Support\SuperProductivityBackups;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PostPersistEventArgs;
 use Doctrine\ORM\Events;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Ulid;
@@ -21,6 +27,7 @@ use Symfony\Component\Uid\Ulid;
 final class PublicApiTest extends WebTestCase
 {
     use FreezesClock;
+    use OpensAnotherConnection;
     use SignsInClient;
 
     protected function setUp(): void
@@ -276,6 +283,86 @@ final class PublicApiTest extends WebTestCase
             self::call($client, $token, 'POST', '/api/v1/tasks/batch', $body);
             self::assertResponseStatusCodeSame(422, "body $number");
         }
+        self::assertSame([], self::call($client, $token, 'GET', '/api/v1/tasks'));
+    }
+
+    public function testASecondBatchOfTheSameUserIsRefusedWhileOneRuns(): void
+    {
+        $client = self::createClient();
+        $user = self::createUser();
+        $client->loginUser(SecurityUser::fromUser($user));
+        $first = self::token($client, 'MossyTrunk');
+        $second = self::token($client, 'Script');
+        $client->jsonRequest('PUT', '/api/me/language', ['language' => 'fr']);
+        $client->loginUser(SecurityUser::fromUser(self::createUser()));
+        $theirs = self::token($client);
+        $client->getCookieJar()->clear();
+        $batch = ['operations' => [['op' => 'create', 'title' => 'A']]];
+        $other = self::otherConnection();
+        self::assertTrue(self::holdBatchSlot($other, $user));
+
+        foreach ([$first, $second] as $token) {
+            self::call($client, $token, 'POST', '/api/v1/tasks/batch', $batch);
+            self::assertResponseStatusCodeSame(422);
+            self::assertResponseHeaderSame('Content-Type', 'application/problem+json');
+            self::assertSame('Un lot est déjà en cours. Renvoyez celui-ci une fois qu’il sera terminé.', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
+        }
+        self::assertSame([], self::call($client, $first, 'GET', '/api/v1/tasks'));
+        self::call($client, $theirs, 'POST', '/api/v1/tasks/batch', $batch);
+        self::assertResponseIsSuccessful();
+        self::call($client, $first, 'POST', '/api/v1/tasks', ['title' => 'Alone']);
+        self::assertResponseStatusCodeSame(201);
+        $client->loginUser(SecurityUser::fromUser($user));
+        $client->jsonRequest('POST', '/api/imports/super-productivity', SuperProductivityBackups::sample());
+        self::assertResponseIsSuccessful();
+        $client->getCookieJar()->clear();
+
+        $other->close();
+        self::call($client, $first, 'POST', '/api/v1/tasks/batch', $batch);
+        self::assertResponseIsSuccessful();
+        self::assertTrue(self::holdBatchSlot(self::otherConnection(), $user));
+    }
+
+    public function testABatchWithTooManyValuesIsRefusedLikeTooManyOperations(): void
+    {
+        $client = self::signedInClient();
+        $token = self::token($client);
+        $create = ['op' => 'create', 'title' => 'A'];
+        self::call($client, $token, 'POST', '/api/v1/tasks/batch', ['operations' => array_fill(0, 201, $create)]);
+        $refusal = (string) $client->getResponse()->getContent();
+
+        $padded = static fn (int $items): array => ['operations' => [$create], 'pad' => array_fill(0, $items, 0)];
+        self::call($client, $token, 'POST', '/api/v1/tasks/batch', $padded(10_000));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(self::withoutTrace($refusal), self::withoutTrace((string) $client->getResponse()->getContent()));
+        foreach ([array_fill(0, 10_001, []), array_fill(0, 10_001, new \stdClass())] as $pad) {
+            self::call($client, $token, 'POST', '/api/v1/tasks/batch', ['operations' => [$create], 'pad' => $pad]);
+            self::assertResponseStatusCodeSame(422);
+        }
+        self::assertSame([], self::call($client, $token, 'GET', '/api/v1/tasks'));
+
+        self::call($client, $token, 'POST', '/api/v1/tasks/batch', $padded(9_995));
+        self::assertResponseIsSuccessful();
+        $results = self::call($client, $token, 'POST', '/api/v1/tasks/batch', ['operations' => [
+            ['op' => 'create', 'title' => str_repeat(',[{', 60), 'notes' => str_repeat(',[{"\\', 10_000)],
+        ], 'pad' => str_repeat('é,[{"\\', 800_000)]);
+        self::assertResponseIsSuccessful();
+        self::assertSame([201], array_column(Json::array($results, 'results'), 'status'));
+    }
+
+    #[TestWith(['{"operations":[{"op":"create","title":"A"}]', 'application/json'])]
+    #[TestWith(['{"operations":[{"op":"create","title":"A"}],"pad":"', 'application/json'])]
+    #[TestWith(['', 'application/json'])]
+    #[TestWith(['not even JSON', 'application/vnd.mossy+json'])]
+    #[TestWith(['<response><operations><op>create</op><title>A</title></operations></response>', 'application/xml'])]
+    public function testABatchThatIsNotJsonIsRefusedBeforeItIsDecoded(string $content, string $type): void
+    {
+        $client = self::signedInClient();
+        $token = self::token($client);
+
+        $client->request('POST', '/api/v1/tasks/batch', server: ['CONTENT_TYPE' => $type, 'HTTP_ACCEPT' => 'application/json', 'HTTP_AUTHORIZATION' => "Bearer $token"], content: $content);
+
+        self::assertResponseStatusCodeSame(400);
         self::assertSame([], self::call($client, $token, 'GET', '/api/v1/tasks'));
     }
 
@@ -646,6 +733,19 @@ final class PublicApiTest extends WebTestCase
             'quadrant' => $task->quadrant(),
             'repeats' => null !== $task->recurrence(),
         ];
+    }
+
+    private static function holdBatchSlot(Connection $connection, User $user): bool
+    {
+        return (bool) $connection->fetchOne('SELECT pg_try_advisory_lock(?, hashtext(?))', [DoctrineBatchSlot::NAMESPACE, (string) $user->id()]);
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private static function withoutTrace(string $content): array
+    {
+        return array_diff_key(Json::decode($content), ['trace' => true]);
     }
 
     /**

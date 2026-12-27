@@ -18,6 +18,7 @@
 	php_server {
 		worker {
 			file ./public/index.php
+			num {$FRANKENPHP_WORKERS:3}
 		}
 	}
 }

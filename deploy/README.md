@@ -61,12 +61,13 @@ mossydew.example.com {
 }
 ```
 
-nginx:
+nginx (its default body limit, 1 MB, would refuse imports and batches that the app accepts):
 
 ```nginx
 server {
     listen 443 ssl;
     server_name mossydew.example.com;
+    client_max_body_size 16m;
 
     location / {
         proxy_pass http://app-server:8080;
@@ -77,6 +78,12 @@ server {
     }
 }
 ```
+
+## Memory
+
+`compose.yaml` caps the app at 2 GiB, swap included (`mem_limit` and `memswap_limit`), and runs 3 PHP workers (`FRANKENPHP_WORKERS`). If the app goes over the limit, only its container is stopped, and `restart: unless-stopped` starts it again; the database is not touched.
+
+These numbers go together: `workers x memory_limit + shared <= limit`. `memory_limit` is 512 MB (`docker/php/app.ini`), and `shared` is what the workers have in common (opcache, APCu, the web server and its request buffers). A worker gives back the memory PHP keeps aside after each request (`ReleaseWorkerMemory`), or an idle worker would hold what its largest request used on top of the next one. Whoever changes one number changes the others. A server that needs other values sets them in its `compose.override.yaml`.
 
 ## Update / rollback
 

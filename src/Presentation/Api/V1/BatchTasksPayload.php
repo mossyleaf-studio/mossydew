@@ -8,7 +8,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class BatchTasksPayload
 {
-    private const int MAX_OPERATIONS = 200;
+    public const int MAX_OPERATIONS = 200;
 
     /**
      * @param array<mixed> $operations

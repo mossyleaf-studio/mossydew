@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Presentation\Api\V1;
 
+use App\Application\Identity\CurrentUser;
+use App\Application\Planning\RunBatch\BatchSlot;
+use App\Domain\Planning\Exception\BatchAlreadyRunning;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -17,10 +20,21 @@ final class BatchTasksController extends AbstractController
         #[MapRequestPayload] BatchTasksPayload $payload,
         Request $request,
         RunBatchOperation $run,
+        CurrentUser $currentUser,
+        BatchSlot $slot,
     ): JsonResponse {
-        return $this->json(['results' => array_map(
-            static fn (mixed $operation): array => $run($operation, $request->getLocale()),
-            array_values($payload->operations),
-        )]);
+        $owner = $currentUser->get();
+        if (!$slot->claim($owner)) {
+            throw new BatchAlreadyRunning();
+        }
+
+        try {
+            return $this->json(['results' => array_map(
+                static fn (mixed $operation): array => $run($operation, $request->getLocale()),
+                array_values($payload->operations),
+            )]);
+        } finally {
+            $slot->release($owner);
+        }
     }
 }
