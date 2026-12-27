@@ -57,6 +57,9 @@ test('a first load answered by a server error offers to try again', async ({ pag
     await retry(page).click();
     await expect(days(page)).not.toHaveCount(0);
     await expect(retry(page)).toHaveCount(0);
+
+    await page.goto('/upcoming?from=');
+    await expect(days(page)).toHaveCount(7);
 });
 
 test('the failed week fits narrow screens and leaves the arrows in place in both designs', async ({ page }) => {

@@ -36,7 +36,7 @@ const refusal = ref(null);
 const failure = ref(null);
 const loading = ref(false);
 
-const from = computed(() => (typeof route.query.from === 'string' ? route.query.from : null));
+const from = computed(() => (typeof route.query.from === 'string' && route.query.from) || null);
 
 const isAllowedDay = (day) => /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= FIRST_DAY && day <= LAST_DAY;
 const asked = computed(() => {

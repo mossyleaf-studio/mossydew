@@ -31,7 +31,7 @@ Preconditions: `verify reset`.
 
 - **Journey drives.** Matrix boxes, axis labels and `Unsorted` tray (with a task it creates), the project filter and `Show all`, classifying a task as Water from the row menu and reading `quadrant` in the database, Upcoming `Next week`, `This week` and seven columns, All tasks summary and blocks, Done and reopening `Water the plants`.
 - Handles: `.matrix__zone--do_first | schedule | delegate | eliminate` (Water, Plant, Trim, Compost), group `Filter by project`, `.upcoming__day`, `.task-group`.
-- **Not driven.** `matrix-drag` and `upcoming-drop-zones` (real drag and drop); what the filter hides; `upcoming-refused`; `Previous week` and the range limits; `Show all N`, `Show fewer` and `Nothing left to do`; `Show older`, `Nothing done yet` and `A quiet month` (no demo data for them).
+- **Not driven.** `matrix-drag` and `upcoming-drop-zones` (real drag and drop); what the filter hides; `upcoming-refused`; `upcoming-failed`; `Previous week` and the range limits; `Show all N`, `Show fewer` and `Nothing left to do`; `Show older`, `Nothing done yet` and `A quiet month` (no demo data for them).
 
 ## Gotchas
 
