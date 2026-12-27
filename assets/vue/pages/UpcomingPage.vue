@@ -149,6 +149,8 @@ function heading(day) {
 </template>
 
 <style scoped>
+:deep(.page-header__text) { flex: 1; min-width: 12rem; }
+:deep(.page-header__actions) { min-width: 13rem; }
 .upcoming { display: flex; flex-direction: column; gap: var(--space-2); }
 .upcoming__day { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: start; gap: var(--space-4); padding: var(--space-3); border-radius: var(--radius); }
 .upcoming__day--today { background: var(--color-accent-soft); box-shadow: inset 0.125rem 0 0 var(--color-accent); }
@@ -160,6 +162,11 @@ function heading(day) {
 .upcoming__tasks { display: flex; flex-direction: column; gap: var(--space-2); min-height: 3.5rem; margin: 0; padding: 0; list-style: none; border-radius: var(--radius); }
 .upcoming__free { position: absolute; inset: 0; display: flex; align-items: center; padding-left: var(--space-4); border: 0.0625rem dashed var(--color-border-strong); border-radius: var(--radius); color: var(--color-subtle); font-size: var(--font-size-sm); pointer-events: none; }
 :deep(.upcoming__ghost) { opacity: 0.4; }
+
+@media (max-width: 48rem) {
+    :deep(.page-header__text) { flex-basis: 100%; }
+    :deep(.page-header__actions) { min-width: 0; }
+}
 
 @media (max-width: 40rem) {
     .upcoming__day { grid-template-columns: 1fr; gap: var(--space-2); padding-inline: 0; }

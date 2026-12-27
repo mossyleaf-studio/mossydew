@@ -80,6 +80,7 @@ Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`. `make dep
 ## Frontend — `assets/`
 
 - `app.js` mounts the SPA in `templates/app.html.twig` (`#app-session`, `#app-preload` filled by `AppShellController` through `ApiPreload`). A new page that loads data on mount adds its URL to `AppShellController::pageUrls()`.
+- **Page header actions** (`PageHeader`): visible text, at most one primary button and it is the rightmost, delete first among the edit actions and set apart (`danger-text`); the Upcoming arrows are the exception.
 - `vue/layouts/AppShell.vue` keeps the rail (with **PlayerProgress**: level, XP bar, herbarium link, streak) or the phone strip and tab bar mounted across routes. Pages are thin orchestrators.
 - Data goes through `composables/useApi.js` (`load` = stale-while-revalidate, writes send `X-Refresh`, see MossyTrunk). Task ordering on the client uses `vue/tasks/compareTasks.js`, which must match `DoctrineTaskQueries::ordered()` (Vitest covers it).
 - **Keyboard focus is never lost**: `composables/useKeptFocus.js` (called once in `AppShell`) gives it to the control that replaces a removed one, to the opener of a closed dialog, or to `main` on a new page. A button that saves stays focusable: `aria-disabled` and `ignoreWhenUnavailable`, as in `BaseButton` and `IconButton`, never `disabled`; a composer whose button hides when empty puts the focus back in its field.

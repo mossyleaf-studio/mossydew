@@ -6,7 +6,6 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../components/ui/BaseButton.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
-import IconButton from '../components/ui/IconButton.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
 import ProjectEditor from '../components/projects/ProjectEditor.vue';
@@ -88,8 +87,8 @@ async function remove() {
     <div v-else-if="project" class="page">
         <PageHeader :title="project.name" :subtitle="tasks ? t('projects.left', open.length) : '\u00a0'" :tone="`var(--project-${project.color})`">
             <SelectToggle :available="tasks ? open.length > 0 : project.openTasks > 0" />
-            <IconButton :icon="Pencil" :label="t('projects.edit')" @click="editing = true" />
-            <ConfirmButton :icon="Trash2" :label="t('projects.delete')" :message="t('projects.deleteMessage', { name: project.name })" @confirm="remove" />
+            <ConfirmButton variant="danger-text" :icon="Trash2" :label="t('projects.delete')" :message="t('projects.deleteMessage', { name: project.name })" @confirm="remove" />
+            <BaseButton variant="secondary" @click="editing = true"><Pencil size="1rem" aria-hidden="true" />{{ t('projects.edit') }}</BaseButton>
         </PageHeader>
         <TaskComposer :defaults="{ projectId: id }" :placeholder="t('projects.composer', { name: project.name })" />
         <template v-if="tasks">
@@ -109,5 +108,6 @@ async function remove() {
 </template>
 
 <style scoped>
-:deep(.page-header__actions) { min-height: 2.75rem; }
+:deep(.page-header__text) { min-width: min(10rem, 100%); }
+:deep(.page-header__actions) { margin-inline-start: auto; }
 </style>
