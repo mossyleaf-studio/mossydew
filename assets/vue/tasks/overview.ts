@@ -29,10 +29,10 @@ export function overview<T extends Listed, P extends { id: string }>(tasks: read
     });
     const known = new Map(projects.map((project) => [project.id, project]));
     const keys = [null, ...projects.map((project) => project.id), ...[...byProject.keys()].filter((key) => key !== null && !known.has(key))];
-    const groups = keys.filter((key) => byProject.has(key)).map((key) => {
-        const entries = byProject.get(key)!;
+    const groups = keys.flatMap((key) => {
+        const entries = byProject.get(key);
 
-        return { id: key, project: (key === null ? null : known.get(key) ?? null), entries, tasks: entries.length, subtasks: entries.reduce((sum, each) => sum + each.subtasks.length, 0) };
+        return entries ? [{ id: key, project: (key === null ? null : known.get(key) ?? null), entries, tasks: entries.length, subtasks: entries.reduce((sum, each) => sum + each.subtasks.length, 0) }] : [];
     });
 
     return {

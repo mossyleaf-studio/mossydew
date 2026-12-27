@@ -17,7 +17,8 @@ const open = computed({
 
 const body = computed(() => {
     const { parents } = question.state;
-    return parents.length === 1 ? t('tasks.subtasks.move.one', { title: parents[0]!.title }) : t('tasks.subtasks.move.many', { count: parents.length });
+    const [first] = parents;
+    return parents.length === 1 && first ? t('tasks.subtasks.move.one', { title: first.title }) : t('tasks.subtasks.move.many', { count: parents.length });
 });
 </script>
 

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -12,10 +12,11 @@ import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
 import { useApi } from '../composables/useApi.ts';
 import { sortQueue } from '../tasks/sortQueue.ts';
+import type { Task } from '../tasks/task.ts';
 
 const { t } = useI18n();
 const router = useRouter();
-const tasks = ref(null);
+const tasks = ref<Task[] | null>(null);
 useApi().load('/api/tasks/inbox', tasks);
 
 const sortable = computed(() => tasks.value !== null && sortQueue(tasks.value).length > 0);

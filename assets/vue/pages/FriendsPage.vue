@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import { Flame, Leaf, LogOut, Plus, UserMinus } from '../icons.ts';
 import { useI18n } from 'vue-i18n';
@@ -8,7 +8,7 @@ import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
-import { useApi } from '../composables/useApi.ts';
+import { ApiError, useApi } from '../composables/useApi.ts';
 import { useClipboard } from '../composables/useClipboard.ts';
 import { useDates } from '../composables/useDates.ts';
 import { useToast } from '../composables/useToast.ts';
@@ -18,42 +18,66 @@ const { t } = useI18n();
 const api = useApi();
 const toast = useToast();
 const { copy } = useClipboard();
-const page = ref(null);
-const invite = ref(null);
+
+interface Friend {
+    id: string;
+    displayName: string;
+    level: number;
+    xp: number;
+    streak: number;
+    bestStreak: number;
+    speciesCollected: number;
+    since: string;
+}
+
+interface Goal {
+    id: string;
+    title: string;
+    target: number;
+    total: number;
+    departed: number;
+    endsOn: string;
+    reachedAt: string | null;
+    active: boolean;
+    members: { id: string; displayName: string; contributed: number; me: boolean }[];
+}
+
+const page = ref<{ friends: Friend[]; goals: Goal[] } | null>(null);
+const invite = ref<string | null>(null);
 const goalOpen = ref(false);
 const dates = useDates();
 api.load('/api/friends', page);
 
 async function createInvite() {
     try {
-        const { token } = await api.post('/api/friends/invites');
+        const { token } = await api.post<{ token: string }>('/api/friends/invites');
         invite.value = `${window.location.origin}/friends/join/${token}`;
     } catch (error) {
-        toast.error(error.message);
+        toast.error((error as Error).message);
     }
 }
 
-function leaveConsequence(goal) {
+function leaveConsequence(goal: Goal) {
     if (goal.members.length === 1) return t('friends.goals.deleted');
     return goal.active ? t('friends.goals.stopsCounting') : undefined;
 }
 
-async function leave(goal) {
+async function leave(goal: Goal) {
     try {
         await api.post(`/api/goals/${goal.id}/leave`);
         toast.success(t('friends.goals.left', { title: goal.title }));
     } catch (error) {
-        toast.error(error.message);
-        if (error.status === 404) await api.reload('/api/friends').catch(() => {});
+        toast.error((error as Error).message);
+        if (error instanceof ApiError && error.status === 404) await api.reload('/api/friends').catch(() => {});
     }
 }
 
-async function remove(friend) {
+async function remove(friend: Friend) {
     try {
         await api.del(`/api/friends/${friend.id}`);
         toast.success(t('friends.removed', { name: friend.displayName }));
     } catch (error) {
-        toast.error(error.message);
+        toast.error((error as Error).message);
     }
 }
 </script>

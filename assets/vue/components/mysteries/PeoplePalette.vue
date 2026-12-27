@@ -20,7 +20,7 @@ const { t } = useI18n();
 
 const placedCount = computed(() => props.placements.filter((cell) => cell !== null).length);
 
-const initial = (person: number) => [...props.people[person]!][0]!.toUpperCase();
+const initial = (person: number) => [...(props.people[person] ?? '')][0]?.toUpperCase();
 const genderName = (person: number) => t(`mysteries.palette.gender.${props.genders[person]}`);
 
 function label(person: number) {
@@ -53,7 +53,7 @@ const pick = (value: unknown) => { picked.value = typeof value === 'number' ? va
                     <component :is="genders[person] === 'female' ? Venus : Mars" size="0.875rem" :stroke-width="2.25" />
                 </span>
                 <span v-if="person === victim" class="palette__tag" aria-hidden="true">{{ t('mysteries.palette.victim') }}</span>
-                <span v-if="placements[person] !== null" class="palette__cell tabular" aria-hidden="true">{{ cellName(placements[person]!, size) }}</span>
+                <span v-if="typeof placements[person] === 'number'" class="palette__cell tabular" aria-hidden="true">{{ cellName(placements[person], size) }}</span>
             </ToggleGroupItem>
         </ToggleGroupRoot>
         <p class="palette__hint">

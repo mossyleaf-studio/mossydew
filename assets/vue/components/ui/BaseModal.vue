@@ -71,7 +71,7 @@ function answered(event: Event) {
         return;
     }
     discarded = false;
-    onDiscard!();
+    onDiscard?.();
     if (onDiscard !== close) nextTick(() => panel?.querySelector<HTMLElement>(`.modal__body ${CONTROLS}`)?.focus());
 }
 
@@ -89,10 +89,13 @@ function focusFirstField(event: Event) {
 }
 
 function follow() {
-    const { scale, offsetTop, height } = window.visualViewport!;
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const { scale, offsetTop, height } = viewport;
     frame.value = scale > 1.01 ? {} : { top: `${offsetTop}px`, height: `${height}px`, bottom: 'auto' };
     nextTick(() => {
-        if (panel?.contains(document.activeElement)) document.activeElement!.scrollIntoView({ block: 'nearest' });
+        const focused = document.activeElement;
+        if (panel?.contains(focused)) focused?.scrollIntoView({ block: 'nearest' });
     });
 }
 

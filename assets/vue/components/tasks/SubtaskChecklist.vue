@@ -36,7 +36,7 @@ function toggle(subtask: Task) {
 async function add() {
     const text = title.value.trim();
     if (!text || saving.value) return;
-    input.value!.focus();
+    input.value?.focus();
     saving.value = true;
     try {
         await api.post(`/api/tasks/${props.task.id}/subtasks`, { title: text });

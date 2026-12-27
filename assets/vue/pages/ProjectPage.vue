@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { Pencil, Trash2 } from '../icons.ts';
@@ -12,40 +12,42 @@ import ProjectEditor from '../components/projects/ProjectEditor.vue';
 import SelectToggle from '../components/tasks/SelectToggle.vue';
 import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
-import { useApi } from '../composables/useApi.ts';
+import { ApiError, useApi } from '../composables/useApi.ts';
 import { useProjects } from '../composables/useProjects.ts';
 import { useToast } from '../composables/useToast.ts';
+import type { Task } from '../tasks/task.ts';
 
-const props = defineProps({
-    id: { type: String, required: true },
-});
+const props = defineProps<{
+    id: string;
+}>();
 
 const { t } = useI18n();
 const router = useRouter();
 const api = useApi();
 const toast = useToast();
 const projects = useProjects();
-const tasks = ref(null);
+const tasks = ref<Task[] | null>(null);
 const editing = ref(false);
 const missing = ref(false);
-const failure = ref(null);
+const failure = ref<string | null>(null);
 const removing = ref(false);
 const project = computed(() => projects.byId.value.get(props.id));
-const tasksUrl = (id) => `/api/projects/${encodeURIComponent(id)}/tasks`;
-const reason = (error) => (error.status ? error.message : t('common.error'));
-let tasksAnswer;
+const tasksUrl = (id: string) => `/api/projects/${encodeURIComponent(id)}/tasks`;
+const reason = (error: unknown) => (error instanceof ApiError && error.status ? error.message : t('common.error'));
+const isMissing = (error: unknown) => error instanceof ApiError && error.status === 404;
+let tasksAnswer: Promise<Task[] | null> | undefined;
 
 watch(() => props.id, (id) => {
     tasks.value = null;
     missing.value = false;
     failure.value = null;
-    const gone = (error) => {
-        if (id === props.id && error.status === 404) missing.value = true;
+    const gone = (error: unknown) => {
+        if (id === props.id && isMissing(error)) missing.value = true;
     };
     tasksAnswer = api.load(tasksUrl(id), tasks, gone);
     tasksAnswer.catch((error) => {
         gone(error);
-        if (id === props.id && error.status !== 404) toast.error(error.message);
+        if (id === props.id && !isMissing(error)) toast.error((error as Error).message);
     });
 }, { immediate: true });
 
@@ -56,7 +58,7 @@ watch(() => (project.value || removing.value ? null : props.id), async (id) => {
         if (id === props.id && !list.some((listed) => listed.id === id)) missing.value = true;
     } catch (error) {
         if (id !== props.id) return;
-        if (error.status === 404) missing.value = true;
+        if (isMissing(error)) missing.value = true;
         else failure.value = reason(error);
     }
 }, { immediate: true });
@@ -66,6 +68,7 @@ const done = computed(() => (tasks.value ?? []).filter((task) => task.done));
 const moving = computed(() => (tasks.value ? open.value.length : project.value?.openTasks));
 
 async function remove() {
+    if (!project.value) return;
     const { name } = project.value;
     const moved = moving.value;
     removing.value = true;
@@ -75,7 +78,7 @@ async function remove() {
         router.push('/');
     } catch (error) {
         removing.value = false;
-        toast.error(error.message);
+        toast.error((error as Error).message);
     }
 }
 </script>

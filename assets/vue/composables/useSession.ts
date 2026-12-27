@@ -14,7 +14,7 @@ let session: Session | null | undefined;
 export function useSession() {
     if (session === undefined) {
         const element = document.getElementById('app-session');
-        session = element ? JSON.parse(element.textContent!) : null;
+        session = element ? JSON.parse(String(element.textContent)) : null;
     }
     return session;
 }

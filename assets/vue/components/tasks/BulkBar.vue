@@ -90,7 +90,7 @@ const alsoDeleted = computed(() => subtasksDeletedToo(selection.tasks.value));
 function leaveDialog(event: Event) {
     if (selection.count.value) return;
     event.preventDefault();
-    document.getElementById('main')!.focus({ preventScroll: true });
+    document.getElementById('main')?.focus({ preventScroll: true });
 }
 
 function remove() {

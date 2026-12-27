@@ -1,15 +1,15 @@
+const DEFAULT = { value: 'en', label: 'English', intl: 'en-GB' };
+
 export const LANGUAGES = [
-    { value: 'en', label: 'English', intl: 'en-GB' },
+    DEFAULT,
     { value: 'fr', label: 'Français', intl: 'fr-FR' },
 ];
 
-const DEFAULT_LANGUAGE = 'en';
-
 export function currentLanguage(): string {
     const language = document.body?.dataset['locale'];
-    return LANGUAGES.find((known) => known.value === language)?.value ?? DEFAULT_LANGUAGE;
+    return LANGUAGES.find((known) => known.value === language)?.value ?? DEFAULT.value;
 }
 
 export function intlLocale() {
-    return LANGUAGES.find((known) => known.value === currentLanguage())!.intl;
+    return (LANGUAGES.find((known) => known.value === currentLanguage()) ?? DEFAULT).intl;
 }

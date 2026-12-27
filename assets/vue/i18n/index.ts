@@ -8,8 +8,9 @@ const files = import.meta.glob<LocaleMessageDictionary<VueMessageType>>('./*/*.j
 
 const messages: Record<string, Record<string, LocaleMessageDictionary<VueMessageType>>> = {};
 for (const [path, content] of Object.entries(files)) {
-    const [, language, namespace] = path.match(/^\.\/([a-z]{2})\/([a-zA-Z-]+)\.json$/)!;
-    messages[language!] = { ...messages[language!], [namespace!]: content };
+    const [, language, namespace] = path.match(/^\.\/([a-z]{2})\/([a-zA-Z-]+)\.json$/) ?? [];
+    if (!language || !namespace) throw new Error(`Not a message file: ${path}`);
+    messages[language] = { ...messages[language], [namespace]: content };
 }
 
 const twoFormsCountingZeroAsOne = (choice: number, choicesLength: number) => {

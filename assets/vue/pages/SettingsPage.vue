@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { SwitchRoot, SwitchThumb } from 'reka-ui';
@@ -31,77 +31,87 @@ const toast = useToast();
 const session = useSession();
 const { enabled: sound, drip } = useSound();
 const { state: installState, install } = useInstall();
-const backupInput = ref(null);
+const backupInput = ref<HTMLInputElement | null>(null);
+
+interface Backup {
+    task?: unknown;
+    project?: unknown;
+    boards?: unknown;
+}
 const importing = ref(false);
 const IMPORT_LIMIT_MIB = 16;
 
-async function importBackup(event) {
-    const [file] = event.target.files;
-    event.target.value = '';
+async function importBackup(event: Event) {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
     importing.value = true;
     try {
-        const parsed = JSON.parse(await file.text());
+        const parsed: Backup & { data?: Backup | null } = JSON.parse(await file.text());
         const { task, project, boards } = parsed.data ?? parsed;
         const backup = { task, project, boards };
         if (new Blob([JSON.stringify(backup)]).size > IMPORT_LIMIT_MIB * 1024 * 1024) {
             toast.error(t('settings.import.tooLarge', { limit: IMPORT_LIMIT_MIB }));
             return;
         }
-        const report = await api.post('/api/imports/super-productivity', backup);
-        toast.success(t('settings.import.done', report));
+        const report = await api.post<{ imported: number; skipped: number; projects: number }>('/api/imports/super-productivity', backup);
+        toast.success(t('settings.import.done', { ...report }));
     } catch (error) {
-        toast.error(error instanceof SyntaxError ? t('settings.import.notJson') : error.message);
+        toast.error(error instanceof SyntaxError ? t('settings.import.notJson') : (error as Error).message);
     } finally {
         importing.value = false;
     }
 }
 
-const timezones = computed(() => [...new Set([...Intl.supportedValuesOf('timeZone'), 'UTC', savedTimezone.value])].filter(Boolean)
+const timezones = computed(() => [...new Set([...Intl.supportedValuesOf('timeZone'), 'UTC', savedTimezone.value])].filter((zone): zone is string => Boolean(zone))
     .sort()
     .map((zone) => ({ value: zone, label: zone.replaceAll('_', ' ') })));
 const language = ref(currentLanguage());
 const languages = computed(() => LANGUAGES.map((known) => ({ value: known.value, label: known.label })));
 
-async function saveTimezone(value) {
+async function saveTimezone(value: unknown) {
+    if (typeof value !== 'string') return;
     try {
         await saveSettings({ timezone: value });
         toast.success(t('settings.timezoneSaved'));
     } catch (error) {
-        toast.error(error.message);
+        toast.error((error as Error).message);
     }
 }
 
-async function saveLanguage(value) {
+async function saveLanguage(value: unknown) {
+    if (value !== 'en' && value !== 'fr') return;
     try {
         await saveSettings({ language: value });
         window.location.reload();
     } catch (error) {
-        toast.error(error.message);
+        toast.error((error as Error).message);
     }
 }
 
-function toggleSound(value) {
+function toggleSound(value: boolean) {
     sound.value = value;
     if (value) drip();
 }
 
-const toggleMysteries = (value) => toast.attempt(() => chooseMysteries(value));
+const toggleMysteries = (value: boolean) => toast.attempt(() => chooseMysteries(value));
 
 const adhdIntro = ref(false);
 const adhdIntroFrom = ref('settings-adhd');
 
-function showAdhdIntro(from) {
+function showAdhdIntro(from: string) {
     adhdIntroFrom.value = from;
     adhdIntro.value = true;
 }
 
-async function switchAdhdMode(enabled) {
+async function switchAdhdMode(enabled: boolean) {
     await chooseAdhdMode(enabled);
     if (enabled && adhdMode.value) showAdhdIntro('settings-adhd');
 }
 
-function returnFromAdhdIntro(event) {
+function returnFromAdhdIntro(event: Event) {
     event.preventDefault();
     document.getElementById(adhdIntroFrom.value)?.focus();
 }
@@ -113,11 +123,11 @@ function signOut() {
 
 <template>
     <div class="page">
-        <PageHeader :title="t('settings.title')" :subtitle="session?.email" />
+        <PageHeader :title="t('settings.title')" :subtitle="session?.email ?? null" />
         <PageSection :title="t('settings.preferences')">
             <div class="settings">
                 <FormField :label="t('settings.timezone')" :hint="t('settings.timezoneHint')" as="div">
-                    <BaseSelect :model-value="savedTimezone" :options="timezones" @update:model-value="saveTimezone" />
+                    <BaseSelect :model-value="savedTimezone ?? ''" :options="timezones" @update:model-value="saveTimezone" />
                 </FormField>
                 <FormField :label="t('settings.language')" as="div">
                     <BaseSelect :model-value="language" :options="languages" @update:model-value="saveLanguage" />
@@ -158,7 +168,7 @@ function signOut() {
             <p class="settings__intro">{{ t('settings.import.intro') }}</p>
             <div>
                 <input ref="backupInput" type="file" accept="application/json,.json" hidden @change="importBackup">
-                <BaseButton variant="secondary" :loading="importing" @click="backupInput.click()">{{ t(importing ? 'settings.import.running' : 'settings.import.choose') }}</BaseButton>
+                <BaseButton variant="secondary" :loading="importing" @click="backupInput?.click()">{{ t(importing ? 'settings.import.running' : 'settings.import.choose') }}</BaseButton>
             </div>
         </PageSection>
         <PageSection :title="t('settings.api.title')">

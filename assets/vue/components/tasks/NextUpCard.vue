@@ -13,7 +13,7 @@ import { reasonWords, type NextReason } from '../../tasks/nextUp.ts';
 import TaskContext from './TaskContext.vue';
 
 const props = withDefaults(defineProps<{
-    entry: { task: Task; reason: NextReason; dueOn: string | null };
+    entry: { task: Task; reason?: NextReason; dueOn?: string | null };
     today: string;
     swappable?: boolean;
     listed: readonly Task[];
@@ -37,7 +37,10 @@ defineExpose({ start: startButton });
 const announcement = ref('');
 
 const task = computed(() => props.entry.task);
-const reason = computed(() => (props.timer ? '' : reasonWords(props.entry, props.today, t, dates)));
+const reason = computed(() => {
+    const { task: shownTask, reason: why, dueOn = null } = props.entry;
+    return props.timer || !why ? '' : reasonWords({ task: shownTask, reason: why, dueOn }, props.today, t, dates);
+});
 const ends = computed(() => {
     const minutes = task.value.estimateMinutes;
     if (props.timer || !minutes) return null;

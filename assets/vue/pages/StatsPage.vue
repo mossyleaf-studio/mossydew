@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DailyChart from '../components/stats/DailyChart.vue';
@@ -11,21 +11,41 @@ import StatTile from '../components/stats/StatTile.vue';
 import { adhdMode } from '../composables/useAdhdMode.ts';
 import { useApi } from '../composables/useApi.ts';
 import { intlLocale } from '../i18n/locale.ts';
+import type { Quadrant } from '../tasks/task.ts';
 
 const { t } = useI18n();
-const statistics = ref(null);
+interface Statistics {
+    today: string;
+    totals: { completed: number; completedThisWeek: number; completedThisMonth: number; open: number; overdue: number };
+    streak: number;
+    bestStreak: number;
+    perDay: { date: string; count: number }[];
+    byQuadrant: Partial<Record<Quadrant | 'unsorted', number>>;
+    byProject: { id: string | null; name: string | null; color: string | null; count: number }[];
+    onTime: { onTime: number; late: number };
+}
+
+interface Tile {
+    key: string;
+    label: string;
+    value: string;
+    hint?: string;
+    tone?: 'alert' | null;
+    text?: boolean;
+}
+
+const statistics = ref<Statistics | null>(null);
 useApi().load('/api/stats', statistics);
 
 const number = new Intl.NumberFormat(intlLocale());
 
-const doneRecently = computed(() => statistics.value.perDay.reduce((sum, day) => sum + day.count, 0));
-
-const tiles = computed(() => {
-    const { totals, streak, bestStreak } = statistics.value;
+const tiles = computed((): Tile[] => {
+    if (!statistics.value) return [];
+    const { totals, streak, bestStreak, perDay } = statistics.value;
     const freshStart = streak === 0 && adhdMode.value;
     return [
         { key: 'completed', label: t('stats.totals.completed'), value: number.format(totals.completed), hint: t('stats.totals.allTime') },
-        { key: 'recent', label: t('stats.totals.recent'), value: number.format(doneRecently.value) },
+        { key: 'recent', label: t('stats.totals.recent'), value: number.format(perDay.reduce((sum, day) => sum + day.count, 0)) },
         { key: 'month', label: t('stats.totals.thisMonth'), value: number.format(totals.completedThisMonth) },
         { key: 'week', label: t('stats.totals.thisWeek'), value: number.format(totals.completedThisWeek) },
         { key: 'open', label: t('stats.totals.open'), value: number.format(totals.open) },

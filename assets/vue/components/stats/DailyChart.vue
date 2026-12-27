@@ -46,7 +46,7 @@ function label(day: Day) {
             </div>
         </div>
         <div class="daily-chart__axis" aria-hidden="true">
-            <span>{{ dates.short(days[0]!.date) }}</span>
+            <span v-if="days[0]">{{ dates.short(days[0].date) }}</span>
             <span class="daily-chart__axis-today">{{ t('tasks.days.today') }}</span>
         </div>
         <table class="visually-hidden">

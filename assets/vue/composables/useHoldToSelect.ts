@@ -30,7 +30,7 @@ export function useHoldToSelect(disabled: () => boolean, select: () => void) {
         release: gesture.release,
         cancel: gesture.cancel,
         lifted: gesture.lifted,
-        drop: (event: DragEvent) => gesture.drop(event.dataTransfer!.dropEffect),
+        drop: (event: DragEvent) => gesture.drop(event.dataTransfer?.dropEffect),
         menu(event: Event) {
             if (touch) event.preventDefault();
         },

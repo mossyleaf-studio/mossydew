@@ -19,7 +19,7 @@ export const entryFor = <E extends { task: Pick<Task, 'id'> & Partial<Pick<Task,
 export function swapTo(next: readonly { task: Pick<Task, 'id'> }[], shownId: string | null | undefined) {
     const choices = next.slice(0, SWAP_COUNT);
     const index = choices.findIndex((entry) => entry.task.id === shownId);
-    return choices[(index + 1) % choices.length]!.task.id;
+    return choices[(index + 1) % choices.length]?.task.id ?? null;
 }
 
 export function pickedOn(stored: string | null | undefined, date: string) {
@@ -33,8 +33,8 @@ export function pickedOn(stored: string | null | undefined, date: string) {
 
 export function reasonWords(entry: { task: Partial<Pick<Task, 'estimateMinutes'>>; reason: NextReason; dueOn?: string | null }, today: string, t: Translate, dates: DateWords) {
     if (entry.reason === 'small') return entry.task.estimateMinutes ? t('today.next.reason.small', { duration: durationWords(entry.task.estimateMinutes, t) }) : t('today.next.reason.smallStep');
-    if (entry.reason !== 'due') return t(`today.next.reason.${entry.reason}`);
-    return dueText(entry.dueOn!, today, t, dates);
+    if (entry.reason !== 'due' || !entry.dueOn) return t(`today.next.reason.${entry.reason}`);
+    return dueText(entry.dueOn, today, t, dates);
 }
 
-export const runningTask = <T extends Pick<Task, 'id'>>(view: { next: readonly { task: T }[]; today: readonly T[]; earlier: readonly T[]; done: readonly T[] }, taskId: string) => [...view.next.map((entry) => entry.task), ...view.today, ...view.earlier, ...view.done].find((task) => task.id === taskId);
+export const runningTask = <T extends Pick<Task, 'id'>>(view: { next: readonly { task: T }[] | null; today: readonly T[]; earlier: readonly T[]; done: readonly T[] }, taskId: string) => [...(view.next ?? []).map((entry) => entry.task), ...view.today, ...view.earlier, ...view.done].find((task) => task.id === taskId);

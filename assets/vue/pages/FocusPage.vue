@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
@@ -12,7 +12,7 @@ import DurationChips from '../components/tasks/DurationChips.vue';
 import DropCheck from '../components/tasks/DropCheck.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
-import { useApi } from '../composables/useApi.ts';
+import { ApiError, useApi } from '../composables/useApi.ts';
 import { useDates } from '../composables/useDates.ts';
 import { useFocusTimer } from '../composables/useFocusTimer.ts';
 import { focusPlaced } from '../composables/useKeptFocus.ts';
@@ -23,13 +23,15 @@ import { afterDone } from '../focus/afterDone.ts';
 import { dueText } from '../focus/due.ts';
 import { isOver } from '../focus/timer.ts';
 import { durationWords } from '../tasks/estimates.ts';
-import { reasonWords } from '../tasks/nextUp.ts';
+import { reasonWords, type NextReason } from '../tasks/nextUp.ts';
 import { canMakeSmaller, nextStep } from '../tasks/subtasks.ts';
 import { progressChoice } from '../i18n/progressChoice.ts';
+import type { Task } from '../tasks/task.ts';
+import type { TodayView } from '../tasks/views.ts';
 
-const props = defineProps({
-    id: { type: String, required: true },
-});
+const props = defineProps<{
+    id: string;
+}>();
 
 const { t } = useI18n();
 const router = useRouter();
@@ -39,33 +41,35 @@ const toast = useToast();
 const actions = useTaskActions();
 const focusTimer = useFocusTimer();
 const stepSheet = useStepSheet();
-const task = ref(null);
-const subtasks = ref(null);
-const siblings = ref(null);
-const after = ref(undefined);
-const doneState = ref(null);
-const estimateBox = ref(null);
+type After = { task: Task; reason: null; today?: string } | { task: Task; reason: NextReason; dueOn: string | null; today: string };
+
+const task = ref<Task | null>(null);
+const subtasks = ref<Task[] | null>(null);
+const siblings = ref<Task[] | null>(null);
+const after = ref<After | null | undefined>(undefined);
+const doneState = ref<InstanceType<typeof EmptyState> | null>(null);
+const estimateBox = ref<HTMLElement | null>(null);
 const estimateOpen = ref(false);
-const failure = ref(null);
-const busy = ref(null);
+const failure = ref<'missing' | 'error' | null>(null);
+const busy = ref<string | null>(null);
 const asking = ref(false);
-const yes = ref(null);
-const heading = ref(null);
+const yes = ref<InstanceType<typeof BaseButton> | null>(null);
+const heading = ref<HTMLElement | null>(null);
 const announcement = ref('');
 const stuckOpen = ref(false);
-const stuckButton = ref(null);
-const timerPanel = ref(null);
-const picked = ref(undefined);
+const stuckButton = ref<InstanceType<typeof BaseButton> | null>(null);
+const timerPanel = ref<InstanceType<typeof FocusTimer> | null>(null);
+const picked = ref<number | null | undefined>(undefined);
 let estimating = false;
 let lookup = 0;
 
 function fetchTask() {
     failure.value = null;
     Promise.all([
-        api.load(`/api/tasks/${props.id}`, task).then((loaded) => loaded?.parentId && api.load(`/api/tasks/${loaded.parentId}/subtasks`, siblings)),
+        api.load(`/api/tasks/${props.id}`, task).then<unknown>((loaded) => loaded?.parentId && api.load(`/api/tasks/${loaded.parentId}/subtasks`, siblings)),
         api.load(`/api/tasks/${props.id}/subtasks`, subtasks),
     ])
-        .catch((error) => { failure.value = error.status === 404 ? 'missing' : 'error'; });
+        .catch((error) => { failure.value = error instanceof ApiError && error.status === 404 ? 'missing' : 'error'; });
 }
 
 watch(() => props.id, () => {
@@ -89,7 +93,7 @@ const dueLine = computed(() => task.value?.dueOn && dueText(task.value.dueOn, da
 watch(heading, (element) => element?.focus({ preventScroll: true }));
 watch(yes, (button) => button?.$el.focus());
 watch(() => step.value?.id, (id, previous) => {
-    if (id && previous) announcement.value = t('focus.next.announce', { title: step.value.title });
+    if (id && previous && step.value) announcement.value = t('focus.next.announce', { title: step.value.title });
 });
 watch(() => Boolean(task.value?.done) && busy.value === null, (settled) => {
     lookup += 1;
@@ -100,44 +104,46 @@ watch(() => Boolean(task.value?.done) && busy.value === null, (settled) => {
 }, { immediate: true });
 
 const timerEnded = (id = props.id) => focusTimer.timer.value?.taskId === id && isOver(focusTimer.timer.value, Date.now());
-const shownEstimate = computed(() => (picked.value === undefined ? task.value.estimateMinutes ?? null : picked.value));
+const shownEstimate = computed(() => (picked.value === undefined ? task.value?.estimateMinutes ?? null : picked.value));
 const estimateCollapsed = computed(() => !estimateOpen.value && shownEstimate.value !== null);
 
 async function lookUp() {
     const mine = lookup;
     const item = task.value;
-    let found;
-    let today = null;
+    if (!item) return;
+    let found: After | null;
     try {
-        const steps = item.parentId ? await api.get(`/api/tasks/${item.parentId}/subtasks`) : [];
+        const steps = item.parentId ? await api.get<Task[]>(`/api/tasks/${item.parentId}/subtasks`) : [];
         found = afterDone(item, steps, []);
         if (!found) {
-            const view = await api.get('/api/tasks/today');
-            found = afterDone(item, steps, view.next);
-            today = view.date;
+            const view = await api.get<TodayView>('/api/tasks/today');
+            const entry = afterDone(item, steps, view.next);
+            found = entry && { ...entry, today: view.date };
         }
     } catch {
         found = null;
     }
     if (mine !== lookup) return;
-    after.value = found && { ...found, today };
+    after.value = found;
     announcement.value = [t('focus.finished.title', { title: item.title }), found && t(found.reason ? 'today.next.announce' : 'focus.next.announce', { title: found.task.title })].filter(Boolean).join('. ');
     await nextTick();
     if (!focusPlaced()) doneState.value?.$el.querySelector('button')?.focus({ preventScroll: true });
 }
 
-async function complete(source) {
+async function complete(source: string) {
     if (source !== 'last' && lastOpenStep.value) {
         if (timerEnded()) focusTimer.clear(props.id);
         asking.value = true;
         busy.value = 'asking';
         return;
     }
-    busy.value = source;
     const id = props.id;
     const whole = task.value;
+    const next = current.value;
+    if (!whole || !next) return;
+    busy.value = source;
     const kept = focusTimer.timer.value?.taskId === id ? focusTimer.timer.value : null;
-    const completion = await actions.complete(current.value, { onUndo: () => focusTimer.resume(kept) });
+    const completion = await actions.complete(next, { onUndo: () => focusTimer.resume(kept) });
     if (completion && (whole.done || timerEnded(id))) focusTimer.clear(id);
     busy.value = null;
     asking.value = false;
@@ -148,16 +154,16 @@ function notYet() {
     const pending = current.value;
     asking.value = false;
     busy.value = null;
-    stepSheet.open(parent.value, { prompt: 'next', onFirstAdd: () => actions.complete(pending) });
+    if (parent.value) stepSheet.open(parent.value, { prompt: 'next', onFirstAdd: () => pending && actions.complete(pending) });
 }
 
 async function changeEstimate() {
     estimateOpen.value = true;
     await nextTick();
-    estimateBox.value?.querySelector('[aria-pressed="true"]')?.focus();
+    estimateBox.value?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
 }
 
-async function estimate(minutes) {
+async function estimate(minutes: number | null) {
     estimateOpen.value = true;
     picked.value = minutes;
     if (estimating) return;
@@ -165,6 +171,7 @@ async function estimate(minutes) {
     let sent;
     do {
         sent = picked.value;
+        if (!task.value || sent === undefined) break;
         if ((await actions.estimate(task.value, sent)) === null && sent === picked.value) break;
     } while (sent !== picked.value);
     estimating = false;
@@ -172,11 +179,13 @@ async function estimate(minutes) {
 }
 
 function leave() {
-    if (window.history.state?.back) router.back();
+    const state: unknown = window.history.state;
+    if (typeof state === 'object' && state && 'back' in state && state.back) router.back();
     else router.push('/');
 }
 
-async function later(when) {
+async function later(when: string) {
+    if (!task.value) return;
     busy.value = 'later';
     const planned = await actions.plan(task.value, when);
     busy.value = null;
@@ -187,12 +196,12 @@ async function later(when) {
 }
 
 function smaller() {
-    stuckButton.value.$el.focus();
-    stepSheet.open(task.value);
+    stuckButton.value?.$el.focus();
+    if (task.value) stepSheet.open(task.value);
 }
 
 function fiveMinutes() {
-    timerPanel.value.begin(5, 'focus.stuck.cheer');
+    timerPanel.value?.begin(5, 'focus.stuck.cheer');
 }
 
 function stopForNow() {
@@ -200,7 +209,7 @@ function stopForNow() {
     leave();
 }
 
-function moved(when) {
+function moved(when: string) {
     focusTimer.clear(props.id);
     toast.success(t(`focus.stuck.moved.${when}`));
     router.push('/');
@@ -242,7 +251,7 @@ function moved(when) {
                     </div>
                 </template>
                 <div v-if="asking" class="focus__last">
-                    <p class="focus__last-question" role="status">{{ t('focus.last.question', { title: parent.title }) }}</p>
+                    <p class="focus__last-question" role="status">{{ t('focus.last.question', { title: parent?.title }) }}</p>
                     <div class="focus__last-actions">
                         <BaseButton variant="secondary" :disabled="busy === 'last'" @click="notYet">{{ t('focus.last.notYet') }}</BaseButton>
                         <BaseButton ref="yes" :loading="busy === 'last'" @click="complete('last')">{{ t('focus.last.yes') }}</BaseButton>
@@ -260,7 +269,7 @@ function moved(when) {
                 <BaseButton v-if="canMakeSmaller(task)" variant="secondary" @click="stepSheet.open(task)">{{ t('focus.steps.title') }}</BaseButton>
             </div>
             <div ref="estimateBox" class="focus__estimate">
-                <div v-if="estimateCollapsed" class="focus__estimate-line">
+                <div v-if="estimateCollapsed && shownEstimate !== null" class="focus__estimate-line">
                     <p class="focus__estimate-label">{{ t('tasks.estimate.takes', { duration: durationWords(shownEstimate, t) }) }}</p>
                     <BaseButton variant="ghost" :aria-label="t('focus.estimateChangeLabel')" @click="changeEstimate">{{ t('focus.estimateChange') }}</BaseButton>
                 </div>

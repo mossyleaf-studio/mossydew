@@ -59,7 +59,8 @@ async function save() {
 }
 
 function sortNow() {
-    const ids = saved.value!.map((task) => task.id);
+    if (!saved.value) return;
+    const ids = saved.value.map((task) => task.id);
     open.value = false;
     router.push({ name: 'inbox-sort', state: { ids } });
 }

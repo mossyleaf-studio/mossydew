@@ -79,7 +79,7 @@ const postponing = ref(false);
 
 async function postpone() {
     postponing.value = true;
-    await props.quick!.postpone(props.task);
+    await props.quick?.postpone(props.task);
     postponing.value = false;
 }
 
@@ -158,8 +158,8 @@ function onDragStart(event: DragEvent) {
     hold.lifted();
     if (!draggable.value) return;
     drag.start(props.task, selected.value ? selection.tasks.value : null);
-    event.dataTransfer!.effectAllowed = 'move';
-    event.dataTransfer!.setData('text/plain', props.task.title);
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer?.setData('text/plain', props.task.title);
 }
 
 function onDragEnd(event: DragEvent) {
@@ -170,7 +170,7 @@ function onDragEnd(event: DragEvent) {
 function onDragOver(event: DragEvent) {
     if (!props.nestable || drag.state.selection || !canNest(drag.state.task, props.task)) return;
     event.preventDefault();
-    event.dataTransfer!.dropEffect = 'move';
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
     dropping.value = true;
 }
 
@@ -199,10 +199,7 @@ function selectKey(event: KeyboardEvent) {
 
 function onKeydown(event: KeyboardEvent) {
     if (event.target !== event.currentTarget || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (selectMode.value) {
-        selectKey(event);
-        return;
-    }
+    if (selectMode.value) return selectKey(event);
     const shortcuts: Record<string, () => unknown> = {
         t: () => plan('today'),
         m: () => plan('tomorrow'),
@@ -215,9 +212,10 @@ function onKeydown(event: KeyboardEvent) {
         Enter: () => editor.edit(props.task),
         ' ': () => toggle(),
     };
-    if (shortcuts[event.key]) {
+    const shortcut = shortcuts[event.key];
+    if (shortcut) {
         event.preventDefault();
-        shortcuts[event.key]!();
+        shortcut();
     }
 }
 </script>
@@ -249,7 +247,7 @@ function onKeydown(event: KeyboardEvent) {
         <div class="task-row__main">
             <button type="button" class="task-row__title" :title="dense ? task.title : undefined">{{ task.title }}</button>
             <p v-if="showQuadrant || parentLabel || (showProject && project) || task.subtaskCount || plannedLabel || dueLabel || repeatLabel || estimateLabel || task.notes" class="task-row__meta">
-                <QuadrantTag v-if="showQuadrant" :quadrant="task.quadrant!" />
+                <QuadrantTag v-if="showQuadrant && task.quadrant" :quadrant="task.quadrant" />
                 <span v-if="parentLabel" class="task-row__parent"><CornerDownRight size="0.875rem" aria-hidden="true" />{{ t('tasks.subtasks.of', { title: parentLabel }) }}</span>
                 <span v-if="showProject && project" class="task-row__project" :style="{ '--project': `var(--project-${project.color})` }"><span class="task-row__project-name" :title="project.name">{{ project.name }}</span></span>
                 <span v-if="plannedLabel" class="task-row__planned">{{ plannedLabel }}</span>

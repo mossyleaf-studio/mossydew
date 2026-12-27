@@ -4,7 +4,6 @@ import { pendingDeletes, withoutPending } from '../tasks/pendingDeletes.ts';
 import { ApiError, type Changed, type Problem, type Target, type Write } from './apiShapes.ts';
 
 export { ApiError };
-
 const REFRESH_HEADER = 'X-Refresh';
 const REFRESHED_HEADER = 'X-Refreshed';
 
@@ -23,7 +22,7 @@ let preloaded: Map<string, unknown> | null = null;
 function takePreloaded(url: string) {
     if (preloaded === null) {
         const element = document.getElementById('app-preload');
-        preloaded = new Map(element ? Object.entries(JSON.parse(element.textContent!)) : []);
+        preloaded = new Map(element ? Object.entries(JSON.parse(String(element.textContent))) : []);
         element?.remove();
     }
     if (!preloaded.has(url)) return { found: false };
@@ -67,9 +66,10 @@ function unfollow(url: string, target: Target<unknown>) {
 
 function follow(url: string, target: Target<unknown>) {
     [...targets.keys()].filter((followed) => followed !== url).forEach((followed) => unfollow(followed, target));
-    if (!targets.has(url)) targets.set(url, new Set());
-    if (targets.get(url)!.has(target)) return;
-    targets.get(url)!.add(target);
+    const followers = targets.get(url) ?? new Set();
+    targets.set(url, followers);
+    if (followers.has(target)) return;
+    followers.add(target);
     if (getCurrentScope()) {
         onScopeDispose(() => unfollow(url, target));
     }
@@ -114,23 +114,23 @@ async function send(method: 'GET' | Write, url: string, body?: unknown, refresh:
 }
 
 function fresh(url: string): Promise<unknown> {
-    if (!fetching.has(url)) {
-        const startedAt = generation;
-        const request: Promise<unknown> = send('GET', url)
-            .then((data) => {
-                if (startedAt !== generation) {
-                    fetching.delete(url);
-                    return fresh(url);
-                }
-                publish(url, data);
-                return cache.get(url) ?? data;
-            })
-            .finally(() => {
-                if (fetching.get(url) === request) fetching.delete(url);
-            });
-        fetching.set(url, request);
-    }
-    return fetching.get(url)!;
+    const running = fetching.get(url);
+    if (running) return running;
+    const startedAt = generation;
+    const request: Promise<unknown> = send('GET', url)
+        .then((data) => {
+            if (startedAt !== generation) {
+                fetching.delete(url);
+                return fresh(url);
+            }
+            publish(url, data);
+            return cache.get(url) ?? data;
+        })
+        .finally(() => {
+            if (fetching.get(url) === request) fetching.delete(url);
+        });
+    fetching.set(url, request);
+    return request;
 }
 
 function reload<T = unknown>(url: string): Promise<T>;

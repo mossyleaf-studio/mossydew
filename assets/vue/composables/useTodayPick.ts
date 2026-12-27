@@ -5,7 +5,7 @@ import { sortQueue } from '../tasks/sortQueue.ts';
 import { pickQueue } from '../tasks/todayPick.ts';
 import type { Task } from '../tasks/task.ts';
 
-export function useTodayPick(clear: Readonly<Ref<boolean>>, date: Readonly<Ref<string>>) {
+export function useTodayPick(clear: Readonly<Ref<boolean>>, date: Readonly<Ref<string | undefined>>) {
     const api = useApi();
     const tasks = ref<Task[] | null>(null);
     const failed = ref(false);
@@ -19,7 +19,7 @@ export function useTodayPick(clear: Readonly<Ref<boolean>>, date: Readonly<Ref<s
         if (!on || scope) return;
         failed.value = false;
         scope = effectScope();
-        scope.run(() => api.load('/api/matrix', tasks))!.catch(() => {
+        scope.run(() => api.load('/api/matrix', tasks))?.catch(() => {
             failed.value = true;
             stop();
         });
@@ -27,7 +27,7 @@ export function useTodayPick(clear: Readonly<Ref<boolean>>, date: Readonly<Ref<s
     onScopeDispose(stop);
     return {
         ready: computed(() => tasks.value !== null || failed.value),
-        candidate: computed(() => (clear.value && tasks.value && skipped.value.length < SWAP_COUNT ? pickQueue(tasks.value, date.value).find((task) => !skipped.value.includes(task.id)) ?? null : null)),
+        candidate: computed(() => (clear.value && tasks.value && date.value && skipped.value.length < SWAP_COUNT ? pickQueue(tasks.value, date.value).find((task) => !skipped.value.includes(task.id)) ?? null : null)),
         sortable: computed(() => Boolean(tasks.value && sortQueue(tasks.value.filter((task) => task.projectId === null)).length)),
         skip: (id: string) => {
             skipped.value = [...skipped.value, id];

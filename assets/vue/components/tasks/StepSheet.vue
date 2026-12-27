@@ -39,11 +39,11 @@ watch(() => sheet.state.task, () => {
 
 async function add(text: string) {
     const step = text.trim();
-    if (!step || saving.value || full.value) return;
     const { task, onFirstAdd } = sheet.state;
+    if (!task || !step || saving.value || full.value) return;
     const first = added.value.length === 0;
     saving.value = true;
-    const created = await actions.addSubtask(task!, step);
+    const created = await actions.addSubtask(task, step);
     saving.value = false;
     if (created === null) return;
     if (first) onFirstAdd?.();

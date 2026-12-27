@@ -15,7 +15,7 @@ function toggle(task: Task) {
 }
 
 function extend(task: Task) {
-    const order = [...document.querySelectorAll<HTMLElement>('[data-task]')].map((row) => row.dataset['task']!);
+    const order = [...document.querySelectorAll<HTMLElement>('[data-task]')].flatMap((row) => row.dataset['task'] ?? []);
     const ids = rangeBetween(order, anchor, task.id);
     if (ids === null) {
         toggle(task);

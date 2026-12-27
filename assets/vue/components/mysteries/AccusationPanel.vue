@@ -20,7 +20,7 @@ const blocker = computed(() => {
     return murderer.value === null ? 'needsSuspect' : null;
 });
 
-const initial = (name: string) => [...name][0]!.toUpperCase();
+const initial = (name: string) => [...name][0]?.toUpperCase();
 const choose = (value: unknown) => { murderer.value = typeof value === 'number' ? value : null; };
 </script>
 
