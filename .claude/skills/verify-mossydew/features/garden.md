@@ -26,7 +26,7 @@ Each level crossed (150 XP) adds a random moss to the herbarium. Mosses grow in 
 Preconditions: `verify reset` (74 dew, level 2, 1 moss planted, glasshouse level 1).
 
 - **Recipe `greenhouse.mjs`.** Completes two Plant tasks (74 to about 106 dew), checks the page and the rail, upgrades the Glasshouse, then reads `greenhouse` (`2|<dew-80>`).
-- **Tour.** Reads the page, opens the Change and Plant dialogs, opens the upgrade confirmation and cancels, reads the Herbarium, crosses level 3 with eight tasks and checks the reveal dialog, `2 of 48 mosses`, then plants and unplants in pot 2.
+- **Tour.** Reads the page, opens the Change and Plant dialogs, opens the upgrade confirmation and cancels, reads the Herbarium, crosses level 3 with eight tasks and checks the reveal dialog, `2 of 48 mosses`, then plants and unplants in pot 2 (when every moss is already planted, it takes the one in pot 1 and puts it back).
 - Handles: `getByTestId('dew-balance' | 'yield' | 'watering' | 'expedition' | 'pot-N' | 'facility-glasshouse' | 'facility-misters' | 'facility-rain_barrel' | 'dew-source-<quadrant>' | 'species-card')`, `[data-test^=plant-]`.
 
 ## Gotchas
