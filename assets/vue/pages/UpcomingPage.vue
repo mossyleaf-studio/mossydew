@@ -15,10 +15,10 @@ import { useSelection } from '../composables/useSelection.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
 import { useTaskDrag } from '../composables/useTaskDrag.js';
 import { useZoneDrop } from '../composables/useZoneDrop.js';
-import { sortTasks } from '../tasks/compareTasks.js';
-import { addDays, FIRST_DAY, LAST_DAY } from '../tasks/days.js';
-import { acceptsAny, zoneOfKey } from '../tasks/dropZones.js';
-import { tolerateTremor } from '../tasks/holdGesture.js';
+import { sortTasks } from '../tasks/compareTasks.ts';
+import { addDays, FIRST_DAY, LAST_DAY } from '../tasks/days.ts';
+import { acceptsAny, zoneOfKey } from '../tasks/dropZones.ts';
+import { tolerateTremor } from '../tasks/holdGesture.ts';
 
 const { t } = useI18n();
 const route = useRoute();

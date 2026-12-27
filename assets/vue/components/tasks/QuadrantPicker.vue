@@ -1,7 +1,7 @@
 <script setup>
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { QUADRANTS } from '../../tasks/quadrants.js';
+import { QUADRANTS } from '../../tasks/quadrants.ts';
 
 const model = defineModel({ type: [String, null], default: null });
 const { t } = useI18n();

@@ -1,3 +1,4 @@
+import tseslint from 'typescript-eslint';
 import base from './eslint.base.js';
 
 const inputLike = '^(input|select|textarea|Base(Select|DatePicker)|(Autocomplete|ColorField|Combobox|Editable|TagsInput|PinInput)(Root|Input)|(Checkbox|Switch|RadioGroup|ToggleGroup|Select|Slider|NumberField|DatePicker|DateRangePicker|DateField|DateRangeField|TimeField|TimeRangeField|ColorSlider|ColorArea|MonthPicker|MonthRangePicker|YearPicker|YearRangePicker|Rating|CheckboxGroup|Listbox)Root|NumberFieldInput|Toggle|SubtaskChecklist|QuadrantPicker|DurationChips|TaskComposer|SubtaskComposer)$';
@@ -38,7 +39,7 @@ const currentTime = {
 };
 
 const testFiles = {
-    'assets/**/*.test.js': 'tests stub the network, the storage and the clock',
+    'assets/**/*.test.{js,ts}': 'tests stub the network, the storage and the clock',
 };
 
 const restrictions = ({ requests = true, stored = true, clock = true } = {}) => {
@@ -56,8 +57,8 @@ const restrictions = ({ requests = true, stored = true, clock = true } = {}) => 
 const exempt = (files, options) => Object.keys(files).map((file) => ({ files: [file], rules: restrictions(options) }));
 
 export default [
-    ...base(),
-    { files: ['assets/**/*.{js,vue}'], rules: restrictions() },
+    ...base(tseslint),
+    { files: ['assets/**/*.{js,ts,vue}'], rules: restrictions() },
     ...exempt(rawNetwork, { requests: false }),
     ...exempt(rawStorage, { stored: false }),
     ...exempt(currentTime, { clock: false }),

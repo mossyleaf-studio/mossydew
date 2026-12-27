@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useProjects } from '../../composables/useProjects.js';
 import { useTaskDrag } from '../../composables/useTaskDrag.js';
 import { useZoneDrop } from '../../composables/useZoneDrop.js';
-import { acceptsAny, projectZones, quadrantZones, zoneKey as keyOf } from '../../tasks/dropZones.js';
+import { acceptsAny, projectZones, quadrantZones, zoneKey as keyOf } from '../../tasks/dropZones.ts';
 
 const { t } = useI18n();
 const drag = useTaskDrag();

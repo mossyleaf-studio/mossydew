@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isOverdue } from '../tasks/days.js';
+import { isOverdue } from '../tasks/days.ts';
 
 async function open(session, instant) {
     vi.resetModules();

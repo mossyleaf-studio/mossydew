@@ -7,7 +7,7 @@ import { useParentSheet } from '../../composables/useParentSheet.js';
 import { useProjects } from '../../composables/useProjects.js';
 import { useTaskActions } from '../../composables/useTaskActions.js';
 import { useToast } from '../../composables/useToast.js';
-import { parentChoices } from '../../tasks/overview.js';
+import { parentChoices } from '../../tasks/overview.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
 
 const { t } = useI18n();

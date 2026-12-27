@@ -1,5 +1,5 @@
 import { reactive } from 'vue';
-import { parentsMoving } from '../tasks/subtasks.js';
+import { parentsMoving } from '../tasks/subtasks.ts';
 
 const state = reactive({ parents: [], resolve: null });
 

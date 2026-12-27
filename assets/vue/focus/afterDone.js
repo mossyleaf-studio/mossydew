@@ -1,4 +1,4 @@
-import { nextStep } from '../tasks/subtasks.js';
+import { nextStep } from '../tasks/subtasks.ts';
 
 export function afterDone(item, siblings, next) {
     const step = nextStep(siblings.filter((sibling) => sibling.id !== item.id));

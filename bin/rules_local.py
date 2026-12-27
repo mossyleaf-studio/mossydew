@@ -1,5 +1,7 @@
+import json
 import os
 import re
+import subprocess
 
 ROUTE = re.compile(r"#\[Route\((.*?)\)\]\s*\n", re.S)
 METHODS = re.compile(r"methods:\s*(\[[^\]]*\]|['\"]\w+['\"])")
@@ -118,5 +120,40 @@ def rule_unique_order(path, text, config):
                 yield text.count("\n", 0, start + offset) + 1, "this ordering ends on %s, so tied rows come back in any order: add the id as its last key" % key
 
 
+SCRIPT_TAG = re.compile(r"<script\b(?:[^>\"']|\"[^\"]*\"|'[^']*')*>")
+TYPED_SCRIPT = re.compile(r"""\slang=["']ts["']""")
+
+
+def untyped(path, text):
+    if path.endswith(".js"):
+        return True
+    return path.endswith(".vue") and not any(TYPED_SCRIPT.search(tag) for tag in SCRIPT_TAG.findall(text))
+
+
+def git(root, *args):
+    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+
+
+def untyped_at_base(root):
+    base = git(root, "merge-base", os.environ.get("RULES_BASE", "origin/main"), "HEAD")
+    if base.returncode:
+        return None
+    shown = git(root, "show", base.stdout.strip() + ":rules.json")
+    return None if shown.returncode else json.loads(shown.stdout).get("untypedFront")
+
+
+def rule_untyped_front(root, files, config):
+    listed = config.get("untypedFront", [])
+    flagged = [path for path, text in files if path.startswith("assets/") and untyped(path, text)]
+    for path in sorted(set(flagged) - set(listed)):
+        yield path, 1, 'write it in TypeScript (a component: <script setup lang="ts">)'
+    for path in sorted(set(listed) - set(flagged)):
+        yield "rules.json", 1, "%s no longer needs its untypedFront entry: remove it" % path
+    before = untyped_at_base(root)
+    if before is not None:
+        for path in sorted(set(listed) - set(before)):
+            yield "rules.json", 1, "%s is new in untypedFront: the list only shrinks, write the file in TypeScript" % path
+
+
 PER_FILE = {"unique-order": rule_unique_order}
-PER_REPO = {"get-route-writes": rule_get_route_writes}
+PER_REPO = {"get-route-writes": rule_get_route_writes, "untyped-front": rule_untyped_front}

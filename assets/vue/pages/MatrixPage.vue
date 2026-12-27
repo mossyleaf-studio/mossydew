@@ -10,10 +10,10 @@ import { useApi } from '../composables/useApi.js';
 import { useSelection } from '../composables/useSelection.js';
 import { useSubtaskQuestion } from '../composables/useSubtaskQuestion.js';
 import { useTaskActions } from '../composables/useTaskActions.js';
-import { sortTasks } from '../tasks/compareTasks.js';
-import { tolerateTremor } from '../tasks/holdGesture.js';
-import { formatSelection, matchesSelection, mergeOrder, parseSelection } from '../tasks/projectFilter.js';
-import { QUADRANTS } from '../tasks/quadrants.js';
+import { sortTasks } from '../tasks/compareTasks.ts';
+import { tolerateTremor } from '../tasks/holdGesture.ts';
+import { formatSelection, matchesSelection, mergeOrder, parseSelection } from '../tasks/projectFilter.ts';
+import { QUADRANTS } from '../tasks/quadrants.ts';
 
 const { t } = useI18n();
 const route = useRoute();

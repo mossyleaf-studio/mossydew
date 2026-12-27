@@ -147,7 +147,7 @@ describe('useApi pending deletes', () => {
             json: async () => [{ id: 'a', parentId: null }, { id: 's', parentId: 'a' }, { id: 'b', parentId: null }],
         })));
         ({ useApi } = await import('./useApi.js'));
-        ({ pendingDeletes } = await import('../tasks/pendingDeletes.js'));
+        ({ pendingDeletes } = await import('../tasks/pendingDeletes.ts'));
         vi.stubGlobal('document', { getElementById: () => null });
     });
 
