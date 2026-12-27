@@ -1,5 +1,5 @@
 import { expect, test } from './support/test.js';
-import { row, unique } from './support/session.js';
+import { holdToasts, row, unique, written } from './support/session.js';
 import { MIN_TOUCH_REM, freshAccount, parisDay, seedTask, touchHeight } from './support/adhd.js';
 
 const button = (page) => page.getByRole('button', { name: 'Wrap up the day' });
@@ -24,9 +24,12 @@ test.describe('Wrap up the day with ADHD mode off', () => {
         expect((await row(page, rent).boundingBox()).y).toBeLessThan(bottom);
         expect((await page.getByText('Planned for earlier days').boundingBox()).y).toBeGreaterThan(bottom);
 
+        const wrapped = written(page, '/wrap-up');
         await button(page).click();
+        await wrapped;
         const done = toast(page, 'Day wrapped up: 1 task moved to tomorrow. 1 due task stays on today.');
         await expect(done).toBeVisible();
+        await holdToasts(page);
         await expect(row(page, chore)).toHaveCount(0);
         await expect(row(page, rent)).toBeVisible();
         await expect(row(page, old)).toBeVisible();
@@ -36,7 +39,9 @@ test.describe('Wrap up the day with ADHD mode off', () => {
         expect(await plannedDay(page, rent)).toBe(parisDay(0));
         expect(await plannedDay(page, old)).toBe(parisDay(-2));
 
+        const undone = written(page, '/plan');
         await done.getByRole('button', { name: 'Undo' }).click();
+        await undone;
         await expect(toast(page, 'Back as before.')).toBeVisible();
         await expect(row(page, chore)).toBeVisible();
         await expect(button(page)).toBeVisible();
@@ -50,14 +55,19 @@ test.describe('Wrap up the day with ADHD mode off', () => {
         await page.goto('/');
 
         await button(page).focus();
+        const wrapped = written(page, '/wrap-up');
         await button(page).press('Enter');
+        await wrapped;
         const done = toast(page, 'Day wrapped up: 1 task moved to tomorrow.');
         await expect(done).toBeVisible();
+        await holdToasts(page);
         await expect(page.getByText('Nothing planned today')).toBeVisible();
         await expect(button(page)).toHaveCount(0);
         await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeFocused();
 
+        const undone = written(page, '/plan');
         await done.getByRole('button', { name: 'Undo' }).click();
+        await undone;
         await expect(row(page, chore)).toBeVisible();
         await expect(button(page)).toBeVisible();
     });
