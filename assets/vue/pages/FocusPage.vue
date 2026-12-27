@@ -275,7 +275,7 @@ function moved(when) {
                         <BaseButton variant="secondary" :loading="busy === 'later'">{{ t('focus.notNow') }}<ChevronDown size="1rem" aria-hidden="true" /></BaseButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuPortal>
-                        <DropdownMenuContent class="popover focus__menu" :side-offset="4" align="center">
+                        <DropdownMenuContent class="popover popover--bounded focus__menu" :side-offset="4" :collision-padding="8" prioritize-position align="center">
                             <DropdownMenuItem class="popover__item" @select="later('tomorrow')">{{ t('tasks.plan.tomorrow') }}</DropdownMenuItem>
                             <DropdownMenuItem class="popover__item" @select="later('next_week')">{{ t('tasks.plan.next_week') }}</DropdownMenuItem>
                         </DropdownMenuContent>

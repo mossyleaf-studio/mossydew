@@ -175,6 +175,64 @@ test('the deadline calendar of the task editor stays on screen in a short window
     await expect(calendar.locator('.calendar__day').last()).toBeInViewport({ ratio: 1 });
 });
 
+test('the plan menu opens folded however it was closed', async ({ page }) => {
+    const task = unique('Folded');
+    await page.goto('/inbox');
+    await page.getByLabel('New task').fill(task);
+    await page.getByLabel('New task').press('Enter');
+    const button = row(page, task).getByRole('button', { name: 'Plan' });
+    const menu = page.locator('.plan-menu');
+    const calendar = page.locator('.plan-menu__calendar');
+    const unfold = async () => {
+        await expect(menu).toBeVisible();
+        await expect(calendar).toHaveCount(0);
+        await menu.getByRole('button', { name: 'Pick a date' }).click();
+        await expect(calendar).toBeVisible();
+    };
+
+    await button.click();
+    await unfold();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+
+    await row(page, task).focus();
+    await page.keyboard.press('d');
+    await unfold();
+    await page.getByRole('heading', { level: 1 }).click();
+    await expect(menu).toBeHidden();
+
+    for (const choice of [/^Tomorrow/, /^Next week/, 'Not planned']) {
+        await button.click();
+        await unfold();
+        await menu.getByRole('button', { name: choice }).click();
+        await expect(menu).toBeHidden();
+    }
+
+    await button.click();
+    await unfold();
+    await menu.getByRole('button', { name: /^Today/ }).click();
+    await expect(menu).toBeHidden();
+    await row(page, task).focus();
+    await page.keyboard.press('d');
+    await unfold();
+    await menu.getByRole('button', { name: 'Next month' }).click();
+    await calendar.locator('.calendar__day:not([data-outside-view])', { hasText: /^15$/ }).click();
+    await expect(menu).toBeHidden();
+});
+
+test('the plan menu opens folded after a day was chosen on its calendar', async ({ page }) => {
+    const task = unique('Again');
+    await page.goto('/inbox');
+    await page.getByLabel('New task').fill(task);
+    await page.getByLabel('New task').press('Enter');
+    await row(page, task).getByRole('button', { name: 'Plan' }).click();
+    await page.getByRole('button', { name: 'Pick a date' }).click();
+    await page.locator('.plan-menu__calendar .calendar__day[data-today]').click();
+    await row(page, task).getByRole('button', { name: 'Plan' }).click();
+    await expect(page.locator('.plan-menu')).toBeVisible();
+    await expect(page.locator('.plan-menu__calendar')).toHaveCount(0);
+});
+
 test('keyboard shortcut t brings a task back to today', async ({ page }) => {
     const task = unique('Shortcut');
     await page.goto('/inbox');

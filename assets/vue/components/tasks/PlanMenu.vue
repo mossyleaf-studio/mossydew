@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { parseDate } from '@internationalized/date';
 import { CalendarDays, ChevronLeft, ChevronRight } from '../../icons.js';
 import {
@@ -18,6 +18,9 @@ const open = defineModel('open', { type: Boolean, default: false });
 const { t } = useI18n();
 const { today } = useDates();
 const picking = ref(false);
+watch(open, (value) => {
+    if (!value) picking.value = false;
+});
 
 const selected = computed({
     get: () => (props.task.plannedOn ? parseDate(props.task.plannedOn) : undefined),
@@ -33,11 +36,6 @@ function choose(when) {
     open.value = false;
 }
 
-function onOpenChange(value) {
-    open.value = value;
-    if (!value) picking.value = false;
-}
-
 const SHORTCUTS = [
     { when: 'today', key: 't' },
     { when: 'tomorrow', key: 'm' },
@@ -46,7 +44,7 @@ const SHORTCUTS = [
 </script>
 
 <template>
-    <PopoverRoot :open="open" @update:open="onOpenChange">
+    <PopoverRoot v-model:open="open">
         <PopoverTrigger class="plan-menu__trigger" :aria-label="t('tasks.plan.open')">
             <CalendarDays size="1.125rem" aria-hidden="true" />
         </PopoverTrigger>
