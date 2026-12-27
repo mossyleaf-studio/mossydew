@@ -111,7 +111,8 @@ def fingerprints(planned, files, extra, around, settings, after=()):
     known = [glob for globs in reads.values() for glob in globs] + ci_plan.READ_BY_NO_TOOL
     invariants = ci_plan.APP + [".env", ".env.test"] + settings.get("invariants", {}).get("folders", [])
     journeys = settings.get("journeys", {})
-    replayed = ci_plan.APP + [".env", journeys.get("scripts", "")] + journeys.get("folders", [])
+    driven = ci_plan.APP + ci_plan.JS + ["templates/*", "translations/*", "public/*", ".env"]
+    replayed = driven + [journeys.get("scripts", "")] + journeys.get("folders", [])
     reads.update({"rules": ["*"], "invariants": invariants, "journeys": replayed})
     reads.update({name: reads.get(name, []) + reads["crap"] for name in after})
     reads["mutants"] = reads["crap"] + reads["phpstan"]
