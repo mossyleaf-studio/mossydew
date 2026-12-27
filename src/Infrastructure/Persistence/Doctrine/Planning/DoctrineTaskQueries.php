@@ -180,12 +180,12 @@ final readonly class DoctrineTaskQueries implements TaskQueries
         if ([] === $roots) {
             return;
         }
-        $this->entityManager->createQueryBuilder()
+        $this->scope->restrict($this->entityManager->createQueryBuilder()
             ->select('PARTIAL t.{id}', 'subtask')
             ->from(Task::class, 't')
             ->leftJoin('t.subtasks', 'subtask')
             ->where('t.id IN (:ids)')
-            ->setParameter('ids', self::ids($roots))
+            ->setParameter('ids', self::ids($roots)), 't')
             ->getQuery()
             ->getResult();
     }
@@ -202,11 +202,11 @@ final readonly class DoctrineTaskQueries implements TaskQueries
         if ([] === $parents) {
             return;
         }
-        $this->entityManager->createQueryBuilder()
+        $this->scope->restrict($this->entityManager->createQueryBuilder()
             ->select('t')
             ->from(Task::class, 't')
             ->where('t.id IN (:ids)')
-            ->setParameter('ids', array_values(array_unique(self::ids(array_values($parents)))))
+            ->setParameter('ids', array_values(array_unique(self::ids(array_values($parents))))), 't')
             ->getQuery()
             ->getResult();
     }
