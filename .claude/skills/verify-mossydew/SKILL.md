@@ -39,7 +39,7 @@ Read-only. Exits 1 if a service is down, port 21000 is not ours, `/login` does n
 The helper starts headless Chromium (1440x900, en-GB, Europe/Paris), signs in through the real OIDC mock (user `demo`, button `Sign-in`) and calls the default export of your file:
 
 ```js
-export default async ({ page, expect, shot, sql, base, session }) => {
+export default async ({ page, expect, shot, sql, base, session, rail, main, go, row, heading, nav, setSwitch, step }) => {
     await page.getByLabel('New task').fill('Take out the bins');
     await page.getByLabel('New task').press('Enter');
     await shot('my-proof');
@@ -49,7 +49,10 @@ export default async ({ page, expect, shot, sql, base, session }) => {
 
 - `page` and `expect` are Playwright's. `getByTestId` uses `data-test`. Prefer roles and accessible names: a task checkbox is `Complete “<title>”` then `Reopen “<title>”`, a row menu is `More actions for “<title>”`, the composer is labelled `New task`, the rail is `.shell__rail`, the page is `.shell__main`.
 - `session(name, claims)` opens a second signed-in browser, for another account: `claims` is the JSON for the mock sign-in, e.g. `{ email, name }`.
-- `shot(name)` writes `.verify/<name>.png`. A failed run writes `.verify/failure.png`.
+- `shot(name, tab = page)` writes `.verify/<name>.png`.
+- `rail` and `main` are `.shell__rail` and `.shell__main`; `row(title)` is a task row of the page; `nav(name)` is a rail link; `heading(name)` asserts the page title; `go(path)` presses Escape, opens the path and waits for the network; `setSwitch(name, on)` sets a switch of Settings and waits for the save (it closes no dialog).
+- `step(id, fn)` runs `fn`, writes `.verify/<file>-<id>.png` and prints `ok <file> / <id>`; a failure is raised as `FAIL <file> / <id>: <expectation>`.
+- A failed run exits 1 and writes `.verify/<file>-failure.png`, plus `<file>-failure-<account>.png` for each browser opened with `session`.
 - `sql(query)` runs psql in the database container and returns the result row (`a|b` columns). Also `verify sql "<query>"`. Tables: `app_user`, `task`, `project`, `player`, `greenhouse`, `greenhouse_pot`.
 - Page errors and console errors are printed. Do not use `POST /login/e2e`: it exists only in APP_ENV=test.
 - The Playwright specs in `e2e/tests` target the test stack and cannot run here, but they are good sources for selectors.
@@ -68,4 +71,4 @@ Runs `docker compose -p verify-mossydew down -v`: removes the containers, networ
 
 ## Features
 
-Map of every feature and how to reach it: [features/README.md](features/README.md). One file per feature area, plus ready steps files for the main recipes and `features/tour.mjs`, which visits every screen and dialog (`TOUR_ONLY=<id prefix,...>` runs only matching steps).
+Map of every feature and how to reach it: [features/README.md](features/README.md). One file per feature area, and one journey per feature in `steps/<feature>.mjs` (none for `outside-the-window`). Replay the journeys of the features a change touches, each after a `verify reset`.

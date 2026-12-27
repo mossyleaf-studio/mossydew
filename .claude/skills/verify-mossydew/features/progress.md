@@ -22,11 +22,15 @@ The rail entry Progress shows how the user is doing: statistics of the last 30 d
 
 Preconditions: `verify reset`.
 
-- **Tour.** Reads every tile label, the chart title, the quadrant and project blocks, `% on time`, then Achievements (`N of M unlocked`, `Best streak`, an `Unlocked` line).
-- The new-achievement dialog is checked when it appears during the level-up step.
+```
+.claude/skills/verify-mossydew/scripts/verify run .claude/skills/verify-mossydew/steps/progress.mjs
+```
+
+- **Journey drives.** Every tile label, the chart title, the quadrant, deadline and project blocks, then `N of M unlocked`, `Best streak` and an `Unlocked` line.
+- **Not driven.** the figures themselves; the chart's hidden table; the project bar links; the empty deadline text; `new-achievement` (`garden` photographs it when it shows); `calm-stats`.
 
 ## Gotchas
 
 - Figures depend on the fixtures and on what earlier steps completed today.
 - Tile labels also exist as hidden text in the phone strip; filter on visible elements.
-- The achievement dialog is not guaranteed in every run, so the tour records it only if it shows.
+- The achievement dialog is not guaranteed in every run, so `garden` records it only if it shows.

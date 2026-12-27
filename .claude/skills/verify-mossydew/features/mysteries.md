@@ -25,14 +25,19 @@ An optional logic puzzle (Settings switch). Someone has been found dead in a hou
 
 ## Driving it with verify
 
-Preconditions: `verify reset`. The tour switches the mode on and off through Settings.
+Preconditions: `verify reset`.
 
-- **Tour.** Off-state, then on: `getByTestId('open-case')` opens a case; checks `board`, `person`, `cell`, the `Board rules` section with one `board-rule` per rule of the case (no section for a case without), `N of M clues revealed`, the accusation refusal and the `rules` fold; places a person on a free cell (`[data-test=cell]:not([aria-disabled=true])`), crosses one, uses an arrow key, `Clear crosses`; completes a task and checks that a clue shows; switches the mode off and checks the off-state.
-- Other handles: `getByTestId('accuse' | 'suspect' | 'verdict' | 'board-status' | 'gender')`.
+```
+.claude/skills/verify-mossydew/scripts/verify run .claude/skills/verify-mossydew/steps/mysteries.mjs
+```
+
+- **Journey drives.** The off state, switching on, opening a case (board, people, board rules against `/api/mystery`, clue count, accusation refusal, `How to play`), placing a person, crossing a square, an arrow key, `Clear crosses`, completing a task then seeing a clue, switching off.
+- Handles: `getByTestId('open-case' | 'board' | 'person' | 'cell' | 'board-rule' | 'clue' | 'rules' | 'accuse' | 'suspect' | 'verdict' | 'board-status' | 'gender')`.
+- **Not driven.** `Turn it on in Settings` is shown but not followed; the locked clues and the new-clue notice (the first case shows every clue); `N cases solved`, `Accuse`, `verdict` and `Open a new case` (solving needs a placement that satisfies every clue); the squares' spoken names.
 
 ## Gotchas
 
-- With the gift case no clue is locked: the tour reads `8 of 8 clues revealed`, and the `Complete a task to reveal this clue.` text, `N more clues are locked...` and the clue notice only appear on a later case (not driven: solving the first case needs a placement that satisfies every clue).
+- With the gift case no clue is locked: it reads `8 of 8 clues revealed`, and the `Complete a task to reveal this clue.` text, `N more clues are locked...` and the clue notice only appear on a later case.
 - Squares with blocking furniture are `aria-disabled`: the first cell may be one.
-- Solving a case needs every clue and a valid placement: the tour does not solve one, so `verdict`, `suspect`, `accuse` and `Open a new case` are listed but not driven.
+- Solving a case needs every clue and a valid placement.
 - Marks and crosses are saved to the account (the notes endpoint) and survive a reload.

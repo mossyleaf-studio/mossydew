@@ -22,17 +22,17 @@ Four views of the same tasks under the rail entry Tasks, with the section tabs M
 
 ## Driving it with verify
 
-Preconditions: `verify reset` (the demo account has 3 Water, 8 Plant, 2 Trim and 3 Compost tasks).
+Preconditions: `verify reset`.
 
-- **Matrix.** `.matrix__zone--do_first | schedule | delegate | eliminate` contain the names and the rows. Filter chips are in the `Filter by project` group.
-- **Unsorted.** Add a task from Today, then `/matrix`: the tray text `Unsorted`.
-- **Upcoming.** `.upcoming__day` count is 7; `Next week` then `This week`.
-- **All tasks.** `.task-group` blocks and the `N open` summary.
-- **Done.** `Water the plants` is listed; clicking `Reopen “Water the plants”` removes it (the tour does this last).
-- Recipe `matrix.mjs` drives classify then Matrix and reads `quadrant` from the database. The tour covers every view.
+```
+.claude/skills/verify-mossydew/scripts/verify run .claude/skills/verify-mossydew/steps/task-views.mjs
+```
+
+- **Journey drives.** Matrix boxes, axis labels and `Unsorted` tray (with a task it creates), the project filter and `Show all`, classifying a task as Water from the row menu and reading `quadrant` in the database, Upcoming `Next week`, `This week` and seven columns, All tasks summary and blocks, Done and reopening `Water the plants`.
+- Handles: `.matrix__zone--do_first | schedule | delegate | eliminate` (Water, Plant, Trim, Compost), group `Filter by project`, `.upcoming__day`, `.task-group`.
+- **Not driven.** `matrix-drag` and `upcoming-drop-zones` (real drag and drop); what the filter hides; `upcoming-refused`; `Previous week` and the range limits; `Show all N`, `Show fewer` and `Nothing left to do`; `Show older`, `Nothing done yet` and `A quiet month` (no demo data for them).
 
 ## Gotchas
 
-- The tray and `Show older` are absent with demo data (no unsorted top-level task, nothing older than 30 days). The tour creates an unsorted task for the tray; `Show older` is not driven.
-- Drag and drop between boxes and days is listed but not driven.
+- The tray and `Show older` are absent with demo data (no unsorted top-level task, nothing older than 30 days).
 - Internal quadrant names: Water `do_first`, Plant `schedule`, Trim `delegate`, Compost `eliminate`.
