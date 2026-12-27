@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "bin"))
+sys.path[:0] = [str(Path(__file__).parents[1] / "bin"), str(Path(__file__).parent)]
 import ci_plan
 import gate
 from test_verify import VerifyStackTest
