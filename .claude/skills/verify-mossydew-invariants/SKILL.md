@@ -19,7 +19,7 @@ About 40 seconds. It needs Docker, and Java 11 or later for the model. It starts
 
 | Part | Promise | Harm if it breaks | How far it looks |
 | --- | --- | --- | --- |
-| `races` | Two requests at the same moment end as if one had come after the other. Subtasks never go three levels deep: moving a task under another meets adding a subtask, another move or an import, and one of the two is refused (or the import brings the task without a parent). | Dew and XP paid twice or lost, a task that stays open, a task completed with an open subtask hidden under it, an error page. | 30 pairs of requests on the real handlers and a real Postgres. One request is stopped before each of its SQL statements in turn while the other runs. About 1,000 orders. |
+| `races` | Two requests at the same moment end as if one had come after the other. Subtasks never go three levels deep: moving a task under another meets adding a subtask, another move or an import, and one of the two is refused (or the import brings the task without a parent). A subtask never repeats and keeps its parent's project: editing, patching, deleting or planning a task meets adding a subtask or moving a task under another. Sorting a parent with its subtasks meets adding one. | Dew and XP paid twice or lost, a task that stays open, a task completed with an open subtask hidden under it, an error page. | 40 pairs of requests on the real handlers and a real Postgres. One request is stopped before each of its SQL statements in turn while the other runs. About 1,200 orders. |
 | `isolation` | No request shows or changes another user's data. | Somebody reads or edits a stranger's tasks. | 86 requests over every route of the app's own router. It searches each answer for the other user's data and compares the whole database before and after. |
 | `recurrence` | The next occurrence of a repeating task is after today, on the right step, with its deadline gap. | Rent or medicine shows up on the wrong day. | 119,280 cases: start days from 25 December to 4 March of a leap year, all units, six intervals, done early or late. |
 | `model` | Rewards stay right and nothing deadlocks, with four requests at once. | Same as `races`. | Every order of two completions of one task, one Undo and one friend reaching the shared goal. `today.cfg` lists the promises checked. |
@@ -31,7 +31,7 @@ What it does not cover: three or more real requests at once, a request stopped t
 | Changed code | Part |
 | --- | --- |
 | `CompleteTaskHandler`, `ReopenTaskHandler`, `DeleteTaskHandler`, `ContinueSeries`, `GatherTaskDew`, `AdvanceGoals`, `RevealClues`, `CollectSpecies`, `AchievementCheck`, `Player`, `Task::claimReward()` and `forfeitReward()` | `races`, `model` |
-| `ChangeParentHandler`, `AddSubtaskHandler`, `ImportSuperProductivityHandler`, `Task::nestUnder()` | `races` |
+| `ChangeParentHandler`, `AddSubtaskHandler`, `ImportSuperProductivityHandler`, `EditTaskHandler`, `PatchTaskHandler`, `DeleteTaskHandler`, `PlanTaskHandler`, `ClassifyTaskHandler`, `ReorderQuadrantHandler`, `Task::nestUnder()`, `addSubtask()`, `repeat()`, `fileUnder()`, `detach()` | `races` |
 | `lockedOf()` of `DoctrinePlayerRepository` and `DoctrineGreenhouseRepository`, `lockedOpenOf()` of `DoctrineSharedGoalRepository`, `openLockedOf()` of `DoctrineInvestigationRepository`, `lockedWithSecret()` of `DoctrineFriendInviteRepository`, `DoctrineAtomicChange` | `races`, `model` |
 | `UpgradeFacilityHandler`, `LaunchExpeditionHandler`, `PlantMossHandler`, `CreateProjectHandler`, `CreateApiTokenHandler`, the name indexes of `Project` and `ApiToken`, `TakeNotesHandler`, `AccuseHandler`, `AcceptInviteHandler` | `races` |
 | any controller or route, `OwnerScope`, any Doctrine repository or `*Queries` | `isolation` |
@@ -73,6 +73,7 @@ Before you trust a change to a check, break the real code once, see FAIL, and pu
 | --- | --- |
 | no lock in `lockedOf()` | facility upgraded twice, expeditions, and more |
 | no `lockedOf()` in `ChangeParentHandler` | a task moved under another while a subtask, a move or an import arrives |
+| no `lockedOf()` in `EditTaskHandler`, `PatchTaskHandler`, `DeleteTaskHandler` or `PlanTaskHandler` | a task set to repeat, filed, deleted or planned while a subtask or a move arrives |
 | no lock in `lockedOpenOf()` | two friends complete the last task of a shared goal |
 | no lock in `openLockedOf()` | case notes saved while the case is solved |
 | no lock on the invite (`lockedWithSecret()`) | two people accept the same invite, one person accepts it twice |

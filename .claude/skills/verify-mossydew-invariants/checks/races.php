@@ -16,10 +16,13 @@ use App\Domain\Gamification\Reward;
 use App\Domain\Identity\User;
 use App\Domain\Mystery\CaseGenerator;
 use App\Domain\Mystery\Investigation;
+use App\Domain\Planning\Project;
+use App\Domain\Planning\ProjectColor;
 use App\Domain\Planning\Quadrant;
 use App\Domain\Planning\Recurrence;
 use App\Domain\Planning\RecurrenceUnit;
 use App\Domain\Planning\Task;
+use App\Domain\Shared\Day;
 use App\Domain\Social\FriendInvite;
 use App\Domain\Social\Friendship;
 use App\Domain\Social\SharedGoal;
@@ -60,6 +63,12 @@ $newTask = static function (User $user, string $title, Quadrant $quadrant = Quad
     return $task;
 };
 
+$newProject = static function (User $user, string $name) use ($save, $now): Project {
+    $save($project = Project::create($user, $name, ProjectColor::Moss, $now, 0));
+
+    return $project;
+};
+
 $newGoal = static function (int $target, User $one, User $two) use ($save, $now): SharedGoal {
     $goal = SharedGoal::set($one, 'Together', $target, $now->modify('+9 days'), [$two], $now);
     $save($goal);
@@ -89,7 +98,7 @@ $look = static function (User ...$users) use ($em): Closure {
             'shared goal' => $ask('SELECT contributed, reached_at IS NOT NULL AS reached FROM goal_member m JOIN shared_goal g ON g.id = m.goal_id WHERE user_id = :u'),
             'next occurrences' => $ask('SELECT count(*) FROM task WHERE owner_id = :u AND recurrence_unit IS NOT NULL'),
             'case' => $ask('SELECT solved_at IS NOT NULL AS solved, notes FROM investigation WHERE owner_id = :u'),
-            'parents' => $ask('SELECT t.title, p.title AS parent FROM task t LEFT JOIN task p ON p.id = t.parent_id WHERE t.owner_id = :u ORDER BY t.title'),
+            'task details' => $ask('SELECT t.title, t.notes, p.title AS parent, lower(project.name) AS project, t.recurrence_unit, t.planned_on, t.due_on, t.quadrant, t.rank FROM task t LEFT JOIN task p ON p.id = t.parent_id LEFT JOIN project ON project.id = t.project_id WHERE t.owner_id = :u ORDER BY t.title, t.completed_at IS NULL'),
             'projects' => $ask('SELECT lower(name) AS name FROM project WHERE owner_id = :u ORDER BY name'),
             'tokens' => $ask('SELECT lower(name) AS name FROM api_token WHERE owner_id = :u ORDER BY name'),
             'friends' => $ask('SELECT count(*) FROM friendship WHERE first_id = :u OR second_id = :u'),
@@ -339,6 +348,97 @@ $scenarios = [
             $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'), $z = $newTask($user, 'Z'));
 
             return [$by($user, 'nest', (string) $x->id(), (string) $z->id()), $by($user, 'nest', (string) $y->id(), (string) $z->id()), $look($user)];
+        },
+    ],
+    'a task set to repeat while it is moved under another' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'));
+
+            return [$by($user, 'edit', (string) $x->id(), null, true), $by($user, 'nest', (string) $x->id(), (string) $y->id()), $look($user)];
+        },
+    ],
+    'a project changed in the editor while a subtask is added' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $home = $newProject($user, 'Home');
+            $save($x = $newTask($user, 'X'));
+
+            return [$by($user, 'edit', (string) $x->id(), (string) $home->id()), $by($user, 'subtask', (string) $x->id(), 'Step'), $look($user)];
+        },
+    ],
+    'a project changed through the public API while a subtask is added' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $home = $newProject($user, 'Home');
+            $save($x = $newTask($user, 'X'));
+
+            return [$by($user, 'patch', (string) $x->id(), (string) $home->id()), $by($user, 'subtask', (string) $x->id(), 'Step'), $look($user)];
+        },
+    ],
+    'a project changed while the task is moved under another' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $home = $newProject($user, 'Home');
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'));
+
+            return [$by($user, 'edit', (string) $x->id(), (string) $home->id()), $by($user, 'nest', (string) $x->id(), (string) $y->id()), $look($user)];
+        },
+    ],
+    'a parent\'s project changed while a task is moved under it' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $home = $newProject($user, 'Home');
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'));
+
+            return [$by($user, 'edit', (string) $y->id(), (string) $home->id()), $by($user, 'nest', (string) $x->id(), (string) $y->id()), $look($user)];
+        },
+    ],
+    'a task deleted while a subtask is added to it' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $save($x = $newTask($user, 'X'));
+
+            return [$by($user, 'delete', (string) $x->id()), $by($user, 'subtask', (string) $x->id(), 'Step'), $look($user)];
+        },
+    ],
+    'a task deleted while another is moved under it' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $save($x = $newTask($user, 'X'), $y = $newTask($user, 'Y'));
+
+            return [$by($user, 'delete', (string) $y->id()), $by($user, 'nest', (string) $x->id(), (string) $y->id()), $look($user)];
+        },
+    ],
+    'a task planned with its subtasks while a subtask is added' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $x = $newTask($user, 'X');
+            $x->planFor(Day::of('2030-01-01'));
+            $x->addSubtask('One', new DateTimeImmutable());
+            $save($x);
+
+            return [$by($user, 'plan', (string) $x->id(), '2030-02-01'), $by($user, 'subtask', (string) $x->id(), 'Step'), $look($user)];
+        },
+    ],
+    'a parent sorted with its subtasks while a subtask is added' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $x = $newTask($user, 'X');
+            $x->addSubtask('One', new DateTimeImmutable());
+            $save($x);
+
+            return [$by($user, 'classify', (string) $x->id(), 'schedule'), $by($user, 'subtask', (string) $x->id(), 'Step'), $look($user)];
+        },
+    ],
+    'a parent dragged to a quadrant with its subtasks while a subtask is added' => [
+        'set' => static function () use ($newUser, $newTask, $newProject, $save, $by, $look): array {
+            $user = $newUser();
+            $x = $newTask($user, 'X');
+            $x->addSubtask('One', new DateTimeImmutable());
+            $save($x);
+
+            return [$by($user, 'reorder', 'schedule', [(string) $x->id()]), $by($user, 'subtask', (string) $x->id(), 'Step'), $look($user)];
         },
     ],
 ];
