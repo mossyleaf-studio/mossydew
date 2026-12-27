@@ -255,7 +255,7 @@ function onKeydown(event) {
                 <span v-if="repeatLabel" class="task-row__repeat"><Repeat size="0.875rem" aria-hidden="true" />{{ repeatLabel }}</span>
                 <span v-if="estimateLabel" class="task-row__estimate" role="img" :aria-label="t('tasks.estimate.takes', { duration: estimateLabel })"><Clock size="0.875rem" aria-hidden="true" /><span aria-hidden="true">{{ estimateLabel }}</span></span>
                 <AlignLeft v-if="task.notes" size="0.875rem" class="task-row__notes" :aria-label="t('tasks.hasNotes')" role="img" />
-                <button v-if="task.subtaskCount && foldable" type="button" :class="['task-row__folder', { 'task-row__folder--open': unfolded }]" :aria-expanded="unfolded" :aria-label="t(unfolded ? 'tasks.subtasks.hide' : 'tasks.subtasks.show', { title: task.title })" @click="fold(!unfolded)">
+                <button v-if="task.subtaskCount && foldable" type="button" :class="['task-row__folder', { 'task-row__folder--open': unfolded }]" :aria-expanded="unfolded" :aria-label="t(unfolded ? 'tasks.subtasks.hide' : 'tasks.subtasks.show', { title: task.title, done: task.subtasksDone, total: task.subtaskCount })" @click="fold(!unfolded)">
                     <ListChecks size="0.875rem" aria-hidden="true" /><span>{{ task.subtasksDone }}/{{ task.subtaskCount }}</span><ChevronRight size="0.75rem" class="task-row__folder-chevron" aria-hidden="true" />
                 </button>
                 <span v-else-if="task.subtaskCount" class="task-row__folder" role="img" :aria-label="t('tasks.subtasks.progress', { done: task.subtasksDone, total: task.subtaskCount }, progressChoice(task.subtasksDone, task.subtaskCount))">

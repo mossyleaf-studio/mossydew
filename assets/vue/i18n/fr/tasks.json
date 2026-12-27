@@ -89,8 +89,8 @@
             "loading": "Chargement de vos tâches…"
         },
         "promoted": "« {title} » est de nouveau une tâche.",
-        "hide": "Masquer les sous-tâches de « {title} »",
-        "show": "Afficher les sous-tâches de « {title} »",
+        "hide": "Masquer les sous-tâches de « {title} », {done}/{total}",
+        "show": "Afficher les sous-tâches de « {title} », {done}/{total}",
         "move": {
             "title": "Déplacer aussi les sous-tâches ?",
             "one": "« {title} » a des sous-tâches en cours. Les déplacer avec elle, ou les laisser où elles sont ?",
