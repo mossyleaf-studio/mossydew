@@ -9,7 +9,7 @@ description: Checks MossyDew's hardest promises - rewards are earned once when t
 .claude/skills/verify-mossydew-invariants/run
 ```
 
-About 40 seconds. It needs Docker, and Java 11 or later for the model. It starts its own Postgres with no published port, and removes it at the end. One part only: `run races`, `run races "part of a scenario name"`, `run isolation`, `run recurrence`, `run model`. On a fresh checkout, the first run also installs `vendor/`.
+About 40 seconds. It needs Docker, and Java 11 or later for the model. It starts its own Postgres with no published port, and removes it at the end. One part only: `run races`, `run races "part of a scenario name"`, `run isolation`, `run recurrence`, `run model`. On a fresh checkout, the first run also installs `vendor/`. Runs can overlap, from one worktree or several: each names its containers and network after its folder and process. What a killed run (`kill -9`) left is removed by the next run of the same worktree.
 
 - `ok`: the promise held in every case tried.
 - `KNOWN`: broken today by a bug listed below. The run still passes.
