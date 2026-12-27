@@ -21,6 +21,13 @@ final class ProjectTest extends TestCase
         self::assertSame(Project::MAX_NAME_LENGTH, mb_strlen($project->name()));
     }
 
+    public function testCutNameIsTrimmedAgain(): void
+    {
+        $short = str_repeat('a', Project::MAX_NAME_LENGTH - 1);
+
+        self::assertSame($short, $this->project($short.' more')->name());
+    }
+
     public function testNameIsRequired(): void
     {
         $this->expectExceptionObject(new EmptyProjectName());
