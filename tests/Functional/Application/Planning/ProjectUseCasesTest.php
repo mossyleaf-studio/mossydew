@@ -19,6 +19,7 @@ use App\Domain\Shared\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\PlansTasks;
+use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Ulid;
@@ -174,6 +175,25 @@ final class ProjectUseCasesTest extends KernelTestCase
 
         self::assertSame([], self::getContainer()->get(ListProjectsHandler::class)());
         self::assertEqualsCanonicalizing(['Laundry', 'Inbox thought'], self::titles(self::getContainer()->get(ListInboxTasksHandler::class)()));
+    }
+
+    public function testAFailedDeletionLeavesTheTasksUntouched(): void
+    {
+        $home = self::createProject('Home');
+        self::createTask('Laundry', projectId: $home->id);
+        $connection = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->executeStatement("CREATE FUNCTION refuse_deletion() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''no deletion''; END'");
+        $connection->executeStatement('CREATE TRIGGER refuse_deletion BEFORE DELETE ON project FOR EACH ROW EXECUTE FUNCTION refuse_deletion()');
+        $before = $connection->fetchAllAssociative('SELECT project_id, updated_at FROM task');
+        self::freezeAt('2026-10-07 08:00 UTC');
+
+        try {
+            self::getContainer()->get(DeleteProjectHandler::class)(Ulid::fromString($home->id));
+            self::fail('The deletion was not refused.');
+        } catch (DriverException) {
+        }
+
+        self::assertSame($before, $connection->fetchAllAssociative('SELECT project_id, updated_at FROM task'));
     }
 
     private function edit(ProjectView $project, string $name, ProjectColor $color): ProjectView
