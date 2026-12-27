@@ -8,10 +8,10 @@ import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
-import { useApi } from '../composables/useApi.js';
-import { useClipboard } from '../composables/useClipboard.js';
-import { useDates } from '../composables/useDates.js';
-import { useToast } from '../composables/useToast.js';
+import { useApi } from '../composables/useApi.ts';
+import { useClipboard } from '../composables/useClipboard.ts';
+import { useDates } from '../composables/useDates.ts';
+import { useToast } from '../composables/useToast.ts';
 import { progressChoice } from '../i18n/progressChoice.js';
 
 const { t } = useI18n();
@@ -31,6 +31,11 @@ async function createInvite() {
     } catch (error) {
         toast.error(error.message);
     }
+}
+
+function leaveConsequence(goal) {
+    if (goal.members.length === 1) return t('friends.goals.deleted');
+    return goal.active ? t('friends.goals.stopsCounting') : undefined;
 }
 
 async function leave(goal) {
@@ -73,7 +78,7 @@ async function remove(friend) {
                     <div class="goals__header">
                         <strong>{{ goal.title }}</strong>
                         <span class="goals__count tabular">{{ t('friends.goals.progress', { total: Math.min(goal.total, goal.target), target: goal.target }, progressChoice(Math.min(goal.total, goal.target), goal.target)) }}</span>
-                        <ConfirmButton :icon="LogOut" :label="t('friends.goals.leave', { title: goal.title })" :title="t('friends.goals.leave', { title: goal.title })" :message="t('friends.goals.leaveMessage')" :confirm-label="t('friends.goals.leaveConfirm')" @confirm="leave(goal)" />
+                        <ConfirmButton :icon="LogOut" :label="t('friends.goals.leave', { title: goal.title })" :title="t('friends.goals.leave', { title: goal.title })" :consequence="leaveConsequence(goal)" :message="t(goal.members.length === 1 ? 'friends.goals.leaveAlone' : 'friends.goals.leaveMessage')" :confirm-label="t('friends.goals.leaveConfirm')" :confirm-variant="goal.members.length === 1 ? 'danger' : 'primary'" @confirm="leave(goal)" />
                     </div>
                     <div class="goals__bar" role="img" :aria-label="t('friends.goals.progress', { total: Math.min(goal.total, goal.target), target: goal.target }, progressChoice(Math.min(goal.total, goal.target), goal.target))">
                         <span v-for="member in goal.members.filter((candidate) => candidate.contributed)" :key="member.id" :class="['goals__share', { 'goals__share--me': member.me }]" :style="{ flexGrow: member.contributed }" />
@@ -100,7 +105,7 @@ async function remove(friend) {
                             <span><Leaf size="0.875rem" aria-hidden="true" /> {{ t('friends.species', { count: friend.speciesCollected }, friend.speciesCollected) }}</span>
                         </span>
                     </span>
-                    <ConfirmButton :icon="UserMinus" :label="t('friends.remove', { name: friend.displayName })" :title="t('friends.remove', { name: friend.displayName })" :message="t('friends.removeMessage', { name: friend.displayName })" :confirm-label="t('friends.removeConfirm')" @confirm="remove(friend)" />
+                    <ConfirmButton :icon="UserMinus" :label="t('friends.remove', { name: friend.displayName })" :title="t('friends.remove', { name: friend.displayName })" :consequence="t('friends.removeConsequence')" :message="t('friends.removeMessage')" :confirm-label="t('friends.removeConfirm')" confirm-variant="primary" @confirm="remove(friend)" />
                 </li>
             </ul>
         </PageSection>

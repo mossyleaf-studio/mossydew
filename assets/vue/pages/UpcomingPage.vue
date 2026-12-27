@@ -9,16 +9,16 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import IconButton from '../components/ui/IconButton.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import TaskRow from '../components/tasks/TaskRow.vue';
-import { useApi } from '../composables/useApi.js';
-import { useDates } from '../composables/useDates.js';
-import { useSelection } from '../composables/useSelection.js';
-import { useTaskActions } from '../composables/useTaskActions.js';
-import { useTaskDrag } from '../composables/useTaskDrag.js';
-import { useZoneDrop } from '../composables/useZoneDrop.js';
-import { sortTasks } from '../tasks/compareTasks.js';
-import { addDays, FIRST_DAY, LAST_DAY } from '../tasks/days.js';
-import { acceptsAny, zoneOfKey } from '../tasks/dropZones.js';
-import { tolerateTremor } from '../tasks/holdGesture.js';
+import { useApi } from '../composables/useApi.ts';
+import { useDates } from '../composables/useDates.ts';
+import { useSelection } from '../composables/useSelection.ts';
+import { useTaskActions } from '../composables/useTaskActions.ts';
+import { useTaskDrag } from '../composables/useTaskDrag.ts';
+import { useZoneDrop } from '../composables/useZoneDrop.ts';
+import { sortTasks } from '../tasks/compareTasks.ts';
+import { addDays, FIRST_DAY, LAST_DAY } from '../tasks/days.ts';
+import { acceptsAny, zoneOfKey } from '../tasks/dropZones.ts';
+import { tolerateTremor } from '../tasks/holdGesture.ts';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -33,20 +33,44 @@ const selection = useSelection();
 const view = ref(null);
 const columns = ref([]);
 const refusal = ref(null);
+const failure = ref(null);
+const loading = ref(false);
 
-const from = computed(() => (typeof route.query.from === 'string' ? route.query.from : null));
+const from = computed(() => (typeof route.query.from === 'string' && route.query.from) || null);
 
-watch(from, (day) => {
-    refusal.value = null;
+const isAllowedDay = (day) => /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= FIRST_DAY && day <= LAST_DAY;
+const asked = computed(() => {
+    if (!from.value) return view.value?.today;
+    return isAllowedDay(from.value) ? from.value : view.value?.days[0];
+});
+
+const shown = computed(() => view.value && view.value.days[0] === (from.value ?? view.value.today));
+
+const atFirstWeek = computed(() => !!refusal.value || !asked.value || addDays(asked.value, -7) < FIRST_DAY);
+const atLastWeek = computed(() => !!refusal.value || !asked.value || addDays(asked.value, 7) > LAST_DAY);
+
+function load() {
+    const day = from.value;
+    loading.value = true;
     api.load(day ? `/api/tasks/upcoming?from=${encodeURIComponent(day)}` : '/api/tasks/upcoming', view).catch((error) => {
-        if (error.status !== 422 || day !== from.value) return;
+        if (day !== from.value) return;
+        if (error.status !== 422) {
+            failure.value = error.message;
+            return;
+        }
         view.value = null;
+        failure.value = null;
         refusal.value = error.message;
+    }).finally(() => {
+        if (day === from.value) loading.value = false;
     });
-}, { immediate: true });
+}
 
-const atFirstWeek = computed(() => !view.value || addDays(view.value.days[0], -7) < FIRST_DAY);
-const atLastWeek = computed(() => !view.value || addDays(view.value.days[0], 7) > LAST_DAY);
+watch(from, () => {
+    refusal.value = null;
+    failure.value = null;
+    load();
+}, { immediate: true });
 
 function build() {
     if (!view.value) return;
@@ -56,8 +80,8 @@ function build() {
 watch(view, build, { immediate: true });
 
 function shift(days) {
-    const start = addDays(view.value.days[0], days);
-    router.replace({ query: start === view.value.today ? {} : { from: start } });
+    const start = addDays(asked.value, days);
+    router.replace({ query: start === view.value?.today ? {} : { from: start } });
 }
 
 const taskOf = (event) => view.value.tasks.find((candidate) => candidate.id === event.item.dataset.task);
@@ -110,13 +134,16 @@ function heading(day) {
     <div class="page">
         <PageHeader :title="t('upcoming.title')" :subtitle="t('upcoming.subtitle')">
             <IconButton :icon="ChevronLeft" :label="t('upcoming.previous')" :disabled="atFirstWeek" @click="shift(-7)" />
-            <BaseButton v-if="from && !refusal" variant="ghost" @click="router.replace({ query: {} })">{{ t('upcoming.thisWeek') }}</BaseButton>
+            <span class="upcoming__this-week">
+                <BaseButton variant="ghost" class="upcoming__this-week-room" tabindex="-1" aria-hidden="true">{{ t('upcoming.thisWeek') }}</BaseButton>
+                <BaseButton v-if="from && !refusal" variant="ghost" @click="router.replace({ query: {} })">{{ t('upcoming.thisWeek') }}</BaseButton>
+            </span>
             <IconButton :icon="ChevronRight" :label="t('upcoming.next')" :disabled="atLastWeek" @click="shift(7)" />
         </PageHeader>
         <EmptyState v-if="refusal" :title="t('upcoming.unavailable')" :hint="refusal">
             <BaseButton @click="router.replace({ query: {} })">{{ t('upcoming.thisWeek') }}</BaseButton>
         </EmptyState>
-        <div v-else-if="view" class="upcoming">
+        <div v-else-if="shown" class="upcoming">
             <section v-for="column in columns" :key="column.day" :class="['upcoming__day', { 'upcoming__day--today': column.day === view.today }]">
                 <header class="upcoming__header">
                     <h2 class="upcoming__weekday">{{ heading(column.day) }}</h2>
@@ -145,12 +172,19 @@ function heading(day) {
                 </div>
             </section>
         </div>
+        <div v-else-if="failure" role="alert">
+            <EmptyState :title="t('upcoming.failed')" :hint="failure">
+                <BaseButton :loading="loading" @click="load">{{ t('upcoming.retry') }}</BaseButton>
+            </EmptyState>
+        </div>
     </div>
 </template>
 
 <style scoped>
 :deep(.page-header__text) { flex: 1; min-width: 12rem; }
-:deep(.page-header__actions) { min-width: 13rem; }
+.upcoming__this-week { display: grid; }
+.upcoming__this-week > .button { grid-area: 1 / 1; }
+.upcoming__this-week-room { visibility: hidden; }
 .upcoming { display: flex; flex-direction: column; gap: var(--space-2); }
 .upcoming__day { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: start; gap: var(--space-4); padding: var(--space-3); border-radius: var(--radius); }
 .upcoming__day--today { background: var(--color-accent-soft); box-shadow: inset 0.125rem 0 0 var(--color-accent); }
@@ -165,7 +199,6 @@ function heading(day) {
 
 @media (max-width: 48rem) {
     :deep(.page-header__text) { flex-basis: 100%; }
-    :deep(.page-header__actions) { min-width: 0; }
 }
 
 @media (max-width: 40rem) {

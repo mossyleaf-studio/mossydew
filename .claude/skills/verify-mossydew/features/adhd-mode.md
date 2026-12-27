@@ -34,16 +34,19 @@ A per-user switch in Settings, off by default. When on, Today becomes a calm scr
 
 ## Driving it with verify
 
-Preconditions: `verify reset`. Switch the mode on first.
+Preconditions: `verify reset`.
 
-- **Recipe `adhd-mode.mjs`.** Switch on, dialog, Next up card, switch off, `app_user.settings->>'adhdMode'` `false`, `true`, `false`.
-- **Tour.** Drives switch and both sheets, Next up and Swap, header buttons, low-energy pressed state, Fresh start sheet and undo, the duration row of the sort page, the Inbox buttons, the row menu extras, the step sheet and parent sheet, an estimate and the budget line, select mode with `Undo`, Focus with timer, stuck sheet, `Not now` menu and `Done`, the missing-task page, then switches the mode off.
-- Handles: `.next-up`, `.bulk-bar`, sheets are dialogs; `data-adhd` on `<html>`.
+```
+.claude/skills/verify-mossydew/scripts/verify run .claude/skills/verify-mossydew/steps/adhd-mode.mjs
+```
+
+- **Journey drives.** Switch on with both sheets and `app_user.settings->>'adhdMode'`, Next up and `Swap`, the done line and header buttons, the calm list, `Low energy today`, `Fresh start` with `Bring them all to today` and `Undo`, a brain dump and the sorting page with its duration row, the row menu extras, parent and step sheets, a duration and the budget line, `Complete` in select mode with `Undo`, Focus with its timer, stuck sheet, `Not now` menu and `Done`, the missing task page, then switch off.
+- Handles: `.next-up`, `.bulk-bar`, sheets are dialogs, `data-adhd` on `<html>`.
+- **Not driven.** the card's `Done` and `Tomorrow` and its running timer; `pick-one` (the demo day is planned); pressing `Do next` or `Tomorrow`; the other `day-budget` messages; `Spread them over the next days` and `Unplan them`; adding a typed step, and choosing in `parent-sheet`; on `focus`, `Next step`, `Keep going`, other lengths, `Notes`, duration chips, `Leave`, a `Not now` choice; `It's too big` and `I don't know where to start`; `Couldn't load this task`; `calm-wording`; `touch-size`; `widget-next` (native apps); the French wording.
 
 ## Gotchas
 
-- State changes make later steps fail: a run that stops halfway leaves the mode on. Run `verify reset`.
+- A run that stops halfway leaves the mode on. Run `verify reset`.
 - The Next up reason line can be replaced by `Due today`.
 - `Complete` on a task that has subtasks is refused: use a plain task.
-- Not driven: the pick card, `Spread them`, `Unplan them`, `Keep going` after the timer, the widget, the French wording.
 - Starting a timer from the stuck sheet (`It's boring`) starts it at once.

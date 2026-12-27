@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import TaskRow from './TaskRow.vue';
-import { PEEK, peek } from '../../tasks/overview.js';
+import { PEEK, peek } from '../../tasks/overview.ts';
 
 const props = defineProps({
     group: { type: Object, required: true },

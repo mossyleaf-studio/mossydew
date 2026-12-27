@@ -5,9 +5,9 @@ import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRo
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import LevelUpReveal from './LevelUpReveal.vue';
-import { ignoreToasts } from '../../composables/ignoreToasts.js';
-import { useCelebration } from '../../composables/useCelebration.js';
-import { usePlayer } from '../../composables/usePlayer.js';
+import { ignoreToasts } from '../../composables/ignoreToasts.ts';
+import { useCelebration } from '../../composables/useCelebration.ts';
+import { usePlayer } from '../../composables/usePlayer.ts';
 
 const { t } = useI18n();
 const { state, achievementsDue, unlocked, dismissLevelUp, dismissAchievements } = useCelebration();

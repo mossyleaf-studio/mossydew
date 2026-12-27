@@ -1,7 +1,7 @@
 <script setup>
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { QUADRANTS } from '../../tasks/quadrants.js';
+import { QUADRANTS } from '../../tasks/quadrants.ts';
 
 const model = defineModel({ type: [String, null], default: null });
 const { t } = useI18n();
@@ -48,7 +48,7 @@ const UNSORTED = 'unsorted';
 .quadrant-picker__option:hover { border-color: var(--tone); }
 .quadrant-picker__option[data-state="checked"] { border-color: var(--tone); background: color-mix(in oklch, var(--tone) 10%, var(--color-surface)); box-shadow: inset 0 0 0 0.0625rem var(--tone); }
 .quadrant-picker__name { color: var(--color-ink); font-weight: 600; }
-.quadrant-picker__option[data-state="checked"] .quadrant-picker__name { color: var(--tone); }
+.quadrant-picker__option[data-state="checked"]:not(.quadrant-picker__option--unsorted) .quadrant-picker__name { color: color-mix(in oklch, var(--tone) 80%, var(--color-ink)); }
 .quadrant-picker__plain { color: var(--color-muted); font-size: var(--font-size-xs); }
 html[data-adhd="on"] .quadrant-picker__option { justify-content: center; min-height: 2.75rem; }
 </style>

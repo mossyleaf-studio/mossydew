@@ -12,9 +12,9 @@ import ProjectEditor from '../components/projects/ProjectEditor.vue';
 import SelectToggle from '../components/tasks/SelectToggle.vue';
 import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
-import { useApi } from '../composables/useApi.js';
-import { useProjects } from '../composables/useProjects.js';
-import { useToast } from '../composables/useToast.js';
+import { useApi } from '../composables/useApi.ts';
+import { useProjects } from '../composables/useProjects.ts';
+import { useToast } from '../composables/useToast.ts';
 
 const props = defineProps({
     id: { type: String, required: true },
@@ -63,6 +63,7 @@ watch(() => (project.value || removing.value ? null : props.id), async (id) => {
 
 const open = computed(() => (tasks.value ?? []).filter((task) => !task.done));
 const done = computed(() => (tasks.value ?? []).filter((task) => task.done));
+const moving = computed(() => (tasks.value ? open.value.length : project.value?.openTasks));
 
 async function remove() {
     const { name } = project.value;
@@ -87,7 +88,7 @@ async function remove() {
     <div v-else-if="project" class="page">
         <PageHeader :title="project.name" :subtitle="tasks ? t('projects.left', open.length) : '\u00a0'" :tone="`var(--project-${project.color})`">
             <SelectToggle :available="tasks ? open.length > 0 : project.openTasks > 0" />
-            <ConfirmButton variant="danger-text" :icon="Trash2" :label="t('projects.delete')" :message="t('projects.deleteMessage', { name: project.name })" @confirm="remove" />
+            <ConfirmButton variant="danger-text" :icon="Trash2" :label="t('projects.delete')" :title="t('projects.deleteTitle', { name: project.name })" :consequence="moving ? t('projects.deleteMoves', { count: moving }, moving) : undefined" :message="t('projects.deleteMessage')" :confirm-label="t('projects.delete')" @confirm="remove" />
             <BaseButton variant="secondary" @click="editing = true"><Pencil size="1rem" aria-hidden="true" />{{ t('projects.edit') }}</BaseButton>
         </PageHeader>
         <TaskComposer :defaults="{ projectId: id }" :placeholder="t('projects.composer', { name: project.name })" />

@@ -1,10 +1,189 @@
 {
+    "claudeMdMaxBytes": 14000,
+    "gate": {
+        "image": "mossydew-dev",
+        "invariants": {
+            "command": "exec lockf -k -t 1800 ${TMPDIR:-/tmp}/ticket-verify-mossydew.lock .claude/skills/verify-mossydew-invariants/run",
+            "folders": ["src/*", "config/*", "migrations/*", ".claude/skills/verify-mossydew-invariants/*"]
+        },
+        "journeys": {
+            "command": ".claude/skills/verify-mossydew/scripts/verify journeys",
+            "scripts": ".claude/skills/verify-mossydew/steps/*.mjs",
+            "folders": [".claude/skills/verify-mossydew/scripts/*", ".claude/skills/verify-mossydew/compose.verify.yaml"]
+        },
+        "frontSpecs": ["e2e/tests/layout.spec.js"],
+        "everySpecNeeds": ["fixtures/*", ".env.test", "tests/Support/EndToEnd*.php", "tests/Support/FakeAccounts.php"]
+    },
     "roots": [
         "assets",
         "templates",
         "src",
         "tests"
     ],
+    "restricted": [
+        {"pattern": "(?m)^\\s*(?:private|protected|public) (?:[\\w\\\\|?]+ )+\\$(?!(?:id|email|accountId|displayName|createdAt|settings|lowEnergyOn)\\b)", "paths": ["src/Domain/Identity/User.php"], "reason": "User holds who someone is: a new setting is one line in Domain/Identity/Settings.php"},
+        {"pattern": "#\\[Route\\('/api/me/(?!settings'|low-energy')", "paths": ["src/Presentation/Api/*"], "reason": "every setting is saved through PATCH /api/me/settings: add it to Domain/Identity/Settings.php, not a new endpoint"},
+        {
+            "pattern": "\\b(?:hrtime|microtime)\\s*\\(",
+            "paths": [
+                "tests/*"
+            ],
+            "reason": "a wall clock fails on a busy machine: count the queries, or measure the processor time (MeasuresProcessorTime) in the timing group"
+        },
+        {
+            "paths": [
+                "src/*"
+            ],
+            "pattern": "(?<!scope->restrict\\(\\$this->entityManager)->(?:getRepository|createQueryBuilder|createQuery|createNativeQuery)\\(|[eE]ntityManager\\s*->(?:find|getReference)\\(",
+            "reason": "a query must filter on the owner: use OwnerScope, or list the file in rules.json with its reason",
+            "allow": [
+                "src/Infrastructure/Persistence/Doctrine/OwnerScope.php",
+                "src/Infrastructure/Persistence/Doctrine/Planning/TaskChangeTracker.php",
+                "src/Infrastructure/Security/UserProvider.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineApiTokenRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineDeviceTokenRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineFriendInviteRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineFriendshipRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineGreenhouseRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineInvestigationRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrinePlayerRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineSharedGoalRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineSpecimenRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineUnlockedAchievementRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php"
+            ],
+            "allowReasons": {
+                "src/Infrastructure/Persistence/Doctrine/OwnerScope.php": "it is the owner filter itself",
+                "src/Infrastructure/Persistence/Doctrine/Planning/TaskChangeTracker.php": "touches the tasks of a project being deleted, which was loaded for its owner",
+                "src/Infrastructure/Security/UserProvider.php": "loads the signed-in user, before there is an owner to filter on",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineApiTokenRepository.php": "finds a token by the hash of its secret, before anybody is signed in",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineDeviceTokenRepository.php": "finds a widget token by the hash of its secret, before anybody is signed in",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineFriendInviteRepository.php": "an invite is found by the hash of its secret, by the person invited, not its owner",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineFriendshipRepository.php": "a friendship belongs to two users and is filtered on both sides by the user given",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineGreenhouseRepository.php": "filters on the owner the caller gives",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineInvestigationRepository.php": "filters on the owner the caller gives",
+                "src/Infrastructure/Persistence/Doctrine/DoctrinePlayerRepository.php": "filters on the owner the caller gives, who may be a friend",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineSharedGoalRepository.php": "a goal has members rather than one owner and is filtered on the member given",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineSpecimenRepository.php": "filters on the owner the caller gives",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineUnlockedAchievementRepository.php": "filters on the owner the caller gives",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php": "a user is read by id, e-mail or account, for sign-in and friends"
+            }
+        },
+        {
+            "paths": [
+                "src/*"
+            ],
+            "pattern": "(?i)(?P<q>['\"])[\\s(]*(?=(?:SELECT|INSERT|UPDATE|DELETE|WITH)\\b)(?=(?:(?!(?P=q))[\\s\\S])*?\\b(?:FROM|JOIN|UPDATE)\\s+[\\w\"{$%])(?!(?:(?!(?P=q))[\\s\\S])*\\b(?:owner|user)_id = :owner\\b)|<<<",
+            "reason": "SQL on a table must say owner_id = :owner (user_id = :owner for goal_member) in each statement, in a quoted string, not a heredoc"
+        },
+        {
+            "pattern": "->flush\\(",
+            "paths": [
+                "src/*"
+            ],
+            "reason": "save through Transaction::commit(), from a handler",
+            "allow": [
+                "src/Infrastructure/Persistence/Doctrine/DoctrineTransaction.php"
+            ]
+        },
+        {
+            "pattern": "\\bbeginTransaction\\(|\\brollBack\\(|\\bwrapInTransaction\\(|\\btransactional\\(|[cC]onnection(?:\\(\\))?\\s*->commit\\(",
+            "paths": [
+                "src/*"
+            ],
+            "reason": "do not drive a database transaction yourself: wrap the work in AtomicChange::apply()",
+            "allow": [
+                "src/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php"
+            ]
+        },
+        {
+            "pattern": "LockMode::|FOR UPDATE|FOR SHARE|pg_(?:try_)?advisory",
+            "paths": [
+                "src/*"
+            ],
+            "reason": "lock through a repository or slot that already does, or list the file in rules.json with its reason",
+            "allow": [
+                "src/Infrastructure/Persistence/Doctrine/DoctrineGreenhouseRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineInvestigationRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineSharedGoalRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrinePlayerRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineFriendInviteRepository.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineBatchSlot.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineImportSlot.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php"
+            ],
+            "allowReasons": {
+                "src/Infrastructure/Persistence/Doctrine/DoctrineGreenhouseRepository.php": "locks a greenhouse so two gains or spendings of dew do not overwrite each other",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineInvestigationRepository.php": "locks an investigation so two accusations or notes do not both apply",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineSharedGoalRepository.php": "locks the open goals so two members' contributions are both counted",
+                "src/Infrastructure/Persistence/Doctrine/DoctrinePlayerRepository.php": "locks a player so a reward or an achievement is given once",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineFriendInviteRepository.php": "locks an invite so it is accepted once",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineBatchSlot.php": "a session lock that lets one batch of tasks run at a time per user",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineImportSlot.php": "a transaction lock that lets one import run at a time per user",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php": "locks a user so two devices saving different settings keep both"
+            }
+        },
+        {
+            "pattern": "executeStatement\\(",
+            "paths": [
+                "src/*"
+            ],
+            "reason": "raw SQL writes skip the owner filter and the unit of work: write through the entities"
+        },
+        {
+            "pattern": "->(?:update|delete)\\(",
+            "paths": [
+                "src/*"
+            ],
+            "reason": "a bulk UPDATE or DELETE skips the unit of work: change the entities, then commit",
+            "allow": [
+                "src/Infrastructure/Persistence/Doctrine/Planning/TaskChangeTracker.php"
+            ],
+            "allowReasons": {
+                "src/Infrastructure/Persistence/Doctrine/Planning/TaskChangeTracker.php": "touches the tasks of a project being deleted, without loading them"
+            }
+        },
+        {
+            "pattern": "(?<![cC]onnection)(?<![cC]onnection\\(\\))->commit\\(",
+            "paths": [
+                "src/*"
+            ],
+            "reason": "only a handler calls Transaction::commit(): move the save to the handler, or list the file in rules.json with its reason",
+            "allow": [
+                "src/Application/*Handler.php",
+                "src/Application/Gamification/AchievementCheck.php",
+                "src/Application/Social/AdvanceGoals.php",
+                "src/Infrastructure/Security/ApiTokenHandler.php"
+            ],
+            "allowReasons": {
+                "src/Application/Gamification/AchievementCheck.php": "a step of its own, in its own AtomicChange, run by six handlers after theirs has ended",
+                "src/Application/Social/AdvanceGoals.php": "runs inside CompleteTaskHandler's AtomicChange and must flush before each next locked read, which refreshes the row",
+                "src/Infrastructure/Security/ApiTokenHandler.php": "called by Symfony Security, not by a use case, to record when a token was last used"
+            }
+        }
+    ],
+    "envOutsideDeploy": {
+        "DATABASE_URL": "built by deploy/compose.yaml from POSTGRES_*",
+        "ASSETS_DIR": "defaults to build in config/services.yaml, where the image puts the assets; e2e and .env.test override it",
+        "ACCOUNTS_URL": "the .env compiled into the image (composer dump-env prod) points at accounts.mossyleaf.studio",
+        "OIDC_CLIENT_ID": "the .env compiled into the image (composer dump-env prod) names the mossydew application",
+        "OIDC_AUTHORIZE_URL": "the .env compiled into the image (composer dump-env prod) points at accounts.mossyleaf.studio",
+        "OIDC_TOKEN_URL": "the .env compiled into the image (composer dump-env prod) points at accounts.mossyleaf.studio",
+        "OIDC_USERINFO_URL": "the .env compiled into the image (composer dump-env prod) points at accounts.mossyleaf.studio",
+        "OIDC_LOGOUT_URL": "the .env compiled into the image (composer dump-env prod) points at accounts.mossyleaf.studio"
+    },
+    "allow": {
+        "unique-order": [
+            "src/Domain/Gamification/Greenhouse/Greenhouse.php",
+            "src/Infrastructure/Persistence/Doctrine/DoctrineTaskTombstoneRepository.php"
+        ]
+    },
+    "allowReasons": {
+        "unique-order": {
+            "src/Domain/Gamification/Greenhouse/Greenhouse.php": "pots are ordered by number, unique per greenhouse",
+            "src/Infrastructure/Persistence/Doctrine/DoctrineTaskTombstoneRepository.php": "tombstones end on taskId, their identifier"
+        }
+    },
     "ci": {
         "crap": [
             "assets/vue/herbarium/*",
@@ -13,24 +192,243 @@
     },
     "comments": {
         ".js": 0,
+        ".ts": 0,
         ".vue": 0,
         ".css": 0,
         ".php": 0
     },
-    "banned": [
-        {
-            "pattern": "^\\s*(private|protected|public) ([\\w\\\\|?]+ )+\\$(?!(id|email|accountId|displayName|createdAt|settings|lowEnergyOn)\\b)",
-            "in": [
-                "src/Domain/Identity/User.php"
-            ],
-            "why": "User holds who someone is: a new setting is one line in Domain/Identity/Settings.php"
-        },
-        {
-            "pattern": "#\\[Route\\('/api/me/(?!settings'|low-energy')",
-            "in": [
-                "src/Presentation/Api/*"
-            ],
-            "why": "every setting is saved through PATCH /api/me/settings: add it to Domain/Identity/Settings.php, not a new endpoint"
+    "untypedFront": [
+        "assets/app.js",
+        "assets/auth.js",
+        "assets/router.js",
+        "assets/vue/components/auth/AuthMessage.vue",
+        "assets/vue/components/focus/FocusTimer.vue",
+        "assets/vue/components/focus/LaterMenu.vue",
+        "assets/vue/components/focus/StuckSheet.vue",
+        "assets/vue/components/friends/GoalDialog.vue",
+        "assets/vue/components/greenhouse/DewSources.vue",
+        "assets/vue/components/greenhouse/ExpeditionPanel.vue",
+        "assets/vue/components/greenhouse/FacilityTable.vue",
+        "assets/vue/components/greenhouse/GreenhouseResources.vue",
+        "assets/vue/components/greenhouse/PlantDialog.vue",
+        "assets/vue/components/greenhouse/PotTable.vue",
+        "assets/vue/components/herbarium/CelebrationLayer.vue",
+        "assets/vue/components/herbarium/LevelUpReveal.vue",
+        "assets/vue/components/herbarium/PlayerProgress.vue",
+        "assets/vue/components/herbarium/RarityMark.vue",
+        "assets/vue/components/herbarium/SpeciesCard.vue",
+        "assets/vue/components/herbarium/XpBar.vue",
+        "assets/vue/components/matrix/ProjectFilter.vue",
+        "assets/vue/components/mysteries/AccusationPanel.vue",
+        "assets/vue/components/mysteries/BoardRules.vue",
+        "assets/vue/components/mysteries/CaseBoard.vue",
+        "assets/vue/components/mysteries/CaseClues.vue",
+        "assets/vue/components/mysteries/HowToPlay.vue",
+        "assets/vue/components/mysteries/PeoplePalette.vue",
+        "assets/vue/components/nav/NavDrawer.vue",
+        "assets/vue/components/nav/NavMenu.vue",
+        "assets/vue/components/nav/SectionTabs.vue",
+        "assets/vue/components/nav/sections.js",
+        "assets/vue/components/nav/sections.test.js",
+        "assets/vue/components/projects/ProjectEditor.vue",
+        "assets/vue/components/settings/AdhdIntroSheet.vue",
+        "assets/vue/components/settings/ApiTokenSettings.vue",
+        "assets/vue/components/settings/AppearanceSettings.vue",
+        "assets/vue/components/stats/DailyChart.vue",
+        "assets/vue/components/stats/OnTimeMeter.vue",
+        "assets/vue/components/stats/ProjectCounts.vue",
+        "assets/vue/components/stats/QuadrantSplit.vue",
+        "assets/vue/components/stats/StatTile.vue",
+        "assets/vue/components/tasks/BrainDumpButton.vue",
+        "assets/vue/components/tasks/BulkBar.vue",
+        "assets/vue/components/tasks/DayBudget.vue",
+        "assets/vue/components/tasks/DropCheck.vue",
+        "assets/vue/components/tasks/DropZones.vue",
+        "assets/vue/components/tasks/DurationChips.vue",
+        "assets/vue/components/tasks/FreshStartSheet.vue",
+        "assets/vue/components/tasks/LowEnergyChip.vue",
+        "assets/vue/components/tasks/NextUpCard.vue",
+        "assets/vue/components/tasks/ParentSheet.vue",
+        "assets/vue/components/tasks/PlanMenu.vue",
+        "assets/vue/components/tasks/QuadrantPicker.vue",
+        "assets/vue/components/tasks/QuadrantTag.vue",
+        "assets/vue/components/tasks/SelectToggle.vue",
+        "assets/vue/components/tasks/StepSheet.vue",
+        "assets/vue/components/tasks/SubtaskChecklist.vue",
+        "assets/vue/components/tasks/SubtaskComposer.vue",
+        "assets/vue/components/tasks/SubtaskMoveDialog.vue",
+        "assets/vue/components/tasks/TaskComposer.vue",
+        "assets/vue/components/tasks/TaskContext.vue",
+        "assets/vue/components/tasks/TaskEditor.vue",
+        "assets/vue/components/tasks/TaskGroup.vue",
+        "assets/vue/components/tasks/TaskList.vue",
+        "assets/vue/components/tasks/TaskMenu.vue",
+        "assets/vue/components/tasks/TaskRow.vue",
+        "assets/vue/components/tasks/TodayPickCard.vue",
+        "assets/vue/components/tasks/WrapUpDay.vue",
+        "assets/vue/components/ui/BaseButton.vue",
+        "assets/vue/components/ui/BaseDatePicker.vue",
+        "assets/vue/components/ui/BaseModal.dom.test.js",
+        "assets/vue/components/ui/BaseModal.vue",
+        "assets/vue/components/ui/BaseSelect.vue",
+        "assets/vue/components/ui/ConfirmButton.dom.test.js",
+        "assets/vue/components/ui/ConfirmButton.vue",
+        "assets/vue/components/ui/EmptyState.vue",
+        "assets/vue/components/ui/FieldError.vue",
+        "assets/vue/components/ui/FormField.vue",
+        "assets/vue/components/ui/IconButton.dom.test.js",
+        "assets/vue/components/ui/IconButton.vue",
+        "assets/vue/components/ui/PageHeader.vue",
+        "assets/vue/components/ui/PageSection.vue",
+        "assets/vue/components/ui/ToastHost.dom.test.js",
+        "assets/vue/components/ui/ToastHost.vue",
+        "assets/vue/components/ui/mountComponent.js",
+        "assets/vue/device/accountStorage.js",
+        "assets/vue/device/accountStorage.test.js",
+        "assets/vue/device/claimDevice.js",
+        "assets/vue/device/storage.test.js",
+        "assets/vue/focus/afterDone.js",
+        "assets/vue/focus/afterDone.test.js",
+        "assets/vue/focus/due.js",
+        "assets/vue/focus/due.test.js",
+        "assets/vue/focus/timer.js",
+        "assets/vue/focus/timer.test.js",
+        "assets/vue/greenhouse/formulas.js",
+        "assets/vue/greenhouse/formulas.test.js",
+        "assets/vue/herbarium/catalog.js",
+        "assets/vue/i18n/counted.test.js",
+        "assets/vue/i18n/fr.test.js",
+        "assets/vue/i18n/index.js",
+        "assets/vue/i18n/locale.js",
+        "assets/vue/i18n/progressChoice.js",
+        "assets/vue/icons.js",
+        "assets/vue/layouts/AppShell.vue",
+        "assets/vue/layouts/AuthLayout.vue",
+        "assets/vue/mysteries/board.js",
+        "assets/vue/mysteries/board.test.js",
+        "assets/vue/mysteries/clues.js",
+        "assets/vue/mysteries/clues.test.js",
+        "assets/vue/mysteries/furniture.js",
+        "assets/vue/mysteries/notes.js",
+        "assets/vue/mysteries/notes.test.js",
+        "assets/vue/mysteries/notesSync.js",
+        "assets/vue/mysteries/notesSync.test.js",
+        "assets/vue/pages/AchievementsPage.vue",
+        "assets/vue/pages/AllTasksPage.vue",
+        "assets/vue/pages/CreditsPage.vue",
+        "assets/vue/pages/DonePage.vue",
+        "assets/vue/pages/FocusPage.vue",
+        "assets/vue/pages/FriendsPage.vue",
+        "assets/vue/pages/GreenhousePage.vue",
+        "assets/vue/pages/HerbariumPage.vue",
+        "assets/vue/pages/InboxPage.vue",
+        "assets/vue/pages/InboxSortPage.vue",
+        "assets/vue/pages/JoinFriendPage.vue",
+        "assets/vue/pages/MatrixPage.vue",
+        "assets/vue/pages/MysteriesPage.vue",
+        "assets/vue/pages/NotFoundPage.vue",
+        "assets/vue/pages/ProjectPage.vue",
+        "assets/vue/pages/ProjectsPage.vue",
+        "assets/vue/pages/SettingsPage.vue",
+        "assets/vue/pages/StatsPage.vue",
+        "assets/vue/pages/TodayPage.vue",
+        "assets/vue/pages/UpcomingPage.vue",
+        "assets/vue/pages/auth/LoginPage.vue",
+        "assets/vue/projects/moveBy.js",
+        "assets/vue/projects/moveBy.test.js",
+        "assets/vue/stats/scale.js",
+        "assets/vue/stats/scale.test.js"
+    ],
+    "fileLimits": {
+        "assets/vue/components/tasks/TaskRow.vue": 399,
+        "assets/vue/composables/useApi.ts": 186,
+        "assets/vue/composables/useApi.test.ts": 198,
+        "assets/vue/composables/useTaskActions.test.ts": 182,
+        "assets/vue/mysteries/clues.test.js": 354,
+        "assets/vue/pages/FocusPage.vue": 320,
+        "assets/vue/pages/InboxSortPage.vue": 263,
+        "assets/vue/tasks/overview.test.ts": 202,
+        "src/Domain/Mystery/ClueDraw.php": 531,
+        "src/Domain/Mystery/Deduction.php": 762,
+        "src/Domain/Mystery/Search.php": 622,
+        "src/Domain/Planning/Task.php": 587,
+        "tests/Functional/Api/MysteryApiTest.php": 362,
+        "tests/Functional/Api/PublicApiTest.php": 781,
+        "tests/Functional/Api/TaskApiTest.php": 644,
+        "tests/Functional/Api/UniqueViolationTest.php": 304,
+        "tests/Functional/Application/Gamification/GreenhouseUseCasesTest.php": 334,
+        "tests/Functional/Application/Mystery/MysteryUseCasesTest.php": 511,
+        "tests/Functional/Application/Planning/CompleteTaskTest.php": 371,
+        "tests/Functional/Infrastructure/Monitoring/ExceptionReportingTest.php": 317,
+        "tests/Unit/Domain/Mystery/CaseGeneratorTest.php": 521,
+        "tests/Unit/Domain/Planning/SubtaskTest.php": 318,
+        "tests/Unit/Domain/Planning/TaskTest.php": 613
+    },
+    "paramLimits": {
+        "src/Application/Gamification/AchievementCheck.php::__construct": 8,
+        "src/Application/Gamification/LaunchExpedition/LaunchExpeditionHandler.php::__construct": 8,
+        "src/Application/Planning/CompleteTask/CompleteTaskHandler.php::__construct": 15,
+        "src/Application/Planning/ImportSuperProductivity/ImportSuperProductivityHandler.php::__construct": 8,
+        "src/Application/Planning/ReopenTask/ReopenTaskHandler.php::__construct": 8,
+        "src/Application/Social/AcceptInvite/AcceptInviteHandler.php::__construct": 8
+    },
+    "publicMethodLimits": {
+        "src/Application/Planning/TaskQueries.php": {
+            "max": 10,
+            "reason": "the read port of tasks, one query per view"
         }
-    ]
+    },
+    "classCrap": {
+        "max": 40,
+        "ratchet": {
+            "App\\Domain\\Mystery\\Deduction": 216,
+            "App\\Domain\\Mystery\\Search": 158,
+            "App\\Domain\\Mystery\\ClueDraw": 128,
+            "App\\Domain\\Planning\\Task": 117,
+            "App\\Domain\\Mystery\\Clue": 90,
+            "App\\Infrastructure\\Console\\ImportSpeciesCommand": 55
+        }
+    },
+    "unprovenRefusals": {
+        "AlreadyFriends": {
+            "reason": "thrown by AcceptInviteHandler, a handler",
+            "test": "tests/Functional/Application/Social/AcceptInviteTest.php"
+        },
+        "BatchAlreadyRunning": {
+            "reason": "thrown by BatchTasksController, a controller",
+            "test": "tests/Functional/Api/BatchSlotTest.php"
+        },
+        "CaseStillOpen": {
+            "reason": "thrown by OpenInvestigationHandler, a handler",
+            "test": "tests/Functional/Application/Mystery/MysteryUseCasesTest.php"
+        },
+        "DuplicateApiTokenName": {
+            "reason": "thrown by CreateApiTokenHandler, a handler",
+            "test": "tests/Functional/Application/Identity/ApiTokenUseCasesTest.php"
+        },
+        "DuplicateProjectName": {
+            "reason": "thrown by CreateProjectHandler, a handler",
+            "test": "tests/Functional/Application/Planning/ProjectUseCasesTest.php"
+        },
+        "EmailAlreadyTaken": {
+            "reason": "thrown by SignInHandler, a handler",
+            "test": "tests/Functional/Application/Identity/AccountUseCasesTest.php"
+        },
+        "HerbariumComplete": {
+            "reason": "thrown by LaunchExpeditionHandler, a handler",
+            "test": "tests/Functional/Application/Gamification/GreenhouseUseCasesTest.php"
+        },
+        "ImportAlreadyRunning": {
+            "reason": "thrown by ImportSuperProductivityHandler, a handler",
+            "test": "tests/Functional/Application/Planning/ImportSuperProductivityTest.php"
+        },
+        "RevisionWithoutExternalId": {
+            "reason": "thrown by CreateTaskHandler, a handler",
+            "test": "tests/Functional/Application/Planning/TaskUseCasesTest.php"
+        },
+        "TaskNotOpen": {
+            "reason": "thrown by ReorderQuadrantHandler, a handler",
+            "test": "tests/Functional/Application/Planning/MatrixTest.php"
+        }
+    }
 }

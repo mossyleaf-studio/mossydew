@@ -1,29 +1,30 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui';
+import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { ChevronDown, ChevronRight } from '../icons.js';
+import { ChevronRight } from '../icons.js';
 import FocusTimer from '../components/focus/FocusTimer.vue';
+import LaterMenu from '../components/focus/LaterMenu.vue';
 import StuckSheet from '../components/focus/StuckSheet.vue';
 import TaskContext from '../components/tasks/TaskContext.vue';
 import DurationChips from '../components/tasks/DurationChips.vue';
 import DropCheck from '../components/tasks/DropCheck.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
-import { useApi } from '../composables/useApi.js';
-import { useDates } from '../composables/useDates.js';
-import { useFocusTimer } from '../composables/useFocusTimer.js';
-import { focusPlaced } from '../composables/useKeptFocus.js';
-import { useStepSheet } from '../composables/useStepSheet.js';
-import { useTaskActions } from '../composables/useTaskActions.js';
-import { useToast } from '../composables/useToast.js';
+import { useApi } from '../composables/useApi.ts';
+import { useDates } from '../composables/useDates.ts';
+import { useFocusTimer } from '../composables/useFocusTimer.ts';
+import { focusPlaced } from '../composables/useKeptFocus.ts';
+import { useStepSheet } from '../composables/useStepSheet.ts';
+import { useTaskActions } from '../composables/useTaskActions.ts';
+import { useToast } from '../composables/useToast.ts';
 import { afterDone } from '../focus/afterDone.js';
 import { dueText } from '../focus/due.js';
 import { isOver } from '../focus/timer.js';
-import { durationWords } from '../tasks/estimates.js';
-import { reasonWords } from '../tasks/nextUp.js';
-import { canMakeSmaller, nextStep } from '../tasks/subtasks.js';
+import { durationWords } from '../tasks/estimates.ts';
+import { reasonWords } from '../tasks/nextUp.ts';
+import { canMakeSmaller, nextStep } from '../tasks/subtasks.ts';
 import { progressChoice } from '../i18n/progressChoice.js';
 
 const props = defineProps({
@@ -105,7 +106,7 @@ const estimateCollapsed = computed(() => !estimateOpen.value && shownEstimate.va
 async function lookUp() {
     const mine = lookup;
     const item = task.value;
-    let found = null;
+    let found;
     let today = null;
     try {
         const steps = item.parentId ? await api.get(`/api/tasks/${item.parentId}/subtasks`) : [];
@@ -271,17 +272,7 @@ function moved(when) {
             <StuckSheet v-model:open="stuckOpen" :task="task" :step="step" @steps="smaller" @five="fiveMinutes" @stop="stopForNow" @moved="moved" />
             <div class="focus__actions">
                 <BaseButton variant="ghost" @click="leave">{{ t('focus.leave') }}</BaseButton>
-                <DropdownMenuRoot :modal="false">
-                    <DropdownMenuTrigger as-child :disabled="busy !== null">
-                        <BaseButton variant="secondary" :loading="busy === 'later'">{{ t('focus.notNow') }}<ChevronDown size="1rem" aria-hidden="true" /></BaseButton>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuPortal>
-                        <DropdownMenuContent class="popover popover--bounded focus__menu" :side-offset="4" :collision-padding="8" prioritize-position align="center">
-                            <DropdownMenuItem class="popover__item" @select="later('tomorrow')">{{ t('tasks.plan.tomorrow') }}</DropdownMenuItem>
-                            <DropdownMenuItem class="popover__item" @select="later('next_week')">{{ t('tasks.plan.next_week') }}</DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenuPortal>
-                </DropdownMenuRoot>
+                <LaterMenu :disabled="busy !== null" :loading="busy === 'later'" @later="later" />
                 <BaseButton class="focus__done" :loading="busy === 'bar'" :disabled="busy !== null" @click="complete('bar')">{{ doneLabel }}</BaseButton>
             </div>
         </template>
@@ -326,8 +317,4 @@ function moved(when) {
 @media (max-width: 30rem) {
     .focus__helpers { flex-direction: column; }
 }
-</style>
-
-<style>
-.focus__menu .popover__item { min-height: 2.75rem; }
 </style>

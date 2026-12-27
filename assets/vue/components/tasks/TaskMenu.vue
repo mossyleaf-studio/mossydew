@@ -7,11 +7,12 @@ import {
 } from 'reka-ui';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { adhdMode } from '../../composables/useAdhdMode.js';
-import { useParentSheet } from '../../composables/useParentSheet.js';
-import { useStepSheet } from '../../composables/useStepSheet.js';
-import { QUADRANTS } from '../../tasks/quadrants.js';
-import { canMakeSmaller } from '../../tasks/subtasks.js';
+import { showFocused } from '../../composables/showFocused.ts';
+import { adhdMode } from '../../composables/useAdhdMode.ts';
+import { useParentSheet } from '../../composables/useParentSheet.ts';
+import { useStepSheet } from '../../composables/useStepSheet.ts';
+import { QUADRANTS } from '../../tasks/quadrants.ts';
+import { canMakeSmaller } from '../../tasks/subtasks.ts';
 
 const props = defineProps({
     task: { type: Object, required: true },
@@ -37,7 +38,7 @@ const quadrant = computed({
             <Ellipsis size="1.125rem" aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
-            <DropdownMenuContent class="popover popover--bounded task-menu" :side-offset="4" :collision-padding="8" prioritize-position align="end">
+            <DropdownMenuContent class="popover popover--bounded task-menu" :side-offset="4" :collision-padding="8" prioritize-position align="end" @keydown="showFocused">
                 <DropdownMenuItem v-if="adhdMode" class="popover__item" @select="router.push({ name: 'focus', params: { id: task.id } })">{{ t('tasks.menu.focus') }}</DropdownMenuItem>
                 <DropdownMenuItem v-if="adhdMode && canMakeSmaller(task)" class="popover__item" @select="stepSheet.open(task)">{{ t('tasks.menu.makeSmaller') }}</DropdownMenuItem>
                 <DropdownMenuItem class="popover__item" @select="emit('edit')">{{ t('tasks.menu.edit') }}<kbd class="popover__hint">e</kbd></DropdownMenuItem>

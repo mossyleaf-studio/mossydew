@@ -3,21 +3,22 @@ import { CalendarDays, Check, FolderInput, Grid2x2, Trash2, X } from '../../icon
 import {
     DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger,
 } from 'reka-ui';
-import { useTemplateRef, watch } from 'vue';
+import { computed, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
-import { adhdMode } from '../../composables/useAdhdMode.js';
-import { useApi } from '../../composables/useApi.js';
-import { useBulkApply } from '../../composables/useBulkApply.js';
-import { useProjects } from '../../composables/useProjects.js';
-import { useSelection } from '../../composables/useSelection.js';
-import { settling, useTaskActions } from '../../composables/useTaskActions.js';
-import { useTaskDrag } from '../../composables/useTaskDrag.js';
-import { useToast } from '../../composables/useToast.js';
-import { runEach, stillThere, subtasksFirst } from '../../tasks/bulk.js';
-import { pendingDeletes } from '../../tasks/pendingDeletes.js';
-import { QUADRANTS } from '../../tasks/quadrants.js';
+import { showFocused } from '../../composables/showFocused.ts';
+import { adhdMode } from '../../composables/useAdhdMode.ts';
+import { useApi } from '../../composables/useApi.ts';
+import { useBulkApply } from '../../composables/useBulkApply.ts';
+import { useProjects } from '../../composables/useProjects.ts';
+import { useSelection } from '../../composables/useSelection.ts';
+import { settling, useTaskActions } from '../../composables/useTaskActions.ts';
+import { useTaskDrag } from '../../composables/useTaskDrag.ts';
+import { useToast } from '../../composables/useToast.ts';
+import { runEach, stillThere, subtasksDeletedToo, subtasksFirst } from '../../tasks/bulk.ts';
+import { pendingDeletes } from '../../tasks/pendingDeletes.ts';
+import { QUADRANTS } from '../../tasks/quadrants.ts';
 
 const { t } = useI18n();
 const api = useApi();
@@ -83,6 +84,8 @@ async function sendDeletes(tasks) {
     toast.error(t('tasks.bulk.partial', { done: tasks.length - kept.length, failed: kept.length, error }));
 }
 
+const alsoDeleted = computed(() => subtasksDeletedToo(selection.tasks.value));
+
 function leaveDialog(event) {
     if (selection.count.value) return;
     event.preventDefault();
@@ -112,7 +115,7 @@ function remove() {
                 <DropdownMenuRoot :modal="false">
                     <DropdownMenuTrigger as-child><BaseButton variant="secondary"><CalendarDays size="1rem" aria-hidden="true" />{{ t('tasks.plan.open') }}</BaseButton></DropdownMenuTrigger>
                     <DropdownMenuPortal>
-                        <DropdownMenuContent class="popover popover--bounded" :side-offset="6" :collision-padding="8" prioritize-position side="top">
+                        <DropdownMenuContent class="popover popover--bounded" :side-offset="6" :collision-padding="8" prioritize-position side="top" @keydown="showFocused">
                             <DropdownMenuItem v-for="when in PLANS" :key="when" class="popover__item" @select="plan(when)">{{ t(`tasks.plan.${when}`) }}</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenuPortal>
@@ -120,7 +123,7 @@ function remove() {
                 <DropdownMenuRoot :modal="false">
                     <DropdownMenuTrigger as-child><BaseButton variant="secondary"><Grid2x2 size="1rem" aria-hidden="true" />{{ t('matrix.title') }}</BaseButton></DropdownMenuTrigger>
                     <DropdownMenuPortal>
-                        <DropdownMenuContent class="popover popover--bounded task-menu" :side-offset="6" :collision-padding="8" prioritize-position side="top">
+                        <DropdownMenuContent class="popover popover--bounded task-menu" :side-offset="6" :collision-padding="8" prioritize-position side="top" @keydown="showFocused">
                             <DropdownMenuItem v-for="known in QUADRANTS" :key="known.value" class="popover__item" @select="classify(known.value)">
                                 <span :class="['task-menu__dot', `task-menu__dot--${known.value}`]" aria-hidden="true" />{{ t(`matrix.quadrants.${known.value}.name`) }}
                             </DropdownMenuItem>
@@ -131,13 +134,13 @@ function remove() {
                 <DropdownMenuRoot :modal="false">
                     <DropdownMenuTrigger as-child><BaseButton variant="secondary"><FolderInput size="1rem" aria-hidden="true" />{{ t('tasks.bulk.move') }}</BaseButton></DropdownMenuTrigger>
                     <DropdownMenuPortal>
-                        <DropdownMenuContent class="popover popover--bounded" :side-offset="6" :collision-padding="8" prioritize-position side="top">
+                        <DropdownMenuContent class="popover popover--bounded" :side-offset="6" :collision-padding="8" prioritize-position side="top" @keydown="showFocused">
                             <DropdownMenuItem class="popover__item" @select="move(null)">{{ t('nav.inbox') }}</DropdownMenuItem>
                             <DropdownMenuItem v-for="project in projects" :key="project.id" class="popover__item" @select="move(project.id)">{{ project.name }}</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenuPortal>
                 </DropdownMenuRoot>
-                <ConfirmButton :icon="Trash2" :label="t('tasks.bulk.delete')" :message="t('tasks.bulk.deleteMessage', { count: selection.count.value }, selection.count.value)" @confirm="remove" @close-auto-focus="leaveDialog" />
+                <ConfirmButton :icon="Trash2" :label="t('tasks.bulk.delete')" :title="t('tasks.bulk.deleteTitle', { count: selection.count.value }, selection.count.value)" :consequence="alsoDeleted ? t('tasks.subtasks.deletedToo', { count: alsoDeleted }, alsoDeleted) : undefined" :message="t('tasks.bulk.deleteMessage')" :confirm-label="t('tasks.bulk.deleteConfirm', { count: selection.count.value }, selection.count.value)" @confirm="remove" @close-auto-focus="leaveDialog" />
                 <button type="button" class="bulk-bar__clear" :aria-label="t('tasks.bulk.clear')" @click="selection.clear()"><X size="1.125rem" aria-hidden="true" /></button>
             </template>
         </div>

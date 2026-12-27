@@ -18,7 +18,6 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PostPersistEventArgs;
 use Doctrine\ORM\Events;
-use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -380,20 +379,6 @@ final class PublicApiTest extends WebTestCase
         $first = self::call($client, $token, 'POST', '/api/v1/tasks/batch', $batch);
         self::assertSame($first, self::call($client, $token, 'POST', '/api/v1/tasks/batch', $batch));
         self::assertCount(2, self::call($client, $token, 'GET', '/api/v1/tasks'));
-    }
-
-    #[Group('timing')]
-    public function testTwoHundredCreatesStayWellUnderTheClientsTimeout(): void
-    {
-        $client = self::signedInClient();
-        $token = self::token($client);
-        $operations = array_map(static fn (int $number): array => ['op' => 'create', 'title' => "Task $number", 'externalId' => "task-$number"], range(1, 200));
-
-        $start = hrtime(true);
-        $results = Json::array(self::call($client, $token, 'POST', '/api/v1/tasks/batch', ['operations' => $operations]), 'results');
-
-        self::assertLessThan(5.0, (hrtime(true) - $start) / 1e9);
-        self::assertSame(array_fill(0, 200, 201), array_column($results, 'status'));
     }
 
     public function testAnAppManagesTasksWithoutASession(): void

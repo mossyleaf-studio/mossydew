@@ -35,11 +35,10 @@ async function longAccount(page) {
     return { account, project, parent, title, other, step };
 }
 
-let long;
-
 async function signInLong(page) {
-    long ??= await longAccount(page);
+    const long = await longAccount(page);
     await signInFast(page, long.account);
+    return long;
 }
 
 for (const path of PAGES) {
@@ -69,7 +68,7 @@ test('a cut element that only shows once the data arrives still fails the check'
 
 test('nothing is cut off on the pages of an account with long names', async ({ page }) => {
     test.slow();
-    await signInLong(page);
+    const long = await signInLong(page);
     for (const path of ['/', '/upcoming', '/all', '/inbox', '/inbox/sort', '/matrix', '/done', '/projects', `/projects/${long.project.id}`, '/friends', '/stats', '/settings']) {
         await expectCleanLayout(page, path);
     }
@@ -86,7 +85,7 @@ test('nothing is cut off on a French project page with a long name', async ({ pa
 
 test('nothing is cut off in the dialogs of a long task and project', async ({ page }) => {
     test.slow();
-    await signInLong(page);
+    const long = await signInLong(page);
     await page.goto(`/projects/${long.project.id}`);
     const dialog = page.getByRole('dialog');
 
@@ -126,7 +125,7 @@ test('nothing is cut off in the goal dialog of a long friend', async ({ page }) 
 
 test('nothing is cut off in ADHD mode with long names', async ({ page }) => {
     test.slow();
-    await signInLong(page);
+    const long = await signInLong(page);
     await switchAdhdOn(page);
     for (const path of ['/', '/inbox', '/inbox/sort', `/focus/${long.parent}`]) await expectCleanLayout(page, path);
 

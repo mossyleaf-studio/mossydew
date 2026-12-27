@@ -1,5 +1,5 @@
 import { expect, test } from './support/test.js';
-import { freshAccount, MIN_TOUCH_REM, seedTask, touchHeight } from './support/adhd.js';
+import { freshAccount, MIN_TOUCH_REM, seedStep, seedTask, touchHeight } from './support/adhd.js';
 import { splitWords } from './support/measure.js';
 import { PAGES } from './support/pages.js';
 import { choose, LOOKS, open, resize } from './support/rows.js';
@@ -80,6 +80,12 @@ test('the project actions work with the keyboard and give the focus back', async
     await expect(remove).not.toHaveCSS('outline-style', 'none');
     await page.keyboard.press('Enter');
     await expect(confirmation).toBeVisible();
+    for (const name of ['Cancel', 'Delete project']) {
+        const answer = confirmation.getByRole('button', { name });
+        await expect(answer).toBeFocused();
+        await expect(answer).not.toHaveCSS('outline-style', 'none');
+        await page.keyboard.press('Tab');
+    }
     await page.keyboard.press('Escape');
     await expect(confirmation).toHaveCount(0);
     await expect(remove).toBeFocused();
@@ -176,5 +182,170 @@ for (const [language, design] of LOOKS) {
                 expect(await touchHeight(page, button)).toBeGreaterThanOrEqual(MIN_TOUCH_REM - 0.01);
             }
         }
+    });
+}
+
+const DELETIONS = {
+    en: {
+        remove: 'Delete project', cancel: 'Cancel', title: (name) => `Delete “${name}”?`,
+        moves: ['1 open task moves to the inbox', '3 open tasks move to the inbox'],
+        sentence: 'The project is removed for good; its completed tasks stay in Done.',
+    },
+    fr: {
+        remove: 'Supprimer le projet', cancel: 'Annuler', title: (name) => `Supprimer « ${name} » ?`,
+        moves: ['1 tâche en cours passe dans la boîte de réception', '3 tâches en cours passent dans la boîte de réception'],
+        sentence: 'Le projet est supprimé définitivement ; ses tâches terminées restent dans Terminées.',
+    },
+};
+
+for (const [language, texts] of Object.entries(DELETIONS)) {
+    test(`deleting a project says what moves, with 0, 1 and 3 open tasks, ${language}`, async ({ page }) => {
+        const none = await project(page, 'Pond', []);
+        const one = await project(page, 'Shed', ['Sweep']);
+        const several = await project(page, 'Barn', ['Mulch', 'Stack']);
+        const projectId = several.split('/').pop();
+        const done = await seedTask(page, 'Already swept', { projectId });
+        expect((await page.request.post(`/api/tasks/${done}/complete`)).ok()).toBeTruthy();
+        const [parent] = (await (await page.request.get(`/api/projects/${projectId}/tasks`)).json()).filter((task) => task.title === 'Stack');
+        await seedStep(page, parent.id, 'Stack the pots');
+        expect((await page.request.post('/api/achievements/seen')).ok()).toBeTruthy();
+        await choose(page, { language });
+
+        const confirmation = page.getByRole('alertdialog');
+        for (const [path, name, moves] of [[none, 'Pond', null], [one, 'Shed', texts.moves[0]], [several, 'Barn', texts.moves[1]]]) {
+            await open(page, path);
+            await page.getByRole('button', { name: texts.remove, exact: true }).click();
+            await expect(confirmation).toHaveAccessibleName(texts.title(name));
+            await expect(confirmation.locator('.modal__consequence')).toHaveText(moves ? [moves] : []);
+            await expect(confirmation.locator('.modal__question')).toHaveText(texts.sentence);
+            await expect(confirmation).toHaveAccessibleDescription(moves ? `${moves} ${texts.sentence}` : texts.sentence);
+            await expect(confirmation.getByRole('button')).toHaveText([texts.cancel, texts.remove]);
+            await expect(confirmation.getByRole('button').first()).toHaveClass(/button--ghost/);
+            await expect(confirmation.getByRole('button').last()).toHaveClass(/button--danger/);
+        }
+
+        await expect(confirmation).toHaveCSS('width', '448px');
+        await expect(confirmation).toHaveCSS('padding', '24px');
+        await expect(confirmation.getByRole('heading')).toHaveCSS('font-size', '20px');
+        await expect(confirmation.locator('.modal__consequence')).toHaveCSS('font-size', '18px');
+        await expect(confirmation.locator('.modal__consequence')).toHaveCSS('font-weight', '600');
+        await confirmation.getByRole('button').last().click();
+        await expect(page).toHaveURL(/\/$/);
+        await page.goto('/done');
+        await expect(page.getByText('Already swept')).toBeVisible();
+    });
+}
+
+test('the confirmation counts from the project list when the tasks fail to load', async ({ page }) => {
+    const path = await project(page, 'Shed', ['Sweep', 'Rake']);
+    await page.route('**/api/projects/*/tasks', (route) => route.fulfill({ status: 500, json: { detail: 'No tasks.' } }));
+    await page.goto('/');
+    await page.locator(`.shell__rail a[href="${path}"]`).click();
+    await page.getByRole('button', { name: 'Delete project', exact: true }).click();
+    await expect(page.getByRole('alertdialog').locator('.modal__consequence')).toHaveText('2 open tasks move to the inbox');
+});
+
+for (const [language, design] of LOOKS) {
+    test(`the confirmation of a long project name fits a phone, ${language} ${design}`, async ({ page }) => {
+        const name = 'Sphagnum'.padEnd(60, 'magellanicum');
+        const path = await project(page, name);
+        await choose(page, { language, design });
+        await open(page, path);
+        await page.getByRole('button', { name: DELETIONS[language].remove, exact: true }).click();
+        const confirmation = page.getByRole('alertdialog');
+        await expect(confirmation).toHaveAccessibleName(DELETIONS[language].title(name));
+        for (const width of [360, 390]) {
+            await resize(page, width);
+            const panel = await confirmation.boundingBox();
+            expect(panel.x).toBeGreaterThan(8);
+            expect(panel.x + panel.width).toBeLessThan(width - 8);
+            expect(await confirmation.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+            for (const button of await confirmation.getByRole('button').all()) {
+                await expect(button).toBeInViewport({ ratio: 1 });
+                expect(await touchHeight(page, button)).toBeGreaterThanOrEqual(MIN_TOUCH_REM - 0.01);
+            }
+        }
+    });
+}
+
+const arrow = (page, language, index) => main(page).getByRole('button', { name: { en: ARROWS, fr: ['Semaine précédente', 'Semaine suivante'] }[language][index], exact: true });
+const arrowBoxes = (page, language) => Promise.all([arrow(page, language, 0).boundingBox(), arrow(page, language, 1).boundingBox()]);
+const weeksFromToday = async (page, weeks) => {
+    const { today } = await (await page.request.get('/api/tasks/upcoming')).json();
+    const day = new Date(`${today}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() + 7 * weeks);
+    return day.toISOString().slice(0, 10);
+};
+
+for (const [index, width, weeks] of [[1, 390, 2], [0, 390, -2], [0, 1280, -2]]) {
+    test(`tapping the same place twice on ${ARROWS[index]} at ${width}px goes two weeks`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await open(page, '/upcoming');
+        const box = await arrow(page, 'en', index).boundingBox();
+        for (const step of [weeks / 2, weeks]) {
+            await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+            await expect(page).toHaveURL(new RegExp(`from=${await weeksFromToday(page, step)}$`));
+        }
+    });
+}
+
+for (const [language, design] of LOOKS) {
+    test(`the week arrows never move, ${language} ${design}`, async ({ page }) => {
+        await choose(page, { language, design });
+        await open(page, '/upcoming');
+        for (const width of [320, 390, 800, 1440]) {
+            await resize(page, width);
+            const here = await arrowBoxes(page, language);
+            await expect(actions(page)).toHaveCount(2);
+            await arrow(page, language, 1).click();
+            await expect(actions(page)).toHaveCount(3);
+            expect(await arrowBoxes(page, language)).toEqual(here);
+            const [previous, thisWeek, next] = await Promise.all((await actions(page).all()).map((button) => button.boundingBox()));
+            expect(previous.x + previous.width).toBeLessThanOrEqual(thisWeek.x);
+            expect(thisWeek.x + thisWeek.width).toBeLessThanOrEqual(next.x);
+            expect(Math.abs(thisWeek.y + thisWeek.height / 2 - next.y - next.height / 2)).toBeLessThan(1);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+            await arrow(page, language, 0).click();
+            await expect(actions(page)).toHaveCount(2);
+            expect(await arrowBoxes(page, language)).toEqual(here);
+        }
+    });
+}
+
+test('Tab follows the week actions on screen', async ({ page }) => {
+    await open(page, '/upcoming');
+    await expect(main(page).getByRole('button', { name: 'This week' })).toHaveCount(0);
+    await arrow(page, 'en', 0).focus();
+    await page.keyboard.press('Tab');
+    await expect(arrow(page, 'en', 1)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(actions(page)).toHaveCount(3);
+    await arrow(page, 'en', 0).focus();
+    await page.keyboard.press('Tab');
+    await expect(main(page).getByRole('button', { name: 'This week' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(arrow(page, 'en', 1)).toBeFocused();
+});
+
+for (const [from, index, target] of [[null, 1, null], ['2099-12-18', 1, '2099-12-25'], ['2000-01-14', 0, '2000-01-07']]) {
+    test(`a second tap before the week loads counts from the week asked for, ${from ?? 'today'}`, async ({ page }) => {
+        await open(page, from ? `/upcoming?from=${from}` : '/upcoming');
+        let release;
+        const held = new Promise((resolve) => { release = resolve; });
+        await page.route('**/api/tasks/upcoming?from=*', async (route) => {
+            await held;
+            await route.continue();
+        });
+        await arrow(page, 'en', index).click();
+        await expect(page).toHaveURL(new RegExp(`from=${target ?? await weeksFromToday(page, 1)}$`));
+        await arrow(page, 'en', index).click({ force: true });
+        const asked = target ?? await weeksFromToday(page, 2);
+        await expect(page).toHaveURL(new RegExp(`from=${asked}$`));
+        if (target) await expect(arrow(page, 'en', index)).toBeDisabled();
+        release();
+        const { days } = await (await page.request.get(`/api/tasks/upcoming?from=${asked}`)).json();
+        await expect(main(page).locator('.upcoming__date').first()).toHaveText(new RegExp(`(^|\\D)${Number(days[0].slice(8))}(\\D|$)`));
+        await expect(page).toHaveURL(new RegExp(`from=${asked}$`));
     });
 }

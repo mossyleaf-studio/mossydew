@@ -10,7 +10,7 @@ Tasks live in the inbox or in a project. A project has a name and one of eight c
 - `project-page` title in the project colour, `N open tasks` (no count while the tasks load), the composer `Add a task to <name>`, open tasks, `Done recently`, `No tasks yet`.
 - `project-missing` `Project not found` and an `All projects` button, for the address of an unknown, deleted or someone else's project; `Project not available` with the reason when a project not yet listed cannot be loaded.
 - `project-edit` button `Edit project` (pencil and text, secondary, last in the header), same dialog, the project name in the header; footer `Cancel`, `Save`. A changed form asks before closing (see `popin` in tasks.md).
-- `project-delete` button `Delete project` (red text and bin, no border, before `Edit project`), confirm `“<name>” will be deleted. Its tasks move to the inbox.`
+- `project-delete` button `Delete project` (red text and bin, no border, before `Edit project`), confirm `Delete “<name>”?`, `N open tasks move to the inbox` (none at 0), `The project is removed for good; its completed tasks stay in Done.`, button `Delete project`.
 - `project-drop-zones` the side section of quadrant and project zones also sits beside a project page (see Today and Inbox); dropping a task on a project zone moves it there with its subtasks, a subtask is refused.
 - `project-select` the `Select` button on the page (select mode, see tasks.md).
 
@@ -22,14 +22,17 @@ Tasks live in the inbox or in a project. A project has a name and one of eight c
 
 ## Driving it with verify
 
-Preconditions: `verify reset` for a known list (Health, Home, Music, Work).
+Preconditions: `verify reset`.
 
-- **Recipe `projects.mjs`.** Creates a project, adds a task in it, opens `/projects`, reads `project` joined with `task` (`<name>|<title>`).
-- **Tour.** Checks the 5 rows, Alt+ArrowUp on Work, the edit dialog, the delete confirmation (cancelled) and an empty project page.
-- Handles: `.projects__link`, `.projects__name`, `.projects__link--inbox`, dialog `New project`, radios by colour name.
+```
+.claude/skills/verify-mossydew/scripts/verify run .claude/skills/verify-mossydew/steps/projects.mjs
+```
+
+- **Journey drives.** The 5 rows of the list, `Alt` + up on Work, the Health page, its edit dialog (cancelled) and delete confirmation (cancelled), an empty new project, then a project created with a task, read back from `project` joined with `task`.
+- Handles: `.projects__link`, `.projects__name`, `.projects__link--inbox`, dialog `New project`.
+- **Not driven.** drag reordering and `Alt` + down; the list's counts and `No projects yet`; choosing a colour; `Done recently`; `project-missing`; saving `project-edit`; confirming `project-delete`; `project-drop-zones` (real drag and drop); `project-select`.
 
 ## Gotchas
 
 - Runs add projects until `verify reset`.
-- Deleting is only driven as far as the confirmation. Mouse drag reordering is not driven.
 - A new project gets a random colour unless one is chosen.

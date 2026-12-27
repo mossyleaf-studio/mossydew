@@ -6,11 +6,11 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
-import { ApiError, useApi } from '../../composables/useApi.js';
-import { useChanged } from '../../composables/useChanged.js';
-import { useDates } from '../../composables/useDates.js';
-import { useToast } from '../../composables/useToast.js';
-import { addDays } from '../../tasks/days.js';
+import { ApiError, useApi } from '../../composables/useApi.ts';
+import { useChanged } from '../../composables/useChanged.ts';
+import { useDates } from '../../composables/useDates.ts';
+import { useToast } from '../../composables/useToast.ts';
+import { addDays } from '../../tasks/days.ts';
 
 const props = defineProps({ friends: { type: Array, required: true } });
 const open = defineModel('open', { type: Boolean, required: true });

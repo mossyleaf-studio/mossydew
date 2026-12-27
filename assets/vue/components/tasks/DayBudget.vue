@@ -4,9 +4,10 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ChevronRight } from '../../icons.js';
 import BaseButton from '../ui/BaseButton.vue';
-import { adhdMode } from '../../composables/useAdhdMode.js';
-import { useTaskActions } from '../../composables/useTaskActions.js';
-import { dayBudget, durationWords } from '../../tasks/estimates.js';
+import { adhdMode } from '../../composables/useAdhdMode.ts';
+import { useTaskActions } from '../../composables/useTaskActions.ts';
+import { withStorage } from '../../device/storage.ts';
+import { dayBudget, durationWords } from '../../tasks/estimates.ts';
 
 const KEY = 'mossydew.dayBudget';
 
@@ -20,15 +21,7 @@ const props = defineProps({
 const { t } = useI18n();
 const actions = useTaskActions();
 
-function read() {
-    try {
-        return window.localStorage.getItem(KEY);
-    } catch {
-        return null;
-    }
-}
-
-const dismissedOn = ref(read());
+const dismissedOn = ref(withStorage((storage) => storage.getItem(KEY)));
 const moving = ref(false);
 const line = ref(null);
 const moveButton = ref(null);
@@ -56,11 +49,7 @@ async function move() {
 function dismiss() {
     dismissedOn.value = props.date;
     nextTick(() => line.value?.focus());
-    try {
-        window.localStorage.setItem(KEY, props.date);
-    } catch {
-        return;
-    }
+    withStorage((storage) => storage.setItem(KEY, props.date));
 }
 </script>
 

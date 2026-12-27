@@ -3,9 +3,9 @@ import { computed, ref } from 'vue';
 import { Lock, Trophy } from '../icons.js';
 import { useI18n } from 'vue-i18n';
 import PageHeader from '../components/ui/PageHeader.vue';
-import { useApi } from '../composables/useApi.js';
-import { useDates } from '../composables/useDates.js';
-import { usePlayer } from '../composables/usePlayer.js';
+import { useApi } from '../composables/useApi.ts';
+import { useDates } from '../composables/useDates.ts';
+import { usePlayer } from '../composables/usePlayer.ts';
 
 const { t } = useI18n();
 const dates = useDates();

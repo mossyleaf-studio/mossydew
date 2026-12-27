@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { ArrowRight, CloudDrizzle, CloudRain, Warehouse } from '../../icons.js';
 import { useI18n } from 'vue-i18n';
 import ConfirmButton from '../ui/ConfirmButton.vue';
-import { useDew } from '../../composables/useDew.js';
+import { useDew } from '../../composables/useDew.ts';
 
 const ICONS = { glasshouse: Warehouse, misters: CloudDrizzle, rain_barrel: CloudRain };
 
@@ -34,6 +34,7 @@ const rows = computed(() => props.facilities.map((facility) => ({
     name: t(`greenhouse.facilities.${facility.id}.name`),
     now: effect(facility.id, facility.effect),
     next: facility.nextEffect === null ? null : effect(facility.id, facility.nextEffect),
+    brings: facility.nextEffect === null ? null : t(`greenhouse.facilities.${facility.id}.brings`, { n: number(facility.nextEffect) }),
     missing: facility.cost === null ? 0 : Math.max(0, facility.cost - props.dew),
 })));
 </script>
@@ -79,8 +80,9 @@ const rows = computed(() => props.facilities.map((facility) => ({
                             <ConfirmButton
                                 :label="t('greenhouse.facilities.upgrade')"
                                 :title="t(`greenhouse.facilities.${facility.id}.upgradeTo`, { level: facility.level + 1 })"
-                                :message="t('greenhouse.facilities.confirm', { cost: dewAmount(facility.cost) })"
-                                :confirm-label="t('greenhouse.facilities.upgrade')"
+                                :consequence="`${t('greenhouse.facilities.spent', { amount: dewAmount(facility.cost) }, facility.cost)} · ${facility.brings}`"
+                                :message="t('greenhouse.facilities.confirm')"
+                                :confirm-label="t('greenhouse.facilities.upgradeFor', { amount: dewAmount(facility.cost) })"
                                 :variant="facility.missing ? 'secondary' : 'primary'"
                                 confirm-variant="primary"
                                 :disabled="busy || facility.missing > 0"

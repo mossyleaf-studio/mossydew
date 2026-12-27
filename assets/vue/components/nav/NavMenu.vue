@@ -4,8 +4,8 @@ import { RouterLink, useRoute } from 'vue-router';
 import { ChevronDown, ChevronRight, Grid2x2, Inbox, Plus, Settings, Sprout, Sun, Trophy, Users } from '../../icons.js';
 import { useI18n } from 'vue-i18n';
 import IconButton from '../ui/IconButton.vue';
-import { projectsFolded } from '../../composables/useProjectsFolded.js';
-import { useProjects } from '../../composables/useProjects.js';
+import { projectsFolded } from '../../composables/useProjectsFolded.ts';
+import { useProjects } from '../../composables/useProjects.ts';
 import { entryOf } from './sections.js';
 
 const emit = defineEmits(['new-project']);

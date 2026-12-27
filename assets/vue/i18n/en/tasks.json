@@ -49,10 +49,12 @@
         "deadline": "Deadline",
         "matrix": "Matrix quadrant",
         "delete": "Delete task",
-        "deleteMessage": "“{title}” will be deleted. XP already earned is kept.",
+        "deleteMessage": "The task is removed for good; XP already earned is kept.",
         "repeat": "Repeat",
         "save": "Save changes",
-        "deleteShort": "Delete"
+        "deleteShort": "Delete",
+        "deleteTitle": "Delete “{title}”",
+        "noMoreRepeats": "no more repeats"
     },
     "repeat": {
         "never": "Never",
@@ -87,15 +89,16 @@
             "loading": "Loading your tasks…"
         },
         "promoted": "“{title}” is a task again.",
-        "hide": "Hide the subtasks of “{title}”",
-        "show": "Show the subtasks of “{title}”",
+        "hide": "Hide the subtasks of “{title}”, {done}/{total}",
+        "show": "Show the subtasks of “{title}”, {done}/{total}",
         "move": {
             "title": "Move the subtasks too?",
             "one": "“{title}” has open subtasks. Move them with it, or leave them where they are?",
             "many": "{count} of these tasks have open subtasks. Move them along, or leave them where they are?",
             "all": "Move them too",
             "only": "Leave them"
-        }
+        },
+        "deletedToo": "{count} subtask deleted too | {count} subtasks deleted too"
     },
     "adhd": {
         "completed": "Done: “{title}”",
@@ -109,12 +112,14 @@
         "complete": "Complete",
         "move": "Move",
         "delete": "Delete the selected tasks",
-        "deleteMessage": "This task will be deleted. XP already earned is kept. | These {count} tasks will be deleted. XP already earned is kept.",
+        "deleteMessage": "XP already earned is kept, and you can undo this for a few seconds.",
         "clear": "Deselect all",
         "done": "Applied to 1 task. | Applied to {count} tasks.",
         "partial": "Applied to {done}, failed for {failed}: {error}",
         "refused": "Not completed.",
-        "deleted": "1 task deleted. | {count} tasks deleted."
+        "deleted": "1 task deleted. | {count} tasks deleted.",
+        "deleteTitle": "Delete {count} task | Delete {count} tasks",
+        "deleteConfirm": "Delete task | Delete {count} tasks"
     },
     "estimate": {
         "label": "Duration",

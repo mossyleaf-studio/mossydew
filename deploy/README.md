@@ -29,7 +29,8 @@ Fill `.env`:
 | `APP_SECRET` | `openssl rand -hex 32` |
 | `POSTGRES_PASSWORD` | `openssl rand -hex 24` (`POSTGRES_DB` / `POSTGRES_USER` can stay `app`) |
 | `OIDC_CLIENT_SECRET` | Client secret of the `mossydew` application in mossyleaf accounts (`MOSSYDEW_CLIENT_SECRET` in its `.env`) |
-| `ACCOUNTS_URL` | Optional, defaults to `https://accounts.mossyleaf.studio`; the `OIDC_*_URL` endpoints derive from it (override `OIDC_TOKEN_URL`/`OIDC_USERINFO_URL` to reach Authentik through an internal URL) |
+| `ACCOUNTS_URL` | Optional, defaults to `https://accounts.mossyleaf.studio`. Setting it here changes only the accounts link shown in the app: the image fixes the `OIDC_*_URL` addresses when it is built. To use another accounts server, set `ACCOUNTS_URL` and these full addresses: `OIDC_AUTHORIZE_URL` (`<accounts>/application/o/authorize/`), `OIDC_TOKEN_URL` (`<accounts>/application/o/token/`), `OIDC_USERINFO_URL` (`<accounts>/application/o/userinfo/`) and `OIDC_LOGOUT_URL` (`<accounts>/application/o/mossydew/end-session/`). `OIDC_TOKEN_URL` and `OIDC_USERINFO_URL` alone can point to an internal address, to reach Authentik without leaving the network |
+| `SENTRY_DSN` | Optional, empty = error reporting off. The DSN of your Sentry-compatible error tracker (see [Operations](#operations)) |
 
 Never change `APP_SECRET` or `POSTGRES_PASSWORD` after the first start: sessions, remember-me cookies and the database depend on them. Keep a copy of `.env` with your backups.
 
@@ -41,7 +42,7 @@ docker compose up -d
 docker compose logs -f app
 ```
 
-On every start the app waits for the database, runs pending migrations, warms the cache, then serves HTTP on `APP_PORT`.
+On every start the app waits for the database, runs pending migrations, warms the cache, then serves HTTP on `APP_PORT`. It refuses to start while `APP_SECRET`, `OIDC_CLIENT_SECRET` or `DEFAULT_URI` is empty: `docker compose logs app` names each one to set in `.env`.
 
 ## Accounts
 
@@ -108,6 +109,8 @@ TAG=<tag> docker compose pull app && TAG=<tag> docker compose up -d
 `latest` is the most recent release; rolling back means starting a previous tag. Migrations only move forward: restore a backup before rolling back across a schema change.
 
 ## Operations
+
+With `SENTRY_DSN` set, a failed request or console command and every log of level `error` or above are sent to the error tracker, with the environment `prod` and the release (`SENTRY_RELEASE`, which `compose.yaml` sets to `TAG`). Refusals the app answers itself are not sent: broken business rules, sign-in and access refusals, values saved twice at the same moment, HTTP errors under 500. An event holds the exception or log message, the stack trace without variable values, and the route or command name; never the user, IP address, address visited, headers, cookies, query string, request body, command line or log context, nor the message of a database or HTTP client exception. The filter is `src/Infrastructure/Monitoring/ErrorEventFilter.php`. Each report is sent before the answer, with a 1 second timeout: a tracker that hangs slows down failing requests only.
 
 ```bash
 docker compose ps

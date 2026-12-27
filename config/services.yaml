@@ -23,8 +23,24 @@ services:
             - !service { class: PDO, factory: ['@doctrine.dbal.default_connection', 'getNativeConnection'] }
             - { lock_mode: !php/const Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler::LOCK_NONE }
 
+when@prod:
+    services:
+        Sentry\Monolog\LogToSentryIssueHandler:
+            arguments:
+                $level: !php/enum Monolog\Level::Error
+
+        Sentry\Monolog\ExceptionToSentryIssueHandler:
+            arguments:
+                $level: !php/enum Monolog\Level::Error
+
 when@test:
     services:
+        App\Tests\Support\FakeErrorTransport:
+            autoconfigure: true
+
+        App\Tests\Support\RefuseEmptyMigrations:
+            autoconfigure: true
+
         App\Tests\Support\EndToEndSessionStorageFactory:
             arguments:
                 $mock: '@session.storage.factory.mock_file'
@@ -37,4 +53,12 @@ when@test:
 
         App\Tests\Support\EndToEndSignInController:
             autowire: true
+            tags: [controller.service_arguments]
+
+        App\Tests\Support\EndToEnd\KeepStaticConnections:
+            autoconfigure: true
+            arguments:
+                $enabled: '%env(bool:default::E2E_ROLLBACK)%'
+
+        App\Tests\Support\EndToEnd\RollbackController:
             tags: [controller.service_arguments]

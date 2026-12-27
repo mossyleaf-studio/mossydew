@@ -124,6 +124,10 @@ html[data-adhd="on"] .popover__item { min-height: 2.75rem; }
 .modal__footer-start { margin-inline-end: auto; }
 .modal__panel .modal__footer .button, .modal__panel .modal__answers .button { min-height: 2.75rem; }
 .modal__question { margin: 0; color: var(--color-muted); }
+.modal__panel--ask { width: min(28rem, 100%); padding: var(--space-5); }
+.modal__panel--ask .modal__title { font-size: var(--font-size-xl); }
+.modal__text { display: flex; flex-direction: column; gap: var(--space-2); }
+.modal__consequence { margin: 0; color: var(--color-ink); font-size: var(--font-size-lg); font-weight: 600; }
 .toast { pointer-events: auto; }
 
 @media (max-width: 48rem) {

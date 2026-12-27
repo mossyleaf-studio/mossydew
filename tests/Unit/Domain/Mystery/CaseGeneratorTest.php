@@ -14,6 +14,7 @@ use App\Domain\Mystery\Floorplan;
 use App\Domain\Mystery\Gender;
 use App\Domain\Mystery\RoomKind;
 use App\Domain\Mystery\Solver;
+use App\Tests\Support\MeasuresProcessorTime;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -22,6 +23,8 @@ use Random\Randomizer;
 
 final class CaseGeneratorTest extends TestCase
 {
+    use MeasuresProcessorTime;
+
     /** @var array<string, Blueprint> */
     private static array $cases = [];
 
@@ -449,20 +452,6 @@ final class CaseGeneratorTest extends TestCase
     {
         self::assertEquals(self::draw(3, 6), self::draw(3, 6));
         self::assertNotEquals(self::draw(3, 6), self::draw(4, 6));
-    }
-
-    private static function cpuSeconds(): float
-    {
-        $usage = getrusage();
-        self::assertNotFalse($usage);
-
-        $seconds = 0.0;
-        foreach (['ru_utime.tv_sec' => 1.0, 'ru_stime.tv_sec' => 1.0, 'ru_utime.tv_usec' => 1e-6, 'ru_stime.tv_usec' => 1e-6] as $field => $unit) {
-            self::assertIsInt($usage[$field]);
-            $seconds += $usage[$field] * $unit;
-        }
-
-        return $seconds;
     }
 
     /** @return iterable<array{int, int}> */

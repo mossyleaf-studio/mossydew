@@ -4,10 +4,10 @@ import { Plus } from '../../icons.js';
 import { useI18n } from 'vue-i18n';
 import SubtaskComposer from './SubtaskComposer.vue';
 import TaskRow from './TaskRow.vue';
-import { useCollapsed } from '../../composables/useCollapsed.js';
-import { useSubtaskComposer } from '../../composables/useSubtaskComposer.js';
-import { sortTasks } from '../../tasks/compareTasks.js';
-import { nestSubtasks } from '../../tasks/subtasks.js';
+import { useCollapsed } from '../../composables/useCollapsed.ts';
+import { useSubtaskComposer } from '../../composables/useSubtaskComposer.ts';
+import { sortTasks } from '../../tasks/compareTasks.ts';
+import { nestSubtasks } from '../../tasks/subtasks.ts';
 
 const props = defineProps({
     tasks: { type: Array, required: true },

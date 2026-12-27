@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useDew } from '../../composables/useDew.js';
+import { useDew } from '../../composables/useDew.ts';
 import { bonusBreakdown } from '../../greenhouse/formulas.js';
 
 const props = defineProps({

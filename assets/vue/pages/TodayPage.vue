@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, getCurrentScope, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -18,17 +18,17 @@ import TodayPickCard from '../components/tasks/TodayPickCard.vue';
 import WrapUpDay from '../components/tasks/WrapUpDay.vue';
 import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
-import { adhdMode } from '../composables/useAdhdMode.js';
-import { useApi } from '../composables/useApi.js';
-import { readPick, savePick } from '../composables/useNextPick.js';
-import { useDates } from '../composables/useDates.js';
-import { useFocusTimer } from '../composables/useFocusTimer.js';
-import { focusPlaced } from '../composables/useKeptFocus.js';
-import { useTaskActions } from '../composables/useTaskActions.js';
-import { useTodayPick } from '../composables/useTodayPick.js';
-import { calmToday } from '../tasks/calmToday.js';
+import { adhdMode } from '../composables/useAdhdMode.ts';
+import { useApi } from '../composables/useApi.ts';
+import { readPick, savePick } from '../composables/useNextPick.ts';
+import { useDates } from '../composables/useDates.ts';
+import { useFocusTimer } from '../composables/useFocusTimer.ts';
+import { focusPlaced } from '../composables/useKeptFocus.ts';
+import { useTaskActions } from '../composables/useTaskActions.ts';
+import { useTodayPick } from '../composables/useTodayPick.ts';
+import { calmToday } from '../tasks/calmToday.ts';
 import { isOver } from '../focus/timer.js';
-import { entryFor, runningTask, shownEntry, swapTo } from '../tasks/nextUp.js';
+import { entryFor, runningTask, shownEntry, swapTo } from '../tasks/nextUp.ts';
 
 const { t } = useI18n();
 const api = useApi();
@@ -67,9 +67,10 @@ onBeforeUnmount(() => {
 const over = computed(() => Boolean(focusTimer.timer.value) && isOver(focusTimer.timer.value, now.value));
 const live = computed(() => (calm.value && focusTimer.timer.value && !over.value ? focusTimer.timer.value : null));
 const fetched = ref(null);
-watch(() => live.value?.taskId, async (id) => {
-    if (!id || runningTask(view.value, id) || fetched.value?.id === id) return;
-    fetched.value = await api.get(`/api/tasks/${id}`).catch(() => null);
+const scope = getCurrentScope();
+watch(() => live.value?.taskId, (id) => {
+    if (!id || runningTask(view.value, id)) return;
+    scope.run(() => api.load(`/api/tasks/${id}`, fetched).catch(() => {}));
 }, { immediate: true });
 const running = computed(() => {
     const found = live.value && (runningTask(view.value, live.value.taskId) ?? (fetched.value?.id === live.value.taskId ? fetched.value : null));

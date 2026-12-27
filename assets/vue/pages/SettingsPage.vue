@@ -11,18 +11,19 @@ import BaseSelect from '../components/ui/BaseSelect.vue';
 import FormField from '../components/ui/FormField.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
-import { adhdMode, chooseAdhdMode } from '../composables/useAdhdMode.js';
-import { useApi } from '../composables/useApi.js';
-import { dropZones } from '../composables/useDropZones.js';
-import { useInstall } from '../composables/useInstall.js';
-import { chooseMysteries, mysteriesEnabled } from '../composables/useMysteries.js';
-import { useSession } from '../composables/useSession.js';
-import { saveSettings, settings } from '../composables/useSettings.js';
-import { useSound } from '../composables/useSound.js';
-import { savedTimezone } from '../composables/useTimezone.js';
-import { useToast } from '../composables/useToast.js';
+import { adhdMode, chooseAdhdMode } from '../composables/useAdhdMode.ts';
+import { useApi } from '../composables/useApi.ts';
+import { dropZones } from '../composables/useDropZones.ts';
+import { useInstall } from '../composables/useInstall.ts';
+import { chooseMysteries, mysteriesEnabled } from '../composables/useMysteries.ts';
+import { useSession } from '../composables/useSession.ts';
+import { saveSettings } from '../composables/useSettings.ts';
+import { useSound } from '../composables/useSound.ts';
+import { savedTimezone } from '../composables/useTimezone.ts';
+import { useToast } from '../composables/useToast.ts';
 import { LANGUAGES, currentLanguage } from '../i18n/locale.js';
 import { forgetAccount } from '../device/accountStorage.js';
+import { withStorage } from '../device/storage.ts';
 
 const { t } = useI18n();
 const api = useApi();
@@ -106,11 +107,7 @@ function returnFromAdhdIntro(event) {
 }
 
 function signOut() {
-    try {
-        forgetAccount(window.localStorage);
-    } catch {
-        return;
-    }
+    withStorage(forgetAccount);
 }
 </script>
 

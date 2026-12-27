@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { mysteriesEnabled } from '../../composables/useMysteries.js';
+import { mysteriesEnabled } from '../../composables/useMysteries.ts';
 import { sectionOf } from './sections.js';
 
 const { t } = useI18n();

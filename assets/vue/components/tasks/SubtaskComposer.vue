@@ -2,8 +2,8 @@
 import { onMounted, ref } from 'vue';
 import { CornerDownRight } from '../../icons.js';
 import { useI18n } from 'vue-i18n';
-import { useSubtaskComposer } from '../../composables/useSubtaskComposer.js';
-import { useTaskActions } from '../../composables/useTaskActions.js';
+import { useSubtaskComposer } from '../../composables/useSubtaskComposer.ts';
+import { useTaskActions } from '../../composables/useTaskActions.ts';
 
 const props = defineProps({
     parent: { type: Object, required: true },

@@ -18,14 +18,14 @@ import StepSheet from '../components/tasks/StepSheet.vue';
 import SubtaskMoveDialog from '../components/tasks/SubtaskMoveDialog.vue';
 import TaskEditor from '../components/tasks/TaskEditor.vue';
 import ToastHost from '../components/ui/ToastHost.vue';
-import { dropZones } from '../composables/useDropZones.js';
-import { usePlayer } from '../composables/usePlayer.js';
-import { useKeptFocus } from '../composables/useKeptFocus.js';
-import { useProjects } from '../composables/useProjects.js';
-import { useSelection } from '../composables/useSelection.js';
-import { useSync } from '../composables/useSync.js';
-import { useTabInView } from '../composables/useTabInView.js';
-import { useTaskEditor } from '../composables/useTaskEditor.js';
+import { dropZones } from '../composables/useDropZones.ts';
+import { usePlayer } from '../composables/usePlayer.ts';
+import { useKeptFocus } from '../composables/useKeptFocus.ts';
+import { useProjects } from '../composables/useProjects.ts';
+import { useSelection } from '../composables/useSelection.ts';
+import { useSync } from '../composables/useSync.ts';
+import { useTabInView } from '../composables/useTabInView.ts';
+import { useTaskEditor } from '../composables/useTaskEditor.ts';
 import { intlLocale } from '../i18n/locale.js';
 
 const { t } = useI18n();
@@ -58,7 +58,7 @@ const zonesShown = computed(() => dropZones.value && ZONE_ROUTES.includes(route.
 const elsewhere = computed(() => !TABS.some(tabActive));
 
 function focusComposer(event) {
-    const typing = event.target.closest?.('input, textarea, [contenteditable], [role="dialog"], [role="menu"]');
+    const typing = event.target.closest?.('input, textarea, [contenteditable], [role="dialog"], [role="alertdialog"], [role="menu"]');
     if (!typing && event.key === 'Escape' && selection.selecting.value) {
         selection.clear();
         return;

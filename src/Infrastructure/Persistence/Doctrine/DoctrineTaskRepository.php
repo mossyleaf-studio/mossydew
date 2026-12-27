@@ -54,7 +54,7 @@ final readonly class DoctrineTaskRepository implements TaskRepository
 
     public function openInQuadrant(Quadrant $quadrant): array
     {
-        return $this->scope->findBy(Task::class, ['quadrant' => $quadrant, 'completedAt' => null], ['rank' => 'ASC', 'createdAt' => 'ASC']);
+        return $this->scope->findBy(Task::class, ['quadrant' => $quadrant, 'completedAt' => null], ['rank' => 'ASC', 'createdAt' => 'ASC', 'id' => 'ASC']);
     }
 
     public function nextRankIn(Quadrant $quadrant): int

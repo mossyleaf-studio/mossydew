@@ -3,12 +3,16 @@ DEPLOY_HOST ?= debian@duprat.cloud
 DEPLOY_DIR ?= /mnt/mossydew
 APK_ALIAS = mossydew
 APK_CN = MossyDew
+CHECKS = cs phpstan deptrac audit crap lint-js test-js
 CHECKS_AFTER = test-timing
+MUTATION = mutation-changed
+MUTATION_BEFORE = db-test-lanes
 E2E_ENV = -e TEST_TOKEN=1
 E2E_RESET = $(EXEC) php-e2e curl -sf -X POST http://localhost:2019/frankenphp/workers/restart
 E2E_LANES ?= 4
 PHPUNIT_PROCESSES ?= 4
-RULES_BEFORE = rules-test
+RULES_TESTS = tests/test_gate.py
+BRANCH_CHECKS = gate check
 
 include common.mk
 include android.mk
@@ -19,13 +23,7 @@ test: db-test-lanes
 IOS_SDK = $(shell xcrun --show-sdk-path)
 IOS_TYPECHECK = swiftc -typecheck -swift-version 6 -parse-as-library -target arm64-apple-ios17.0-macabi -sdk $(IOS_SDK) -F $(IOS_SDK)/System/iOSSupport/System/Library/Frameworks -I $(IOS_SDK)/System/iOSSupport/usr/lib/swift
 
-.PHONY: gate rules-test ios ios-typecheck test-timing db-test-lanes
-
-gate: ## What the pull request will check for what the branch changed, and the invariants, without the steps that passed on the same files (BASE=<commit>, default origin/main)
-	mkdir -p var && lockf -k -t 3600 var/gate.lock python3 bin/gate.py $(or $(BASE),origin/main)
-
-rules-test:
-	python3 -m unittest tests/test_gate.py
+.PHONY: ios ios-typecheck test-timing db-test-lanes journeys
 
 db-test-lanes: db-test ## Copy the migrated test database for each paratest process (app_test1 … app_test$(PHPUNIT_PROCESSES))
 	token=1; while [ $$token -le $(PHPUNIT_PROCESSES) ]; do \
@@ -33,7 +31,7 @@ db-test-lanes: db-test ## Copy the migrated test database for each paratest proc
 		token=$$((token + 1)); \
 	done
 
-test-timing: ## Wall-clock budgets (#[Group('timing')]), without coverage
+test-timing: ## Without coverage: the time budgets, the statistics and large boards of the mysteries, the exhaustive check of the deductions
 	$(PHP) php bin/phpunit --group timing
 
 ios: ## Generate and open the iPad/iPhone Xcode project (needs Xcode and brew install xcodegen; signing team in ios/Team.xcconfig)
@@ -41,3 +39,6 @@ ios: ## Generate and open the iPad/iPhone Xcode project (needs Xcode and brew in
 
 ios-typecheck: ## Typecheck the iOS app and its widget against the Mac Catalyst SDK (the Command Line Tools are enough)
 	cd ios && $(IOS_TYPECHECK) -module-name MossyDew MossyDew/*.swift Shared/*.swift && $(IOS_TYPECHECK) -module-name TodayWidget -application-extension TodayWidget/*.swift Shared/*.swift
+
+journeys: ## Replay steps files of verify-mossydew, each on fresh fixtures (JOURNEYS="<files>"); takes the stack down
+	.claude/skills/verify-mossydew/scripts/verify journeys $(JOURNEYS)

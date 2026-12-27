@@ -5,5 +5,7 @@
     "next": "Semaine suivante",
     "thisWeek": "Cette semaine",
     "unavailable": "Semaine indisponible",
+    "failed": "Cette semaine n’a pas pu être chargée",
+    "retry": "Réessayer",
     "free": "Rien de prévu"
 }

@@ -17,6 +17,7 @@
         "pentatrion/vite-bundle": "^8.2",
         "phpdocumentor/reflection-docblock": "^6.0",
         "phpstan/phpdoc-parser": "^2.3",
+        "sentry/sentry-symfony": "^6.0",
         "symfony/clock": "8.1.*",
         "symfony/console": "8.1.*",
         "symfony/dotenv": "8.1.*",
@@ -42,7 +43,8 @@
             "php-http/discovery": true,
             "symfony/flex": true,
             "symfony/runtime": true,
-            "phpstan/extension-installer": true
+            "phpstan/extension-installer": true,
+            "infection/extension-installer": false
         },
         "bump-after-update": true,
         "sort-packages": true
@@ -97,6 +99,7 @@
         "deptrac/deptrac": "^4.7",
         "doctrine/doctrine-fixtures-bundle": "^4.3",
         "friendsofphp/php-cs-fixer": "^3.95",
+        "infection/infection": "^0.35.16",
         "phpstan/extension-installer": "^1.4",
         "phpstan/phpstan": "^2.3.6",
         "phpstan/phpstan-doctrine": "^2.0",

@@ -40,6 +40,25 @@ final class AuthenticationTest extends WebTestCase
         self::assertMatchesRegularExpression('/^[A-Za-z0-9_-]{43}$/', $query['code_challenge']);
     }
 
+    public function testAFileTheBrowserFetchesNeverStartsASignIn(): void
+    {
+        $client = self::createClient();
+
+        $client->request('GET', '/favicon.ico', server: ['HTTP_SEC_FETCH_MODE' => 'no-cors', 'HTTP_SEC_FETCH_DEST' => 'image']);
+
+        self::assertResponseStatusCodeSame(401);
+        self::assertSame([], $client->getResponse()->headers->getCookies());
+    }
+
+    public function testAPageFetchedByTheServiceWorkerStillSendsToSignIn(): void
+    {
+        $client = self::createClient();
+
+        $client->request('GET', '/', server: ['HTTP_SEC_FETCH_MODE' => 'same-origin']);
+
+        self::assertResponseRedirects('/login');
+    }
+
     public function testANewAccountSignsInAndLandsWhereItWasGoing(): void
     {
         $client = self::createClient();

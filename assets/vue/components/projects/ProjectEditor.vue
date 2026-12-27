@@ -7,10 +7,10 @@ import { DialogClose } from 'reka-ui';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
-import { ApiError } from '../../composables/useApi.js';
-import { useChanged } from '../../composables/useChanged.js';
-import { useProjects } from '../../composables/useProjects.js';
-import { useToast } from '../../composables/useToast.js';
+import { ApiError } from '../../composables/useApi.ts';
+import { useChanged } from '../../composables/useChanged.ts';
+import { useProjects } from '../../composables/useProjects.ts';
+import { useToast } from '../../composables/useToast.ts';
 
 const COLORS = ['moss', 'lichen', 'fjord', 'heather', 'blossom', 'berry', 'rust', 'honey'];
 

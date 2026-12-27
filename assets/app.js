@@ -7,8 +7,8 @@ import './styles/calendar.css';
 import AppShell from './vue/layouts/AppShell.vue';
 import { i18n } from './vue/i18n/index.js';
 import { router } from './router.js';
-import './vue/composables/useInstall.js';
-import './vue/composables/useAdhdMode.js';
+import './vue/composables/useInstall.ts';
+import './vue/composables/useAdhdMode.ts';
 
 createApp(AppShell).use(i18n).use(router).mount('#app');
 

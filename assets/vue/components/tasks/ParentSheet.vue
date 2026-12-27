@@ -2,13 +2,13 @@
 import { computed, effectScope, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseModal from '../ui/BaseModal.vue';
-import { useApi } from '../../composables/useApi.js';
-import { useParentSheet } from '../../composables/useParentSheet.js';
-import { useProjects } from '../../composables/useProjects.js';
-import { useTaskActions } from '../../composables/useTaskActions.js';
-import { useToast } from '../../composables/useToast.js';
-import { parentChoices } from '../../tasks/overview.js';
-import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
+import { useApi } from '../../composables/useApi.ts';
+import { useParentSheet } from '../../composables/useParentSheet.ts';
+import { useProjects } from '../../composables/useProjects.ts';
+import { useTaskActions } from '../../composables/useTaskActions.ts';
+import { useToast } from '../../composables/useToast.ts';
+import { parentChoices } from '../../tasks/overview.ts';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
 const { t } = useI18n();
 const api = useApi();

@@ -82,8 +82,23 @@ test('a parent and its subtask are deleted together, with Undo', async ({ page }
     await page.goto('/all');
     await unfold(page, parent);
 
-    await select(page, parent, step);
-    await deleteSelected(page);
+    await select(page, parent);
+    const trash = bar(page).getByRole('button', { name: 'Delete the selected tasks' });
+    await trash.focus();
+    await page.keyboard.press('Enter');
+    const confirmation = page.getByRole('alertdialog', { name: 'Delete 1 task?' });
+    await expect(confirmation.locator('.modal__consequence')).toHaveText('1 subtask deleted too');
+    await expect(confirmation.getByRole('button').last()).toHaveText('Delete task');
+    await expect(confirmation.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Escape');
+    await expect(confirmation).toHaveCount(0);
+    await expect(bar(page)).toContainText('1 selected');
+    await expect(trash).toBeFocused();
+    await row(page, step).locator('.task-row__title').click();
+    await bar(page).getByRole('button', { name: 'Delete the selected tasks' }).click();
+    await expect(page.getByRole('alertdialog', { name: 'Delete 2 tasks?' }).locator('.modal__consequence')).toHaveCount(0);
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete 2 tasks' }).click();
     const deleted = toasts(page).filter({ hasText: '2 tasks deleted.' });
     await expect(deleted).toBeVisible();
     await expect(row(page, parent)).toHaveCount(0);

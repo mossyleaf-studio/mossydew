@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { adhdMode } from '../../composables/useAdhdMode.js';
+import { adhdMode } from '../../composables/useAdhdMode.ts';
 import { onTimeRate } from '../../stats/scale.js';
 
 const props = defineProps({

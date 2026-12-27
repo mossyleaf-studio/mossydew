@@ -18,7 +18,7 @@ READS = {
     "audit-js": ["package-lock.json"],
     "lint-js": JS_LINT,
     "crap": PHP + ["templates/*", "translations/*", "tests/Fixtures/*", "phpunit.dist.xml", ".env", ".env.test", "assets/controllers.json"],
-    "test-js": JS_LINT + ["vitest.config.*", "tests/Fixtures/*"],
+    "test-js": JS_LINT + ["vitest.config.*", "vitest.setup.js", "tests/Fixtures/*"],
     "e2e": APP + JS + ["templates/*", "translations/*", "tests/Support/*", "tests/Fixtures/*", "public/*", "e2e/*", ".env", ".env.test"],
 }
 READ_BY_NO_TOOL = ["docs/*", "*.md", ".claude/*", "LICENSE", ".gitignore", "tests/*.py"]

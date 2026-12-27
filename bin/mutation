@@ -1,0 +1,101 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+$report = $argv[1] ?? 'var/infection/changed.json';
+$configuration = 'infection.changed.json5';
+
+$log = json_decode((string) @file_get_contents($report), true);
+if (!is_array($log) || !isset($log['stats']['msi'])) {
+    fwrite(STDERR, "No Infection report at $report: run Infection first.\n");
+    exit(2);
+}
+
+$config = json_decode((string) @file_get_contents('rules.json'), true);
+if (!is_array($config)) {
+    fwrite(STDERR, "rules.json is unreadable: the mutants cannot be judged.\n");
+    exit(2);
+}
+
+$timeout = json_decode((string) @file_get_contents($configuration), true)['timeout'] ?? null;
+if (!is_int($timeout)) {
+    fwrite(STDERR, "$configuration is unreadable or has no timeout.\n");
+    exit(2);
+}
+
+$lists = ['killed', 'errored', 'syntaxErrors', 'killedByStaticAnalysis', 'timeouted', 'escaped', 'uncovered'];
+$sizes = array_map(static fn (string $list): int => count($log[$list] ?? []), array_combine($lists, $lists));
+$counted = array_sum($sizes);
+$overall = $counted > 0 ? ($counted - $sizes['escaped'] - $sizes['uncovered']) / $counted * 100 : 100.0;
+if ($counted > 0 && abs($overall - (float) $log['stats']['msi']) > 0.01) {
+    fwrite(STDERR, "the mutants do not add up to Infection's MSI: the report format changed\n");
+    exit(2);
+}
+
+$file = static fn (array $mutant): string => (string) preg_replace('#^.*?(?=src/)#', '', (string) $mutant['mutator']['originalFilePath']);
+$name = static fn (array $mutant): string => sprintf('%s:%d: %s', $file($mutant), $mutant['mutator']['originalStartLine'], $mutant['mutator']['mutatorName']);
+
+$problems = [];
+$hung = $hungFiles = [];
+$acceptedHung = 0;
+foreach ($log['timeouted'] ?? [] as $mutant) {
+    $reason = trim((string) ($config['mutationTimeouts'][$file($mutant)][$mutant['mutator']['mutatorName']] ?? ''));
+    if ('' !== $reason) {
+        echo $name($mutant), " (accepted: $reason)\n";
+        ++$acceptedHung;
+        continue;
+    }
+    if (isset($hungFiles[$file($mutant)])) {
+        $hung[] = $mutant;
+        $problems[] = $name($mutant).' timed out, not run again since another mutant of the file hung twice';
+        continue;
+    }
+    $tests = sys_get_temp_dir().'/infection/phpunitConfiguration.'.$mutant['id'].'.infection.xml';
+    $code = 124;
+    if (is_file($tests)) {
+        exec(sprintf('TEST_TOKEN=1 timeout %d %s vendor/bin/phpunit --exclude-group=timing --configuration=%s >/dev/null 2>&1', $timeout, escapeshellarg(\PHP_BINARY), escapeshellarg($tests)), result_code: $code);
+    }
+    if (124 === $code) {
+        $hung[] = $mutant;
+        $hungFiles[$file($mutant)] = true;
+        $problems[] = $name($mutant).' timed out twice, so no test is known to catch it: make a test fail on it, or give its reason in mutationTimeouts of rules.json (an infinite loop is one)';
+    } else {
+        echo $name($mutant), ' timed out, then its tests ', 0 === $code ? 'passed' : 'failed', " when run again alone\n";
+        if (0 === $code) {
+            $log['escaped'][] = $mutant;
+        }
+    }
+}
+$log['timeouted'] = $hung;
+
+$missed = [];
+foreach ($log['escaped'] ?? [] as $mutant) {
+    preg_match('/^\+\h*(\S.*)$/m', $mutant['diff'], $line) || preg_match('/^-\h*(\S.*)$/m', $mutant['diff'], $line);
+    $key = $mutant['mutator']['mutatorName'].': '.($line[1] ?? '');
+    $reason = trim((string) ($config['mutationEscapes'][$file($mutant)][$key] ?? ''));
+    if ('' !== $reason) {
+        echo $name($mutant), " (accepted: $reason)\n";
+        continue;
+    }
+    $mutant['diff'] .= "\nits key in mutationEscapes: ".json_encode($key, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE);
+    $missed[] = $mutant;
+}
+$accepted = $acceptedHung + count($log['escaped'] ?? []) - count($missed);
+$log['escaped'] = $missed;
+foreach (['escaped' => 'its tests still pass', 'uncovered' => 'no test runs this line', 'timeouted' => 'timed out twice'] as $list => $why) {
+    foreach ($log[$list] ?? [] as $mutant) {
+        printf("%s (%s)\n%s\n\n", $name($mutant), $why, $mutant['diff']);
+    }
+}
+$escaped = count($missed);
+$uncovered = count($log['uncovered'] ?? []);
+if ($uncovered > 0) {
+    $problems[] = "mutants on changed lines that no test runs: $uncovered, none is allowed";
+}
+if ($escaped > 0) {
+    $problems[] = "mutants that escaped: $escaped, none is allowed: make a test fail on each, or simplify the line. Only when no test could see the difference, give its reason in mutationEscapes of rules.json (file, then key)";
+}
+printf("mutants on the changed lines: %d, %d caught, %d escaped, %d accepted with a reason, %d on lines no test runs, %d timed out.\n", $counted, $counted - $escaped - $accepted - $uncovered - count($hung), $escaped, $accepted, $uncovered, count($hung));
+echo implode("\n", $problems ?: ['The changed lines are tested.']), "\n";
+exit([] === $problems ? 0 : 1);

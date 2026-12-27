@@ -5,7 +5,7 @@ UI languages: **English and French**. URLs, code, commits: **English**.
 
 **Business rules live in [`docs/business/`](docs/business/README.md)** — read the relevant page before touching a domain concept, and update it in the same commit when a rule changes.
 
-Architecture and conventions mirror `~/Sites/mossyleaf-studio/mossytrunk` (read its `CLAUDE.md` when in doubt); deliberate differences are listed at the end of this file.
+Architecture and conventions mirror `~/Sites/mossyleaf-studio/mossytrunk` (read its `CLAUDE.md` when in doubt); deliberate differences are listed under « Differences from MossyTrunk » below.
 
 ## Code style
 
@@ -18,7 +18,7 @@ Generic Symfony conventions: see `AGENTS.md` (this file wins when they disagree)
 
 - Symfony, PHP (FrankenPHP), Doctrine ORM, PostgreSQL, ULIDs.
 - Vue 3 SPA (vue-router) mounted in one Twig shell, bundled by **Vite** through `pentatrion/vite-bundle` (`vite_entry_script_tags('app')`). The sign-in error page is a second entry (`auth`).
-- Tests: PHPUnit (unit + functional, DAMA rollback), Vitest (pure JS modules), Playwright (e2e).
+- Tests: PHPUnit (unit + functional, DAMA rollback), Vitest (JS modules in `node`, components in `happy-dom`), Playwright (e2e).
 
 ## Running things (always in Docker)
 
@@ -29,11 +29,15 @@ make fixtures        # demo data (fixtures/Story)
 make migration       # doctrine:migrations:diff after mapping changes
 make test            # PHPUnit (serial, app_test); make test-unit / test-functional
 make crap            # PHPUnit with pcov through paratest in PHPUNIT_PROCESSES processes (default 4), each on its own app_testN database (make db-test-lanes), then bin/crap
-make test-js         # Vitest
+make mutation-changed # Infection on the changed lines of src (BASE, FILES), once MUTATION is set in the Makefile
+make test-js         # Vitest: projects node (*.test.js|ts) and dom (*.dom.test.js|ts)
+make lint-js         # ESLint on assets and e2e, 0 warnings, then vue-tsc (types)
 make deptrac / make cs / make cs-fix / make phpstan   # keep all at 0
-make e2e             # Playwright against php-e2e (APP_ENV=test), 4 lanes: one FrankenPHP worker and one database per lane (E2E_LANES=1 for one, 4 at most)
+make e2e             # Playwright against php-e2e (APP_ENV=test), 4 lanes: one FrankenPHP worker and one database per lane (E2E_LANES=1 for one, 4 at most); every test starts from the fixtures
 make audit           # composer audit + npm audit (high and above)
 make gate            # before the pull request: the checks its CI runs for what the branch changed, the invariants when src, config or migrations changed, and only the browser specs the branch touched (CI runs the rest); a step that passed on the same files is not run again
+make check           # while coding: fixes the style of the changed files and runs their types and tests (needs `make up`; BASE=<commit>, TESTS=<paths>)
+make journeys JOURNEYS="<steps files>" # replays scripts of verify-mossydew, each on fresh fixtures
 make qa              # every check and e2e at the same time, whatever changed
 ```
 
@@ -48,69 +52,35 @@ Shared make targets (`common.mk`, `android.mk`), CI and the PHPUnit config are s
 | `Infrastructure/` | Doctrine repositories and read ports, security adapters (mossyleaf accounts OIDC client), console | Domain, Application |
 | `Presentation/` | `Api/` JSON controllers + payload DTOs, `Web/` Twig shells and auth pages | Application, Domain |
 
-Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`. `make deptrac` enforces both rules below; a new context folder must be declared in `deptrac.yaml`.
+Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`. `make deptrac` enforces the Domain dependencies below and the Application ones of [backend.md](docs/guides/backend.md#application-dependencies); a new context folder must be declared in `deptrac.yaml`.
 
 - **Allowed Domain dependencies** (each context also uses `Shared`, which uses no context): Identity none; Planning, Social, Mystery: Identity; Gamification: Identity, Planning.
-- **Application dependencies**: a context's Application may use its own Domain, `Domain\Shared`, the files directly in `src/Application/` (`Transaction`, `AtomicChange`, which use only `Domain\Shared`), and nothing else, except the edges below (frozen at today's: remove one when the code stops needing it, never add one).
 
-| Application of | also uses the Application of | also uses the Domain of |
-|---|---|---|
-| Identity | none | Gamification |
-| Planning | Gamification, Identity, Mystery, Social | Gamification, Identity, Social |
-| Gamification | Identity, Planning | Identity, Planning |
-| Social | Gamification, Identity, Planning | Gamification, Identity |
-| Mystery | Gamification, Identity | Identity, Planning |
+## Rules for every change
 
-- Doctrine mapping = attributes on Domain entities. Dates without time (`plannedOn`, `dueOn`, streak days) are `date_immutable` built through `Domain\Shared\Day` — never `new \DateTimeImmutable()` for a day.
-- **"Today" depends on the user's time zone** (`User::today($now)`, `Application\Planning\Today`): never compare days with the server clock directly.
-- Invariants throw `DomainException` subclasses (`<Context>/Exception/<Violation>.php`) → 422 `problem+json` (404 for `NotFound`) through `DomainExceptionListener`, message translated from `translations/exceptions+intl-icu.<locale>.yaml`.
-- Handlers are invokable, end with `Transaction::commit()`. No bus, no domain events: `CompleteTaskHandler` orchestrates task → reward → player → greenhouse dew → `AchievementCheck`.
-- **User settings**: a new setting is one constructor line with its default in `Domain\Identity\Settings`, no migration: `User` keeps them together in one JSON column, `PATCH /api/me/settings` saves any of them, and the SPA reads `settings.<name>` and calls `saveSettings({ <name>: value })` (`useSettings.js`). `make rules` rejects a new property on `User` or a new `/api/me/` endpoint.
-- **Owner scoping**: every user-owned aggregate (`Task`, `Project`, …) has an `owner`; Doctrine repositories/read ports filter through `Infrastructure\Persistence\Doctrine\OwnerScope` (a new query must too). Another user's id answers 404.
-- Achievements: one `AchievementRule` class per achievement (auto-tagged `app.achievement_rule`, listed by `#[AsTaggedItem(priority)]`, highest first), translations for its title/description in `assets/vue/i18n/<locale>/achievements.json`.
+- **Sign-in = mossyleaf accounts**: no password, sign-up or invitation code here ([security.md](docs/guides/security.md)).
+- **Owner scoping**: every user-owned aggregate has an `owner` and every query on it filters on that owner ([security.md](docs/guides/security.md#owner-scoping)).
+- **Never hardcode a user-visible string**: it is translated in every locale ([frontend.md](docs/guides/frontend.md)).
 
-## Accounts & security
+## Guides
 
-- **Sign-in = mossyleaf accounts** (Authentik at `accounts.mossyleaf.studio`, project `~/Sites/mossyleaf-studio/accounts`, shared with MossyTrunk): no password, sign-up or invitation code here. `/login` redirects there (OIDC code flow + PKCE, `OidcSingleSignOn` of the bundle below), `/login/check` (`AccountsAuthenticator`) exchanges the code, reads userinfo and runs `SignInHandler` (rules: `docs/business/accounts.md` A1, A1b). Config: `ACCOUNTS_URL`, `OIDC_*` env vars.
-- Dev and e2e use a mock OIDC server (`oidc` service, http://localhost:8091): type `demo` (fixture account) or any name plus claims `{"email": "…", "name": "…"}` for a new account. PHPUnit uses `Tests\Support\FakeAccounts` (`https://accounts.test`).
-- The code shared with the other mossyleaf apps is the Composer package `mossyleaf-studio/sign-in-bundle` (namespace `Mossyleaf\SignIn`, repository https://github.com/mossyleaf-studio/sign-in-bundle, whose README says what an app must provide): change it there, release a version, then run `docker compose exec php composer update mossyleaf-studio/sign-in-bundle` here. `AccountsAuthenticator`, `UserProvider`, `SignInHandler`, `LoginController` and `AuthenticationEntryPoint` stay in `src`.
-- Session firewall with the `AccountsAuthenticator`, sessions in PostgreSQL (`PdoSessionHandler`), remember-me always on (so phones stay signed in), CSRF logout that also ends the mossyleaf session. The JSON API uses the session cookie; `SameOriginGuard` rejects cross-site writes.
-- Playwright signs in through the test-only `POST /login/e2e` (`Tests\Support\EndToEndSignInController`, routed under `when@test` only, so 404 in dev and prod); `auth.spec.js` keeps the real OIDC flow.
-- Sync between devices = same account; the server is the source of truth, the SPA refetches on focus and every minute while visible.
+Read the guide before touching its area (plain links, not imports: open one only when the ticket needs it).
 
-## Frontend — `assets/`
-
-- `app.js` mounts the SPA in `templates/app.html.twig` (`#app-session`, `#app-preload` filled by `AppShellController` through `ApiPreload`). A new page that loads data on mount adds its URL to `AppShellController::pageUrls()`.
-- **Page header actions** (`PageHeader`): visible text, at most one primary button and it is the rightmost, delete first among the edit actions and set apart (`danger-text`); the Upcoming arrows are the exception.
-- `vue/layouts/AppShell.vue` keeps the rail (with **PlayerProgress**: level, XP bar, herbarium link, streak) or the phone strip and tab bar mounted across routes. Pages are thin orchestrators.
-- Data goes through `composables/useApi.js` (`load` = stale-while-revalidate, writes send `X-Refresh`, see MossyTrunk). Task ordering on the client uses `vue/tasks/compareTasks.js`, which must match `DoctrineTaskQueries::ordered()` (Vitest covers it).
-- **Keyboard focus is never lost**: `composables/useKeptFocus.js` (called once in `AppShell`) gives it to the control that replaces a removed one, to the opener of a closed dialog, or to `main` on a new page. A button that saves stays focusable: `aria-disabled` and `ignoreWhenUnavailable`, as in `BaseButton` and `IconButton`, never `disabled`; a composer whose button hides when empty puts the focus back in its field.
-- Interactive widgets on **Reka UI**; icons imported from `assets/vue/icons.js`, never from `@lucide/vue` directly: each name renders Lucide or Phosphor (duotone for navigation/decoration, bold for actions) depending on the user's icon set (`size` in rem); a new icon is added there with both. No native select/checkbox/date inputs.
-- CSS: BEM, `<style scoped>`, tokens in `assets/styles/tokens.css`, **rem only** (except inside SVG drawings, whose transforms and font sizes are in viewBox user units). Same look as MossyTrunk: tokens derived from the user's theme (`--theme-background`, `--theme-accent` on `<html>`, chosen in Settings › Appearance, same five presets as MossyTrunk, default mossy green on light grey): never hardcode a colour outside SVG drawings. White surfaces, thin borders, `--radius` 0.5rem. Fonts: Patua One (display, lowercase `mossydew` wordmark), Inter (text), self-hosted via `@fontsource`. The optional **cozy design** (`data-design="cozy"` on `<html>`, muhmeal's look with the user's colours) only overrides tokens at the end of `tokens.css` (Fredoka/Nunito, `--radius`, `--border-width`, `--lip`, `--font-display-weight`): use those tokens instead of hardcoding border widths or display weights.
-- **Never hardcode a user-visible string**: vue-i18n keys from `assets/vue/i18n/<locale>/<namespace>.json` (same keys in every locale).
-- Motion: one bold moment — the level-up reveal (`LevelUpReveal.vue`: level rolls over, the card flips and develops amid a spore burst). `prefers-reduced-motion` disables it.
-- Assets: hand-built SVG for drawings, CC0/CC BY iNaturalist photos for the herbarium (`bin/console app:herbarium:import` after changing `SpeciesCatalog`, self-hosted in `public/herbarium/`), no AI-generated images; every third-party asset is listed with its licence in `docs/assets.md` and on `/credits`.
-
-## Android and iPad apps — `android/`, `ios/`
-
-- WebView shells of the production site plus a home-screen **Today** widget that calls `/widget/*` with a per-device bearer token (rules: `docs/business/apps.md`, build and install: `docs/apps.md`). A change to `GET /widget/today` updates both clients.
-- Built on the Mac, not in Docker. Android: Kotlin + Jetpack Glance; `make android-sdk` once, then `make apk`, `make apk-install`, `make android-test`; strings in `android/app/src/main/res/values{,-fr}/strings.xml`; `android/keystore.*` is never committed (updates need the same key).
-- iOS: XcodeGen, `ios/project.yml` is the source (generated project, plists and entitlements are git-ignored), Swift 6, strings in `ios/Shared/Localizable.xcstrings` (en + fr); `make ios` generates and opens the project (needs Xcode), `make ios-typecheck` checks both targets with the Command Line Tools only.
-
-## Testing expectations
-
-- Every `src` method keeps a CRAP score ≤ 10, checked by `make crap` (paratest in `PHPUNIT_PROCESSES` processes, default 4, each on its own `app_testN` database, with pcov coverage, then `bin/crap` on the Crap4J report; part of `make qa` and the CI checks job): a method above complexity 10 is split, a lower one gets tests. Wall-clock budgets carry `#[Group('timing')]` and run outside coverage (`make test-timing`), like the statistics and large boards of `CaseGeneratorTest` and the exhaustive check in `DeductionTest`, too slow to run with coverage.
-- PHPStan level 10 on `src`, `tests`, `fixtures`, with the dead methods of `src` (a call from a test does not count); ignores only in `phpstan.dist.neon`.
-- Unit test every business rule; functional test every handler (KernelTestCase, real DB) and endpoint (WebTestCase); Playwright for user journeys.
-- Every Playwright spec imports `test` and `expect` from `e2e/tests/support/test.js`, whose `context` fails the test when the keyboard focus is lost to the page. A new page or dialog joins `layout.spec.js` with its long names.
-- **Profile a request**: the dev image holds the [Turbofire](https://github.com/InjustFr/turbofire) extension, off without a token. `TURBOFIRE_TOKEN=scan make up`, then send the header `X-Turbofire: scan` with a request: its profile (exact calls, time and memory per function) lands in `var/turbofire/`. A command or a test run is traced with `TURBOFIRE_TRACE=1` instead. To judge the app's own code rather than Symfony's dev checks, serve it with `APP_ENV=prod` and `APP_DEBUG=0`. A new version of the extension is a new commit hash in the `turbofire-source` stage of the `Dockerfile`.
-- **`make gate`** (`bin/gate.py`, tested by `tests/test_gate.py`) picks its steps with the map of CI (`READS` in `bin/ci_plan.py`, plus `ci` in `rules.json`); a file no tool is known to read runs them all. `e2e` is narrower than in CI: it runs the specs the branch added or changed, `layout.spec.js` when `assets/` or `templates/` changed (a front unit test alone does not count), and the specs that use a changed `e2e/tests/support/` file, directly or not. It runs all of them when `fixtures/`, `.env.test`, the test-only PHP they load (`tests/Support/EndToEnd*.php`, `FakeAccounts.php`), any other file of `e2e/` no spec uses, or a file no tool is known to read changed, or nothing at all. Other files (`src/`, `config/`, `translations/`…) start no browser, and CI runs every spec before the merge. The gate prints which specs it runs. `var/check/passed.json` keeps, for each step that passed, a hash of the files it reads, the Docker image and the day: the next gate runs only the steps whose hash changed, and starts no container when none did. Nothing is kept from a failed step or from a gate during which a file changed. Delete that file to run everything. Each step has its whole output in `var/check/<step>.log`. Playwright records traces in CI only: replay a failure with `make e2e PLAYWRIGHT_ARGS="tests/<spec>.spec.js:<line> --trace on"`.
+| You touch | Read first |
+|---|---|
+| a handler, repository, controller, exception, date, lock or achievement (`src/`) | [`docs/guides/backend.md`](docs/guides/backend.md) |
+| a user setting (a new one, or how one is saved) | [`docs/guides/backend.md`](docs/guides/backend.md#user-settings) |
+| sign-in, sessions, users, tokens or owner scoping | [`docs/guides/security.md`](docs/guides/security.md) |
+| a page, component, form, style, icon or asset (`assets/`, `templates/`) | [`docs/guides/frontend.md`](docs/guides/frontend.md) |
+| a test, fixture, the gate, CRAP, mutation or house-rule checks | [`docs/guides/testing.md`](docs/guides/testing.md) |
+| error reporting, profiling, the production image or deploy | [`docs/guides/operations.md`](docs/guides/operations.md) |
+| the Android or iPad app, or `/widget/*` | [`docs/apps.md`](docs/apps.md) and [`docs/business/apps.md`](docs/business/apps.md) |
+| a business rule of a domain concept | [`docs/business/`](docs/business/README.md) |
 
 ## Differences from MossyTrunk
 
 - Vite + vue-router SPA instead of Encore + UX Vue + Turbo (the rail progress stays mounted between pages).
 - Owner scoping instead of workspaces; every user has their own data.
-- Vitest for pure JS modules.
 
 ## Git
 
@@ -120,5 +90,5 @@ One commit per feature, conventional messages. No co-author lines.
 
 The `verify-mossydew` skill ([SKILL.md](.claude/skills/verify-mossydew/SKILL.md)) drives the app the way a user does and captures proof.
 
-- **Use**: before saying a change works, drive the feature it touches with the matching file in `.claude/skills/verify-mossydew/features/`.
+- **Use**: before saying a change works, replay the journeys (`.claude/skills/verify-mossydew/steps/<feature>.mjs`) of the features it touches, each after a `verify reset`; `features/` says what each one drives.
 - **Update**: `features/` lists every feature and every way to reach it. A change that adds, removes, renames or moves anything the user sees or clicks updates it in the same commit.

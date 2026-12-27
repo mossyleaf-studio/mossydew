@@ -7,7 +7,7 @@ import {
     CalendarHeader, CalendarHeading, CalendarNext, CalendarPrev, CalendarRoot, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger,
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { useDates } from '../../composables/useDates.js';
+import { useDates } from '../../composables/useDates.ts';
 
 const props = defineProps({
     task: { type: Object, required: true },

@@ -1,0 +1,166 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "bin"))
+import rules_local
+
+CONTROLLER = "src/Presentation/Api/ShowController.php"
+
+
+def controller(route="'/a', methods: ['GET']"):
+    return "use App\\Application\\Show\\ShowHandler;\n#[Route(%s)]\nfinal class ShowController\n{\n}\n" % route
+
+
+class GetRouteWritesTest(unittest.TestCase):
+    def refused(self, sources):
+        return [why.split()[0] for _, _, why in rules_local.rule_get_route_writes(".", list(sources.items()), {})]
+
+    def test_a_write_of_the_controller_itself_is_refused(self):
+        self.assertEqual([CONTROLLER], self.refused({CONTROLLER: controller() + "$this->transaction->commit();"}))
+
+    def test_a_write_of_a_helper_beside_the_controller_is_refused(self):
+        helper = "src/Presentation/Api/RunBatch.php"
+        sources = {CONTROLLER: controller() + "private RunBatch $run;", helper: "$this->transaction->commit();"}
+        self.assertEqual([helper], self.refused(sources))
+
+    def test_a_write_of_a_used_class_is_refused(self):
+        handler = "src/Application/Show/ShowHandler.php"
+        self.assertEqual([handler], self.refused({CONTROLLER: controller(), handler: "$this->transaction->commit();"}))
+        self.assertEqual([handler], self.refused({CONTROLLER: controller("'/a'"), handler: "AtomicChange $a; $this->a->apply($x);"}))
+
+    def test_a_write_several_classes_away_is_refused(self):
+        check, writer = "src/Application/Game/Check.php", "src/Application/Game/Writer.php"
+        sources = {
+            CONTROLLER: controller(),
+            "src/Application/Show/ShowHandler.php": "use App\\Application\\Game\\Check;",
+            check: "private Writer $writer;",
+            writer: "$this->transaction->commit();",
+        }
+        self.assertEqual([writer], self.refused(sources))
+
+    def test_a_route_that_does_not_answer_get_may_write(self):
+        for method in ("POST", "PUT", "PATCH", "DELETE"):
+            sources = {CONTROLLER: controller("'/a', methods: ['%s']" % method), "src/Application/Show/ShowHandler.php": "$this->transaction->commit();"}
+            self.assertEqual([], self.refused(sources))
+
+
+class UntypedFrontTest(unittest.TestCase):
+    def scan(self, files, listed=(), base=False):
+        with tempfile.TemporaryDirectory() as root:
+            def run(*args):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=root, check=True, capture_output=True)
+
+            if base is not False:
+                Path(root, "rules.json").write_text(json.dumps({} if base is None else {"untypedFront": base}), encoding="utf-8")
+                run("init", "-q", "-b", "main")
+                run("add", "-A")
+                run("commit", "-qm", "base")
+            with mock.patch.dict(os.environ, {"RULES_BASE": "main", "GIT_CEILING_DIRECTORIES": os.path.dirname(root)}):
+                problems = rules_local.rule_untyped_front(root, list(files.items()), {"untypedFront": list(listed)})
+                return [(path, why) for path, _, why in problems]
+
+    def refused(self, files, listed=(), base=False):
+        return [path for path, _ in self.scan(files, listed, base)]
+
+    def test_an_untyped_file_of_assets_is_refused_unless_listed(self):
+        for path, text in (("assets/a.js", ""), ("assets/vue/a.test.js", ""), ("assets/vue/A.vue", "<script setup>\n</script>\n"), ("assets/vue/B.vue", "<template />\n")):
+            [(named, why)] = self.scan({path: text})
+            self.assertEqual(path, named)
+            self.assertIn("TypeScript", why)
+            self.assertEqual([], self.refused({path: text}, [path]))
+        self.assertEqual([], self.refused({"assets/a.ts": "", "assets/A.vue": '<script setup lang="ts">\n</script>\n', "e2e/a.js": "", "eslint.config.js": ""}))
+
+    def test_a_listed_file_converted_renamed_or_deleted_leaves_no_entry(self):
+        for files in ({"assets/A.vue": '<script setup lang="ts">\n</script>\n'}, {}, {"assets/a.ts": ""}):
+            [(path, why)] = self.scan(files, ["assets/A.vue"])
+            self.assertEqual("rules.json", path)
+            self.assertIn("remove it", why)
+
+    def test_the_list_only_shrinks(self):
+        old, new = "assets/old.js", "assets/new.js"
+        [(path, why)] = self.scan({new: ""}, [new], base=[old])
+        self.assertEqual("rules.json", path)
+        self.assertIn(new, why)
+        self.assertEqual([], self.refused({old: ""}, [old], base=[old, new]))
+        self.assertEqual([], self.refused({new: ""}, [new], base=None))
+
+
+class GuideRulesTest(unittest.TestCase):
+    def refused(self, rule, sources, limit=20000):
+        with tempfile.TemporaryDirectory() as root:
+            for path, text in sources.items():
+                Path(root, path).parent.mkdir(parents=True, exist_ok=True)
+                Path(root, path).write_text(text, encoding="utf-8")
+            return list(rules_local.PER_REPO[rule](root, [], {"claudeMdMaxBytes": limit}))
+
+    def test_claude_md_at_its_limit_with_every_guide_linked_passes(self):
+        sources = {"CLAUDE.md": "[a](docs/guides/a.md)", "docs/guides/a.md": ""}
+        self.assertEqual([], self.refused("claude-guide", sources, len(sources["CLAUDE.md"])))
+
+    def test_claude_md_above_its_limit_in_bytes_is_refused(self):
+        [(path, _, why)] = self.refused("claude-guide", {"CLAUDE.md": "\u00e9" * 11}, 21)
+        self.assertEqual("CLAUDE.md", path)
+        self.assertIn("22 bytes, 21 allowed", why)
+        self.assertIn("docs/guides/", why)
+
+    def test_a_guide_not_linked_from_claude_md_is_refused(self):
+        sources = {"CLAUDE.md": "[a](docs/guides/a.md#x) see docs/guides/b.md", "docs/guides/a.md": "", "docs/guides/b.md": ""}
+        self.assertEqual(["docs/guides/b.md"], [path for path, _, _ in self.refused("claude-guide", sources)])
+
+    def test_a_rule_number_used_twice_is_refused_in_one_page_or_two(self):
+        for sources in ({"docs/business/a.md": "- **T13** x\n- **T13** y\n"}, {"docs/business/a.md": "- **T13** x\n", "docs/business/b.md": "\n- **T13** y\n"}):
+            [(path, line, why)] = self.refused("business-numbers", sources)
+            self.assertEqual((list(sources)[-1], 2), (path, line))
+            self.assertIn("T13 is already the rule of docs/business/a.md:1", why)
+
+    def test_a_mention_or_another_letter_is_no_duplicate(self):
+        self.assertEqual([], self.refused("business-numbers", {"docs/business/a.md": "- **T2** x (T2)\n- **T2b** [T2](a.md)\n- see **T2**\n"}))
+
+
+class UniqueOrderTest(unittest.TestCase):
+    def refused(self, body, path="src/Infrastructure/Repository.php"):
+        return [line for line, _ in rules_local.rule_unique_order(path, "<?php\nfinal class R\n{\n%s\n}\n" % body, {})]
+
+    def method(self, statement, parameters=""):
+        return "public function read(%s)\n{\n%s\n}" % (parameters, statement)
+
+    def test_a_query_builder_order_is_judged_on_its_last_key(self):
+        self.assertEqual([6], self.refused(self.method("$q->orderBy('t.since', 'ASC');")))
+        self.assertEqual([6], self.refused(self.method("$q->orderBy('t.id')->addOrderBy('t.name');")))
+        self.assertEqual([], self.refused(self.method("$q->orderBy('t.since')->addOrderBy('t.id', 'DESC');")))
+        self.assertEqual([], self.refused(self.method("$q->orderBy('t.since');\nif ($x) {\n$q->addOrderBy('t.id');\n}")))
+
+    def test_each_chain_and_each_method_is_judged_alone(self):
+        self.assertEqual([6], self.refused(self.method("$q->orderBy('t.name');") + self.method("$q->orderBy('t.id');")))
+        self.assertEqual([6], self.refused(self.method("$a->orderBy('t.name');\n$b->orderBy('t.id');")))
+        self.assertEqual([6], self.refused(self.method("$this->ordered()->addOrderBy('t.name');")))
+
+    def test_an_order_array_of_a_repository_is_judged(self):
+        for call in ("findBy(['a' => $b], ['since' => 'ASC'])", "findOneBy(['a' => $b], orderBy: ['since' => 'DESC'])"):
+            self.assertEqual([6], self.refused(self.method("$r->%s;" % call)))
+        self.assertEqual([], self.refused(self.method("$r->findBy(['a' => $b], ['since' => 'ASC', 'id' => 'ASC']);")))
+        self.assertEqual([], self.refused(self.method("$r->findOneBy(['since' => null]);")))
+
+    def test_an_order_array_of_the_owner_scope_is_judged(self):
+        for call in ("findBy(Task::class, ['a' => 1], ['rank' => 'ASC'])", "findBy(Task::class, orderBy: ['name' => 'ASC'])"):
+            self.assertEqual([6], self.refused(self.method("$this->scope->%s;" % call)))
+        self.assertEqual([], self.refused(self.method("$this->scope->findBy(Task::class, ['rank' => 1]);")))
+        self.assertEqual([], self.refused(self.method("$this->scope->findBy(Task::class, orderBy: ['id' => 'ASC']);")))
+
+    def test_an_order_received_from_the_caller_is_accepted(self):
+        statement = "$r->findBy(['a' => 1], $orderBy);"
+        self.assertEqual([], self.refused(self.method(statement, "array $criteria, array $orderBy = []")))
+        self.assertEqual([6], self.refused(self.method(statement)))
+
+    def test_a_mapped_order_is_judged(self):
+        self.assertEqual([4], self.refused("#[ORM\\OrderBy(['number' => 'ASC'])]"))
+        self.assertEqual([], self.refused("#[ORM\\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]"))
+
+    def test_only_the_sources_are_read(self):
+        self.assertEqual([], self.refused(self.method("$q->orderBy('t.name');"), "tests/SomeTest.php"))

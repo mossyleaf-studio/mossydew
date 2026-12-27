@@ -1,5 +1,17 @@
 import { expect, test } from './support/test.js';
-import { row, signIn, unique } from './support/session.js';
+import { row, signIn, unique, written } from './support/session.js';
+
+async function dragOntoRow(page, source, parent, title) {
+    const target = row(page, parent).getByRole('button', { name: parent, exact: true });
+    await source.hover();
+    await page.mouse.down();
+    await target.hover();
+    await target.hover();
+    await expect(row(page, parent), `the row takes “${title}”`).toHaveClass(/task-row--drop/);
+    const moved = written(page, '/parent');
+    await page.mouse.up();
+    expect((await moved).ok()).toBeTruthy();
+}
 
 test('a drawing split into steps completes once every step is done', async ({ page }) => {
     await signIn(page);
@@ -75,7 +87,7 @@ test('steps are added from the task menu, dragged onto a task and made tasks aga
     await expect(subtasks).toHaveCount(2);
     await expect(row(page, page1)).toContainText('0/2');
 
-    await row(page, ink).dragTo(row(page, page1).getByRole('button', { name: page1, exact: true }));
+    await dragOntoRow(page, row(page, ink), page1, ink);
     await expect(subtasks.filter({ hasText: ink })).toBeVisible();
     await expect(row(page, page1)).toContainText('0/3');
 
@@ -110,12 +122,12 @@ test('moving steps between tasks leaves every task once on the page', async ({ p
     await expect(subtasks.filter({ hasText: fold })).toBeVisible();
     await page.getByLabel('New subtask').press('Escape');
 
-    await subtasks.filter({ hasText: fold }).dragTo(row(page, cover).getByRole('button', { name: cover, exact: true }));
+    await dragOntoRow(page, subtasks.filter({ hasText: fold }), cover, fold);
     await expect(row(page, cover)).toContainText('0/1');
     await expect(row(page, pages)).toHaveCount(1);
     await expect(row(page, fold)).toHaveCount(1);
 
-    await row(page, binding).dragTo(row(page, pages).getByRole('button', { name: pages, exact: true }));
+    await dragOntoRow(page, row(page, binding), pages, binding);
     await expect(subtasks.filter({ hasText: binding })).toBeVisible();
     await subtasks.filter({ hasText: binding }).getByRole('button', { name: `More actions for “${binding}”` }).click();
     await page.getByRole('menuitem', { name: 'Make it a standalone task' }).click();
@@ -148,6 +160,12 @@ test('a task with subtasks folds them away with its progress pill and remembers 
     await expect(row(page, sketch)).toBeHidden();
     await page.reload();
     await expect(row(page, drawing).getByRole('button', { name: `Show the subtasks of “${drawing}”` })).toHaveText('0/1');
+    await expect(row(page, drawing).getByRole('button', { name: `Show the subtasks of “${drawing}”, 0/1` })).toBeVisible();
+    expect((await page.request.patch('/api/me/settings', { data: { language: 'fr' } })).ok()).toBeTruthy();
+    await page.reload();
+    await expect(row(page, drawing).getByRole('button', { name: `Afficher les sous-tâches de « ${drawing} », 0/1` })).toBeVisible();
+    expect((await page.request.patch('/api/me/settings', { data: { language: 'en' } })).ok()).toBeTruthy();
+    await page.reload();
     await expect(row(page, sketch)).toBeHidden();
 
     await row(page, drawing).focus();

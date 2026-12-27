@@ -119,7 +119,11 @@ for (const viewport of VIEWPORTS) {
 
             const sun = sunOf(page, water);
             const before = await sun.getAttribute('aria-pressed');
+            const plans = [];
+            page.on('request', (request) => { if (request.method() === 'POST' && request.url().endsWith('/plan')) plans.push(request); });
             await sun.tap();
+            await expect.poll(() => plans.length, 'the tap on the sun button sends the plan').toBe(1);
+            expect((await plans[0].response()).ok()).toBeTruthy();
             await expect(sun).not.toHaveAttribute('aria-pressed', before);
 
             await planOf(page, water).tap();

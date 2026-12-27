@@ -4,8 +4,8 @@ import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { Leaf as LucideLeaf } from '@lucide/vue';
 import { PhLeaf } from '@phosphor-icons/vue';
-import { useToast } from '../../composables/useToast.js';
-import { DESIGNS, THEMES, applyDesign, applyTheme, presetOf, themeNamed, useTheme } from '../../composables/useTheme.js';
+import { useToast } from '../../composables/useToast.ts';
+import { DESIGNS, THEMES, applyDesign, applyTheme, presetOf, themeNamed, useTheme } from '../../composables/useTheme.ts';
 import { ICON_SETS, iconSet } from '../../icons.js';
 
 const { t } = useI18n();

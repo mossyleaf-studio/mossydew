@@ -8,8 +8,8 @@ import PageSection from '../components/ui/PageSection.vue';
 import ProjectCounts from '../components/stats/ProjectCounts.vue';
 import QuadrantSplit from '../components/stats/QuadrantSplit.vue';
 import StatTile from '../components/stats/StatTile.vue';
-import { adhdMode } from '../composables/useAdhdMode.js';
-import { useApi } from '../composables/useApi.js';
+import { adhdMode } from '../composables/useAdhdMode.ts';
+import { useApi } from '../composables/useApi.ts';
 import { intlLocale } from '../i18n/locale.js';
 
 const { t } = useI18n();
