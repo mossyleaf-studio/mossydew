@@ -1,6 +1,6 @@
 import base from './eslint.base.js';
 
-const inputLike = '^(input|select|textarea|Base(Select|DatePicker)|(Combobox|Editable|TagsInput|PinInput)(Root|Input)|(Checkbox|Switch|RadioGroup|ToggleGroup|Select|Slider|NumberField|DatePicker|DateRangePicker|DateField|TimeField|Listbox)Root|NumberFieldInput|FolderInput|QuadrantPicker|DurationChips|TaskComposer|SubtaskComposer)$';
+const inputLike = '^(input|select|textarea|Base(Select|DatePicker)|(Autocomplete|ColorField|Combobox|Editable|TagsInput|PinInput)(Root|Input)|(Checkbox|Switch|RadioGroup|ToggleGroup|Select|Slider|NumberField|DatePicker|DateRangePicker|DateField|DateRangeField|TimeField|TimeRangeField|ColorSlider|ColorArea|MonthPicker|MonthRangePicker|YearPicker|YearRangePicker|Rating|CheckboxGroup|Listbox)Root|NumberFieldInput|Toggle|SubtaskChecklist|QuadrantPicker|DurationChips|TaskComposer|SubtaskComposer)$';
 const indexKeyedRow = "VElement:has(> VStartTag:has(VAttribute[key.name.name='for']):has(VAttribute[key.argument.name='key'][value.expression.name=/^(i|idx|index|.*Index)$/]))";
 const indexKeyedRowGuard = {
     selector: `${indexKeyedRow}:matches([rawName=/${inputLike}/], :has(VElement[rawName=/${inputLike}/]))`,
@@ -37,6 +37,10 @@ const currentTime = {
     'assets/vue/composables/useDates.js': 'the clock every other file reads',
 };
 
+const testFiles = {
+    'assets/**/*.test.js': 'tests stub the network, the storage and the clock',
+};
+
 const restrictions = ({ requests = true, stored = true, clock = true } = {}) => {
     const guarded = [requests && network, stored && storage].filter(Boolean);
     const syntax = [staleAnswerGuard, ...(clock ? [currentTimeGuard] : [])];
@@ -57,5 +61,5 @@ export default [
     ...exempt(rawNetwork, { requests: false }),
     ...exempt(rawStorage, { stored: false }),
     ...exempt(currentTime, { clock: false }),
-    { files: ['assets/**/*.test.js'], rules: restrictions({ requests: false, stored: false, clock: false }) },
+    ...exempt(testFiles, { requests: false, stored: false, clock: false }),
 ];

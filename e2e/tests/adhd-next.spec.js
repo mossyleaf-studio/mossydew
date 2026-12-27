@@ -308,6 +308,63 @@ test.describe('Next up time', () => {
         await expect(page.getByText('Nothing planned today')).toBeVisible();
     });
 
+    async function runOutsideToday(page) {
+        await freshAccount(page);
+        const project = await (await page.request.post('/api/projects', { data: { name: unique('Garden'), color: 'berry' } })).json();
+        const title = unique('Dig the bed');
+        const id = await seed(page, title, { plan: undefined, projectId: project.id });
+        await page.clock.install();
+        return { id, title };
+    }
+
+    test('a late answer for the previous timer never replaces the newer task', async ({ page }) => {
+        const first = await runOutsideToday(page);
+        const second = unique('Water the ferns');
+        const secondId = await seed(page, second, { quadrant: 'do_first' });
+        await page.goto(`/focus/${first.id}`);
+        await page.getByRole('button', { name: 'Start 5 minutes' }).click();
+        let release;
+        const held = new Promise((resolve) => { release = resolve; });
+        await page.route(`**/api/tasks/${first.id}`, async (route) => {
+            await held;
+            await route.continue();
+        });
+        const asked = page.waitForRequest((request) => request.url().endsWith(`/api/tasks/${first.id}`));
+        await page.getByRole('button', { name: 'Leave' }).click();
+        await asked;
+
+        await page.evaluate((path) => {
+            window.history.pushState(null, '', path);
+            window.dispatchEvent(new PopStateEvent('popstate'));
+        }, `/focus/${secondId}`);
+        await page.getByRole('button', { name: 'Start 5 minutes' }).click();
+        await page.getByRole('button', { name: 'Leave' }).click();
+        await expect(card(page)).toContainText(second);
+
+        const answered = page.waitForResponse((response) => response.url().endsWith(`/api/tasks/${first.id}`));
+        release();
+        await (await answered).finished();
+        await expect(card(page)).toContainText(second);
+        await expect(card(page)).not.toContainText(first.title);
+    });
+
+    test('leaving Today stops asking to refresh the task it showed from outside', async ({ page }) => {
+        const { id, title } = await runOutsideToday(page);
+        await runFiveMinutes(page, id);
+        await expect(card(page)).toContainText(title);
+
+        await page.locator('.shell__rail').getByRole('link', { name: 'Inbox', exact: true }).click();
+        await expect(page).toHaveURL('/inbox');
+        await page.getByRole('button', { name: 'Brain dump', exact: true }).click();
+        const dialog = page.getByRole('dialog', { name: 'Brain dump' });
+        await dialog.getByRole('textbox', { name: 'Your thoughts' }).fill('Buy stamps');
+        const written = page.waitForRequest((request) => request.method() === 'POST' && request.url().includes('/api/tasks'));
+        await dialog.getByRole('button', { name: /^Save/ }).click();
+        const refresh = (await written).headers()['x-refresh'] ?? '';
+        expect(refresh).toContain('/api/');
+        expect(refresh).not.toContain(`/api/tasks/${id}`);
+    });
+
     test('completing the running task from its row brings the normal card back', async ({ page }) => {
         await freshAccount(page);
         const [a, e] = [unique('Draft the summary'), unique('Old chore')];

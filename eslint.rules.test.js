@@ -43,12 +43,13 @@ describe('project rules', { timeout: 60000 }, () => {
         expect(await lint(code, module)).toEqual([]);
     });
 
-    it.each(['<input>', '<div><BaseSelect /></div>', '<SwitchRoot />', '<TaskComposer />'])('refuses an index key on a row holding %s', async (row) => {
+    it.each(['<input>', '<div><BaseSelect /></div>', '<SwitchRoot />', '<TaskComposer />', '<SubtaskChecklist />', '<Toggle />', '<AutocompleteInput />'])('refuses an index key on a row holding %s', async (row) => {
         expect(await messagesFor(indexed(row), page, 'stable :key')).toHaveLength(1);
     });
 
     it.each([
         ['an index key without input', indexed('<span>a</span>')],
+        ['an index key on a row holding the folder icon', indexed('<FolderInput />')],
         ['a stable key on a row with inputs', vue('<li v-for="item in 3" :key="item"><input></li>')],
     ])('accepts %s', async (_name, code) => {
         expect(await lint(code, page)).toEqual([]);
