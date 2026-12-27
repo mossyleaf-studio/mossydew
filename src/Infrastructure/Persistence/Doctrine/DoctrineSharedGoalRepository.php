@@ -35,7 +35,7 @@ final readonly class DoctrineSharedGoalRepository implements SharedGoalRepositor
     public function lockedGet(User $member, Ulid $id): SharedGoal
     {
         /** @var SharedGoal|null $goal */
-        $goal = $this->joined($member)->andWhere('g.id = :id')->setParameter('id', $id, UlidType::NAME)->getQuery()->setLockMode(LockMode::PESSIMISTIC_WRITE)->setHint(Query::HINT_REFRESH, true)->getOneOrNullResult();
+        $goal = $this->joined($member)->andWhere('g.id = :id')->setParameter('id', $id, UlidType::NAME)->getQuery()->setLockMode(LockMode::PESSIMISTIC_WRITE)->getOneOrNullResult();
 
         return null !== $goal?->memberOf($member) ? $goal : throw new NotFound('goal', (string) $id);
     }

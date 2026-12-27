@@ -96,6 +96,10 @@ final class GoalsApiTest extends WebTestCase
         $client->jsonRequest('GET', '/api/friends');
         self::assertSame(1, Json::at(self::body($client), 'goals', 0, 'total'));
         self::assertSame(1, Json::at(self::body($client), 'goals', 0, 'departed'));
+
+        $client->jsonRequest('POST', "/api/goals/$goalId/leave");
+        self::assertResponseStatusCodeSame(204);
+        self::assertEquals(0, self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne('SELECT COUNT(*) FROM shared_goal'));
     }
 
     public function testGoalsEndingTheSameDayKeepTheirPlace(): void
