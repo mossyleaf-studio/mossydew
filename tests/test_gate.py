@@ -11,10 +11,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path[:0] = [str(Path(__file__).parents[1] / "bin"), str(Path(__file__).parent)]
+sys.path.insert(0, str(Path(__file__).parents[1] / "bin"))
 import ci_plan
 import gate
-from test_verify import VerifyStackTest
 
 CHECKS = ["cs", "phpstan", "deptrac", "audit", "crap", "test-js"]
 PHP = ["cs", "phpstan", "deptrac", "crap"]
@@ -406,6 +405,11 @@ class GateTest(unittest.TestCase):
         report = lines.index("e2e runs tests/a.spec.js (CI runs the rest)")
         self.assertLess(report, lines.index("preparing"))
         self.assertLess(report, lines.index("running"))
+
+
+def load_tests(loader, tests, pattern):
+    tests.addTests(loader.loadTestsFromName("tests.test_verify"))
+    return tests
 
 
 if __name__ == "__main__":
