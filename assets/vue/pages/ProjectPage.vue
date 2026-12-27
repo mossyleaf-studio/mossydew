@@ -29,22 +29,37 @@ const projects = useProjects();
 const tasks = ref(null);
 const editing = ref(false);
 const missing = ref(false);
+const failure = ref(null);
+const removing = ref(false);
 const project = computed(() => projects.byId.value.get(props.id));
 const tasksUrl = (id) => `/api/projects/${encodeURIComponent(id)}/tasks`;
-
-function refused(id, error) {
-    if (error.status !== 404) toast.error(error.message);
-    else if (id === props.id) missing.value = true;
-}
+const reason = (error) => (error.status ? error.message : t('common.error'));
+let tasksAnswer;
 
 watch(() => props.id, (id) => {
     tasks.value = null;
     missing.value = false;
-    api.load(tasksUrl(id), tasks).catch((error) => refused(id, error));
+    failure.value = null;
+    const gone = (error) => {
+        if (id === props.id && error.status === 404) missing.value = true;
+    };
+    tasksAnswer = api.load(tasksUrl(id), tasks, gone);
+    tasksAnswer.catch((error) => {
+        gone(error);
+        if (id === props.id && error.status !== 404) toast.error(error.message);
+    });
 }, { immediate: true });
 
-watch(() => (tasks.value && !project.value ? props.id : null), (id) => {
-    if (id) api.get(tasksUrl(id)).catch((error) => refused(id, error));
+watch(() => (project.value || removing.value ? null : props.id), async (id) => {
+    if (!id) return;
+    try {
+        const [list] = await Promise.all([projects.reload(), tasks.value ?? tasksAnswer]);
+        if (id === props.id && !list.some((listed) => listed.id === id)) missing.value = true;
+    } catch (error) {
+        if (id !== props.id) return;
+        if (error.status === 404) missing.value = true;
+        else failure.value = reason(error);
+    }
 }, { immediate: true });
 
 const open = computed(() => (tasks.value ?? []).filter((task) => !task.done));
@@ -52,11 +67,13 @@ const done = computed(() => (tasks.value ?? []).filter((task) => task.done));
 
 async function remove() {
     const { name } = project.value;
+    removing.value = true;
     try {
         await projects.remove(props.id);
         toast.success(t('projects.deleted', { name }));
         router.push('/');
     } catch (error) {
+        removing.value = false;
         toast.error(error.message);
     }
 }
@@ -69,8 +86,8 @@ async function remove() {
         </EmptyState>
     </div>
     <div v-else-if="project" class="page">
-        <PageHeader :title="project.name" :subtitle="t('projects.left', open.length)" :tone="`var(--project-${project.color})`">
-            <SelectToggle :available="open.length > 0" />
+        <PageHeader :title="project.name" :subtitle="tasks ? t('projects.left', open.length) : '\u00a0'" :tone="`var(--project-${project.color})`">
+            <SelectToggle :available="tasks ? open.length > 0 : project.openTasks > 0" />
             <IconButton :icon="Pencil" :label="t('projects.edit')" @click="editing = true" />
             <ConfirmButton :icon="Trash2" :label="t('projects.delete')" :message="t('projects.deleteMessage', { name: project.name })" @confirm="remove" />
         </PageHeader>
@@ -84,4 +101,13 @@ async function remove() {
         </template>
         <ProjectEditor v-model:open="editing" :project="project" />
     </div>
+    <div v-else-if="failure" class="page">
+        <EmptyState :title="t('projects.unavailable')" :hint="failure">
+            <BaseButton @click="router.push('/projects')">{{ t('nav.allProjects') }}</BaseButton>
+        </EmptyState>
+    </div>
 </template>
+
+<style scoped>
+:deep(.page-header__actions) { min-height: 2.75rem; }
+</style>

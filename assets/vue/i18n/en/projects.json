@@ -4,6 +4,7 @@
     "new": "New project",
     "none": "No project",
     "missing": "Project not found",
+    "unavailable": "Project not available",
     "edit": "Edit project",
     "delete": "Delete project",
     "deleted": "“{name}” deleted. Its tasks moved to the inbox.",
