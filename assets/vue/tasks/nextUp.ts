@@ -6,12 +6,6 @@ export const SWAP_COUNT = 5;
 
 export type NextReason = 'due' | 'started' | 'do_first' | 'schedule' | 'unsorted' | 'delegate' | 'eliminate' | 'small';
 
-export interface NextEntry {
-    task: Task;
-    reason: NextReason;
-    dueOn: string | null;
-}
-
 export interface DateWords {
     weekday: (day: string) => string;
     short: (day: string) => string;

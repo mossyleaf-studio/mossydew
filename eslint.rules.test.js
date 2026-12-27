@@ -68,6 +68,10 @@ describe('project rules', { timeout: 60000 }, () => {
         expect(await lint(code, page)).toEqual([]);
     });
 
+    it('refuses an undefined name in a component that is not typed yet', async () => {
+        expect((await lint('<script setup>\nmissing();\n</script>\n\n<template>\n    <p />\n</template>\n', page)).map((message) => message.ruleId)).toEqual(['no-undef']);
+    });
+
     it('refuses v-html and accepts text', async () => {
         const rules = async (code) => (await lint(code, page)).map((message) => message.ruleId);
 
