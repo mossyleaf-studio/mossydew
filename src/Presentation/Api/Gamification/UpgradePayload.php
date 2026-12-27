@@ -7,7 +7,7 @@ namespace App\Presentation\Api\Gamification;
 final readonly class UpgradePayload
 {
     public function __construct(
-        public int $level = 0,
+        public mixed $level = null,
     ) {
     }
 }
