@@ -18,7 +18,10 @@ final class UpgradeFacilityController extends AbstractController
 {
     public function __invoke(Facility $facility, #[MapRequestPayload] UpgradePayload $payload, UpgradeFacilityHandler $upgradeFacility): Response
     {
-        $upgradeFacility($facility, \is_int($payload->level) ? $payload->level : throw new GreenhouseChanged());
+        if (!\is_int($payload->level)) {
+            throw new GreenhouseChanged();
+        }
+        $upgradeFacility($facility, $payload->level);
 
         return new Response(null, Response::HTTP_NO_CONTENT);
     }
