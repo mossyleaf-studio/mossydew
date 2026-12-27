@@ -1,0 +1,19 @@
+{
+    "$schema": "vendor/infection/infection/resources/schema.json",
+    "source": {
+        "directories": ["src"],
+        "excludes": ["Exception"]
+    },
+    "testFrameworkOptions": "--exclude-group=timing",
+    "staticAnalysisTool": "phpstan",
+    "phpStan": {
+        "configDir": "bin/mutation-phpstan"
+    },
+    "timeout": 120,
+    "mutators": {
+        "@default": true
+    },
+    "logs": {
+        "json": "var/infection/changed.json"
+    }
+}

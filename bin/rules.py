@@ -28,7 +28,8 @@ SUITE = re.compile(
 HEX = re.compile(r"(^\s*[\w-]+\(|:\s)[^;{}]*(?<!url\()#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?=[\s;,)]|$)")
 BUILD_FILES = ("Makefile", "common.mk", "android.mk")
 SYNCED = BUILD_FILES + (
-    "cliff.toml", "eslint.base.js", "vitest.setup.js", "bin/ci_plan.py", "bin/crap", "bin/rules.py", "e2e/tests/support/layout.js", "e2e/tests/support/measure.js",
+    "cliff.toml", "eslint.base.js", "vitest.setup.js", "bin/ci_plan.py", "bin/crap", "bin/rules.py", "bin/mutation", "bin/mutation-changed", "bin/changed-lines", "bin/mutation-phpstan/phpstan.neon", "infection.changed.json5",
+    "e2e/tests/support/layout.js", "e2e/tests/support/measure.js",
     "e2e/tests/support/focus.js", "e2e/tests/support/focus-watch.js", "deptrac.yaml", "phpunit.dist.xml",
     ".github/workflows/pr.yml", ".github/workflows/main.yml", ".github/workflows/release.yml", ".github/workflows/audit.yml",
     ".github/actions/dev-stack/action.yml", ".github/actions/docker-hub/action.yml", ".github/actions/prod-image/action.yml",
@@ -405,8 +406,10 @@ def changed_files(root):
     )
     if base.returncode:
         return []
-    git = lambda *args: subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout.split()
-    changed = git("diff", "--name-only", base.stdout.strip()) + git("ls-files", "-o", "--exclude-standard")
+    git = lambda *args: [
+        path for path in subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout.split("\0") if path
+    ]
+    changed = git("diff", "--name-only", "-z", base.stdout.strip()) + git("ls-files", "-z", "-o", "--exclude-standard")
     return [path for path in changed if "__pycache__/" not in path]
 
 
@@ -703,9 +706,9 @@ def check(root):
     with open(os.path.join(root, "rules.json"), encoding="utf-8") as handle:
         config = json.load(handle)
     listed = subprocess.run(
-        ["git", "ls-files", "-co", "--exclude-standard", "--"] + config["roots"],
+        ["git", "ls-files", "-z", "-co", "--exclude-standard", "--"] + config["roots"],
         cwd=root, check=True, capture_output=True, text=True,
-    ).stdout.split("\n")
+    ).stdout.split("\0")
     files = []
     for path in listed:
         if ext(path) in set(STYLED + MARKUP + SCRIPTS) | set(COMMENT) and os.path.isfile(os.path.join(root, path)):
