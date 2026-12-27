@@ -7,7 +7,7 @@ const known = JSON.parse(readFileSync(new URL('./accessibility-known.json', impo
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const IMPACTS = ['serious', 'critical'];
 
-const settle = (page) => page.evaluate(async () => {
+export const settle = (page) => page.evaluate(async () => {
     const running = () => document.getAnimations().filter((animation) => animation.playState === 'running' && animation.effect.getComputedTiming().endTime !== Infinity);
     while (running().length > 0) {
         await Promise.allSettled(running().map((animation) => animation.finished));
