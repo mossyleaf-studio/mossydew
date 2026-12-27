@@ -118,6 +118,12 @@ const draggable = computed(() => ({ group: 'matrix', animation: 160, delay: 180,
 .matrix__tasks--tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); grid-auto-rows: max-content; align-content: start; }
 :deep(.matrix__ghost) { opacity: 0.4; }
 
+@media (min-width: 48.0625rem) and (max-width: 52rem) {
+    html:not([data-adhd="on"]) .matrix { column-gap: var(--space-1); }
+    html:not([data-adhd="on"]) .matrix__zone { padding-inline: var(--space-2) var(--space-1); }
+    html:not([data-adhd="on"]) .matrix__board :deep(.task-row) { column-gap: var(--space-1); padding-inline: var(--space-2) var(--space-1); }
+}
+
 @media (max-width: 48rem) {
     .matrix { grid-template-columns: minmax(0, 1fr); grid-template-areas: "board" "tray"; }
     .matrix__axis { display: none; }

@@ -47,6 +47,15 @@ async function faultsAt(page, path, widths, adhd) {
 
 const rowOf = (page, title) => page.locator('.matrix .task-row').filter({ has: page.getByRole('button', { name: title, exact: true }) });
 
+const places = (row) => row.evaluate((element) => {
+    const [check, main, actions] = ['.drop-check', '.task-row__main', '.task-row__actions'].map((part) => element.querySelector(part).getBoundingClientRect());
+    return {
+        checkBeside: check.right <= main.left + 0.5 && check.bottom > main.top,
+        actionsBelow: actions.top >= main.bottom - 0.5,
+        actionsGap: (element.getBoundingClientRect().right - actions.right) / parseFloat(getComputedStyle(document.documentElement).fontSize),
+    };
+});
+
 for (const [language, design] of LOOKS) {
     test(`task rows stay readable on tablets and wider, ${language} ${design}`, async ({ page }) => {
         test.slow();
@@ -71,11 +80,12 @@ test('a long title stays short and in view in its quadrant on a tablet', async (
     for (const design of ['classic', 'cozy']) {
         await choose(page, { design });
         await open(page, '/matrix');
-        for (const [width, height] of [[820, 800], [800, 900], [820, 1180]]) {
+        for (const [width, height] of [[820, 800], [800, 900], [769, 800], [820, 1180]]) {
             await resize(page, width, height);
             const where = `${width}x${height} ${design}`;
             const { height: tall } = await rowOf(page, TALL).boundingBox();
             expect(tall, where).toBeLessThanOrEqual(192);
+            for (const title of [TALL, WATER]) expect((await places(rowOf(page, title))).checkBeside, `${title} ${where}`).toBe(true);
         }
         for (const title of [TALL, WATER]) {
             const hidden = await rowOf(page, title).evaluate((row) => {
@@ -116,8 +126,12 @@ test('a wrapped row keeps its buttons on their own line, works by keyboard and d
     await open(page, '/matrix');
     const task = rowOf(page, TALL);
     const actions = task.locator('.task-row__actions');
-    const title = await task.locator('.task-row__title').boundingBox();
-    expect((await actions.boundingBox()).y).toBeGreaterThanOrEqual(title.y + title.height - 0.5);
+    const narrow = await places(task);
+    expect(narrow.actionsBelow).toBe(true);
+    expect(narrow.actionsGap).toBeLessThanOrEqual(0.75);
+    await resize(page, 1440);
+    expect((await places(task)).actionsBelow).toBe(false);
+    await resize(page, 820);
 
     const rest = await task.boundingBox();
     await task.hover();
@@ -150,6 +164,7 @@ test('a wrapped row of Upcoming drags to another day', async ({ page }) => {
     const days = page.locator('.upcoming__day');
     const task = days.first().locator('.task-row', { hasText: TALL });
     await expect(task).toBeVisible();
+    expect((await places(task)).actionsBelow).toBe(true);
     const planned = written(page, '/plan');
     await task.dragTo(days.nth(1).locator('.upcoming__tasks'));
     await planned;
