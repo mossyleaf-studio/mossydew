@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Application\Planning;
 
 use App\Application\Planning\ImportSuperProductivity\SuperProductivityBackup;
 use App\Application\Planning\ImportSuperProductivity\SuperProductivityTask;
+use App\Domain\Planning\Exception\TooManyImportedTasks;
 use App\Domain\Planning\Exception\UnreadableBackup;
 use App\Tests\Support\SuperProductivityBackups;
 use PHPUnit\Framework\TestCase;
@@ -36,6 +37,16 @@ final class SuperProductivityBackupTest extends TestCase
         $this->expectException(UnreadableBackup::class);
 
         SuperProductivityBackup::read(['project' => []]);
+    }
+
+    public function testRefusesMoreOpenTasksThanTheLimit(): void
+    {
+        try {
+            SuperProductivityBackup::read(SuperProductivityBackups::large(5001));
+            self::fail('The backup was accepted.');
+        } catch (TooManyImportedTasks $refused) {
+            self::assertSame(['limit' => 5000], $refused->parameters());
+        }
     }
 
     public function testABlankTextCountsAsMissing(): void
