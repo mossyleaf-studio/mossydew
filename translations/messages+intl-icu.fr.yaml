@@ -1,6 +1,9 @@
 problem:
     business_rule: 'Impossible'
     unknown_operation: 'Opération inconnue : utilisez create, edit, complete, reopen ou delete.'
+    too_large:
+        title: 'Trop volumineux'
+        detail: 'C’est trop volumineux : la limite est de {limit, number} Mio.'
     unexpected:
         title: 'Une erreur est survenue'
         detail: 'Cette opération a échoué et n’a pas été enregistrée.'

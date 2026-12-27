@@ -67,6 +67,30 @@ final class PublicApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testBodiesOverTheLimitRunNothing(): void
+    {
+        $client = self::signedInClient();
+        $token = self::token($client);
+        $client->jsonRequest('POST', '/api/widget/token');
+        $device = Json::string(self::body($client), 'token');
+        $client->getCookieJar()->clear();
+        $create = ['op' => 'create', 'title' => 'Long', 'notes' => str_repeat('é', 50000)];
+
+        self::call($client, $token, 'POST', '/api/v1/tasks', ['title' => 'Too large', 'pad' => str_repeat('a', 1_048_576)]);
+        self::assertResponseStatusCodeSame(413);
+        self::call($client, $device, 'POST', '/widget/tasks/01ARZ3NDEKTSV4RRFFQ69G5FAV/complete', ['pad' => str_repeat('a', 1_048_576)]);
+        self::assertResponseStatusCodeSame(413);
+        self::call($client, $token, 'POST', '/api/v1/tasks/batch', ['operations' => [$create], 'pad' => str_repeat('a', 16_777_216)]);
+        self::assertResponseStatusCodeSame(413);
+        self::assertSame([], self::call($client, $token, 'GET', '/api/v1/tasks'));
+
+        self::call($client, $token, 'POST', '/api/v1/tasks', ['title' => 'Long', 'notes' => str_repeat('é', 50000)]);
+        self::assertResponseStatusCodeSame(201);
+        $batch = self::call($client, $token, 'POST', '/api/v1/tasks/batch', ['operations' => array_fill(0, 200, ['op' => 'create', 'title' => 'Long', 'notes' => str_repeat('a', 6000)])]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(array_fill(0, 200, 201), array_column(Json::decode((string) json_encode($batch['results'] ?? null)), 'status'));
+    }
+
     public function testEachTokenKindOpensOnlyItsOwnRoutes(): void
     {
         $client = self::signedInClient();

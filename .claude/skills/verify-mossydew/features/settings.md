@@ -12,7 +12,7 @@ Everything the user chooses for their account: the day's time zone, language, so
 - `mysteries-switch` switch `Moss Mysteries` (see Mysteries).
 - `adhd-switch` switch `ADHD mode`, the sheet `ADHD mode is on`, the button `What ADHD mode changes` (see ADHD mode).
 - `appearance` `Theme` (Moss, Terracotta, Fjord, Plum, Night), `Design` (Classic, Cozy), `Icons` (Lucide, Phosphor); saved with `Appearance saved.` and applied on all devices.
-- `import` `Import from Super Productivity`: `Choose a backup file…`, result `Imported: N · New projects: N · Already there: N`, `This file is not a Super Productivity backup.`
+- `import` `Import from Super Productivity`: `Choose a backup file…`, result `Imported: N · New projects: N · Already there: N`, `This file is not a Super Productivity backup.`; while it is read and sent the button is disabled and reads `Import in progress…`; error toasts for more than 5,000 open tasks (`Up to 5,000 open tasks in one import…`), a body over 16 MiB (`This is too large to send: the limit is 16 MiB.`) and a second import of the same user (`An import is already running…`).
 - `api-tokens` `API access`: field `App name`, `Add a token`, the token shown once with `Copy` (toast `Copied.`, or when the browser refuses the copy the error toast `Couldn’t copy. Select the text and copy it yourself.` with the token still on screen), one line per token with `Created <date>`, a muted `Never used` or `Last used <date, time>`, and `Revoke` (confirmed in a dialog `Revoke the token of <name>`); `You already have a token called “<name>”.`
 - `install` `Install MossyDew` button, or the manual hint for Safari, Chrome and Edge; `MossyDew is installed on this device.`
 - `manage-account` link `Manage my mossyleaf account`.

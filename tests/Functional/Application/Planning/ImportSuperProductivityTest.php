@@ -95,7 +95,7 @@ final class ImportSuperProductivityTest extends KernelTestCase
             ]],
         ];
 
-        $report = self::getContainer()->get(ImportSuperProductivityHandler::class)(new ImportSuperProductivity(SuperProductivityBackup::read($backup)));
+        $report = self::getContainer()->get(ImportSuperProductivityHandler::class)(new ImportSuperProductivity(static fn (): SuperProductivityBackup => SuperProductivityBackup::read($backup)));
         self::getContainer()->get(EntityManagerInterface::class)->clear();
 
         self::assertEquals(new ImportReport(3, 0, 1), $report);
@@ -147,7 +147,7 @@ final class ImportSuperProductivityTest extends KernelTestCase
             'task' => ['entities' => ['a' => ['title' => 'a', 'projectId' => 'one'], 'b' => ['title' => 'b', 'projectId' => 'two']]],
             'project' => ['entities' => ['one' => ['title' => $first], 'two' => ['title' => $second]]],
         ]);
-        $report = self::getContainer()->get(ImportSuperProductivityHandler::class)(new ImportSuperProductivity($backup));
+        $report = self::getContainer()->get(ImportSuperProductivityHandler::class)(new ImportSuperProductivity(static fn (): SuperProductivityBackup => $backup));
         self::getContainer()->get(EntityManagerInterface::class)->clear();
 
         return $report;
@@ -155,7 +155,7 @@ final class ImportSuperProductivityTest extends KernelTestCase
 
     private static function import(): ImportReport
     {
-        return self::getContainer()->get(ImportSuperProductivityHandler::class)(new ImportSuperProductivity(SuperProductivityBackup::read(SuperProductivityBackups::sample())));
+        return self::getContainer()->get(ImportSuperProductivityHandler::class)(new ImportSuperProductivity(static fn (): SuperProductivityBackup => SuperProductivityBackup::read(SuperProductivityBackups::sample())));
     }
 
     /**

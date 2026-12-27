@@ -30,11 +30,13 @@ const session = useSession();
 const { enabled: sound, drip } = useSound();
 const { state: installState, install } = useInstall();
 const backupInput = ref(null);
+const importing = ref(false);
 
 async function importBackup(event) {
     const [file] = event.target.files;
     event.target.value = '';
     if (!file) return;
+    importing.value = true;
     try {
         const parsed = JSON.parse(await file.text());
         const { task, project, boards } = parsed.data ?? parsed;
@@ -42,6 +44,8 @@ async function importBackup(event) {
         toast.success(t('settings.import.done', report));
     } catch (error) {
         toast.error(error instanceof SyntaxError ? t('settings.import.notJson') : error.message);
+    } finally {
+        importing.value = false;
     }
 }
 
@@ -151,7 +155,7 @@ function signOut() {
             <p class="settings__intro">{{ t('settings.import.intro') }}</p>
             <div>
                 <input ref="backupInput" type="file" accept="application/json,.json" hidden @change="importBackup">
-                <BaseButton variant="secondary" @click="backupInput.click()">{{ t('settings.import.choose') }}</BaseButton>
+                <BaseButton variant="secondary" :disabled="importing" @click="backupInput.click()">{{ t(importing ? 'settings.import.running' : 'settings.import.choose') }}</BaseButton>
             </div>
         </PageSection>
         <PageSection :title="t('settings.api.title')">
