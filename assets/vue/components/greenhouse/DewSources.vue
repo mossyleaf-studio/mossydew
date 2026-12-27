@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDew } from '../../composables/useDew.ts';
-import { bonusBreakdown } from '../../greenhouse/formulas.js';
+import { bonusBreakdown } from '../../greenhouse/formulas.ts';
 
 const props = defineProps({
     sources: { type: Array, required: true },

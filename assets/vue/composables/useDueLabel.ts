@@ -1,5 +1,5 @@
 import { useI18n } from 'vue-i18n';
-import { wasDueText } from '../focus/due.js';
+import { wasDueText } from '../focus/due.ts';
 import { useDates } from './useDates.ts';
 
 export function useDueLabel() {

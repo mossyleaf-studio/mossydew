@@ -1,7 +1,7 @@
 <script setup>
 import { watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { X } from '../../icons.js';
+import { X } from '../../icons.ts';
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import NavMenu from './NavMenu.vue';

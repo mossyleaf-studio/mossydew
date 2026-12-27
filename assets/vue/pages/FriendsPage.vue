@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { Flame, Leaf, LogOut, Plus, UserMinus } from '../icons.js';
+import { Flame, Leaf, LogOut, Plus, UserMinus } from '../icons.ts';
 import { useI18n } from 'vue-i18n';
 import GoalDialog from '../components/friends/GoalDialog.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -12,7 +12,7 @@ import { useApi } from '../composables/useApi.ts';
 import { useClipboard } from '../composables/useClipboard.ts';
 import { useDates } from '../composables/useDates.ts';
 import { useToast } from '../composables/useToast.ts';
-import { progressChoice } from '../i18n/progressChoice.js';
+import { progressChoice } from '../i18n/progressChoice.ts';
 
 const { t } = useI18n();
 const api = useApi();

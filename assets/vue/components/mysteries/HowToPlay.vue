@@ -1,9 +1,9 @@
 <script setup>
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { ChevronDown } from '../../icons.js';
-import { SEATS } from '../../mysteries/board.js';
-import { BLOCKERS, FURNITURE } from '../../mysteries/furniture.js';
+import { ChevronDown } from '../../icons.ts';
+import { SEATS } from '../../mysteries/board.ts';
+import { BLOCKERS, FURNITURE } from '../../mysteries/furniture.ts';
 
 defineProps({
     defaultOpen: { type: Boolean, default: false },

@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { Toggle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { Check } from '../../icons.js';
+import { Check } from '../../icons.ts';
 import { useApi } from '../../composables/useApi.ts';
 import { useToast } from '../../composables/useToast.ts';
 

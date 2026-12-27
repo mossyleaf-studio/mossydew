@@ -1,5 +1,5 @@
 import { useI18n } from 'vue-i18n';
-import { intlLocale } from '../i18n/locale.js';
+import { intlLocale } from '../i18n/locale.ts';
 
 const TENTHS = 10;
 

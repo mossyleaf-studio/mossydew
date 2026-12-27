@@ -1,5 +1,5 @@
 <script setup>
-import { CircleCheckBig, Info, TriangleAlert, X } from '../../icons.js';
+import { CircleCheckBig, Info, TriangleAlert, X } from '../../icons.ts';
 import { ToastAction, ToastClose, ToastDescription, ToastProvider, ToastRoot, ToastViewport } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';

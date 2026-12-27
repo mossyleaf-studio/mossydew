@@ -1,11 +1,11 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Sun } from '../../icons.js';
+import { Sun } from '../../icons.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import { useDates } from '../../composables/useDates.ts';
 import { useProjects } from '../../composables/useProjects.ts';
-import { dueText } from '../../focus/due.js';
+import { dueText } from '../../focus/due.ts';
 import { pickReason } from '../../tasks/todayPick.ts';
 
 const props = defineProps({

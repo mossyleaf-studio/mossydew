@@ -1,6 +1,6 @@
 <script setup>
 import { computed, inject } from 'vue';
-import { Check, ChevronDown } from '../../icons.js';
+import { Check, ChevronDown } from '../../icons.ts';
 import { SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectPortal, SelectRoot, SelectTrigger, SelectValue, SelectViewport } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 

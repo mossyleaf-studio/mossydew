@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue';
 import { parseDate } from '@internationalized/date';
-import { CalendarDays, ChevronLeft, ChevronRight, X } from '../../icons.js';
+import { CalendarDays, ChevronLeft, ChevronRight, X } from '../../icons.ts';
 import {
     DatePickerCalendar, DatePickerCell, DatePickerCellTrigger, DatePickerContent, DatePickerField, DatePickerGrid,
     DatePickerGridBody, DatePickerGridHead, DatePickerGridRow, DatePickerHeadCell, DatePickerHeader, DatePickerHeading,

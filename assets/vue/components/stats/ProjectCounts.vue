@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { percent } from '../../stats/scale.js';
+import { percent } from '../../stats/scale.ts';
 
 const props = defineProps({
     projects: { type: Array, required: true },

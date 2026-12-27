@@ -1,7 +1,7 @@
 <script setup>
 import { computed, useId } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
-import { ChevronDown, ChevronRight, Grid2x2, Inbox, Plus, Settings, Sprout, Sun, Trophy, Users } from '../../icons.js';
+import { ChevronDown, ChevronRight, Grid2x2, Inbox, Plus, Settings, Sprout, Sun, Trophy, Users } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import IconButton from '../ui/IconButton.vue';
 import { projectsFolded } from '../../composables/useProjectsFolded.ts';

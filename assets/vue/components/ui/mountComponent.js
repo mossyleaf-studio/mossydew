@@ -3,7 +3,7 @@ import { createApp, h, nextTick, reactive } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { afterEach, vi } from 'vitest';
 import { useToast } from '../../composables/useToast.ts';
-import { i18n } from '../../i18n/index.js';
+import { i18n } from '../../i18n/index.ts';
 
 const apps = [];
 const blank = { render: () => null };

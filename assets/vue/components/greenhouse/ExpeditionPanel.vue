@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Compass } from '../../icons.js';
+import { Compass } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';

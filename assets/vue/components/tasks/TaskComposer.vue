@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { Plus } from '../../icons.js';
+import { Plus } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import { useTaskActions } from '../../composables/useTaskActions.ts';
 

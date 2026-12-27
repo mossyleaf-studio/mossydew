@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue';
-import { CornerDownRight } from '../../icons.js';
+import { CornerDownRight } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import { useSubtaskComposer } from '../../composables/useSubtaskComposer.ts';
 import { useTaskActions } from '../../composables/useTaskActions.ts';

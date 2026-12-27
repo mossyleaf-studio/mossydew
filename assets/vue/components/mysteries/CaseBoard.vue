@@ -1,10 +1,10 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ArrowUp, X } from '../../icons.js';
-import { blocksCell, cellName, columnLetter, roomTints, wallsOf } from '../../mysteries/board.js';
-import { FURNITURE } from '../../mysteries/furniture.js';
-import { occupantOf } from '../../mysteries/notes.js';
+import { ArrowUp, X } from '../../icons.ts';
+import { blocksCell, cellName, columnLetter, roomTints, wallsOf } from '../../mysteries/board.ts';
+import { FURNITURE } from '../../mysteries/furniture.ts';
+import { occupantOf } from '../../mysteries/notes.ts';
 
 const props = defineProps({
     investigation: { type: Object, required: true },
