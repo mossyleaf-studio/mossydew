@@ -23,6 +23,7 @@ use App\Domain\Social\SharedGoalRepository;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\PlansTasks;
+use App\Tests\Support\RecordsStatements;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -35,6 +36,7 @@ final class CompleteTaskTest extends KernelTestCase
     use ActsAsUser;
     use FreezesClock;
     use PlansTasks;
+    use RecordsStatements;
 
     private User $user;
 
@@ -354,18 +356,6 @@ final class CompleteTaskTest extends KernelTestCase
         self::assertIsNumeric($xp);
 
         return (int) $xp;
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function statements(\Closure $change): array
-    {
-        $queries = self::getContainer()->get('doctrine.debug_data_holder');
-        $queries->reset();
-        $change();
-
-        return array_values(array_filter(array_column(array_merge([], ...array_values($queries->getData())), 'sql'), is_string(...)));
     }
 
     /**

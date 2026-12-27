@@ -15,6 +15,8 @@ use App\Domain\Planning\Quadrant;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\PlansTasks;
+use App\Tests\Support\RecordsStatements;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Ulid;
 
@@ -23,6 +25,7 @@ final class StatisticsTest extends KernelTestCase
     use ActsAsUser;
     use FreezesClock;
     use PlansTasks;
+    use RecordsStatements;
 
     public function testStatisticsCountCompletionsPerDayOfTheUsersTimezone(): void
     {
@@ -89,6 +92,39 @@ final class StatisticsTest extends KernelTestCase
         self::assertSame([], array_filter(array_map(static fn (DayCountView $day): int => $day->count, $statistics->perDay)));
         self::assertSame([], $statistics->byProject);
         self::assertSame([0, 0], [$statistics->onTime->onTime, $statistics->onTime->late]);
+    }
+
+    public function testTheProjectsAreReadWithoutAQueryForEach(): void
+    {
+        self::freezeAt('2026-10-07 08:00 UTC');
+        self::actAsNewUser();
+        $this->completeOneInEachNewProject(1, 2);
+        $withTwo = $this->statementsOfStatistics();
+        $this->completeOneInEachNewProject(3, 10);
+
+        self::assertCount(\count($withTwo), $this->statementsOfStatistics());
+        self::assertSame(
+            array_map(static fn (int $number): string => \sprintf('Project %02d', $number), range(1, 10)),
+            array_map(static fn (ProjectCountView $project): ?string => $project->name, $this->statistics()->byProject),
+        );
+    }
+
+    private function completeOneInEachNewProject(int $first, int $last): void
+    {
+        foreach (range($first, $last) as $number) {
+            $project = self::createProject(\sprintf('Project %02d', $number))->id;
+            self::completeTask(self::createTask('Task', projectId: $project));
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function statementsOfStatistics(): array
+    {
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        return $this->statements(fn () => $this->statistics());
     }
 
     private function statistics(): StatisticsView

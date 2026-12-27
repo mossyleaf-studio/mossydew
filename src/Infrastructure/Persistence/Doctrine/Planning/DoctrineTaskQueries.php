@@ -33,6 +33,8 @@ final readonly class DoctrineTaskQueries implements TaskQueries
     public function completedBetween(\DateTimeImmutable $from, \DateTimeImmutable $until): array
     {
         return $this->list($this->scoped()
+            ->addSelect('project')
+            ->leftJoin('t.project', 'project')
             ->andWhere('t.completedAt >= :from AND t.completedAt < :until')
             ->setParameter('from', $from, 'datetime_immutable')
             ->setParameter('until', $until, 'datetime_immutable')

@@ -480,12 +480,12 @@ class Task
 
     public function subtaskCount(): int
     {
-        return $this->subtasks->count();
+        return null === $this->parent ? $this->subtasks->count() : 0;
     }
 
     public function openSubtaskCount(): int
     {
-        return \count(array_filter($this->subtasks->toArray(), static fn (self $subtask): bool => !$subtask->isDone()));
+        return null === $this->parent ? \count(array_filter($this->subtasks->toArray(), static fn (self $subtask): bool => !$subtask->isDone())) : 0;
     }
 
     public function plannedOn(): ?\DateTimeImmutable

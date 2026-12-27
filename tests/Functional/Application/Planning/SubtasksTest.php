@@ -26,6 +26,7 @@ use App\Domain\Shared\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\PlansTasks;
+use App\Tests\Support\RecordsStatements;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Ulid;
@@ -35,6 +36,7 @@ final class SubtasksTest extends KernelTestCase
     use ActsAsUser;
     use FreezesClock;
     use PlansTasks;
+    use RecordsStatements;
 
     protected function setUp(): void
     {
@@ -57,6 +59,36 @@ final class SubtasksTest extends KernelTestCase
         self::assertSame(['Sketch', 'Colouring'], self::titles($subtasks));
         self::assertSame([$drawing->id, 'Fox drawing', $project->id], [$sketch->parentId, $sketch->parentTitle, $sketch->projectId]);
         self::assertSame([2, 0], [self::find($drawing)->subtaskCount, self::find($drawing)->subtasksDone]);
+    }
+
+    public function testSubtasksAreListedWithoutAQueryForEach(): void
+    {
+        $drawing = self::createTask('Fox drawing');
+        self::addSubtask($drawing, 'Sketch');
+        self::addSubtask($drawing, 'Render');
+        self::clear();
+        $withTwo = $this->statements(static fn () => self::subtasksOf($drawing));
+        for ($number = 3; $number <= 10; ++$number) {
+            self::addSubtask($drawing, 'Step '.$number);
+        }
+        self::clear();
+
+        self::assertCount(\count($withTwo), $this->statements(static fn () => self::subtasksOf($drawing)));
+    }
+
+    public function testOpenAndDoneSubtasksAreListedWithoutSubtasksOfTheirOwn(): void
+    {
+        $drawing = self::createTask('Fox drawing');
+        $sketch = self::addSubtask($drawing, 'Sketch');
+        self::freezeAt('2026-10-06 08:01 UTC');
+        self::addSubtask($drawing, 'Render');
+        self::completeTask($sketch);
+        self::clear();
+
+        self::assertSame(
+            [['Sketch', true, 0, 0], ['Render', false, 0, 0]],
+            array_map(static fn (TaskView $task): array => [$task->title, $task->done, $task->subtaskCount, $task->subtasksDone], self::subtasksOf($drawing)),
+        );
     }
 
     public function testEachSubtaskEarnsItsRewardAndTheLastOneCompletesTheParentWhichEarnsItsOwn(): void
