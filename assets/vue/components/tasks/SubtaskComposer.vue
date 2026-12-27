@@ -1,27 +1,28 @@
-<script setup>
+<script setup lang="ts">
+import type { Task } from '../../tasks/task.ts';
 import { onMounted, ref } from 'vue';
 import { CornerDownRight } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import { useSubtaskComposer } from '../../composables/useSubtaskComposer.ts';
 import { useTaskActions } from '../../composables/useTaskActions.ts';
 
-const props = defineProps({
-    parent: { type: Object, required: true },
-});
+const props = defineProps<{
+    parent: Pick<Task, 'id'>;
+}>();
 
 const { t } = useI18n();
 const actions = useTaskActions();
 const composer = useSubtaskComposer();
 const title = ref('');
 const saving = ref(false);
-const input = ref(null);
+const input = ref<HTMLInputElement | null>(null);
 
 onMounted(() => input.value?.focus());
 
 async function submit() {
     const text = title.value.trim();
     if (!text || saving.value) return;
-    input.value.focus();
+    input.value!.focus();
     saving.value = true;
     const created = await actions.addSubtask(props.parent, text);
     saving.value = false;

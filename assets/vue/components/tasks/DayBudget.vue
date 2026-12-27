@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { Task } from '../../tasks/task.ts';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -11,20 +12,20 @@ import { dayBudget, durationWords } from '../../tasks/estimates.ts';
 
 const KEY = 'mossydew.dayBudget';
 
-const props = defineProps({
-    tasks: { type: Array, required: true },
-    date: { type: String, required: true },
-    lowEnergy: { type: Boolean, default: false },
-    nextId: { type: String, default: null },
-});
+const props = withDefaults(defineProps<{
+    tasks: readonly Task[];
+    date: string;
+    lowEnergy?: boolean;
+    nextId?: string | null;
+}>(), { nextId: null });
 
 const { t } = useI18n();
 const actions = useTaskActions();
 
 const dismissedOn = ref(withStorage((storage) => storage.getItem(KEY)));
 const moving = ref(false);
-const line = ref(null);
-const moveButton = ref(null);
+const line = ref<HTMLElement | null>(null);
+const moveButton = ref<InstanceType<typeof BaseButton> | null>(null);
 const budget = computed(() => dayBudget(props.tasks, props.date, props.lowEnergy, props.nextId));
 const noted = computed(() => budget.value.over && dismissedOn.value !== props.date);
 const expanded = ref(false);
@@ -40,7 +41,7 @@ const totalText = computed(() => [
 
 async function move() {
     moving.value = true;
-    const planned = await actions.plan(suggestion.value, 'tomorrow');
+    const planned = await actions.plan(suggestion.value!, 'tomorrow');
     moving.value = false;
     await nextTick();
     (planned === null ? moveButton.value?.$el : line.value)?.focus();
@@ -60,7 +61,7 @@ function dismiss() {
             <CollapsibleTrigger v-if="noted" class="day-budget__more">{{ t('today.budget.more') }}<ChevronRight size="1rem" aria-hidden="true" /></CollapsibleTrigger>
         </div>
         <CollapsibleContent v-if="noted" role="status" class="day-budget__note">
-            <p v-if="suggestion" class="day-budget__suggestion">{{ t('today.budget.suggest', { title: suggestion.title, duration: durationWords(suggestion.estimateMinutes, t) }) }}</p>
+            <p v-if="suggestion" class="day-budget__suggestion">{{ t('today.budget.suggest', { title: suggestion.title, duration: durationWords(suggestion.estimateMinutes!, t) }) }}</p>
             <div class="day-budget__buttons">
                 <BaseButton v-if="suggestion" ref="moveButton" variant="secondary" :loading="moving" :aria-label="t('today.budget.moveLabel', { title: suggestion.title })" @click="move">{{ t('today.budget.move') }}</BaseButton>
                 <BaseButton variant="ghost" @click="dismiss">{{ t('today.budget.keep') }}</BaseButton>

@@ -1,14 +1,14 @@
-<script setup>
+<script setup lang="ts">
 import { provide } from 'vue';
 import { Label } from 'reka-ui';
 import FieldError from './FieldError.vue';
 
-const props = defineProps({
-    label: { type: String, required: true },
-    error: { type: String, default: null },
-    hint: { type: String, default: null },
-    as: { type: String, default: 'label' },
-});
+const props = withDefaults(defineProps<{
+    label: string;
+    error?: string | null | undefined;
+    hint?: string | null;
+    as?: 'label' | 'div';
+}>(), { error: null, hint: null, as: 'label' });
 
 const id = `form-field-${Math.random().toString(36).slice(2, 9)}`;
 provide('fieldLabelId', props.as === 'label' ? undefined : id);

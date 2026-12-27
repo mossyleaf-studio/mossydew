@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { X } from '../../icons.ts';
 import {
     AlertDialogAction,
@@ -27,35 +27,35 @@ const CONTROLS = ':is(input, textarea, button, [role="combobox"]):not(:disabled,
 
 const { t } = useI18n();
 
-const props = defineProps({
-    title: { type: String, required: true },
-    name: { type: String, default: null },
-    wide: { type: Boolean, default: false },
-    changed: { type: Boolean, default: false },
-    locked: { type: Boolean, default: false },
-});
-const open = defineModel('open', { type: Boolean, required: true });
-const emit = defineEmits(['closeAutoFocus']);
+const props = withDefaults(defineProps<{
+    title: string;
+    name?: string | null | undefined;
+    wide?: boolean;
+    changed?: boolean;
+    locked?: boolean;
+}>(), { name: null });
+const open = defineModel<boolean>('open', { required: true });
+const emit = defineEmits<{ closeAutoFocus: [event: Event] }>();
 
 const asking = ref(false);
-const frame = ref({});
-let panel = null;
-let lastFocused = null;
-let onDiscard = null;
+const frame = ref<{ top?: string; height?: string; bottom?: string }>({});
+let panel: HTMLElement | null = null;
+let lastFocused: HTMLElement | null = null;
+let onDiscard: (() => void) | null = null;
 let discarded = false;
 
 function close() {
     open.value = false;
 }
 
-function leave(then) {
+function leave(then: () => void) {
     if (props.locked) return;
     if (!props.changed) return then();
     onDiscard = then;
     asking.value = true;
 }
 
-function request(value) {
+function request(value: boolean) {
     if (value) open.value = true;
     else leave(close);
 }
@@ -64,24 +64,24 @@ function discard() {
     discarded = true;
 }
 
-function answered(event) {
+function answered(event: Event) {
     event.preventDefault();
     if (!discarded) {
         (lastFocused?.isConnected ? lastFocused : panel)?.focus();
         return;
     }
     discarded = false;
-    onDiscard();
-    if (onDiscard !== close) nextTick(() => panel?.querySelector(`.modal__body ${CONTROLS}`)?.focus());
+    onDiscard!();
+    if (onDiscard !== close) nextTick(() => panel?.querySelector<HTMLElement>(`.modal__body ${CONTROLS}`)?.focus());
 }
 
-function guard(event) {
+function guard(event: Event) {
     if (props.locked) event.preventDefault();
 }
 
-function focusFirstField(event) {
-    panel = event.target;
-    const field = panel.querySelector(`.modal__body ${CONTROLS}`) ?? panel.querySelector(`.modal__footer ${CONTROLS}`);
+function focusFirstField(event: Event) {
+    panel = event.target as HTMLElement;
+    const field = panel.querySelector<HTMLElement>(`.modal__body ${CONTROLS}`) ?? panel.querySelector<HTMLElement>(`.modal__footer ${CONTROLS}`);
     if (field) {
         event.preventDefault();
         field.focus();
@@ -89,10 +89,10 @@ function focusFirstField(event) {
 }
 
 function follow() {
-    const { scale, offsetTop, height } = window.visualViewport;
+    const { scale, offsetTop, height } = window.visualViewport!;
     frame.value = scale > 1.01 ? {} : { top: `${offsetTop}px`, height: `${height}px`, bottom: 'auto' };
     nextTick(() => {
-        if (panel?.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'nearest' });
+        if (panel?.contains(document.activeElement)) document.activeElement!.scrollIntoView({ block: 'nearest' });
     });
 }
 
@@ -139,7 +139,7 @@ defineExpose({ leave });
                         <DialogClose class="modal__close" :aria-disabled="locked || undefined" @click.capture="ignoreWhenUnavailable" :aria-label="t('common.close')"><X size="1.125rem" aria-hidden="true" /></DialogClose>
                     </header>
                     <div class="modal__body"><slot /></div>
-                    <footer v-if="$slots.footer" class="modal__footer"><slot name="footer" /></footer>
+                    <footer v-if="$slots['footer']" class="modal__footer"><slot name="footer" /></footer>
                 </DialogContent>
             </DialogOverlay>
         </DialogPortal>

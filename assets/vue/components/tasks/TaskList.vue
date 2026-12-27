@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { QuickActions, Task } from '../../tasks/task.ts';
 import { computed } from 'vue';
 import { Plus } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
@@ -9,20 +10,20 @@ import { useSubtaskComposer } from '../../composables/useSubtaskComposer.ts';
 import { sortTasks } from '../../tasks/compareTasks.ts';
 import { nestSubtasks } from '../../tasks/subtasks.ts';
 
-const props = defineProps({
-    tasks: { type: Array, required: true },
-    sorted: { type: Boolean, default: true },
-    showProject: { type: Boolean, default: true },
-    showPlanned: { type: Boolean, default: true },
-    nestable: { type: Boolean, default: true },
-    quick: { type: Object, default: null },
-});
+const props = withDefaults(defineProps<{
+    tasks: readonly Task[];
+    sorted?: boolean;
+    showProject?: boolean;
+    showPlanned?: boolean;
+    nestable?: boolean;
+    quick?: QuickActions | null;
+}>(), { sorted: true, showProject: true, showPlanned: true, nestable: true, quick: null });
 
 const { t } = useI18n();
 const composer = useSubtaskComposer();
 const { isCollapsed } = useCollapsed();
 const nested = computed(() => nestSubtasks(props.sorted ? sortTasks(props.tasks) : props.tasks));
-const composing = (task) => props.nestable && composer.state.parentId === task.id;
+const composing = (task: Task) => props.nestable && composer.state.parentId === task.id;
 const items = computed(() => nested.value.flatMap(({ task, subtasks }) => [
     { key: `${task.id}:row`, task, collapsible: subtasks.length > 0 },
     ...((subtasks.length && !isCollapsed(task)) || composing(task) ? [{ key: `${task.id}:subtasks`, task, subtasks }] : []),

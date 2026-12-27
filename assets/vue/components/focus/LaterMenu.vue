@@ -1,16 +1,16 @@
-<script setup>
+<script setup lang="ts">
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { ChevronDown } from '../../icons.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import { showFocused } from '../../composables/showFocused.ts';
 
-defineProps({
-    disabled: { type: Boolean, required: true },
-    loading: { type: Boolean, required: true },
-});
+defineProps<{
+    disabled: boolean;
+    loading: boolean;
+}>();
 
-const emit = defineEmits(['later']);
+const emit = defineEmits<{ later: [when: 'tomorrow' | 'next_week' | 'none'] }>();
 
 const { t } = useI18n();
 </script>

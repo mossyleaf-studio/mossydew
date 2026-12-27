@@ -1,18 +1,18 @@
 import { h } from 'vue';
 import { describe, expect, it } from 'vitest';
 import BaseModal from './BaseModal.vue';
-import { button, find, mount, nameOf, press, until } from './mountComponent.js';
+import { button, find, mount, nameOf, press, until } from './mountComponent.ts';
 
 const popin = () => find('[role="dialog"]');
 const question = () => find('[role="alertdialog"]');
-const field = () => find('input', 'Title');
+const field = () => find<HTMLInputElement>('input', 'Title');
 const FOOTER = () => h('button', { type: 'button' }, 'Save');
 const FIELDS = () => [h('input', { 'aria-label': 'Locked', disabled: true }), h('input', { 'aria-label': 'Title' })];
-const EXITS = [['Escape', () => press('Escape')], ['the close button', () => button('Close').click()]];
+const EXITS: [string, () => void][] = [['Escape', () => press('Escape')], ['the close button', () => button('Close')!.click()]];
 
-async function open(props = {}, content = FIELDS) {
+async function open(props: Record<string, unknown> = {}, content: () => unknown = FIELDS) {
     const state = await mount(BaseModal, { open: true, title: 'Edit task', ...props }, { slots: { default: content, footer: FOOTER } });
-    await until(() => expect(popin().contains(document.activeElement)).toBe(true));
+    await until(() => expect(popin()!.contains(document.activeElement)).toBe(true));
 
     return state;
 }
@@ -21,10 +21,10 @@ describe('BaseModal', () => {
     it('shows its title, name, content and footer and focuses the first usable field', async () => {
         await open({ name: 'Water the ferns' });
 
-        expect(nameOf(popin())).toBe('Edit task');
-        expect(popin().textContent).toContain('Water the ferns');
-        expect(popin().contains(field())).toBe(true);
-        expect(popin().contains(button('Save'))).toBe(true);
+        expect(nameOf(popin()!)).toBe('Edit task');
+        expect(popin()!.textContent).toContain('Water the ferns');
+        expect(popin()!.contains(field())).toBe(true);
+        expect(popin()!.contains(button('Save'))).toBe(true);
         await until(() => expect(document.activeElement).toBe(field()));
     });
 
@@ -49,8 +49,8 @@ describe('BaseModal', () => {
 
         leave();
 
-        await until(() => expect(nameOf(question())).toBe('Leave without saving?'));
-        expect(question().textContent).toContain('“Water the ferns”');
+        await until(() => expect(nameOf(question()!)).toBe('Leave without saving?'));
+        expect(question()!.textContent).toContain('“Water the ferns”');
         expect(state.open).toBe(true);
     });
 
@@ -59,21 +59,21 @@ describe('BaseModal', () => {
 
         press('Escape');
 
-        await until(() => expect(question().textContent).toContain('“Edit task”'));
+        await until(() => expect(question()!.textContent).toContain('“Edit task”'));
     });
 
     it('keeps what was typed and gives the focus back on Keep editing', async () => {
         const state = await open({ changed: true });
         await until(() => expect(document.activeElement).toBe(field()));
-        field().value = 'Repot';
+        field()!.value = 'Repot';
         press('Escape');
         await until(() => expect(question()).not.toBeNull());
 
-        button('Keep editing').click();
+        button('Keep editing')!.click();
 
         await until(() => expect(question()).toBeNull());
         await until(() => expect(document.activeElement).toBe(field()));
-        expect(field().value).toBe('Repot');
+        expect(field()!.value).toBe('Repot');
         expect(state.open).toBe(true);
     });
 
@@ -82,7 +82,7 @@ describe('BaseModal', () => {
         press('Escape');
         await until(() => expect(question()).not.toBeNull());
 
-        button('Discard changes').click();
+        button('Discard changes')!.click();
 
         await until(() => expect(popin()).toBeNull());
         await until(() => expect(question()).toBeNull());
@@ -95,7 +95,7 @@ describe('BaseModal', () => {
         leave();
         await new Promise((resolve) => setTimeout(resolve));
 
-        expect(button('Close').getAttribute('aria-disabled')).toBe('true');
+        expect(button('Close')!.getAttribute('aria-disabled')).toBe('true');
         expect(popin()).not.toBeNull();
         expect(question()).toBeNull();
         expect(state.open).toBe(true);

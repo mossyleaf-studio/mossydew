@@ -1,13 +1,13 @@
-<script setup>
+<script setup lang="ts">
 import { Check, Droplet } from '../../icons.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
-defineProps({
-    done: { type: Boolean, required: true },
-    label: { type: String, required: true },
-    disabled: { type: Boolean, default: false },
-});
-const emit = defineEmits(['toggle']);
+defineProps<{
+    done: boolean;
+    label: string;
+    disabled?: boolean;
+}>();
+const emit = defineEmits<{ toggle: [] }>();
 </script>
 
 <template>

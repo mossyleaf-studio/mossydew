@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { Quadrant, Task } from '../../tasks/task.ts';
 import { CalendarDays, Check, FolderInput, Grid2x2, Trash2, X } from '../../icons.ts';
 import {
     DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger,
@@ -9,7 +10,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import { showFocused } from '../../composables/showFocused.ts';
 import { adhdMode } from '../../composables/useAdhdMode.ts';
-import { useApi } from '../../composables/useApi.ts';
+import { useApi, type ApiError } from '../../composables/useApi.ts';
 import { useBulkApply } from '../../composables/useBulkApply.ts';
 import { useProjects } from '../../composables/useProjects.ts';
 import { useSelection } from '../../composables/useSelection.ts';
@@ -29,9 +30,9 @@ const drag = useTaskDrag();
 const { run, assign } = useBulkApply();
 const { projects } = useProjects();
 
-const PLANS = ['today', 'tomorrow', 'next_week', 'none'];
+const PLANS = ['today', 'tomorrow', 'next_week', 'none'] as const;
 
-const bar = useTemplateRef('bar');
+const bar = useTemplateRef<HTMLElement>('bar');
 watch(bar, (shown, _, onCleanup) => {
     if (!shown) return;
     const observer = new ResizeObserver(() => {
@@ -41,9 +42,9 @@ watch(bar, (shown, _, onCleanup) => {
     onCleanup(() => observer.disconnect());
 });
 
-function completer(options) {
-    const completedParents = new Set();
-    return async (task) => {
+function completer(options?: { inPlace: boolean; undo: boolean }) {
+    const completedParents = new Set<string>();
+    return async (task: Task) => {
         if (completedParents.has(task.id)) {
             if (options?.inPlace) settling.add(task.id);
             return;
@@ -64,19 +65,19 @@ async function completeHeld() {
 }
 
 const complete = () => (adhdMode.value ? completeHeld() : run(completer(), subtasksFirst(selection.tasks.value)));
-const plan = (when) => run((task) => api.post(`/api/tasks/${task.id}/plan`, { when, date: null }));
-const classify = (quadrant) => assign({ kind: 'quadrant', value: quadrant });
-const move = (projectId) => assign({ kind: 'project', value: projectId });
+const plan = (when: (typeof PLANS)[number]) => run((task) => api.post(`/api/tasks/${task.id}/plan`, { when, date: null }));
+const classify = (quadrant: Quadrant | null) => assign({ kind: 'quadrant', value: quadrant });
+const move = (projectId: string | null) => assign({ kind: 'project', value: projectId });
 
-async function deleteOne(task) {
+async function deleteOne(task: Task) {
     try {
         await api.del(`/api/tasks/${task.id}`);
     } catch (error) {
-        if (error.status !== 404) throw error;
+        if ((error as ApiError).status !== 404) throw error;
     }
 }
 
-async function sendDeletes(tasks) {
+async function sendDeletes(tasks: Task[]) {
     const { error, passed } = await runEach(tasks, deleteOne);
     const kept = stillThere(tasks, passed);
     if (!kept.length) return;
@@ -86,10 +87,10 @@ async function sendDeletes(tasks) {
 
 const alsoDeleted = computed(() => subtasksDeletedToo(selection.tasks.value));
 
-function leaveDialog(event) {
+function leaveDialog(event: Event) {
     if (selection.count.value) return;
     event.preventDefault();
-    document.getElementById('main').focus({ preventScroll: true });
+    document.getElementById('main')!.focus({ preventScroll: true });
 }
 
 function remove() {

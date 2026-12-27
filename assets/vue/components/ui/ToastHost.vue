@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { CircleCheckBig, Info, TriangleAlert, X } from '../../icons.ts';
 import { ToastAction, ToastClose, ToastDescription, ToastProvider, ToastRoot, ToastViewport } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -24,7 +24,7 @@ const ICONS = { success: CircleCheckBig, error: TriangleAlert, info: Info };
         >
             <component :is="ICONS[toast.type]" class="toast__icon" size="1.25rem" aria-hidden="true" />
             <ToastDescription class="toast__message" :title="route.name === 'focus' && toast.action ? toast.message : undefined">{{ toast.message }}</ToastDescription>
-            <ToastAction v-if="toast.action" class="toast__action" :alt-text="toast.action.label" @click="act(toast)">{{ toast.action.label }}</ToastAction>
+            <ToastAction v-if="toast.action" class="toast__action" :alt-text="toast.action.label!" @click="act(toast)">{{ toast.action.label }}</ToastAction>
             <ToastClose class="toast__close" :aria-label="t('common.close')"><X size="1rem" aria-hidden="true" /></ToastClose>
         </ToastRoot>
         <ToastViewport :class="['toast-host', { 'toast-host--top': route.name === 'focus' }]" />

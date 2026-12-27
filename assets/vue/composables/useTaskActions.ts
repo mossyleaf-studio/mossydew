@@ -118,7 +118,7 @@ export function useTaskActions() {
         edit: (task: Pick<Task, 'id'>, payload: object) => attempt(() => api.patch(`/api/tasks/${task.id}`, payload)),
         plan: (task: Pick<Task, 'id'>, when: string, date: string | null = null, withSubtasks = false) => attempt(() => api.post(`/api/tasks/${task.id}/plan`, { when, date, withSubtasks })),
         estimate: (task: Pick<Task, 'id'>, minutes: number | null) => attempt(() => api.post(`/api/tasks/${task.id}/estimate`, { minutes })),
-        async classify(task: Pick<Task, 'id' | 'quadrant' | 'done' | 'subtasksDone' | 'subtaskCount'>, quadrant: Quadrant | null) {
+        async classify(task: Pick<Task, 'id' | 'title' | 'quadrant' | 'done' | 'subtasksDone' | 'subtaskCount'>, quadrant: Quadrant | null) {
             const withSubtasks = await question.ask([task], quadrant);
             if (withSubtasks === null) return null;
             return attempt(() => api.post(`/api/tasks/${task.id}/classify`, { quadrant, withSubtasks }));
@@ -129,7 +129,7 @@ export function useTaskActions() {
         promote: (task: Pick<Task, 'id'>) => attempt(() => api.post(`/api/tasks/${task.id}/parent`, { parentId: null })),
         moveOverdueToToday: () => attempt(() => api.post('/api/tasks/overdue/plan-today')),
         spreadEarlier: () => attempt(() => api.post('/api/tasks/earlier/spread')),
-        wrapUpDay: () => attempt(() => api.post('/api/tasks/today/wrap-up')),
+        wrapUpDay: () => attempt(() => api.post<{ date: string; ids: string[] }>('/api/tasks/today/wrap-up')),
         complete,
         postpone,
         reopen,

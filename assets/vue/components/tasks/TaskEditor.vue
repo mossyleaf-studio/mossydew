@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { Quadrant, RecurrenceUnit, Task } from '../../tasks/task.ts';
 import { computed, reactive, ref, useId, watch } from 'vue';
 import { Trash2 } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
@@ -21,10 +22,21 @@ import { useTaskEditor } from '../../composables/useTaskEditor.ts';
 import { useToast } from '../../composables/useToast.ts';
 import { RECURRENCE_UNITS, parseInterval, recurrenceLabel } from '../../tasks/recurrence.ts';
 
-const props = defineProps({
-    task: { type: Object, default: null },
-});
-const open = defineModel('open', { type: Boolean, required: true });
+const props = withDefaults(defineProps<{
+    task?: Task | null;
+}>(), { task: null });
+const open = defineModel<boolean>('open', { required: true });
+
+interface Form {
+    title: string;
+    notes: string;
+    projectId: string | null;
+    dueOn: string | null;
+    quadrant: Quadrant | null;
+    estimateMinutes: number | null;
+    repeatUnit: RecurrenceUnit | null;
+    repeatInterval: string;
+}
 
 const { t } = useI18n();
 const api = useApi();
@@ -32,13 +44,13 @@ const toast = useToast();
 const actions = useTaskActions();
 const { projects } = useProjects();
 
-const form = reactive({ title: '', notes: '', projectId: null, dueOn: null, quadrant: null, estimateMinutes: null, repeatUnit: null, repeatInterval: '1' });
-const errors = ref({});
+const form = reactive<Form>({ title: '', notes: '', projectId: null, dueOn: null, quadrant: null, estimateMinutes: null, repeatUnit: null, repeatInterval: '1' });
+const errors = ref<ApiError['fieldErrors']>({});
 const saving = ref(false);
 const step = ref('');
 const addingStep = ref(false);
-const checklist = ref(null);
-const modal = ref(null);
+const checklist = ref<InstanceType<typeof SubtaskChecklist> | null>(null);
+const modal = ref<InstanceType<typeof BaseModal> | null>(null);
 const editor = useTaskEditor();
 const formId = useId();
 const { changed, take } = useChanged(() => ({ ...form, repeatInterval: form.repeatUnit ? form.repeatInterval : null, step: step.value.trim() }));
@@ -82,13 +94,13 @@ async function save() {
     }
     saving.value = true;
     try {
-        await api.patch(`/api/tasks/${props.task.id}`, { title: form.title, notes: form.notes, projectId: form.projectId, dueOn: form.dueOn, recurrence: recurrence.value });
-        if (form.quadrant !== props.task.quadrant) await api.post(`/api/tasks/${props.task.id}/classify`, { quadrant: form.quadrant });
-        if (form.estimateMinutes !== (props.task.estimateMinutes ?? null)) await api.post(`/api/tasks/${props.task.id}/estimate`, { minutes: form.estimateMinutes });
+        await api.patch(`/api/tasks/${props.task!.id}`, { title: form.title, notes: form.notes, projectId: form.projectId, dueOn: form.dueOn, recurrence: recurrence.value });
+        if (form.quadrant !== props.task!.quadrant) await api.post(`/api/tasks/${props.task!.id}/classify`, { quadrant: form.quadrant });
+        if (form.estimateMinutes !== (props.task!.estimateMinutes ?? null)) await api.post(`/api/tasks/${props.task!.id}/estimate`, { minutes: form.estimateMinutes });
         open.value = false;
     } catch (error) {
         if (error instanceof ApiError && error.violations.length) errors.value = error.fieldErrors;
-        else toast.error(error.message);
+        else toast.error((error as Error).message);
     } finally {
         saving.value = false;
     }
@@ -100,25 +112,25 @@ const deleteConsequence = computed(() => {
         count ? t('tasks.subtasks.deletedToo', { count }, count) : null,
         props.task?.recurrence ? t('tasks.editor.noMoreRepeats') : null,
     ].filter(Boolean).join(' · ');
-    return parts ? parts[0].toUpperCase() + parts.slice(1) : undefined;
+    return parts ? parts[0]!.toUpperCase() + parts.slice(1) : undefined;
 });
 
-function openSubtask(subtask) {
-    modal.value.leave(() => editor.edit(subtask));
+function openSubtask(subtask: Task) {
+    modal.value!.leave(() => editor.edit(subtask));
 }
 
 async function remove() {
-    if (await actions.remove(props.task)) open.value = false;
+    if (await actions.remove(props.task!)) open.value = false;
 }
 </script>
 
 <template>
     <BaseModal ref="modal" v-model:open="open" :title="t('tasks.editor.title')" :name="task?.title" wide :changed="changed" :locked="saving || addingStep">
         <form v-if="task" :id="formId" class="task-editor" @submit.prevent="save">
-            <FormField :label="t('tasks.editor.name')" :error="errors.title">
+            <FormField :label="t('tasks.editor.name')" :error="errors['title']">
                 <input v-model="form.title" type="text" maxlength="200" required>
             </FormField>
-            <FormField :label="t('tasks.editor.notes')" :error="errors.notes">
+            <FormField :label="t('tasks.editor.notes')" :error="errors['notes']">
                 <textarea v-model="form.notes" rows="3" />
             </FormField>
             <p v-if="task.parentId" class="task-editor__parent">{{ t('tasks.subtasks.of', { title: task.parentTitle }) }}</p>
@@ -126,7 +138,7 @@ async function remove() {
                 <FormField v-if="!task.parentId" :label="t('tasks.editor.project')" as="div">
                     <BaseSelect v-model="form.projectId" :options="projectOptions" />
                 </FormField>
-                <FormField :label="t('tasks.editor.deadline')" as="div" :error="errors.dueOn">
+                <FormField :label="t('tasks.editor.deadline')" as="div" :error="errors['dueOn']">
                     <BaseDatePicker v-model="form.dueOn" />
                 </FormField>
             </div>

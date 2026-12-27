@@ -7,4 +7,4 @@ export function wrapUp<T extends Pick<Task, 'id' | 'done' | 'dueOn' | 'plannedOn
     return { move: open.filter((task) => task.plannedOn === date && !isDue(task)), due: open.filter(isDue).length };
 }
 
-export const isEvening = (now: Date | number, zone: string) => Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: zone }).format(now)) >= 17;
+export const isEvening = (now: Date | number, zone: string | undefined) => Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: zone }).format(now)) >= 17;

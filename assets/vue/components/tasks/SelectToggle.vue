@@ -1,10 +1,12 @@
-<script setup>
+<script setup lang="ts">
 import { watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import { useSelection } from '../../composables/useSelection.ts';
 
-const props = defineProps({ available: { type: Boolean, required: true } });
+const props = defineProps<{
+    available: boolean;
+}>();
 const { t } = useI18n();
 const selection = useSelection();
 

@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { Task } from '../../tasks/task.ts';
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseModal from '../ui/BaseModal.vue';
@@ -7,11 +8,11 @@ import { useTaskActions } from '../../composables/useTaskActions.ts';
 import { useToast } from '../../composables/useToast.ts';
 import { runEach } from '../../tasks/bulk.ts';
 
-const props = defineProps({
-    tasks: { type: Array, required: true },
-});
-const open = defineModel('open', { type: Boolean, required: true });
-const running = defineModel('running', { type: Boolean, default: false });
+const props = defineProps<{
+    tasks: readonly Task[];
+}>();
+const open = defineModel<boolean>('open', { required: true });
+const running = defineModel<boolean>('running', { default: false });
 
 const { t } = useI18n();
 const api = useApi();
@@ -24,23 +25,25 @@ watch(() => props.tasks.length, (n) => {
     else open.value = false;
 });
 
-const OPTIONS = ['today', 'spread', 'unplan'];
+const OPTIONS = ['today', 'spread', 'unplan'] as const;
 
-const plan = (task, when, date = null) => api.post(`/api/tasks/${task.id}/plan`, { when, date });
+type Moved = Pick<Task, 'id' | 'plannedOn'>;
 
-async function unplan(snapshot) {
+const plan = (task: Moved, when: string, date: string | null = null) => api.post(`/api/tasks/${task.id}/plan`, { when, date });
+
+async function unplan(snapshot: Moved[]) {
     const report = await runEach(snapshot, (task) => plan(task, 'none'));
     if (report.failed) toast.error(t('tasks.bulk.partial', report));
     return report.passed;
 }
 
 const RUN = {
-    today: async (snapshot) => ((await actions.moveOverdueToToday()) === null ? [] : snapshot),
-    spread: async (snapshot) => ((await actions.spreadEarlier()) === null ? [] : snapshot),
+    today: async (snapshot: Moved[]) => ((await actions.moveOverdueToToday()) === null ? [] : snapshot),
+    spread: async (snapshot: Moved[]) => ((await actions.spreadEarlier()) === null ? [] : snapshot),
     unplan,
 };
 
-async function undo(snapshot) {
+async function undo(snapshot: Moved[]) {
     running.value = true;
     const { done, failed, error } = await runEach(snapshot, (task) => plan(task, 'date', task.plannedOn));
     if (failed) toast.error(t('tasks.bulk.partial', { done, failed, error }));
@@ -48,7 +51,7 @@ async function undo(snapshot) {
     running.value = false;
 }
 
-async function choose(option) {
+async function choose(option: (typeof OPTIONS)[number]) {
     if (running.value) return;
     const snapshot = props.tasks.map(({ id, plannedOn }) => ({ id, plannedOn }));
     open.value = false;
