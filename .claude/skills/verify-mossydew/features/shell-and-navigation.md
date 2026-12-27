@@ -13,7 +13,7 @@ The frame around every page: the left rail on wide screens, the strip and tab ba
 - `phone-tab-bar` at the bottom under 48 rem: Today, Inbox, Tasks, Garden, Menu. `phone-strip` shows the player progress on top.
 - `drawer` opened by `Menu`: the same links as the rail, a close button, closes on every route change.
 - `skip-link` `Skip to content`, reachable with Tab.
-- `toasts` at the bottom: message, an action such as `Undo`, a close button.
+- `toasts` at the bottom (top centre on Focus): an icon of the type (circled check for success, warning triangle for an error, information icon for the rest; hidden from screen readers), the message in full (cut at three lines on Focus when it has an action), an underlined action such as `Undo`, a close button at the top right.
 - `unreachable` a request with no answer shows `The server could not be reached. Check your connection and try again.` (French in the French app): a toast, or in place under the field or in the dialog (Brain dump, project name, move-into sheet); a friend invitation shows a toast on `Accept` and keeps the button; Focus keeps its own screen with `Try again`; a background refresh shows nothing.
 - `not-found` `Page not found` with `Back to today`.
 - `redirects` `/today` goes to `/`; `/focus/<id>` goes back while ADHD mode is off.

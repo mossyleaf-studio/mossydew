@@ -83,3 +83,9 @@ export const buttonsAfterH1 = (page) => page.evaluate(() => {
         .filter((button) => h1.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)
         .map((button) => button.textContent.trim());
 });
+
+export async function warmUp(page) {
+    const id = await seedTask(page, unique('Warm up'), { plan: 'today' });
+    expect((await page.request.post(`/api/tasks/${id}/complete`)).ok()).toBeTruthy();
+    expect((await page.request.post('/api/achievements/seen')).ok()).toBeTruthy();
+}

@@ -21,7 +21,7 @@ A per-user switch in Settings, off by default. When on, Today becomes a calm scr
 - `stuck-sheet` `What's in the way?`: `It's too big`, `I don't know where to start`, `It's boring`, `It feels scary or uncomfortable`, `Not today` (then `Tomorrow`, `Next week`, `Back`), with `Find the smallest step`, `Just 5 minutes`, `Stop for now`.
 - `focus-errors` `This task isn't here any more`, `Couldn't load this task` with `Try again`.
 - `calm-wording` late deadlines read `Was due yesterday, 5 Dec` (never red), `Past their deadline` on Statistics, `Fresh start today` for a zero streak.
-- `touch-size` rows, buttons and toast close buttons are bigger.
+- `touch-size` rows, buttons and toast close buttons are bigger (under 48 rem the toast close button and action are big with ADHD mode off too).
 - `widget-next` the home-screen widget starts with the suggested next task (apps, not driven).
 
 ## How to get to it (user POV)
