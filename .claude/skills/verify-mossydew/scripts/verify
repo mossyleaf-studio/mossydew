@@ -8,7 +8,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const skill = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const root = resolve(skill, '../../..');
 const evidence = join(root, '.verify');
-const ticket = process.env.VERIFY_TICKET ?? '';
+const worktreeTicket = process.argv[2] === 'journeys' ? /^ticket-([1-9]\d*)$/.exec(basename(root))?.[1] : undefined;
+const ticket = process.env.VERIFY_TICKET || worktreeTicket || '';
 if (ticket && !(/^[1-9]\d{0,3}$/.test(ticket) && Number(ticket) <= 1099)) {
     console.error(`bad VERIFY_TICKET '${ticket}': a whole number from 1 to 1099, or empty for the shared stack`);
     process.exit(1);

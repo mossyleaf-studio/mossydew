@@ -73,6 +73,15 @@ class VerifyStackTest(unittest.TestCase):
         self.assertEqual(1, result.returncode)
         self.assertIn("down -v", self.docker_calls()[-1])
 
+    def test_journeys_in_a_ticket_worktree_use_the_stack_of_that_ticket(self):
+        script = self.tmp / "ticket-7" / VERIFY.relative_to(ROOT)
+        script.parent.mkdir(parents=True)
+        script.write_text(VERIFY.read_text())
+        (script.parent / "package.json").write_text('{"type": "module"}')
+        env = {**self.env("", script.parents[4]), "FAILS": "config --images"}
+        subprocess.run(["node", script, "journeys", __file__], env=env, capture_output=True, text=True, timeout=60)
+        self.assertIn("project=verify-mossydew-ticket-7", self.docker_calls()[0])
+
     def test_the_stack_is_taken_down_when_interrupted(self):
         env = {**self.env("7", ROOT), "HANGS": "config --images"}
         journeys = subprocess.Popen(["node", VERIFY, "journeys", __file__], env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
