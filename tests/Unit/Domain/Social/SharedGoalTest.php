@@ -86,7 +86,7 @@ final class SharedGoalTest extends TestCase
     /** @return iterable<array{string, int, string, bool, class-string<\Throwable>}> */
     public static function invalidGoals(): iterable
     {
-        yield 'blank title' => [' ', 5, '2026-10-31', true, EmptyGoalTitle::class];
+        yield 'blank title' => ["\u{00A0}", 5, '2026-10-31', true, EmptyGoalTitle::class];
         yield 'no task' => ['Sprint', 0, '2026-10-31', true, InvalidGoalTarget::class];
         yield 'too many tasks' => ['Sprint', 1001, '2026-10-31', true, InvalidGoalTarget::class];
         yield 'alone' => ['Sprint', 5, '2026-10-31', false, GoalNeedsFriends::class];

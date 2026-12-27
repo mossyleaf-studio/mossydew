@@ -52,6 +52,36 @@ final class ImportApiTest extends WebTestCase
         self::assertSame([], Json::decode((string) $client->getResponse()->getContent()));
     }
 
+    public function testATaskTitledOnlyWithASpecialSpaceIsSkippedAndTheOthersAreImported(): void
+    {
+        $client = self::signedInClient();
+
+        $client->jsonRequest('POST', '/api/imports/super-productivity', ['task' => ['entities' => ['a' => ['title' => "\u{00A0}"], 'b' => ['title' => 'ok']]]]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['imported' => 1, 'skipped' => 0, 'projects' => 0], Json::decode((string) $client->getResponse()->getContent()));
+
+        $client->jsonRequest('GET', '/api/tasks/inbox');
+        $listed = $client->getResponse();
+        $inbox = Json::decode((string) $listed->getContent());
+        self::assertCount(1, $inbox);
+        self::assertSame('ok', Json::string($inbox, 0, 'title'));
+    }
+
+    public function testABackupOfBlankTitlesImportsNothing(): void
+    {
+        $client = self::signedInClient();
+
+        $client->jsonRequest('POST', '/api/imports/super-productivity', [
+            'project' => ['entities' => ['p' => ['title' => 'Home']]],
+            'task' => ['entities' => ['a' => ['title' => "\u{3000}", 'projectId' => 'p'], 'b' => ['title' => "\u{202F}\u{0001}"]]],
+        ]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['imported' => 0, 'skipped' => 0, 'projects' => 0], Json::decode((string) $client->getResponse()->getContent()));
+
+        $client->jsonRequest('GET', '/api/projects');
+        self::assertSame([], Json::decode((string) $client->getResponse()->getContent()));
+    }
+
     public function testRefusesAnotherFile(): void
     {
         $client = self::signedInClient();

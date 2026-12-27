@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Domain\Shared;
 
 use App\Domain\Shared\PlainText;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class PlainTextTest extends TestCase
@@ -43,5 +44,26 @@ final class PlainTextTest extends TestCase
     {
         self::assertSame("a\xFFb", PlainText::of("a\xFF\0b"));
         self::assertFalse(preg_match(PlainText::ACCEPTED, "a\xFFb"));
+    }
+
+    #[TestWith([''])]
+    #[TestWith([" \t\r\n"])]
+    #[TestWith(["\u{00A0}"])]
+    #[TestWith(["\u{202F}\u{3000}\u{2028}"])]
+    #[TestWith(["\0\u{0085}\x7F"])]
+    #[TestWith([" \u{0001}\u{00A0}\n"])]
+    public function testSpacesAndControlCharactersAreBlank(string $text): void
+    {
+        self::assertTrue(PlainText::isBlank($text));
+    }
+
+    #[TestWith(['a'])]
+    #[TestWith(["\u{00A0}a\u{3000}"])]
+    #[TestWith(["\u{200B}"])]
+    #[TestWith(["\xFF"])]
+    #[TestWith(["\u{00A0}\xFF"])]
+    public function testAnyOtherCharacterIsNotBlank(string $text): void
+    {
+        self::assertFalse(PlainText::isBlank($text));
     }
 }

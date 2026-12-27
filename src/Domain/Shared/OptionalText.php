@@ -10,6 +10,6 @@ final class OptionalText
     {
         $text = trim(PlainText::of($text ?? ''));
 
-        return '' === $text ? null : $text;
+        return PlainText::isBlank($text) ? null : $text;
     }
 }
