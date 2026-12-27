@@ -126,7 +126,7 @@ for (const [language, texts] of Object.entries(UPGRADES)) {
             await route.fulfill({ response, json: greenhouse });
         });
         await page.goto('/');
-        await page.locator('.shell__rail a[href="/greenhouse"]').click();
+        await page.locator('.shell__rail a[href="/greenhouse"]').first().click();
 
         const confirm = page.getByRole('alertdialog');
         for (const id of ['glasshouse', 'misters', 'rain_barrel']) {

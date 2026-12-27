@@ -55,6 +55,7 @@ test('friends reach a shared goal together', async ({ browser }) => {
     }
     await expect(ivy.getByTestId('toast').getByText(`Shared goal reached: “${goal}”!`, { exact: false })).toBeVisible();
 
+    for (const page of [fern, ivy]) expect((await page.request.post('/api/achievements/seen')).ok()).toBeTruthy();
     await fern.goto('/friends');
     await expect(fern.locator('.goals__card', { hasText: goal })).toContainText('Reached');
 
