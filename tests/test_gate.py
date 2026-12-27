@@ -324,6 +324,20 @@ class GateTest(unittest.TestCase):
         self.assertEqual((0, ["stack", "crap"]), run(passing))
         self.assertEqual((0, []), run(passing))
 
+    def test_the_gate_prints_its_browser_specs_before_it_runs_them(self):
+        planned = [("e2e", ["make", "e2e", "PLAYWRIGHT_ARGS=tests/a.spec.js"], ())]
+        output = io.StringIO()
+        with mock.patch.multiple(
+            gate, PASSED=self.root / "check/passed.json", steps=lambda *_: planned, changed_files=lambda _: [],
+            surroundings=lambda _: lambda name: [], contents=lambda: {},
+            prepare=lambda: print("preparing") or True, run_all=lambda _: print("running") or {"e2e": True},
+        ), mock.patch.object(ci_plan, "make_variable", lambda _: []), contextlib.redirect_stdout(output):
+            gate.main("base")
+        lines = output.getvalue().splitlines()
+        report = lines.index("e2e runs tests/a.spec.js (CI runs the rest)")
+        self.assertLess(report, lines.index("preparing"))
+        self.assertLess(report, lines.index("running"))
+
 
 if __name__ == "__main__":
     unittest.main()
