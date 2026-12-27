@@ -117,6 +117,18 @@ test('a refused deletion stays on the project with the reason', async ({ page })
     await expect(editButton(page)).toBeVisible();
 });
 
+for (const [name, titles, message] of [
+    ['Pond', [], '“Pond” deleted.'],
+    ['Shed', ['Water'], '“Shed” deleted. Its tasks moved to the inbox.'],
+]) {
+    test(`deleting ${name} speaks of its tasks only when some moved`, async ({ page }) => {
+        await open(page, await project(page, name, titles));
+        await deleteButton(page).click();
+        await page.getByRole('alertdialog').getByRole('button').last().click();
+        await expect(page.getByTestId('toast').getByText(message, { exact: true })).toBeVisible();
+    });
+}
+
 test('every page header names its actions, keeps one primary button last and is finger sized', async ({ page }) => {
     test.slow();
     const path = await project(page, 'Shed');

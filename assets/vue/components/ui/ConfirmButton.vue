@@ -9,7 +9,7 @@ import {
     AlertDialogRoot,
     AlertDialogTitle,
 } from 'reka-ui';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from './BaseButton.vue';
 import IconButton from './IconButton.vue';
@@ -28,9 +28,10 @@ defineProps({
     confirmVariant: { type: String, default: 'danger' },
     disabled: { type: Boolean, default: false },
 });
-const emit = defineEmits(['confirm', 'closeAutoFocus']);
+const emit = defineEmits(['open', 'confirm', 'closeAutoFocus']);
 
 const open = ref(false);
+watch(open, (opened) => { if (opened) emit('open'); });
 </script>
 
 <template>

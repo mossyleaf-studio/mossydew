@@ -86,3 +86,38 @@ test('friends reach a shared goal together', async ({ browser }) => {
     await expect(last).toHaveAccessibleDescription('You no longer see each other’s progress Nothing else is deleted, and a new invitation link can bring them back.');
     await expect(last.getByRole('button', { name: 'Remove friend' })).toHaveClass(/button--primary/);
 });
+
+test('a goal already left elsewhere leaves the page, and another refusal keeps it', async ({ browser }) => {
+    const fern = await newGardener(browser, 'Fern');
+    const ivy = await newGardener(browser, 'Ivy');
+    await fern.goto('/friends');
+    await fern.getByRole('button', { name: 'Create an invitation link' }).click();
+    await ivy.goto(await fern.locator('.friends__invite code').textContent());
+    await ivy.getByRole('button', { name: 'Accept' }).click();
+    await ivy.waitForURL('/friends');
+
+    const goal = unique('Left elsewhere');
+    await ivy.getByRole('button', { name: 'New goal' }).click();
+    await ivy.getByRole('dialog').getByLabel('Goal').fill(goal);
+    await ivy.getByRole('dialog').getByLabel('Tasks to complete together').fill('2');
+    await ivy.getByRole('button', { name: 'Start the goal' }).click();
+    const card = ivy.locator('.goals__card', { hasText: goal });
+    await expect(card).toBeVisible();
+    const leave = async () => {
+        await ivy.getByRole('button', { name: `Leave “${goal}”` }).click();
+        await ivy.getByRole('alertdialog').getByRole('button', { name: 'Leave the goal' }).click();
+    };
+
+    await ivy.route('**/api/goals/*/leave', (route) => route.fulfill({ status: 500, json: { detail: 'Not now.' } }));
+    await leave();
+    await expect(ivy.getByTestId('toast').getByText('Not now.')).toBeVisible();
+    await expect(card).toBeVisible();
+    await ivy.unroute('**/api/goals/*/leave');
+
+    const [{ id }] = (await (await ivy.request.get('/api/friends')).json()).goals;
+    expect((await ivy.request.post(`/api/goals/${id}/leave`)).ok()).toBeTruthy();
+    await leave();
+
+    await expect(ivy.getByTestId('toast').getByText('This shared goal no longer exists.')).toBeVisible();
+    await expect(card).toHaveCount(0);
+});

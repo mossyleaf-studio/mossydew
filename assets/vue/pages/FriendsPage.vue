@@ -44,6 +44,7 @@ async function leave(goal) {
         toast.success(t('friends.goals.left', { title: goal.title }));
     } catch (error) {
         toast.error(error.message);
+        if (error.status === 404) await api.reload('/api/friends').catch(() => {});
     }
 }
 

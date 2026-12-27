@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Gamification\Greenhouse;
 
 use App\Domain\Gamification\Exception\FacilityAtMaxLevel;
+use App\Domain\Gamification\Exception\GreenhouseChanged;
 use App\Domain\Gamification\Exception\MossAlreadyPlanted;
 use App\Domain\Gamification\Exception\MossNotCollected;
 use App\Domain\Gamification\Exception\NotEnoughDew;
@@ -109,9 +110,12 @@ class Greenhouse
         $pot->empty();
     }
 
-    public function upgrade(Facility $facility): void
+    public function upgrade(Facility $facility, int $level): void
     {
-        $this->spend($facility->upgradeCost($this->facilities->levelOf($facility) + 1) ?? throw new FacilityAtMaxLevel($facility));
+        if ($level !== $this->facilities->levelOf($facility) + 1) {
+            throw new GreenhouseChanged();
+        }
+        $this->spend($facility->upgradeCost($level) ?? throw new FacilityAtMaxLevel($facility));
         $this->facilities = $this->facilities->raised($facility);
         if (Facility::Glasshouse === $facility) {
             $this->pots->add(Pot::make($this, $this->pots->count() + 1));

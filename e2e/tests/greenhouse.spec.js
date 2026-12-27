@@ -142,3 +142,31 @@ for (const [language, texts] of Object.entries(UPGRADES)) {
         }
     });
 }
+
+test('an upgrade confirmed after the same one was bought elsewhere spends nothing and shows the present greenhouse', async ({ page }) => {
+    await freshAccount(page);
+    for (let task = 0; task < 20; task++) {
+        const id = await createPlantTask(page, `Sow ${task}`);
+        expect((await page.request.post(`/api/tasks/${id}/complete`)).ok()).toBeTruthy();
+    }
+    await page.request.post('/api/achievements/seen');
+    await page.goto('/greenhouse');
+    await expect(page.getByTestId('dew-balance')).toHaveText('240');
+
+    const glasshouse = page.getByTestId('facility-glasshouse');
+    const confirm = page.getByRole('alertdialog');
+    await glasshouse.getByRole('button', { name: 'Upgrade the Glasshouse to level 2' }).press('Enter');
+    await expect(confirm).toBeVisible();
+    expect((await page.request.post('/api/greenhouse/facilities/glasshouse/upgrade', { data: { level: 2 } })).ok()).toBeTruthy();
+    const refreshed = page.waitForResponse((response) => response.url().endsWith('/api/greenhouse'));
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await refreshed;
+    await expect(page.getByTestId('dew-balance')).toHaveText('160');
+    await expect(confirm).toHaveAccessibleName('Upgrade the Glasshouse to level 2?');
+
+    await confirm.getByRole('button', { name: 'Upgrade for 80 dew' }).press('Enter');
+
+    await expect(page.getByTestId('toast').getByText('Your greenhouse changed, so nothing was spent.')).toBeVisible();
+    await expect(railDew(page)).toHaveText('160');
+    await expect(glasshouse.getByRole('button', { name: 'Upgrade the Glasshouse to level 3' })).toBeFocused();
+});

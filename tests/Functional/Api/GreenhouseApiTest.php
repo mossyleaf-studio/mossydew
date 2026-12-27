@@ -55,10 +55,10 @@ final class GreenhouseApiTest extends WebTestCase
         self::assertSame(['amount' => 16, 'base' => 12, 'watering' => 4, 'mist' => 0], self::completePlantTask($client));
         self::assertSame(16, Json::int(self::body($client), 'player', 'dew'));
 
-        $client->jsonRequest('POST', '/api/greenhouse/facilities/rain_barrel/upgrade');
+        $client->jsonRequest('POST', '/api/greenhouse/facilities/rain_barrel/upgrade', ['level' => 1]);
         self::assertResponseStatusCodeSame(422);
         self::credit($user, 134);
-        $client->jsonRequest('POST', '/api/greenhouse/facilities/rain_barrel/upgrade');
+        $client->jsonRequest('POST', '/api/greenhouse/facilities/rain_barrel/upgrade', ['level' => 1]);
         self::assertResponseStatusCodeSame(204);
 
         self::assertSame(['amount' => 18, 'base' => 12, 'watering' => 6, 'mist' => 0], self::completePlantTask($client));
@@ -110,15 +110,35 @@ final class GreenhouseApiTest extends WebTestCase
     {
         $client = self::signedInClient();
 
-        $client->jsonRequest('POST', '/api/greenhouse/facilities/glasshouse/upgrade', server: ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
+        $client->jsonRequest('POST', '/api/greenhouse/facilities/glasshouse/upgrade', ['level' => 2], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         self::assertResponseStatusCodeSame(422);
         self::assertSame('Cela coûte 80 gouttes et vous en avez 0.', Json::string(self::body($client), 'detail'));
 
-        $client->jsonRequest('POST', '/api/greenhouse/facilities/glasshouse/upgrade');
+        $client->jsonRequest('POST', '/api/greenhouse/facilities/glasshouse/upgrade', ['level' => 2]);
         self::assertSame('This costs 80 dew and you have 0.', Json::string(self::body($client), 'detail'));
 
         $client->jsonRequest('POST', '/api/greenhouse/facilities/windmill/upgrade');
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testAnUpgradeThatDoesNotNameTheNextLevelSpendsNothing(): void
+    {
+        [$client, $user] = self::client();
+        self::credit($user, 1000);
+        $url = '/api/greenhouse/facilities/glasshouse/upgrade';
+
+        foreach ([[], ['level' => null], ['level' => '2'], ['level' => 2.5], ['level' => -1], ['level' => 0], ['level' => 1], ['level' => 3]] as $payload) {
+            $client->jsonRequest('POST', $url, $payload);
+            self::assertResponseStatusCodeSame(422);
+        }
+        $client->jsonRequest('POST', $url, ['level' => 2]);
+        self::assertResponseStatusCodeSame(204);
+        $client->jsonRequest('POST', $url, ['level' => 2], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Votre serre a changé : rien n’a été dépensé.', Json::string(self::body($client), 'detail'));
+
+        $client->jsonRequest('GET', '/api/greenhouse');
+        self::assertSame(920, Json::int(self::body($client), 'dew'));
     }
 
     public function testAnExpeditionBringsBackANewMoss(): void
