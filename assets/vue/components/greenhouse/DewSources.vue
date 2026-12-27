@@ -60,12 +60,17 @@ const rows = computed(() => props.sources.map((source) => {
             <tbody>
                 <tr v-for="row in rows" :key="row.key" :class="['sources__row', { 'sources__row--best': row.key === 'schedule' }]" :data-test="`dew-source-${row.key}`">
                     <th scope="row" class="sources__name"><span class="sources__dot" :style="{ background: row.color }" aria-hidden="true" />{{ row.name }}</th>
-                    <td class="sources__numeric tabular">{{ row.base }}</td>
+                    <td class="sources__base sources__numeric tabular">
+                        <span class="sources__mobile-label">{{ t('greenhouse.sources.base') }}</span>
+                        {{ row.base }}
+                    </td>
                     <td class="sources__extra">
+                        <span class="sources__mobile-label">{{ t('greenhouse.sources.extra') }}</span>
                         {{ row.extra }}
                         <span v-if="row.formula" class="sources__formula tabular">{{ row.formula }}</span>
                     </td>
-                    <td class="sources__numeric tabular">
+                    <td class="sources__amount sources__numeric tabular">
+                        <span class="sources__mobile-label">{{ t('greenhouse.sources.total') }}</span>
                         <span class="sources__total">{{ row.total }}</span>
                         <span v-if="row.formula" class="sources__formula sources__sum">{{ row.sum }}</span>
                     </td>
@@ -92,8 +97,28 @@ const rows = computed(() => props.sources.map((source) => {
 .sources__row--best > * { background: var(--color-accent-soft); }
 .sources__row--best .sources__name { font-weight: 700; }
 .sources__note { color: var(--color-subtle); font-size: var(--font-size-xs); }
+.sources__mobile-label { display: none; }
 
 @media (max-width: 30rem) {
-    .sources__table th, .sources__table td { padding-inline: var(--space-2); }
+    .sources__table, .sources__table tbody { display: block; }
+    .sources__table { overflow: hidden; }
+    .sources__table thead { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip: rect(0 0 0 0); }
+    .sources__row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "name name" "base total" "extra extra";
+        align-items: start;
+        gap: var(--space-1) var(--space-3);
+        padding: var(--space-3);
+        border-bottom: var(--border-width) solid var(--color-border);
+    }
+    .sources__table tbody tr:last-child { border-bottom: none; }
+    .sources__table th, .sources__table td { padding: 0; border: none; }
+    .sources__name { grid-area: name; }
+    .sources__base { grid-area: base; text-align: left !important; }
+    .sources__extra { grid-area: extra; }
+    .sources__amount { grid-area: total; }
+    .sources__row--best { background: var(--color-accent-soft); }
+    .sources__mobile-label { display: inline; margin-right: var(--space-1); color: var(--color-muted); font-weight: 400; }
 }
 </style>
