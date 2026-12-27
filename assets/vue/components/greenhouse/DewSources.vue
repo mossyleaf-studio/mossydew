@@ -72,7 +72,7 @@ const rows = computed(() => props.sources.map((source) => {
                 </tr>
             </tbody>
         </table>
-        <p class="sources__note">{{ t('greenhouse.sources.note', { yield: yieldOf(yieldTenths), multiplier: wateringMultiplier }) }}</p>
+        <p class="sources__note">{{ t('greenhouse.sources.note', { yield: yieldOf(yieldTenths), multiplier: wateringMultiplier }, yieldTenths / 10) }}</p>
     </div>
 </template>
 

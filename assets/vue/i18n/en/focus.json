@@ -8,7 +8,7 @@
     },
     "next": {
         "title": "Next step",
-        "progress": "{done} / {total} steps done",
+        "progress": "{done} / {total} step done | {done} / {total} steps done",
         "announce": "Next step: {title}"
     },
     "steps": {

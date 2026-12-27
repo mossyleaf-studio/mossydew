@@ -1,11 +1,11 @@
 {
     "title": "Serre",
-    "subtitle": "Verrière niveau {level} · {pots} · rendement de {yield} gouttes par tâche",
+    "subtitle": "Verrière niveau {level} · {pots} · rendement de {yield} goutte par tâche | Verrière niveau {level} · {pots} · rendement de {yield} gouttes par tâche",
     "potCount": "aucun pot | 1 pot | {count} pots",
     "amount": "{n} goutte | {n} gouttes",
     "resources": {
         "dew": "Rosée",
-        "gathered": "À dépenser en installations et sorties · {gathered} récoltées en tout",
+        "gathered": "À dépenser en installations et sorties · {gathered} récoltée en tout | À dépenser en installations et sorties · {gathered} récoltées en tout",
         "yield": "Rendement",
         "perTask": "{yield} / tâche",
         "noMoss": "Aucune mousse en pot : un pot vide ne rapporte rien",
@@ -106,7 +106,7 @@
         "noYield": "rendement 0 : mettez une mousse en pot pour avoir un bonus",
         "sum": "{base} + {bonus}",
         "none": "Aucun",
-        "note": "Chaque tâche terminée rapporte sa rosée une seule fois : une base fixée par son quadrant, plus un bonus de la serre calculé à partir du rendement ({yield} gouttes par tâche en ce moment) et arrondi à la goutte inférieure. Les tâches Planter sont arrosées (rendement × {multiplier}, le multiplicateur d’arrosage), les tâches Arroser reçoivent un demi-arrosage (rendement × {multiplier} ÷ 2), les tâches Tailler une brume (rendement × 1), les tâches Composter et non classées aucun bonus. Séries et échéances changent l’XP, pas la rosée."
+        "note": "Chaque tâche terminée rapporte sa rosée une seule fois : une base fixée par son quadrant, plus un bonus de la serre calculé à partir du rendement ({yield} goutte par tâche en ce moment) et arrondi à la goutte inférieure. Les tâches Planter sont arrosées (rendement × {multiplier}, le multiplicateur d’arrosage), les tâches Arroser reçoivent un demi-arrosage (rendement × {multiplier} ÷ 2), les tâches Tailler une brume (rendement × 1), les tâches Composter et non classées aucun bonus. Séries et échéances changent l’XP, pas la rosée. | Chaque tâche terminée rapporte sa rosée une seule fois : une base fixée par son quadrant, plus un bonus de la serre calculé à partir du rendement ({yield} gouttes par tâche en ce moment) et arrondi à la goutte inférieure. Les tâches Planter sont arrosées (rendement × {multiplier}, le multiplicateur d’arrosage), les tâches Arroser reçoivent un demi-arrosage (rendement × {multiplier} ÷ 2), les tâches Tailler une brume (rendement × 1), les tâches Composter et non classées aucun bonus. Séries et échéances changent l’XP, pas la rosée."
     },
     "rail": {
         "label": "Rosée de la serre :"

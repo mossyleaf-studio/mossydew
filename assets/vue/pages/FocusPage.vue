@@ -24,6 +24,7 @@ import { isOver } from '../focus/timer.js';
 import { durationWords } from '../tasks/estimates.js';
 import { reasonWords } from '../tasks/nextUp.js';
 import { canMakeSmaller, nextStep } from '../tasks/subtasks.js';
+import { progressChoice } from '../i18n/progressChoice.js';
 
 const props = defineProps({
     id: { type: String, required: true },
@@ -246,7 +247,7 @@ function moved(when) {
                         <BaseButton ref="yes" :loading="busy === 'last'" @click="complete('last')">{{ t('focus.last.yes') }}</BaseButton>
                     </div>
                 </div>
-                <p v-else class="focus__progress">{{ t('focus.next.progress', progress) }}</p>
+                <p v-else class="focus__progress">{{ t('focus.next.progress', progress, progressChoice(progress.done, progress.total)) }}</p>
             </section>
             <FocusTimer ref="timerPanel" :task-id="id" :estimate="shownEstimate" :busy="busy !== null" :loading="busy === 'timer'" :done-label="doneLabel" @done="complete('timer')" />
             <CollapsibleRoot v-if="task.notes" class="focus__notes">
