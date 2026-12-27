@@ -15,6 +15,7 @@ use App\Application\Gamification\PlayerView;
 use App\Application\Gamification\ShowPlayer\ShowPlayerHandler;
 use App\Domain\Gamification\Herbarium\SpeciesCatalog;
 use App\Domain\Gamification\Herbarium\Specimen;
+use App\Domain\Identity\Settings;
 use App\Domain\Identity\User;
 use App\Domain\Planning\Quadrant;
 use App\Tests\Support\ActsAsUser;
@@ -58,7 +59,7 @@ final class PlayerUseCasesTest extends KernelTestCase
 
     public function testAdhdModeKeepsTheStreakThroughTwoRestDays(): void
     {
-        $this->user->useAdhdMode(true);
+        $this->user->configure(new Settings(adhdMode: true));
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         self::completeTask(self::createTask('Vet'));
 

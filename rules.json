@@ -21,6 +21,8 @@
         "tests"
     ],
     "restricted": [
+        {"pattern": "(?m)^\\s*(?:private|protected|public) (?:[\\w\\\\|?]+ )+\\$(?!(?:id|email|accountId|displayName|createdAt|settings|lowEnergyOn)\\b)", "paths": ["src/Domain/Identity/User.php"], "reason": "User holds who someone is: a new setting is one line in Domain/Identity/Settings.php"},
+        {"pattern": "#\\[Route\\('/api/me/(?!settings'|low-energy')", "paths": ["src/Presentation/Api/*"], "reason": "every setting is saved through PATCH /api/me/settings: add it to Domain/Identity/Settings.php, not a new endpoint"},
         {
             "pattern": "\\b(?:hrtime|microtime)\\s*\\(",
             "paths": [
@@ -107,7 +109,8 @@
                 "src/Infrastructure/Persistence/Doctrine/DoctrinePlayerRepository.php",
                 "src/Infrastructure/Persistence/Doctrine/DoctrineFriendInviteRepository.php",
                 "src/Infrastructure/Persistence/Doctrine/DoctrineBatchSlot.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineImportSlot.php"
+                "src/Infrastructure/Persistence/Doctrine/DoctrineImportSlot.php",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php"
             ],
             "allowReasons": {
                 "src/Infrastructure/Persistence/Doctrine/DoctrineGreenhouseRepository.php": "locks a greenhouse so two gains or spendings of dew do not overwrite each other",
@@ -116,7 +119,8 @@
                 "src/Infrastructure/Persistence/Doctrine/DoctrinePlayerRepository.php": "locks a player so a reward or an achievement is given once",
                 "src/Infrastructure/Persistence/Doctrine/DoctrineFriendInviteRepository.php": "locks an invite so it is accepted once",
                 "src/Infrastructure/Persistence/Doctrine/DoctrineBatchSlot.php": "a session lock that lets one batch of tasks run at a time per user",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineImportSlot.php": "a transaction lock that lets one import run at a time per user"
+                "src/Infrastructure/Persistence/Doctrine/DoctrineImportSlot.php": "a transaction lock that lets one import run at a time per user",
+                "src/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php": "locks a user so two devices saving different settings keep both"
             }
         },
         {
@@ -271,7 +275,7 @@
         "tests/Functional/Api/UniqueViolationTest.php": 304,
         "tests/Functional/Application/Gamification/GreenhouseUseCasesTest.php": 334,
         "tests/Functional/Application/Mystery/MysteryUseCasesTest.php": 511,
-        "tests/Functional/Application/Planning/CompleteTaskTest.php": 371,
+        "tests/Functional/Application/Planning/CompleteTaskTest.php": 365,
         "tests/Functional/Infrastructure/Monitoring/ExceptionReportingTest.php": 317,
         "tests/Unit/Domain/Mystery/CaseGeneratorTest.php": 521,
         "tests/Unit/Domain/Planning/SubtaskTest.php": 318,

@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Domain\Gamification;
 
 use App\Domain\Gamification\Player;
 use App\Domain\Gamification\Reward;
+use App\Domain\Identity\Settings;
 use App\Domain\Identity\User;
 use App\Domain\Shared\Day;
 use PHPUnit\Framework\TestCase;
@@ -76,7 +77,7 @@ final class PlayerTest extends TestCase
     private function player(bool $adhd = false): Player
     {
         $user = User::join('account', 'louis@example.com', 'Louis', 'Europe/Paris', new \DateTimeImmutable('2026-10-06 09:00'));
-        $user->useAdhdMode($adhd);
+        $user->configure(new Settings(adhdMode: $adhd));
 
         return Player::start($user);
     }

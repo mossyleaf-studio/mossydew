@@ -69,6 +69,7 @@ Read the guide before touching its area (plain links, not imports: open one only
 | You touch | Read first |
 |---|---|
 | a handler, repository, controller, exception, date, lock or achievement (`src/`) | [`docs/guides/backend.md`](docs/guides/backend.md) |
+| a user setting (a new one, or how one is saved) | [`docs/guides/backend.md`](docs/guides/backend.md#user-settings) |
 | sign-in, sessions, users, tokens or owner scoping | [`docs/guides/security.md`](docs/guides/security.md) |
 | a page, component, form, style, icon or asset (`assets/`, `templates/`) | [`docs/guides/frontend.md`](docs/guides/frontend.md) |
 | a test, fixture, the gate, CRAP, mutation or house-rule checks | [`docs/guides/testing.md`](docs/guides/testing.md) |

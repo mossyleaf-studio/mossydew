@@ -17,6 +17,7 @@ import { dropZones } from '../composables/useDropZones.ts';
 import { useInstall } from '../composables/useInstall.ts';
 import { chooseMysteries, mysteriesEnabled } from '../composables/useMysteries.ts';
 import { useSession } from '../composables/useSession.ts';
+import { saveSettings } from '../composables/useSettings.ts';
 import { useSound } from '../composables/useSound.ts';
 import { savedTimezone } from '../composables/useTimezone.ts';
 import { useToast } from '../composables/useToast.ts';
@@ -64,8 +65,7 @@ const languages = computed(() => LANGUAGES.map((known) => ({ value: known.value,
 
 async function saveTimezone(value) {
     try {
-        await api.put('/api/me/timezone', { timezone: value });
-        savedTimezone.value = value;
+        await saveSettings({ timezone: value });
         toast.success(t('settings.timezoneSaved'));
     } catch (error) {
         toast.error(error.message);
@@ -74,7 +74,7 @@ async function saveTimezone(value) {
 
 async function saveLanguage(value) {
     try {
-        await api.put('/api/me/language', { language: value });
+        await saveSettings({ language: value });
         window.location.reload();
     } catch (error) {
         toast.error(error.message);

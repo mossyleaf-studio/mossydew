@@ -19,7 +19,7 @@ final readonly class RevealClues
      */
     public function __invoke(User $owner, array $rewarded): int
     {
-        if ([] === $rewarded || !$owner->playsMysteries()) {
+        if ([] === $rewarded || !$owner->settings()->mysteries) {
             return 0;
         }
         $investigation = $this->investigations->openLockedOf($owner);

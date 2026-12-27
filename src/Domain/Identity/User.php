@@ -6,7 +6,6 @@ namespace App\Domain\Identity;
 
 use App\Domain\Identity\Exception\EmptyDisplayName;
 use App\Domain\Identity\Exception\InvalidEmail;
-use App\Domain\Identity\Exception\UnknownTimezone;
 use App\Domain\Shared\Day;
 use App\Domain\Shared\PlainText;
 use Doctrine\ORM\Mapping as ORM;
@@ -30,32 +29,11 @@ class User
     #[ORM\Column(length: 60)]
     private string $displayName;
 
-    #[ORM\Column(length: 64)]
-    private string $timezone;
-
-    #[ORM\Column(length: 2, nullable: true, enumType: Language::class)]
-    private ?Language $language = null;
-
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
 
-    #[ORM\Column(length: 7, nullable: true)]
-    private ?string $themeBackground = null;
-
-    #[ORM\Column(length: 7, nullable: true)]
-    private ?string $themeAccent = null;
-
-    #[ORM\Column(length: 10, enumType: Design::class, options: ['default' => 'classic'])]
-    private Design $design = Design::Classic;
-
-    #[ORM\Column(length: 10, enumType: IconSet::class, options: ['default' => 'lucide'])]
-    private IconSet $iconSet = IconSet::Lucide;
-
-    #[ORM\Column(options: ['default' => false])]
-    private bool $playsMysteries = false;
-
-    #[ORM\Column(options: ['default' => false])]
-    private bool $adhdMode = false;
+    #[ORM\Column(type: 'settings')]
+    private Settings $settings;
 
     #[ORM\Column(type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $lowEnergyOn = null;
@@ -65,8 +43,8 @@ class User
         $this->id = new Ulid();
         $this->email = self::normalizeEmail($email);
         $this->displayName = self::validDisplayName($displayName);
-        $this->timezone = self::validTimezone($timezone);
         $this->createdAt = $now;
+        $this->settings = new Settings($timezone);
     }
 
     public static function join(string $accountId, string $email, string $displayName, string $timezone, \DateTimeImmutable $now): self
@@ -102,69 +80,14 @@ class User
         return \in_array($timezone, \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true);
     }
 
-    public function moveTo(string $timezone): void
+    public function configure(Settings $settings): void
     {
-        $this->timezone = self::validTimezone($timezone);
+        $this->settings = $settings;
     }
 
-    public function speak(Language $language): void
+    public function settings(): Settings
     {
-        $this->language = $language;
-    }
-
-    public function wear(Theme $theme): void
-    {
-        $this->themeBackground = $theme->background;
-        $this->themeAccent = $theme->accent;
-    }
-
-    public function theme(): ?Theme
-    {
-        if (null === $this->themeBackground || null === $this->themeAccent) {
-            return null;
-        }
-
-        return Theme::of($this->themeBackground, $this->themeAccent);
-    }
-
-    public function decorate(Design $design): void
-    {
-        $this->design = $design;
-    }
-
-    public function design(): Design
-    {
-        return $this->design;
-    }
-
-    public function drawWith(IconSet $iconSet): void
-    {
-        $this->iconSet = $iconSet;
-    }
-
-    public function iconSet(): IconSet
-    {
-        return $this->iconSet;
-    }
-
-    public function playMysteries(bool $plays): void
-    {
-        $this->playsMysteries = $plays;
-    }
-
-    public function playsMysteries(): bool
-    {
-        return $this->playsMysteries;
-    }
-
-    public function useAdhdMode(bool $on): void
-    {
-        $this->adhdMode = $on;
-    }
-
-    public function usesAdhdMode(): bool
-    {
-        return $this->adhdMode;
+        return $this->settings;
     }
 
     public function feelLowEnergy(bool $on, \DateTimeImmutable $now): void
@@ -184,7 +107,7 @@ class User
 
     public function zone(): \DateTimeZone
     {
-        return new \DateTimeZone($this->timezone);
+        return new \DateTimeZone($this->settings->timezone);
     }
 
     public function id(): Ulid
@@ -207,16 +130,6 @@ class User
         return $this->displayName;
     }
 
-    public function timezone(): string
-    {
-        return $this->timezone;
-    }
-
-    public function language(): ?Language
-    {
-        return $this->language;
-    }
-
     private static function validDisplayName(string $displayName): string
     {
         $displayName = trim(PlainText::of($displayName));
@@ -225,14 +138,5 @@ class User
         }
 
         return mb_substr($displayName, 0, 60);
-    }
-
-    private static function validTimezone(string $timezone): string
-    {
-        if (!self::knowsTimezone($timezone)) {
-            throw new UnknownTimezone($timezone);
-        }
-
-        return $timezone;
     }
 }

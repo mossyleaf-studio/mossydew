@@ -22,3 +22,7 @@ Read this before changing a handler, a repository, a controller, an exception, a
 - Handlers are invokable, end with `Transaction::commit()`. No bus, no domain events: `CompleteTaskHandler` orchestrates task → reward → player → greenhouse dew → `AchievementCheck`.
 - **Writes and locks**, checked by `make rules`: only a handler calls `Transaction::commit()`, and only `DoctrineTransaction` flushes; several writes that must hold together go through `AtomicChange::apply()` (only `DoctrineAtomicChange` drives a transaction); no `executeStatement`, no bulk `UPDATE`/`DELETE`; database locks stay in the repositories and slots that take one. The exceptions and their reasons are in `rules.json` (`restricted`). A `GET` route reaches no class that writes (`bin/rules_local.py`).
 - Achievements: one `AchievementRule` class per achievement (auto-tagged `app.achievement_rule`, listed by `#[AsTaggedItem(priority)]`, highest first), translations for its title/description in `assets/vue/i18n/<locale>/achievements.json`.
+
+## User settings
+
+A new setting is one constructor line with its default in `Domain\Identity\Settings`, with no migration: `User` keeps them together in one JSON column, `PATCH /api/me/settings` saves the ones it names under a row lock, and the SPA reads `settings.<name>` and calls `saveSettings({ <name>: value })` (`assets/vue/composables/useSettings.ts`, which also types it). `make rules` rejects a new property on `User` or a new `/api/me/` endpoint. Low energy keeps its own endpoint (AD12).

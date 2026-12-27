@@ -8,7 +8,7 @@ export async function freshAccount(page) {
 
 export async function switchAdhdOn(page) {
     await page.goto('/settings');
-    const saved = page.waitForResponse((response) => response.url().endsWith('/api/me/adhd-mode'));
+    const saved = page.waitForResponse((response) => response.url().endsWith('/api/me/settings'));
     await page.getByRole('switch', { name: 'ADHD mode' }).click();
     await saved;
     const intro = page.getByRole('dialog', { name: 'ADHD mode is on' });

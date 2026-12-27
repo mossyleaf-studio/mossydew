@@ -6,8 +6,8 @@ import { expectCleanWidths } from './support/layout.js';
 const toast = (page, type) => page.locator(`.toast--${type}`);
 const complete = (page, title) => row(page, title).getByRole('checkbox', { name: `Complete “${title}”` }).click();
 
-async function save(page, url, data) {
-    expect((await page.request.put(url, { data })).ok()).toBeTruthy();
+async function save(page, data) {
+    expect((await page.request.patch('/api/me/settings', { data })).ok()).toBeTruthy();
 }
 
 test('each type of message starts with its own icon, from the chosen set', async ({ page }) => {
@@ -46,7 +46,7 @@ test('each type of message starts with its own icon, from the chosen set', async
     expect(Math.min(close.width, close.height)).toBeGreaterThanOrEqual(43.9);
     await page.setViewportSize(desktop);
 
-    await save(page, '/api/me/icons', { icons: 'phosphor' });
+    await save(page, { icons: 'phosphor' });
     const again = unique('Again');
     await seedTask(page, again, { plan: 'today', quadrant: 'schedule' });
     await page.route('**/api/tasks/*/complete', (route) => route.fulfill({ status: 500 }));
@@ -70,8 +70,8 @@ for (const language of ['en', 'fr']) {
     test(`a long message with Undo shows in full and fits every width (${language})`, async ({ page }) => {
         test.slow();
         const title = await longMessage(page);
-        await save(page, '/api/me/language', { language });
-        await save(page, '/api/me/design', { design: 'cozy' });
+        await save(page, { language });
+        await save(page, { design: 'cozy' });
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto('/');
         await row(page, title).getByRole('checkbox').click();

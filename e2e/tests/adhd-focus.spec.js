@@ -559,7 +559,7 @@ test.describe('Focus screen', () => {
         const stepId = await seedStep(page, parent, unique('Croquis'));
         await seedStep(page, parent, unique('Couleurs'));
         expect((await page.request.post(`/api/tasks/${stepId}/estimate`, { data: { minutes: 60 } })).ok()).toBeTruthy();
-        await page.evaluate(() => fetch('/api/me/language', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'fr' }) }));
+        await page.evaluate(() => fetch('/api/me/settings', { method: 'PATCH', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'fr' }) }));
         await page.goto(`/focus/${stepId}`);
 
         await expect(page.getByRole('button', { name: 'Étape faite' })).toBeVisible();

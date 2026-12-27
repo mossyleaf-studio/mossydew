@@ -1,9 +1,8 @@
-import { ref, watch } from 'vue';
-import { useApi } from './useApi.ts';
-import { useSession } from './useSession.ts';
+import { computed, watch } from 'vue';
+import { saveSettings, settings } from './useSettings.ts';
 import { useToast } from './useToast.ts';
 
-export const adhdMode = ref(useSession()?.adhdMode ?? false);
+export const adhdMode = computed(() => settings.adhdMode ?? false);
 
 watch(adhdMode, (on) => {
     if (on) {
@@ -14,12 +13,9 @@ watch(adhdMode, (on) => {
 }, { immediate: true, flush: 'sync' });
 
 export async function chooseAdhdMode(enabled: boolean) {
-    const previous = adhdMode.value;
-    adhdMode.value = enabled;
     try {
-        await useApi().put('/api/me/adhd-mode', { enabled });
+        await saveSettings({ adhdMode: enabled });
     } catch (error) {
-        adhdMode.value = previous;
         useToast().error((error as Error).message);
     }
 }

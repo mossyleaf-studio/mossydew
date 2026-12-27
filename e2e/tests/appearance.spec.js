@@ -8,7 +8,7 @@ test('the cozy design and Phosphor icons stay chosen after a reload', async ({ p
 
     const designs = page.getByRole('radiogroup', { name: 'Design' });
     const icons = page.getByRole('radiogroup', { name: 'Icons' });
-    const saved = Promise.all(['/api/me/design', '/api/me/icons'].map((path) => written(page, path)));
+    const saved = written(page, '/api/me/settings', 2);
     await designs.getByRole('radio', { name: 'Cozy' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-design', 'cozy');
     await icons.getByRole('radio', { name: 'Phosphor' }).click();

@@ -1,6 +1,6 @@
 export default async ({ page, expect, sql, base, main, go, row, setSwitch, step }) => {
     await step('adhd-switch-on-with-intro', async () => {
-        expect(sql(`select adhd_mode from app_user where account_id = 'demo'`)).toBe('f');
+        expect(sql(`select settings->>'adhdMode' from app_user where account_id = 'demo'`)).toBe('false');
         await go('/settings');
         await expect(page.getByRole('switch', { name: 'ADHD mode' })).not.toBeChecked();
         await setSwitch('ADHD mode', true);
@@ -8,7 +8,7 @@ export default async ({ page, expect, sql, base, main, go, row, setSwitch, step 
         for (const lead of ['Next up', 'Focus', 'A lighter day', 'No guilt']) await expect(dialog.getByText(lead, { exact: true })).toBeVisible();
         await dialog.getByRole('button', { name: 'Got it' }).click();
         await expect(page.locator('html')).toHaveAttribute('data-adhd', 'on');
-        expect(sql(`select adhd_mode from app_user where account_id = 'demo'`)).toBe('t');
+        expect(sql(`select settings->>'adhdMode' from app_user where account_id = 'demo'`)).toBe('true');
         await expect(main.getByRole('button', { name: 'What ADHD mode changes' })).toBeVisible();
         await main.getByRole('button', { name: 'What ADHD mode changes' }).click();
         await expect(page.getByRole('dialog', { name: 'ADHD mode is on' })).toBeVisible();
@@ -174,6 +174,6 @@ export default async ({ page, expect, sql, base, main, go, row, setSwitch, step 
         await setSwitch('ADHD mode', false);
         await expect(page.getByRole('switch', { name: 'ADHD mode' })).not.toBeChecked();
         await expect(page.locator('html')).not.toHaveAttribute('data-adhd');
-        expect(sql(`select adhd_mode from app_user where account_id = 'demo'`)).toBe('f');
+        expect(sql(`select settings->>'adhdMode' from app_user where account_id = 'demo'`)).toBe('false');
     });
 };

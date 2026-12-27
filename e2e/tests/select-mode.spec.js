@@ -174,7 +174,7 @@ test.describe('rows and header', () => {
 
     test('fits 390px in French with a long project name and the sorting button', async ({ page }) => {
         await freshAccount(page);
-        expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { language: 'fr' } })).ok()).toBeTruthy();
         const projectId = await seedProject(page, 'Rempotage'.repeat(6));
         await seedTask(page, unique('Today'), { plan: 'today' });
         await seedTask(page, unique('Inbox'));

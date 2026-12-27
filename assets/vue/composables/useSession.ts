@@ -1,14 +1,10 @@
+import type { Settings } from './useSettings.ts';
+
 interface Session {
     id: string;
     email: string;
     displayName: string;
-    language: 'en' | 'fr' | null;
-    theme: { background: string; accent: string } | null;
-    design: string;
-    icons: string;
-    mysteries: boolean;
-    adhdMode: boolean;
-    timezone: string;
+    settings: Settings;
     logoutToken: string;
     accountsUrl: string;
 }

@@ -17,7 +17,7 @@ async function seed(page, title, data = {}) {
 }
 
 async function adhdOn(page, path = '/') {
-    expect((await page.request.put('/api/me/adhd-mode', { data: { enabled: true } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { adhdMode: true } })).ok()).toBeTruthy();
     await page.goto(path);
 }
 
@@ -124,8 +124,8 @@ for (const [language, design, name] of [['en', 'classic', 'Sort one at a time'],
         await signInFresh(page);
         await projects(page, 2);
         await seed(page, 'A rather long thought about repotting every single fern before winter');
-        expect((await page.request.put('/api/me/language', { data: { language } })).ok()).toBeTruthy();
-        expect((await page.request.put('/api/me/design', { data: { design } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { language } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { design } })).ok()).toBeTruthy();
 
         await expectCleanLayout(page, '/inbox/sort');
         await expectCleanLayout(page, '/inbox');

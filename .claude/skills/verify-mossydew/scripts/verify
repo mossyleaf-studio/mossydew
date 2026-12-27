@@ -96,7 +96,7 @@ function helpers(page, expect, shot, journey) {
         await go('/settings');
         const toggle = page.getByRole('switch', { name });
         if ((await toggle.isChecked()) === on) return;
-        await Promise.all([page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/api/me/')), toggle.click()]);
+        await Promise.all([page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().endsWith('/api/me/settings')), toggle.click()]);
     };
     const step = async (id, fn) => {
         try {

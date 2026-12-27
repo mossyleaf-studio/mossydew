@@ -164,7 +164,7 @@ test('a refused delete brings the tasks back, a task already gone does not', asy
 test('in ADHD mode a parent and its only subtask are completed and reopened together', async ({ page }) => {
     const step = unique('Step');
     const parent = await family(page, step);
-    expect((await page.request.put('/api/me/adhd-mode', { data: { enabled: true } })).ok()).toBeTruthy();
+    expect((await page.request.patch('/api/me/settings', { data: { adhdMode: true } })).ok()).toBeTruthy();
     await page.goto('/all');
     await unfold(page, parent);
 

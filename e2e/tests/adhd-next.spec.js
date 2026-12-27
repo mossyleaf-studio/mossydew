@@ -53,7 +53,7 @@ test.describe('Next up', () => {
             await freshAccount(page);
             const late = unique('Late vet');
             await seed(page, late, { dueOn: parisDay(-1) });
-            expect((await page.request.put('/api/me/language', { data: { language } })).ok()).toBeTruthy();
+            expect((await page.request.patch('/api/me/settings', { data: { language } })).ok()).toBeTruthy();
             await page.goto('/');
             await expect(page.locator('.next-up')).toContainText(late);
             const reason = page.locator('.next-up').locator('.next-up__reason');
@@ -68,7 +68,7 @@ test.describe('Next up', () => {
         await freshAccount(page);
         const title = unique('Loyer');
         const id = await seed(page, title, { dueOn: await todayDate(page) });
-        expect((await page.request.put('/api/me/language', { data: { language: 'fr' } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { language: 'fr' } })).ok()).toBeTruthy();
         await page.goto('/');
         await expect(page.locator('.next-up')).toContainText('Échéance aujourd’hui');
         await expect(page.locator('.next-up')).not.toContainText('À rendre');
@@ -215,7 +215,7 @@ test.describe('Next up time', () => {
 
     test('the done-around time follows the account time zone', async ({ page }) => {
         await freshAccount(page);
-        expect((await page.request.put('/api/me/timezone', { data: { timezone: 'America/New_York' } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { timezone: 'America/New_York' } })).ok()).toBeTruthy();
         await estimate(page, await seed(page, unique('Draft the summary')), 60);
         const date = await todayDate(page);
         await page.clock.install({ time: at(date, '14:37:20') });
@@ -417,8 +417,8 @@ async function brokenButtons(page) {
 async function expectWholeWords(page, count) {
     for (const language of ['en', 'fr']) {
         for (const design of ['classic', 'cozy']) {
-            expect((await page.request.put('/api/me/language', { data: { language } })).ok()).toBeTruthy();
-            expect((await page.request.put('/api/me/design', { data: { design } })).ok()).toBeTruthy();
+            expect((await page.request.patch('/api/me/settings', { data: { language } })).ok()).toBeTruthy();
+            expect((await page.request.patch('/api/me/settings', { data: { design } })).ok()).toBeTruthy();
             await page.goto('/');
             await expect(page.locator('html')).toHaveAttribute('lang', language);
             await expect(page.locator('.next-up__actions button')).toHaveCount(count);
@@ -454,7 +454,7 @@ test.describe('Next up buttons keep their words whole', () => {
         await page.reload();
         await expectWholeWords(page, 3);
 
-        expect((await page.request.put('/api/me/language', { data: { language: 'en' } })).ok()).toBeTruthy();
+        expect((await page.request.patch('/api/me/settings', { data: { language: 'en' } })).ok()).toBeTruthy();
         await runFiveMinutes(page, id);
         await expectWholeWords(page, 1);
     });

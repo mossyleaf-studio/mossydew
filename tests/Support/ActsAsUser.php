@@ -6,6 +6,7 @@ namespace App\Tests\Support;
 
 use App\Domain\Gamification\Greenhouse\Greenhouse;
 use App\Domain\Gamification\Player;
+use App\Domain\Identity\Settings;
 use App\Domain\Identity\User;
 use App\Infrastructure\Security\SecurityUser;
 use Doctrine\ORM\EntityManagerInterface;
@@ -50,5 +51,11 @@ trait ActsAsUser
         self::actAs($user);
 
         return $user;
+    }
+
+    protected static function useAdhdMode(User $user): void
+    {
+        $user->configure(new Settings($user->settings()->timezone, adhdMode: true));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
     }
 }
