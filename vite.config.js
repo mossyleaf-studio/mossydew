@@ -26,7 +26,10 @@ export default defineConfig({
         },
     },
     test: {
-        include: ['assets/**/*.test.js'],
-        environment: 'node',
+        setupFiles: ['vitest.setup.js'],
+        projects: [
+            { extends: true, test: { name: 'node', environment: 'node', include: ['assets/**/*.test.js'], exclude: ['assets/**/*.dom.test.js'] } },
+            { extends: true, test: { name: 'dom', environment: 'happy-dom', include: ['assets/**/*.dom.test.js'] } },
+        ],
     },
 });
