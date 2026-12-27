@@ -33,17 +33,10 @@ const selection = useSelection();
 const view = ref(null);
 const columns = ref([]);
 const refusal = ref(null);
+const failure = ref(null);
+const loading = ref(false);
 
-const from = computed(() => (typeof route.query.from === 'string' ? route.query.from : null));
-
-watch(from, (day) => {
-    refusal.value = null;
-    api.load(day ? `/api/tasks/upcoming?from=${encodeURIComponent(day)}` : '/api/tasks/upcoming', view).catch((error) => {
-        if (error.status !== 422 || day !== from.value) return;
-        view.value = null;
-        refusal.value = error.message;
-    });
-}, { immediate: true });
+const from = computed(() => (typeof route.query.from === 'string' && route.query.from) || null);
 
 const isAllowedDay = (day) => /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= FIRST_DAY && day <= LAST_DAY;
 const asked = computed(() => {
@@ -51,8 +44,33 @@ const asked = computed(() => {
     return isAllowedDay(from.value) ? from.value : view.value?.days[0];
 });
 
-const atFirstWeek = computed(() => !view.value || addDays(asked.value, -7) < FIRST_DAY);
-const atLastWeek = computed(() => !view.value || addDays(asked.value, 7) > LAST_DAY);
+const shown = computed(() => view.value && view.value.days[0] === (from.value ?? view.value.today));
+
+const atFirstWeek = computed(() => !!refusal.value || !asked.value || addDays(asked.value, -7) < FIRST_DAY);
+const atLastWeek = computed(() => !!refusal.value || !asked.value || addDays(asked.value, 7) > LAST_DAY);
+
+function load() {
+    const day = from.value;
+    loading.value = true;
+    api.load(day ? `/api/tasks/upcoming?from=${encodeURIComponent(day)}` : '/api/tasks/upcoming', view).catch((error) => {
+        if (day !== from.value) return;
+        if (error.status !== 422) {
+            failure.value = error.message;
+            return;
+        }
+        view.value = null;
+        failure.value = null;
+        refusal.value = error.message;
+    }).finally(() => {
+        if (day === from.value) loading.value = false;
+    });
+}
+
+watch(from, () => {
+    refusal.value = null;
+    failure.value = null;
+    load();
+}, { immediate: true });
 
 function build() {
     if (!view.value) return;
@@ -63,7 +81,7 @@ watch(view, build, { immediate: true });
 
 function shift(days) {
     const start = addDays(asked.value, days);
-    router.replace({ query: start === view.value.today ? {} : { from: start } });
+    router.replace({ query: start === view.value?.today ? {} : { from: start } });
 }
 
 const taskOf = (event) => view.value.tasks.find((candidate) => candidate.id === event.item.dataset.task);
@@ -125,7 +143,7 @@ function heading(day) {
         <EmptyState v-if="refusal" :title="t('upcoming.unavailable')" :hint="refusal">
             <BaseButton @click="router.replace({ query: {} })">{{ t('upcoming.thisWeek') }}</BaseButton>
         </EmptyState>
-        <div v-else-if="view" class="upcoming">
+        <div v-else-if="shown" class="upcoming">
             <section v-for="column in columns" :key="column.day" :class="['upcoming__day', { 'upcoming__day--today': column.day === view.today }]">
                 <header class="upcoming__header">
                     <h2 class="upcoming__weekday">{{ heading(column.day) }}</h2>
@@ -153,6 +171,11 @@ function heading(day) {
                 <p v-if="!column.tasks.length" class="upcoming__free">{{ t('upcoming.free') }}</p>
                 </div>
             </section>
+        </div>
+        <div v-else-if="failure" role="alert">
+            <EmptyState :title="t('upcoming.failed')" :hint="failure">
+                <BaseButton :loading="loading" @click="load">{{ t('upcoming.retry') }}</BaseButton>
+            </EmptyState>
         </div>
     </div>
 </template>
