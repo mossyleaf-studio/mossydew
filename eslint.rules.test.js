@@ -28,9 +28,9 @@ describe('project rules', { timeout: 60000 }, () => {
         ['window.fetch', "window.fetch('/a');\n", 'useApi'],
         ['XMLHttpRequest', 'new XMLHttpRequest();\n', 'useApi'],
         ['globalThis.XMLHttpRequest', 'new globalThis.XMLHttpRequest();\n', 'useApi'],
-        ['localStorage', "localStorage.getItem('a');\n", 'device/storage.js'],
-        ['window.localStorage', "window.localStorage.getItem('a');\n", 'device/storage.js'],
-        ['globalThis.sessionStorage', "globalThis.sessionStorage.getItem('a');\n", 'device/storage.js'],
+        ['localStorage', "localStorage.getItem('a');\n", 'device/storage.ts'],
+        ['window.localStorage', "window.localStorage.getItem('a');\n", 'device/storage.ts'],
+        ['globalThis.sessionStorage', "globalThis.sessionStorage.getItem('a');\n", 'device/storage.ts'],
         ['new Date()', 'export const now = new Date();\n', 'useDates'],
         ['an awaited read', 'export async function go(api, view) { view.value = await api.get("/a"); }\n', 'api.load'],
     ])('refuses %s', async (_name, code, expected) => {
@@ -80,23 +80,23 @@ describe('project rules', { timeout: 60000 }, () => {
     });
 
     it.each([
-        ['assets/vue/composables/useApi.js', "fetch('/a');\n", 'useApi'],
-        ['assets/vue/device/storage.js', "window.localStorage.getItem('a');\n", 'device/storage.js'],
-        ['assets/vue/composables/useDates.js', 'export const now = new Date();\n', 'useDates'],
+        ['assets/vue/composables/useApi.ts', "fetch('/a');\n", 'useApi'],
+        ['assets/vue/device/storage.ts', "window.localStorage.getItem('a');\n", 'device/storage.ts'],
+        ['assets/vue/composables/useDates.ts', 'export const now = new Date();\n', 'useDates'],
         [testFile, "fetch('/a');\n", 'useApi'],
-        [testFile, "window.localStorage.getItem('a');\n", 'device/storage.js'],
+        [testFile, "window.localStorage.getItem('a');\n", 'device/storage.ts'],
         [testFile, 'export const now = new Date();\n', 'useDates'],
         [typedTestFile, "fetch('/a');\n", 'useApi'],
-        [typedTestFile, "window.localStorage.getItem('a');\n", 'device/storage.js'],
+        [typedTestFile, "window.localStorage.getItem('a');\n", 'device/storage.ts'],
         [typedTestFile, 'export const now = new Date();\n', 'useDates'],
     ])('exempts %s from its rule', async (file, code, expected) => {
         expect(await messagesFor(code, file, expected)).toEqual([]);
     });
 
     it.each([
-        ['assets/vue/composables/useApi.js', 'export const now = new Date();\n', 'useDates'],
-        ['assets/vue/device/storage.js', "fetch('/a');\n", 'useApi'],
-        ['assets/vue/composables/useDates.js', "window.localStorage.getItem('a');\n", 'device/storage.js'],
+        ['assets/vue/composables/useApi.ts', 'export const now = new Date();\n', 'useDates'],
+        ['assets/vue/device/storage.ts', "fetch('/a');\n", 'useApi'],
+        ['assets/vue/composables/useDates.ts', "window.localStorage.getItem('a');\n", 'device/storage.ts'],
         [testFile, 'export async function go(view) { view.value = await go(); }\n', 'api.load'],
     ])('keeps %s under the other rules', async (file, code, expected) => {
         expect(await messagesFor(code, file, expected)).toHaveLength(1);

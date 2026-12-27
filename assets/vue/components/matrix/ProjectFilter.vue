@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { useProjects } from '../../composables/useProjects.js';
+import { useProjects } from '../../composables/useProjects.ts';
 import { INBOX } from '../../tasks/projectFilter.ts';
 
 const model = defineModel({ type: Array, required: true });

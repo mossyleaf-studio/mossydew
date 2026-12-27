@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useProjects } from '../../composables/useProjects.js';
+import { useProjects } from '../../composables/useProjects.ts';
 
 const props = defineProps({ task: { type: Object, required: true } });
 

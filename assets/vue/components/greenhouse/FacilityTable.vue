@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { ArrowRight, CloudDrizzle, CloudRain, Warehouse } from '../../icons.js';
 import { useI18n } from 'vue-i18n';
 import ConfirmButton from '../ui/ConfirmButton.vue';
-import { useDew } from '../../composables/useDew.js';
+import { useDew } from '../../composables/useDew.ts';
 
 const ICONS = { glasshouse: Warehouse, misters: CloudDrizzle, rain_barrel: CloudRain };
 

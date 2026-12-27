@@ -1,6 +1,6 @@
 <script setup>
 import { Check, Droplet } from '../../icons.js';
-import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
 defineProps({
     done: { type: Boolean, required: true },

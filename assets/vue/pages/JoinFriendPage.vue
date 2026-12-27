@@ -4,8 +4,8 @@ import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../components/ui/BaseButton.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
-import { useApi } from '../composables/useApi.js';
-import { useToast } from '../composables/useToast.js';
+import { useApi } from '../composables/useApi.ts';
+import { useToast } from '../composables/useToast.ts';
 
 const props = defineProps({ token: { type: String, required: true } });
 

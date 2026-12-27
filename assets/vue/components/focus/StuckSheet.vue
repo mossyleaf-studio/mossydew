@@ -3,10 +3,10 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
-import { useDates } from '../../composables/useDates.js';
-import { useTaskActions } from '../../composables/useTaskActions.js';
+import { useDates } from '../../composables/useDates.ts';
+import { useTaskActions } from '../../composables/useTaskActions.ts';
 import { canMakeSmaller, hasOpenSubtasks } from '../../tasks/subtasks.ts';
-import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
 const OPTIONS = ['big', 'start', 'boring', 'scary', 'notToday'];
 

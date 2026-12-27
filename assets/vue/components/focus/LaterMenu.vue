@@ -3,7 +3,7 @@ import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenu
 import { useI18n } from 'vue-i18n';
 import { ChevronDown } from '../../icons.js';
 import BaseButton from '../ui/BaseButton.vue';
-import { showFocused } from '../../composables/showFocused.js';
+import { showFocused } from '../../composables/showFocused.ts';
 
 defineProps({
     disabled: { type: Boolean, required: true },

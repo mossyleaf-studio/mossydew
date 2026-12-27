@@ -5,7 +5,7 @@ import { X } from '../../icons.js';
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import NavMenu from './NavMenu.vue';
-import { ignoreToasts } from '../../composables/ignoreToasts.js';
+import { ignoreToasts } from '../../composables/ignoreToasts.ts';
 
 const emit = defineEmits(['new-project']);
 const open = defineModel('open', { type: Boolean, required: true });

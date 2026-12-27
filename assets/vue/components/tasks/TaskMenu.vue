@@ -7,10 +7,10 @@ import {
 } from 'reka-ui';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { showFocused } from '../../composables/showFocused.js';
-import { adhdMode } from '../../composables/useAdhdMode.js';
-import { useParentSheet } from '../../composables/useParentSheet.js';
-import { useStepSheet } from '../../composables/useStepSheet.js';
+import { showFocused } from '../../composables/showFocused.ts';
+import { adhdMode } from '../../composables/useAdhdMode.ts';
+import { useParentSheet } from '../../composables/useParentSheet.ts';
+import { useStepSheet } from '../../composables/useStepSheet.ts';
 import { QUADRANTS } from '../../tasks/quadrants.ts';
 import { canMakeSmaller } from '../../tasks/subtasks.ts';
 

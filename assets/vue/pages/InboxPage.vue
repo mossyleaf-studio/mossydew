@@ -10,7 +10,7 @@ import BrainDumpButton from '../components/tasks/BrainDumpButton.vue';
 import SelectToggle from '../components/tasks/SelectToggle.vue';
 import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
-import { useApi } from '../composables/useApi.js';
+import { useApi } from '../composables/useApi.ts';
 import { sortQueue } from '../tasks/sortQueue.ts';
 
 const { t } = useI18n();

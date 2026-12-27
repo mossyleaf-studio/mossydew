@@ -4,10 +4,10 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import FormField from '../ui/FormField.vue';
-import { useApi } from '../../composables/useApi.js';
-import { useClipboard } from '../../composables/useClipboard.js';
-import { useToast } from '../../composables/useToast.js';
-import { useDates } from '../../composables/useDates.js';
+import { useApi } from '../../composables/useApi.ts';
+import { useClipboard } from '../../composables/useClipboard.ts';
+import { useToast } from '../../composables/useToast.ts';
+import { useDates } from '../../composables/useDates.ts';
 
 const URL = '/api/tokens';
 

@@ -4,9 +4,9 @@ import { useI18n } from 'vue-i18n';
 import { DialogClose } from 'reka-ui';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
-import { useStepSheet } from '../../composables/useStepSheet.js';
-import { useTaskActions } from '../../composables/useTaskActions.js';
-import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
+import { useStepSheet } from '../../composables/useStepSheet.ts';
+import { useTaskActions } from '../../composables/useTaskActions.ts';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
 const CHIPS = ['open', 'gather', 'sentence', 'message', 'desk', 'things'];
 const MAX_STEPS = 5;

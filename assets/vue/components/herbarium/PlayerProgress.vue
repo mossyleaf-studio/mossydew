@@ -4,10 +4,10 @@ import { RouterLink } from 'vue-router';
 import { Droplet, Droplets, Leaf } from '../../icons.js';
 import { useI18n } from 'vue-i18n';
 import XpBar from './XpBar.vue';
-import { adhdMode } from '../../composables/useAdhdMode.js';
-import { useCelebration } from '../../composables/useCelebration.js';
-import { useDew } from '../../composables/useDew.js';
-import { usePlayer } from '../../composables/usePlayer.js';
+import { adhdMode } from '../../composables/useAdhdMode.ts';
+import { useCelebration } from '../../composables/useCelebration.ts';
+import { useDew } from '../../composables/useDew.ts';
+import { usePlayer } from '../../composables/usePlayer.ts';
 
 const props = defineProps({
     compact: { type: Boolean, default: false },

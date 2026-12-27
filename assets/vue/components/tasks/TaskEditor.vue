@@ -12,13 +12,13 @@ import FormField from '../ui/FormField.vue';
 import DurationChips from './DurationChips.vue';
 import QuadrantPicker from './QuadrantPicker.vue';
 import SubtaskChecklist from './SubtaskChecklist.vue';
-import { adhdMode } from '../../composables/useAdhdMode.js';
-import { ApiError, useApi } from '../../composables/useApi.js';
-import { useChanged } from '../../composables/useChanged.js';
-import { useProjects } from '../../composables/useProjects.js';
-import { useTaskActions } from '../../composables/useTaskActions.js';
-import { useTaskEditor } from '../../composables/useTaskEditor.js';
-import { useToast } from '../../composables/useToast.js';
+import { adhdMode } from '../../composables/useAdhdMode.ts';
+import { ApiError, useApi } from '../../composables/useApi.ts';
+import { useChanged } from '../../composables/useChanged.ts';
+import { useProjects } from '../../composables/useProjects.ts';
+import { useTaskActions } from '../../composables/useTaskActions.ts';
+import { useTaskEditor } from '../../composables/useTaskEditor.ts';
+import { useToast } from '../../composables/useToast.ts';
 import { RECURRENCE_UNITS, parseInterval, recurrenceLabel } from '../../tasks/recurrence.ts';
 
 const props = defineProps({

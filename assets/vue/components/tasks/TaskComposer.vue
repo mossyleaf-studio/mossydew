@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { Plus } from '../../icons.js';
 import { useI18n } from 'vue-i18n';
-import { useTaskActions } from '../../composables/useTaskActions.js';
+import { useTaskActions } from '../../composables/useTaskActions.ts';
 
 const props = defineProps({
     defaults: { type: Object, default: () => ({}) },

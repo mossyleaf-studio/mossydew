@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { useToast } from '../../composables/useToast.js';
+import { useToast } from '../../composables/useToast.ts';
 import { button, find, mount, until } from './mountComponent.js';
 import ToastHost from './ToastHost.vue';
 

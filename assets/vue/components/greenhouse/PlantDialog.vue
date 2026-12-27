@@ -6,7 +6,7 @@ import BaseModal from '../ui/BaseModal.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import RarityMark from '../herbarium/RarityMark.vue';
 import { speciesOf } from '../../herbarium/catalog.js';
-import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
 const props = defineProps({
     pot: { type: Number, default: null },

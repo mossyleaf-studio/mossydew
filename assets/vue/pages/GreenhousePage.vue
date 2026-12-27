@@ -9,10 +9,10 @@ import PlantDialog from '../components/greenhouse/PlantDialog.vue';
 import PotTable from '../components/greenhouse/PotTable.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
-import { useApi } from '../composables/useApi.js';
-import { useCelebration } from '../composables/useCelebration.js';
-import { useDew } from '../composables/useDew.js';
-import { useToast } from '../composables/useToast.js';
+import { useApi } from '../composables/useApi.ts';
+import { useCelebration } from '../composables/useCelebration.ts';
+import { useDew } from '../composables/useDew.ts';
+import { useToast } from '../composables/useToast.ts';
 
 const { t } = useI18n();
 const api = useApi();

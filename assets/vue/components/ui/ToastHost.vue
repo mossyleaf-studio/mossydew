@@ -3,7 +3,7 @@ import { CircleCheckBig, Info, TriangleAlert, X } from '../../icons.js';
 import { ToastAction, ToastClose, ToastDescription, ToastProvider, ToastRoot, ToastViewport } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import { useToast } from '../../composables/useToast.js';
+import { useToast } from '../../composables/useToast.ts';
 
 const { t } = useI18n();
 const route = useRoute();

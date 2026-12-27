@@ -1,6 +1,6 @@
-import { useSession } from '../composables/useSession.js';
+import { useSession } from '../composables/useSession.ts';
 import { claimStorage, isOwner } from './accountStorage.js';
-import { withStorage } from './storage.js';
+import { withStorage } from './storage.ts';
 
 const owner = useSession()?.id;
 

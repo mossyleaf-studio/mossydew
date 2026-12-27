@@ -4,9 +4,9 @@ import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { LENGTHS, isOver, justEnded, minutesLeft, remaining } from '../../focus/timer.js';
 import { durationWords } from '../../tasks/estimates.ts';
-import { useDates } from '../../composables/useDates.js';
-import { useFocusTimer } from '../../composables/useFocusTimer.js';
-import { useSound } from '../../composables/useSound.js';
+import { useDates } from '../../composables/useDates.ts';
+import { useFocusTimer } from '../../composables/useFocusTimer.ts';
+import { useSound } from '../../composables/useSound.ts';
 import BaseButton from '../ui/BaseButton.vue';
 
 const props = defineProps({

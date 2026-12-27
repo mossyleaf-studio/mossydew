@@ -1,6 +1,6 @@
 <script setup>
 import { TooltipArrow, TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from 'reka-ui';
-import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
 defineOptions({ inheritAttrs: false });
 

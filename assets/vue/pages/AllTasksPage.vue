@@ -4,8 +4,8 @@ import { useI18n } from 'vue-i18n';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import TaskGroup from '../components/tasks/TaskGroup.vue';
-import { useApi } from '../composables/useApi.js';
-import { useProjects } from '../composables/useProjects.js';
+import { useApi } from '../composables/useApi.ts';
+import { useProjects } from '../composables/useProjects.ts';
 import { overview, splitColumns } from '../tasks/overview.ts';
 
 const { t } = useI18n();

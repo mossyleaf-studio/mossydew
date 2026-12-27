@@ -8,7 +8,7 @@ import {
     DatePickerInput, DatePickerNext, DatePickerPrev, DatePickerRoot, DatePickerTrigger,
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { useDates } from '../../composables/useDates.js';
+import { useDates } from '../../composables/useDates.ts';
 
 const { t } = useI18n();
 const { today } = useDates();

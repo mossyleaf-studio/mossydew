@@ -3,8 +3,8 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Sun } from '../../icons.js';
 import BaseButton from '../ui/BaseButton.vue';
-import { useDates } from '../../composables/useDates.js';
-import { useProjects } from '../../composables/useProjects.js';
+import { useDates } from '../../composables/useDates.ts';
+import { useProjects } from '../../composables/useProjects.ts';
 import { dueText } from '../../focus/due.js';
 import { pickReason } from '../../tasks/todayPick.ts';
 

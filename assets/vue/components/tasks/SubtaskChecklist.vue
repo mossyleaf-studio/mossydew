@@ -3,9 +3,9 @@ import { ref, watch } from 'vue';
 import { Plus } from '../../icons.js';
 import { useI18n } from 'vue-i18n';
 import DropCheck from './DropCheck.vue';
-import { useApi } from '../../composables/useApi.js';
-import { useTaskActions } from '../../composables/useTaskActions.js';
-import { useToast } from '../../composables/useToast.js';
+import { useApi } from '../../composables/useApi.ts';
+import { useTaskActions } from '../../composables/useTaskActions.ts';
+import { useToast } from '../../composables/useToast.ts';
 
 const props = defineProps({
     task: { type: Object, required: true },

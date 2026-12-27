@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
-import { useSubtaskQuestion } from '../../composables/useSubtaskQuestion.js';
+import { useSubtaskQuestion } from '../../composables/useSubtaskQuestion.ts';
 
 const { t } = useI18n();
 const question = useSubtaskQuestion();

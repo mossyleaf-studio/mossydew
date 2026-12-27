@@ -1,0 +1,39 @@
+import { computed, ref } from 'vue';
+import { useApi } from './useApi.ts';
+import { useToast } from './useToast.ts';
+
+interface Project {
+    id: string;
+    name: string;
+    color: string;
+    openTasks: number;
+}
+
+const projects = ref<Project[]>([]);
+
+export function useProjects() {
+    const api = useApi();
+    const toast = useToast();
+
+    async function reorder(ids: string[]) {
+        const byId = new Map(projects.value.map((project) => [project.id, project]));
+        projects.value = [...ids.map((id) => byId.get(id)!), ...projects.value.filter((project) => !ids.includes(project.id))];
+        try {
+            await api.put('/api/projects/order', { ids });
+        } catch (error) {
+            toast.error((error as Error).message);
+            await api.load('/api/projects', projects).catch(() => {});
+        }
+    }
+
+    return {
+        projects,
+        byId: computed(() => new Map(projects.value.map((project) => [project.id, project]))),
+        load: () => api.load('/api/projects', projects),
+        reload: () => api.reload('/api/projects'),
+        create: (payload: Pick<Project, 'name' | 'color'>) => api.post('/api/projects', payload),
+        edit: (id: string, payload: Partial<Pick<Project, 'name' | 'color'>>) => api.patch(`/api/projects/${id}`, payload),
+        remove: (id: string) => api.del(`/api/projects/${id}`),
+        reorder,
+    };
+}

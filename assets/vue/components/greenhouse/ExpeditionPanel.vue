@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import SpeciesCard from '../herbarium/SpeciesCard.vue';
-import { useDew } from '../../composables/useDew.js';
+import { useDew } from '../../composables/useDew.ts';
 
 const props = defineProps({
     expedition: { type: Object, required: true },
