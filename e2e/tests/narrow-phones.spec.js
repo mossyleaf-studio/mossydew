@@ -371,7 +371,7 @@ test('the pots table fits every width', async ({ page }) => {
         await choose(page, { language, design });
         await open(page, '/greenhouse');
         await expect(page.locator('.pots__row')).toHaveCount(3);
-        for (const width of [320, 360, 390, 480, 640, 768, 820, 900, 1024, 1100, 1200, 1279, 1280, 1366, 1440]) {
+        for (const width of [320, 360, 390, 480, 640, 768, 820, 900, 1024, 1032, 1048, 1064, 1100, 1200, 1279, 1280, 1366, 1440]) {
             await resize(page, width);
             const faults = await page.locator('.pots-frame').evaluate((frame) => {
                 const screen = document.documentElement.clientWidth;
@@ -380,7 +380,9 @@ test('the pots table fits every width', async ({ page }) => {
                     const box = button.getBoundingClientRect();
                     return box.right > Math.min(screen, inside.right) + 0.5 || box.left < inside.left - 0.5 || button.scrollWidth > button.clientWidth + 1;
                 });
+                const main = document.querySelector('.shell__main');
                 return [
+                    ...(main.scrollWidth > main.clientWidth ? [`main ${main.scrollWidth - main.clientWidth}px wide`] : []),
                     ...(document.documentElement.scrollWidth > screen ? [`page ${document.documentElement.scrollWidth - screen}px wide`] : []),
                     ...(frame.querySelector('table').getBoundingClientRect().width > inside.width + 0.5 ? [`table ${Math.round(frame.querySelector('table').getBoundingClientRect().width - inside.width)}px wide in ${Math.round(inside.width)}`] : []),
                     ...buttons.map((button) => `cut ${button.textContent.trim() || button.getAttribute('aria-label')}`),
@@ -390,6 +392,22 @@ test('the pots table fits every width', async ({ page }) => {
         }
     }
     expect(found).toEqual([]);
+});
+
+test('long dense titles of ADHD mode stay inside their rows on wide screens', async ({ page }) => {
+    await freshAccount(page);
+    await choose(page, { adhd: true });
+    await seedTask(page, `${WORDS} ${WORDS}`);
+    await seedTask(page, ADDRESS);
+    await open(page, '/all');
+    const rows = page.locator('.shell__main .task-row');
+    await expect(rows).toHaveCount(2);
+    for (const width of [600, 820, 1440]) {
+        await resize(page, width);
+        const overflows = await rows.evaluateAll((all) => all.map((row) => row.querySelector('.task-row__title').getBoundingClientRect().right - row.querySelector('.task-row__actions').getBoundingClientRect().left));
+        for (const overflow of overflows) expect(overflow, `${width}px`).toBeLessThanOrEqual(0.5);
+        expect(await page.locator('.shell__main').evaluate((main) => main.scrollWidth - main.clientWidth), `${width}px`).toBe(0);
+    }
 });
 
 test.describe('on a touch phone', () => {
@@ -416,5 +434,28 @@ test.describe('on a touch phone', () => {
         await expect(page.getByRole('dialog')).toBeHidden();
         await expect(plan).toBeFocused();
         expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    });
+
+    test('Select from a row menu leaves the focused selector above the selection bar in ADHD mode', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await freshAccount(page);
+        await choose(page, { language: 'fr', design: 'cozy', adhd: true });
+        for (let index = 0; index < 12; index += 1) await seedTask(page, `Fern ${index}`);
+        await open(page, '/inbox');
+        const rows = page.locator('.shell__main .task-row');
+        await expect(rows).toHaveCount(12);
+        const more = rows.nth(8).locator('.task-menu__trigger');
+        await more.evaluate((button) => window.scrollBy(0, button.getBoundingClientRect().bottom - 440));
+        await more.focus();
+        await page.keyboard.press('Enter');
+        await page.getByRole('menuitem', { name: /^Sélectionner/ }).focus();
+        await page.keyboard.press('Enter');
+        const selector = rows.nth(8).locator('.task-row__selector');
+        await expect(selector).toBeFocused();
+        const bar = page.locator('.bulk-bar');
+        await expect.poll(async () => {
+            const box = await selector.boundingBox();
+            return box.y + box.height - (await bar.boundingBox()).y;
+        }).toBeLessThanOrEqual(0);
     });
 });

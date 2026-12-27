@@ -91,7 +91,10 @@ const line = useTemplateRef('line');
 async function selectFromMenu() {
     select();
     await nextTick();
-    line.value?.querySelector('.task-row__selector')?.focus();
+    const selector = line.value?.querySelector('.task-row__selector');
+    if (!selector) return;
+    selector.focus();
+    requestAnimationFrame(() => requestAnimationFrame(() => line.value?.scrollIntoView({ block: 'nearest' })));
 }
 
 const hold = useHoldToSelect(() => done.value, select);
@@ -381,7 +384,7 @@ html[data-adhd="on"] .task-row__actions :deep(.icon-button) { width: 2.75rem; he
 html[data-adhd="on"] .task-row__quick.button { flex-shrink: 0; min-width: 2.75rem; min-height: 2.75rem; padding-inline: var(--space-2); }
 html[data-adhd="on"] .task-row__quick.button:active:not([aria-disabled="true"]) { color: var(--color-ink); }
 html[data-adhd="on"] button.task-row__folder { justify-content: center; min-width: 2.75rem; min-height: 2.75rem; }
-html[data-adhd="on"] .task-row--dense .task-row__main { flex-direction: column; align-items: stretch; gap: 0; }
+html[data-adhd="on"] .task-row--dense .task-row__main { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; }
 html[data-adhd="on"] .task-row--dense .task-row__title { flex: none; }
 html[data-adhd="on"] .task-row--dense .task-row__meta { flex-wrap: wrap; white-space: normal; }
 
