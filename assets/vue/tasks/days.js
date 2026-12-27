@@ -1,3 +1,6 @@
+export const FIRST_DAY = '2000-01-01';
+export const LAST_DAY = '2099-12-31';
+
 const pad = (value) => String(value).padStart(2, '0');
 
 export function isoDay(date) {

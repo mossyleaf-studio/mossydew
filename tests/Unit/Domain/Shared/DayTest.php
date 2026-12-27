@@ -33,6 +33,7 @@ final class DayTest extends TestCase
         yield 'month 13' => ['2026-13-01'];
         yield 'no padding' => ['2026-1-5'];
         yield 'with time' => ['2026-10-06 10:00'];
+        yield 'null byte' => ["2026-10-06\0"];
     }
 
     #[DataProvider('instants')]

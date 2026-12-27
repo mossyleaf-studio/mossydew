@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from '../icons.js';
 import { VueDraggable } from 'vue-draggable-plus';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../components/ui/BaseButton.vue';
+import EmptyState from '../components/ui/EmptyState.vue';
 import IconButton from '../components/ui/IconButton.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import TaskRow from '../components/tasks/TaskRow.vue';
@@ -15,7 +16,7 @@ import { useTaskActions } from '../composables/useTaskActions.js';
 import { useTaskDrag } from '../composables/useTaskDrag.js';
 import { useZoneDrop } from '../composables/useZoneDrop.js';
 import { sortTasks } from '../tasks/compareTasks.js';
-import { addDays } from '../tasks/days.js';
+import { addDays, FIRST_DAY, LAST_DAY } from '../tasks/days.js';
 import { acceptsAny, zoneOfKey } from '../tasks/dropZones.js';
 import { tolerateTremor } from '../tasks/holdGesture.js';
 
@@ -31,12 +32,21 @@ const selection = useSelection();
 
 const view = ref(null);
 const columns = ref([]);
+const refusal = ref(null);
 
 const from = computed(() => (typeof route.query.from === 'string' ? route.query.from : null));
 
 watch(from, (day) => {
-    api.load(day ? `/api/tasks/upcoming?from=${day}` : '/api/tasks/upcoming', view);
+    refusal.value = null;
+    api.load(day ? `/api/tasks/upcoming?from=${encodeURIComponent(day)}` : '/api/tasks/upcoming', view).catch((error) => {
+        if (error.status !== 422 || day !== from.value) return;
+        view.value = null;
+        refusal.value = error.message;
+    });
 }, { immediate: true });
+
+const atFirstWeek = computed(() => !view.value || addDays(view.value.days[0], -7) < FIRST_DAY);
+const atLastWeek = computed(() => !view.value || addDays(view.value.days[0], 7) > LAST_DAY);
 
 function build() {
     if (!view.value) return;
@@ -99,11 +109,14 @@ function heading(day) {
 <template>
     <div class="page">
         <PageHeader :title="t('upcoming.title')" :subtitle="t('upcoming.subtitle')">
-            <IconButton :icon="ChevronLeft" :label="t('upcoming.previous')" :disabled="!view" @click="shift(-7)" />
-            <BaseButton v-if="from" variant="ghost" @click="router.replace({ query: {} })">{{ t('upcoming.thisWeek') }}</BaseButton>
-            <IconButton :icon="ChevronRight" :label="t('upcoming.next')" :disabled="!view" @click="shift(7)" />
+            <IconButton :icon="ChevronLeft" :label="t('upcoming.previous')" :disabled="atFirstWeek" @click="shift(-7)" />
+            <BaseButton v-if="from && !refusal" variant="ghost" @click="router.replace({ query: {} })">{{ t('upcoming.thisWeek') }}</BaseButton>
+            <IconButton :icon="ChevronRight" :label="t('upcoming.next')" :disabled="atLastWeek" @click="shift(7)" />
         </PageHeader>
-        <div v-if="view" class="upcoming">
+        <EmptyState v-if="refusal" :title="t('upcoming.unavailable')" :hint="refusal">
+            <BaseButton @click="router.replace({ query: {} })">{{ t('upcoming.thisWeek') }}</BaseButton>
+        </EmptyState>
+        <div v-else-if="view" class="upcoming">
             <section v-for="column in columns" :key="column.day" :class="['upcoming__day', { 'upcoming__day--today': column.day === view.today }]">
                 <header class="upcoming__header">
                     <h2 class="upcoming__weekday">{{ heading(column.day) }}</h2>
