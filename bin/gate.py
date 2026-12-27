@@ -80,8 +80,8 @@ def browser_specs(changed, known, root):
     return sorted(spec for spec in specs if (root / spec).is_file())
 
 
-def steps(changed, checks, after, extra, root=Path(".")):
-    planned = ci_plan.plan(checks, changed, extra)
+def steps(changed, checks, after, extra, root=Path("."), mutation=(), base="origin/main"):
+    planned = ci_plan.plan(checks, changed, extra, mutation=mutation)
     names = ["rules"] + [job["id"] for job in planned["jobs"].values()]
     known = [glob for globs in ci_plan.READS.values() for glob in globs] + ci_plan.READ_BY_NO_TOOL
     commands = {"invariants": INVARIANTS_COMMAND}
@@ -93,14 +93,20 @@ def steps(changed, checks, after, extra, root=Path(".")):
         commands["e2e"] = ["make", "e2e", "PLAYWRIGHT_ARGS=" + " ".join(spec.removeprefix("e2e/") for spec in specs)]
     if any(ci_plan.matches(path, COVERED) or not ci_plan.matches(path, known) for path in app):
         names.append("invariants")
+    needs = {}
+    if changed and planned["mutation"]:
+        names.append("mutants")
+        commands["mutants"] = ["make", *mutation, "COVERED=1", "MUTATION_BASE=" + base]
+        needs["mutants"] = ("crap", "phpstan")
     last = [(name, ["make", name], tuple(names)) for name in after if "crap" in names]
-    return [(name, commands.get(name, ["make", name]), ()) for name in names] + last
+    return [(name, commands.get(name, ["make", name]), needs.get(name, ())) for name in names] + last
 
 
 def fingerprints(planned, files, extra, around):
     reads = {name: globs + extra.get(name, []) for name, globs in ci_plan.READS.items()}
     known = [glob for globs in reads.values() for glob in globs] + ci_plan.READ_BY_NO_TOOL
     reads.update({"rules": ["*"], "test-timing": reads["crap"], "invariants": INVARIANTS_READ})
+    reads["mutants"] = reads["crap"] + reads["phpstan"]
     unknown = {path for path in files if not ci_plan.matches(path, known)}
 
     def read_by(name):
@@ -117,11 +123,13 @@ def fingerprints(planned, files, extra, around):
 def surroundings(base):
     image = subprocess.run(["docker", "image", "inspect", "-f", "{{.Id}}", "mossydew-dev"], capture_output=True, text=True).stdout.strip()
     start = git("merge-base", base, "HEAD")[0]
-    return lambda name: [image, date.today().isoformat()] + [start] * (name == "rules")
+    return lambda name: [image, date.today().isoformat()] + [start] * (name in ("rules", "mutants"))
 
 
 def left_to_run(planned, prints, passed):
     left = {name for name, _, _ in planned if passed.get(name) != prints[name]}
+    if "mutants" in left:
+        left.add("crap")
     return [(name, command, tuple(needed for needed in after if needed in left)) for name, command, after in planned if name in left]
 
 
@@ -191,7 +199,8 @@ def run_all(planned, run=run):
 def main(base):
     extra = json.loads(Path("rules.json").read_text()).get("ci", {})
     changed = changed_files(base)
-    planned = steps(changed, ci_plan.make_variable("CHECKS"), ci_plan.make_variable("CHECKS_AFTER"), extra)
+    checks, after, mutation = (ci_plan.make_variable(name) for name in ("CHECKS", "CHECKS_AFTER", "MUTATION"))
+    planned = steps(changed, checks, after, extra, Path("."), mutation, base)
     files = contents()
     passed = json.loads(PASSED.read_text()) if PASSED.is_file() else {}
     left = left_to_run(planned, fingerprints(planned, files, extra, surroundings(base)), passed)
