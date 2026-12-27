@@ -78,6 +78,30 @@ final class GoalsApiTest extends WebTestCase
         self::assertSame([], Json::array(self::body($client), 'goals'));
     }
 
+    public function testTheTotalKeepsWhatAMemberWhoLeftDid(): void
+    {
+        $client = self::signedInClient();
+        [$louis, $mira] = [self::createUser(), self::createUser()];
+        self::befriend($louis, $mira);
+        self::as($client, $louis);
+        $client->jsonRequest('POST', '/api/goals', ['title' => 'Three tasks', 'target' => 3, 'endsOn' => '2026-10-31', 'friendIds' => [(string) $mira->id()]]);
+        $goalId = Json::string(self::body($client), 'id');
+        self::complete($client, 'Mine');
+        $client->jsonRequest('POST', "/api/goals/$goalId/leave");
+        self::assertResponseStatusCodeSame(204);
+        $client->jsonRequest('POST', "/api/goals/$goalId/leave");
+        self::assertResponseStatusCodeSame(404);
+
+        self::as($client, $mira);
+        $client->jsonRequest('GET', '/api/friends');
+        self::assertSame(1, Json::at(self::body($client), 'goals', 0, 'total'));
+        self::assertSame(1, Json::at(self::body($client), 'goals', 0, 'departed'));
+
+        $client->jsonRequest('POST', "/api/goals/$goalId/leave");
+        self::assertResponseStatusCodeSame(204);
+        self::assertEquals(0, self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne('SELECT COUNT(*) FROM shared_goal'));
+    }
+
     public function testGoalsEndingTheSameDayKeepTheirPlace(): void
     {
         $client = self::signedInClient();

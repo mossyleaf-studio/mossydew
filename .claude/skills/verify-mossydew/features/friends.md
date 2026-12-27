@@ -8,7 +8,7 @@ Friends see each other's level, XP, streak and herbarium size, and can share goa
 - `join` page `Friend invitation`: `<name> invites you to be friends...` and `Accept`; afterwards both users are friends.
 - `friends-list` `Your friends`: level, name, XP, streak, species; `No friends yet`.
 - `remove-friend` `Remove <name> from your friends` with confirm `You no longer see each other’s progress`, button `Remove friend`.
-- `goals` `Shared goals`: progress bar `N of M tasks`, members and their counts, `Until <date>`, `Reached <date>`, `Ended <date> without reaching it`, `Leave “<title>”` with confirm, button `Leave the goal` (`Your next tasks no longer count for it` while active; `The goal is deleted` for the last member).
+- `goals` `Shared goals`: progress bar `N of M tasks`, members and their counts, `Members who left: N` with its own muted part of the bar once a member who had counted tasks has left, `Until <date>`, `Reached <date>`, `Ended <date> without reaching it`, `Leave “<title>”` with confirm, button `Leave the goal` (`Your next tasks no longer count for it` while active; `The goal is deleted` for the last member).
 - `new-goal` dialog `New goal`: `Goal`, `Tasks to complete together` (starts at 20), `Ends on` (starts 14 days ahead), `With` (friends as toggles, all pressed at the start), `Start the goal`; with nobody pressed: `Choose at least one friend.` Needs a friend: `Invite a friend first to share a goal.`
 - `goal-reached` toast `Shared goal reached: “<title>”! Everyone gets a new moss and dew.`
 

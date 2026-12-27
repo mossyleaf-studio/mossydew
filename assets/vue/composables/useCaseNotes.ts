@@ -1,13 +1,8 @@
 import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
 import { useApi } from './useApi.ts';
 import { useToast } from './useToast.ts';
-import { clearCrosses, copyNotes, tap } from '../mysteries/notes.js';
-import { createNotesSync } from '../mysteries/notesSync.js';
-
-interface Notes {
-    placements: (number | null)[];
-    crosses: number[];
-}
+import { clearCrosses, copyNotes, tap, type Notes } from '../mysteries/notes.ts';
+import { createNotesSync } from '../mysteries/notesSync.ts';
 
 interface Case {
     id: string;

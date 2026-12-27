@@ -9,7 +9,7 @@ import { computed, nextTick, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { DialogClose } from 'reka-ui';
-import { Brain } from '../../icons.js';
+import { Brain } from '../../icons.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FieldError from '../ui/FieldError.vue';

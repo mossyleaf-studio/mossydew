@@ -1,6 +1,6 @@
 <script setup>
 import { computed, useId } from 'vue';
-import { ChevronRight } from '../../icons.js';
+import { ChevronRight } from '../../icons.ts';
 
 const props = defineProps({
     title: { type: String, required: true },

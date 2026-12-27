@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
-import { allSpecies } from '../herbarium/catalog.js';
+import { allSpecies } from '../herbarium/catalog.ts';
 
 const { t } = useI18n();
 

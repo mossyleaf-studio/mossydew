@@ -1,9 +1,9 @@
 <script setup>
 import { computed } from 'vue';
-import { CloudRain, Droplet, Sprout, Warehouse } from '../../icons.js';
+import { CloudRain, Droplet, Sprout, Warehouse } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import { useDew } from '../../composables/useDew.ts';
-import { yieldBreakdown } from '../../greenhouse/formulas.js';
+import { yieldBreakdown } from '../../greenhouse/formulas.ts';
 
 const props = defineProps({
     greenhouse: { type: Object, required: true },

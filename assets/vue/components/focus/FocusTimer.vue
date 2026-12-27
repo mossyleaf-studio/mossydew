@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { LENGTHS, isOver, justEnded, minutesLeft, remaining } from '../../focus/timer.js';
+import { LENGTHS, isOver, justEnded, minutesLeft, remaining } from '../../focus/timer.ts';
 import { durationWords } from '../../tasks/estimates.ts';
 import { useDates } from '../../composables/useDates.ts';
 import { useFocusTimer } from '../../composables/useFocusTimer.ts';

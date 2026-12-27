@@ -112,7 +112,7 @@ final class OwnerFiltersTest extends KernelTestCase
             'DoctrineProjectRepository::named' => static fn (): mixed => self::getContainer()->get(DoctrineProjectRepository::class)->named('Secret project'),
             'DoctrineProjectRepository::all' => static fn (): mixed => self::getContainer()->get(DoctrineProjectRepository::class)->all(),
             'DoctrineProjectRepository::nextPosition' => static fn (): mixed => self::getContainer()->get(DoctrineProjectRepository::class)->nextPosition(),
-            'DoctrineSharedGoalRepository::get' => static fn (User $reader, FirstOwner $first): mixed => self::getContainer()->get(DoctrineSharedGoalRepository::class)->get($reader, $first->goal),
+            'DoctrineSharedGoalRepository::lockedGet' => static fn (User $reader, FirstOwner $first): mixed => self::getContainer()->get(DoctrineSharedGoalRepository::class)->lockedGet($reader, $first->goal),
             'DoctrineSharedGoalRepository::of' => static fn (User $reader): mixed => self::getContainer()->get(DoctrineSharedGoalRepository::class)->of($reader),
             'DoctrineSharedGoalRepository::lockedOpenOf' => static fn (User $reader): mixed => self::getContainer()->get(DoctrineSharedGoalRepository::class)->lockedOpenOf($reader),
             'DoctrineSpecimenRepository::of' => static fn (User $reader): mixed => self::getContainer()->get(DoctrineSpecimenRepository::class)->of($reader),

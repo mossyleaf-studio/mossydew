@@ -38,6 +38,7 @@
         "needFriends": "Invitez d’abord quelqu’un pour partager un objectif.",
         "progress": "{total} tâche sur {target} | {total} tâches sur {target}",
         "member": "{name} : {count}",
+        "departed": "Membres partis : {count}",
         "you": "Vous",
         "until": "Jusqu’au {date}",
         "ended": "Terminé le {date} sans être atteint",

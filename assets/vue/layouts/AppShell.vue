@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { RouterLink, RouterView, useRoute } from 'vue-router';
-import { Grid2x2, Inbox, Menu, Sprout, Sun } from '../icons.js';
+import { Grid2x2, Inbox, Menu, Sprout, Sun } from '../icons.ts';
 import { ConfigProvider, TooltipProvider } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import CelebrationLayer from '../components/herbarium/CelebrationLayer.vue';
@@ -26,7 +26,7 @@ import { useSelection } from '../composables/useSelection.ts';
 import { useSync } from '../composables/useSync.ts';
 import { useTabInView } from '../composables/useTabInView.ts';
 import { useTaskEditor } from '../composables/useTaskEditor.ts';
-import { intlLocale } from '../i18n/locale.js';
+import { intlLocale } from '../i18n/locale.ts';
 
 const { t } = useI18n();
 const route = useRoute();

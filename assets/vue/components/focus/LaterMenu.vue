@@ -1,7 +1,7 @@
 <script setup>
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { ChevronDown } from '../../icons.js';
+import { ChevronDown } from '../../icons.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import { showFocused } from '../../composables/showFocused.ts';
 

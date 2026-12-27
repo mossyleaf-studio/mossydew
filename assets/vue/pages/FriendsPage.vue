@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { Flame, Leaf, LogOut, Plus, UserMinus } from '../icons.js';
+import { Flame, Leaf, LogOut, Plus, UserMinus } from '../icons.ts';
 import { useI18n } from 'vue-i18n';
 import GoalDialog from '../components/friends/GoalDialog.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -12,7 +12,7 @@ import { useApi } from '../composables/useApi.ts';
 import { useClipboard } from '../composables/useClipboard.ts';
 import { useDates } from '../composables/useDates.ts';
 import { useToast } from '../composables/useToast.ts';
-import { progressChoice } from '../i18n/progressChoice.js';
+import { progressChoice } from '../i18n/progressChoice.ts';
 
 const { t } = useI18n();
 const api = useApi();
@@ -82,10 +82,12 @@ async function remove(friend) {
                     </div>
                     <div class="goals__bar" role="img" :aria-label="t('friends.goals.progress', { total: Math.min(goal.total, goal.target), target: goal.target }, progressChoice(Math.min(goal.total, goal.target), goal.target))">
                         <span v-for="member in goal.members.filter((candidate) => candidate.contributed)" :key="member.id" :class="['goals__share', { 'goals__share--me': member.me }]" :style="{ flexGrow: member.contributed }" />
+                        <span v-if="goal.departed" class="goals__departed" :style="{ flexGrow: goal.departed }" />
                         <span class="goals__rest" :style="{ flexGrow: Math.max(0, goal.target - goal.total) }" />
                     </div>
                     <p class="goals__meta">
                         <span v-for="member in goal.members" :key="member.id">{{ t('friends.goals.member', { name: member.me ? t('friends.goals.you') : member.displayName, count: member.contributed }) }}</span>
+                        <span v-if="goal.departed">{{ t('friends.goals.departed', { count: goal.departed }) }}</span>
                     </p>
                     <p class="goals__meta">{{ goal.reachedAt ? t('friends.goals.reached', { date: dates.short(dates.dayOf(goal.reachedAt)) }) : (goal.active ? t('friends.goals.until', { date: dates.short(goal.endsOn) }) : t('friends.goals.ended', { date: dates.short(goal.endsOn) })) }}</p>
                 </li>
@@ -131,5 +133,6 @@ async function remove(friend) {
 .goals__bar { display: flex; gap: 0.125rem; height: 0.5rem; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-hover); }
 .goals__share { background: color-mix(in oklch, var(--color-accent) 55%, var(--color-surface)); }
 .goals__share--me { background: var(--color-accent); }
+.goals__departed { background: color-mix(in oklch, var(--color-muted) 55%, var(--color-surface)); }
 .goals__meta { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
 </style>

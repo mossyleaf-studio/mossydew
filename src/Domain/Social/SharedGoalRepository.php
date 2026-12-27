@@ -13,7 +13,7 @@ interface SharedGoalRepository
 
     public function remove(SharedGoal $goal): void;
 
-    public function get(User $member, Ulid $id): SharedGoal;
+    public function lockedGet(User $member, Ulid $id): SharedGoal;
 
     /**
      * @return list<SharedGoal>

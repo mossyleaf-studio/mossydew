@@ -3,7 +3,7 @@ import { computed, getCurrentScope, nextTick, onBeforeUnmount, ref, watch } from
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { ChevronRight } from '../icons.js';
+import { ChevronRight } from '../icons.ts';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
@@ -27,7 +27,7 @@ import { focusPlaced } from '../composables/useKeptFocus.ts';
 import { useTaskActions } from '../composables/useTaskActions.ts';
 import { useTodayPick } from '../composables/useTodayPick.ts';
 import { calmToday } from '../tasks/calmToday.ts';
-import { isOver } from '../focus/timer.js';
+import { isOver } from '../focus/timer.ts';
 import { entryFor, runningTask, shownEntry, swapTo } from '../tasks/nextUp.ts';
 
 const { t } = useI18n();

@@ -1,6 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue';
-import { Plus } from '../../icons.js';
+import { Plus } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import DropCheck from './DropCheck.vue';
 import { useApi } from '../../composables/useApi.ts';

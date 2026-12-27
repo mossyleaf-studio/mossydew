@@ -2,14 +2,14 @@
 import { nextTick, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { VueDraggable } from 'vue-draggable-plus';
-import { Plus } from '../icons.js';
+import { Plus } from '../icons.ts';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import ProjectEditor from '../components/projects/ProjectEditor.vue';
 import { useProjects } from '../composables/useProjects.ts';
-import { moveBy } from '../projects/moveBy.js';
+import { moveBy } from '../projects/moveBy.ts';
 
 const { t } = useI18n();
 const { projects, reorder } = useProjects();

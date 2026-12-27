@@ -1,4 +1,4 @@
-import { dueText } from '../focus/due.js';
+import { dueText } from '../focus/due.ts';
 import { durationWords } from './estimates.ts';
 import type { Task, Translate } from './task.ts';
 
@@ -34,7 +34,7 @@ export function pickedOn(stored: string | null | undefined, date: string) {
 export function reasonWords(entry: { task: Partial<Pick<Task, 'estimateMinutes'>>; reason: NextReason; dueOn?: string | null }, today: string, t: Translate, dates: DateWords) {
     if (entry.reason === 'small') return entry.task.estimateMinutes ? t('today.next.reason.small', { duration: durationWords(entry.task.estimateMinutes, t) }) : t('today.next.reason.smallStep');
     if (entry.reason !== 'due') return t(`today.next.reason.${entry.reason}`);
-    return dueText(entry.dueOn, today, t, dates);
+    return dueText(entry.dueOn!, today, t, dates);
 }
 
 export const runningTask = <T extends Pick<Task, 'id'>>(view: { next: readonly { task: T }[]; today: readonly T[]; earlier: readonly T[]; done: readonly T[] }, taskId: string) => [...view.next.map((entry) => entry.task), ...view.today, ...view.earlier, ...view.done].find((task) => task.id === taskId);

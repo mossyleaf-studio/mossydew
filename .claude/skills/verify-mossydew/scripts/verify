@@ -73,7 +73,7 @@ async function doctor() {
     check('redirect_uri follows HTTP_PORT', decodeURIComponent(location).includes(`redirect_uri=${base}/login/check`));
     const entry = existsSync(join(root, 'public/build-verify/.vite/entrypoints.json')) ? readFileSync(join(root, 'public/build-verify/.vite/entrypoints.json'), 'utf8') : '';
     check('dev assets point at our vite port', entry.includes(`localhost:${PORTS.VITE_DEV_PORT}`));
-    check('vite serves the app entry', (await get(`http://localhost:${PORTS.VITE_DEV_PORT}/build-verify/assets/app.js`))?.ok === true);
+    check('vite serves the app entry', (await get(`http://localhost:${PORTS.VITE_DEV_PORT}/build-verify/assets/app.ts`))?.ok === true);
     const demo = sql(`select count(*) from app_user where account_id = 'demo'`);
     check('fixtures loaded (demo user)', demo.out === '1', demo.out);
     if (checks.includes(false)) process.exit(1);

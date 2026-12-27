@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { ArrowRight, CloudDrizzle, CloudRain, Warehouse } from '../../icons.js';
+import { ArrowRight, CloudDrizzle, CloudRain, Warehouse } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import { useDew } from '../../composables/useDew.ts';

@@ -13,7 +13,7 @@ final class SettingsMigrationTest extends WebTestCase
     use ActsAsUser;
     use RunsMigrations;
 
-    private const string MIGRATION = 'DoctrineMigrations\\Version20261227120000';
+    private const string MIGRATION = 'DoctrineMigrations\\Version20261228000000';
 
     public function testEverySettingSurvivesUpDownAndUpAgain(): void
     {

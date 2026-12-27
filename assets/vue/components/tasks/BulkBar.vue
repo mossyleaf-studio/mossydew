@@ -1,5 +1,5 @@
 <script setup>
-import { CalendarDays, Check, FolderInput, Grid2x2, Trash2, X } from '../../icons.js';
+import { CalendarDays, Check, FolderInput, Grid2x2, Trash2, X } from '../../icons.ts';
 import {
     DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger,
 } from 'reka-ui';

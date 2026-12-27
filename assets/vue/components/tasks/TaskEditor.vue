@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive, ref, useId, watch } from 'vue';
-import { Trash2 } from '../../icons.js';
+import { Trash2 } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import { DialogClose } from 'reka-ui';
 import BaseButton from '../ui/BaseButton.vue';

@@ -72,6 +72,22 @@ final class SharedGoalTest extends TestCase
         self::assertTrue($goal->isEmpty());
     }
 
+    public function testWhatDepartedMembersDidStaysInTheTotal(): void
+    {
+        [$louis, $mira, $noa, $ivy] = [self::user('louis'), self::user('mira'), self::user('noa'), self::user('ivy')];
+        $goal = SharedGoal::set($louis, 'Sprint', 6, Day::of('2026-10-31'), [$mira, $noa, $ivy], self::now());
+        $goal->contribute($louis, 2, Day::of('2026-10-06'), self::now());
+        $goal->contribute($mira, 3, Day::of('2026-10-06'), self::now());
+
+        $goal->leave($louis);
+        $goal->leave($mira);
+        $goal->leave($noa);
+        $goal->withdraw($louis, 1, Day::of('2026-10-06'));
+
+        self::assertSame([5, 5], [$goal->total(), $goal->departed()]);
+        self::assertTrue($goal->contribute($ivy, 1, Day::of('2026-10-06'), self::now()));
+    }
+
     /**
      * @param class-string<\Throwable> $exception
      */

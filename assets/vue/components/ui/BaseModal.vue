@@ -1,5 +1,5 @@
 <script setup>
-import { X } from '../../icons.js';
+import { X } from '../../icons.ts';
 import {
     AlertDialogAction,
     AlertDialogCancel,

@@ -95,7 +95,8 @@ $look = static function (User ...$users) use ($em): Closure {
             'dew' => $ask('SELECT dew, dew_gathered FROM greenhouse WHERE owner_id = :u'),
             'greenhouse' => $ask('SELECT expeditions, facilities_misters, facilities_glasshouse, (SELECT count(species) FROM greenhouse_pot WHERE greenhouse_id = g.id) AS planted FROM greenhouse g WHERE owner_id = :u'),
             'mosses' => $ask('SELECT count(*) FROM specimen WHERE owner_id = :u'),
-            'shared goal' => $ask('SELECT contributed, reached_at IS NOT NULL AS reached FROM goal_member m JOIN shared_goal g ON g.id = m.goal_id WHERE user_id = :u'),
+            'shared goal' => $ask('SELECT contributed, departed, reached_at IS NOT NULL AS reached FROM goal_member m JOIN shared_goal g ON g.id = m.goal_id WHERE user_id = :u'),
+            'abandoned goals' => $ask('SELECT count(*) FROM shared_goal g WHERE NOT EXISTS (SELECT 1 FROM goal_member m WHERE m.goal_id = g.id) AND :u::text IS NOT NULL'),
             'next occurrences' => $ask('SELECT count(*) FROM task WHERE owner_id = :u AND recurrence_unit IS NOT NULL'),
             'case' => $ask('SELECT solved_at IS NOT NULL AS solved, notes FROM investigation WHERE owner_id = :u'),
             'task details' => $ask('SELECT t.title, t.notes, p.title AS parent, lower(project.name) AS project, t.recurrence_unit, t.planned_on, t.due_on, t.quadrant, t.rank FROM task t LEFT JOIN task p ON p.id = t.parent_id LEFT JOIN project ON project.id = t.project_id WHERE t.owner_id = :u ORDER BY t.title, t.completed_at IS NULL'),
@@ -165,6 +166,48 @@ $scenarios = [
             $save($mine = $newTask($user, 'Mine'), $theirs = $newTask($friend, 'Theirs'));
 
             return [$by($user, 'complete', (string) $mine->id()), $by($friend, 'complete', (string) $theirs->id()), $look($user, $friend)];
+        },
+    ],
+    'the last two members leave a shared goal at once' => [
+        'set' => static function () use ($newUser, $by, $look, $newGoal): array {
+            $goal = $newGoal(5, $user = $newUser(), $friend = $newUser());
+
+            return [$by($user, 'leave', (string) $goal->id()), $by($friend, 'leave', (string) $goal->id()), $look($user, $friend)];
+        },
+    ],
+    'a shared goal left twice' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $complete, $newGoal): array {
+            $goal = $newGoal(5, $user = $newUser(), $friend = $newUser());
+            $save($done = $newTask($user, 'Done'));
+            $complete($user, $done);
+
+            return [$by($user, 'leave', (string) $goal->id()), $by($user, 'leave', (string) $goal->id()), $look($user, $friend)];
+        },
+    ],
+    'a shared goal left while the leaver completes a task' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $newGoal): array {
+            $goal = $newGoal(1, $user = $newUser(), $friend = $newUser());
+            $save($open = $newTask($user, 'Open'));
+
+            return [$by($user, 'leave', (string) $goal->id()), $by($user, 'complete', (string) $open->id()), $look($user, $friend)];
+        },
+    ],
+    'a shared goal left while the leaver reopens a task' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $complete, $newGoal): array {
+            $goal = $newGoal(5, $user = $newUser(xp: 30, dew: 40), $friend = $newUser());
+            $save($done = $newTask($user, 'Done'));
+            $complete($user, $done);
+
+            return [$by($user, 'leave', (string) $goal->id()), $by($user, 'reopen', (string) $done->id()), $look($user, $friend)];
+        },
+    ],
+    'a shared goal left while a friend completes its last task' => [
+        'set' => static function () use ($newUser, $newTask, $save, $by, $look, $complete, $newGoal): array {
+            $goal = $newGoal(2, $user = $newUser(), $friend = $newUser());
+            $save($done = $newTask($user, 'Done'), $theirs = $newTask($friend, 'Theirs'));
+            $complete($user, $done);
+
+            return [$by($user, 'leave', (string) $goal->id()), $by($friend, 'complete', (string) $theirs->id()), $look($user, $friend)];
         },
     ],
     'a repeating task completed twice' => [
