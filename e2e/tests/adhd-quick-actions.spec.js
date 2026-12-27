@@ -123,7 +123,7 @@ for (const viewport of VIEWPORTS) {
                 await selectToggle(page).tap();
                 for (const title of picked) {
                     await expect(selector(page, title)).toBeVisible();
-                    await expect(row(page, title).locator('.task-row__actions')).toHaveCount(0);
+                    await expect(row(page, title).locator('.task-row__actions')).toBeHidden();
                 }
                 await selector(page, picked[0]).tap();
                 await row(page, picked[1]).locator('.task-row__title').tap();

@@ -144,12 +144,14 @@ html { --bulk-bar-bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
 
 html:has(.bulk-bar:not(.bulk-bar-leave-active)) {
     --bulk-bar-room: calc(var(--bulk-bar-bottom) + var(--bulk-bar-height, 6rem) + var(--space-2));
-    scroll-padding-bottom: var(--bulk-bar-room);
 }
+
+html[data-tabbing]:has(.bulk-bar:not(.bulk-bar-leave-active)) { scroll-padding-bottom: var(--bulk-bar-room); }
 
 html:has(.bulk-bar:not(.bulk-bar-leave-active)) .shell__main { padding-bottom: var(--bulk-bar-room); scroll-padding-bottom: var(--bulk-bar-room); transition: none; }
 
 @media (max-width: 48rem) {
+    html:not([data-tabbing]):has(.bulk-bar:not(.bulk-bar-leave-active)) .task-row { scroll-margin-bottom: var(--bulk-bar-room); }
     html:has(.bulk-bar:not(.bulk-bar-leave-active)) .shell__main:has(.brain-dump--header) { padding-bottom: max(var(--tab-bar-height) + 7rem, var(--bulk-bar-room)); }
 }
 </style>

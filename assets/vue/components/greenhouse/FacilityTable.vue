@@ -121,7 +121,7 @@ const rows = computed(() => props.facilities.map((facility) => ({
 .facilities__short { display: block; margin-top: var(--space-1); color: var(--color-subtle); font-size: var(--font-size-xs); }
 .facilities__max { display: inline-block; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--color-accent-soft); color: var(--color-accent-strong); font-size: var(--font-size-sm); font-weight: 600; }
 
-@container (max-width: 44rem) {
+@container (max-width: 52rem) {
     .facilities, .facilities tbody { display: block; }
     .facilities__head { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip: rect(0 0 0 0); }
     .facilities__row {
