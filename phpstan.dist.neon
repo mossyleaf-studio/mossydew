@@ -8,6 +8,7 @@ parameters:
         -
             identifier: shipmonk.deadMethod
             path: tests/Support/EndToEnd*.php
+            reportUnmatched: false
     excludePaths:
         - tests/bootstrap.php
     symfony:
