@@ -12,10 +12,11 @@ import { useApi } from '../../composables/useApi.js';
 import { useBulkApply } from '../../composables/useBulkApply.js';
 import { useProjects } from '../../composables/useProjects.js';
 import { useSelection } from '../../composables/useSelection.js';
-import { useTaskActions } from '../../composables/useTaskActions.js';
+import { settling, useTaskActions } from '../../composables/useTaskActions.js';
 import { useTaskDrag } from '../../composables/useTaskDrag.js';
 import { useToast } from '../../composables/useToast.js';
-import { runEach, subtasksFirst } from '../../tasks/bulk.js';
+import { runEach, stillThere, subtasksFirst } from '../../tasks/bulk.js';
+import { pendingDeletes } from '../../tasks/pendingDeletes.js';
 import { QUADRANTS } from '../../tasks/quadrants.js';
 
 const { t } = useI18n();
@@ -39,24 +40,66 @@ watch(bar, (shown, _, onCleanup) => {
     onCleanup(() => observer.disconnect());
 });
 
-async function completeOne(task, options) {
-    if (await actions.complete(task, options) === null) throw new Error(t('tasks.bulk.refused'));
+function completer(options) {
+    const completedParents = new Set();
+    return async (task) => {
+        if (completedParents.has(task.id)) {
+            if (options?.inPlace) settling.add(task.id);
+            return;
+        }
+        const completion = await actions.complete(task, options);
+        if (completion === null) throw new Error(t('tasks.bulk.refused'));
+        if (completion.parent?.done) completedParents.add(completion.parent.id);
+    };
 }
 
 async function completeHeld() {
     const release = api.hold();
-    const { done, failed, error, passed } = await runEach(subtasksFirst(selection.tasks.value), (task) => completeOne(task, { inPlace: true, undo: false }));
+    const { done, failed, error, passed } = await runEach(subtasksFirst(selection.tasks.value), completer({ inPlace: true, undo: false }));
     selection.clear();
     if (failed) toast.error(t('tasks.bulk.partial', { done, failed, error }));
     if (passed.length) actions.offerUndo(passed, release);
     else release();
 }
 
-const complete = () => (adhdMode.value ? completeHeld() : run(completeOne, subtasksFirst(selection.tasks.value)));
+const complete = () => (adhdMode.value ? completeHeld() : run(completer(), subtasksFirst(selection.tasks.value)));
 const plan = (when) => run((task) => api.post(`/api/tasks/${task.id}/plan`, { when, date: null }));
 const classify = (quadrant) => assign({ kind: 'quadrant', value: quadrant });
 const move = (projectId) => assign({ kind: 'project', value: projectId });
-const remove = () => run((task) => api.del(`/api/tasks/${task.id}`));
+
+async function deleteOne(task) {
+    try {
+        await api.del(`/api/tasks/${task.id}`);
+    } catch (error) {
+        if (error.status !== 404) throw error;
+    }
+}
+
+async function sendDeletes(tasks) {
+    const { error, passed } = await runEach(tasks, deleteOne);
+    const kept = stillThere(tasks, passed);
+    if (!kept.length) return;
+    kept.forEach((task) => pendingDeletes.delete(task.id));
+    toast.error(t('tasks.bulk.partial', { done: tasks.length - kept.length, failed: kept.length, error }));
+}
+
+function leaveDialog(event) {
+    if (selection.count.value) return;
+    event.preventDefault();
+    document.getElementById('main').focus({ preventScroll: true });
+}
+
+function remove() {
+    const tasks = subtasksFirst(selection.tasks.value);
+    selection.clear();
+    api.settle();
+    tasks.forEach((task) => pendingDeletes.add(task.id));
+    toast.success(t('tasks.bulk.deleted', { count: tasks.length }, tasks.length), {
+        label: t('ui.toast.undo'),
+        run: () => tasks.forEach((task) => pendingDeletes.delete(task.id)),
+        expire: () => sendDeletes(tasks),
+    });
+}
 </script>
 
 <template>
@@ -94,7 +137,7 @@ const remove = () => run((task) => api.del(`/api/tasks/${task.id}`));
                         </DropdownMenuContent>
                     </DropdownMenuPortal>
                 </DropdownMenuRoot>
-                <ConfirmButton :icon="Trash2" :label="t('tasks.bulk.delete')" :message="t('tasks.bulk.deleteMessage', { count: selection.count.value }, selection.count.value)" @confirm="remove" />
+                <ConfirmButton :icon="Trash2" :label="t('tasks.bulk.delete')" :message="t('tasks.bulk.deleteMessage', { count: selection.count.value }, selection.count.value)" @confirm="remove" @close-auto-focus="leaveDialog" />
                 <button type="button" class="bulk-bar__clear" :aria-label="t('tasks.bulk.clear')" @click="selection.clear()"><X size="1.125rem" aria-hidden="true" /></button>
             </template>
         </div>

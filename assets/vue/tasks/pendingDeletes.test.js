@@ -30,6 +30,24 @@ describe('withoutPending', () => {
         expect(result.done).toBe(payload.done);
     });
 
+    it('filters the days of a Done payload and drops an emptied day', () => {
+        const untouched = { date: '2026-12-05', tasks: [task('a')] };
+        const payload = {
+            days: [
+                { date: '2026-12-07', tasks: [task('s', 'p'), task('b')] },
+                { date: '2026-12-06', tasks: [task('t', 'p')] },
+                untouched,
+            ],
+            older: null,
+        };
+
+        const result = withoutPending(payload, new Set(['p']));
+
+        expect(result.days).toEqual([{ date: '2026-12-07', tasks: [task('b')] }, untouched]);
+        expect(result.days[1]).toBe(untouched);
+        expect(withoutPending(payload, new Set(['x']))).toBe(payload);
+    });
+
     it('returns the payload itself when nothing is pending', () => {
         const list = [task('a')];
         const payload = { today: list };

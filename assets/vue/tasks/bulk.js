@@ -26,4 +26,9 @@ export async function runEach(tasks, action) {
     return { done: passed.length, failed: errors.length, error: errors[0] ?? null, passed };
 }
 
+export function stillThere(tasks, deleted) {
+    const gone = new Set(deleted.map((task) => task.id));
+    return tasks.filter((task) => !gone.has(task.id) && !gone.has(task.parentId));
+}
+
 export const undoOrder = (tasks) => [...tasks].reverse();

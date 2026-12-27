@@ -28,9 +28,20 @@ export function useBulkApply() {
         const send = (task) => (quadrant
             ? api.post(`/api/tasks/${task.id}/classify`, { quadrant: zone.value, withSubtasks })
             : api.patch(`/api/tasks/${task.id}`, movePayload(task, zone.value)));
+        const following = quadrant ? [] : tasks.filter((task) => moving.some((parent) => parent.id === task.parentId));
+        const refused = new Map();
         await run(async (task) => {
-            if (!unchanged(task, zone)) await send(task);
-        }, moving);
+            if (following.includes(task)) {
+                if (refused.has(task.parentId)) throw refused.get(task.parentId);
+                return;
+            }
+            try {
+                if (!unchanged(task, zone)) await send(task);
+            } catch (error) {
+                refused.set(task.id, error);
+                throw error;
+            }
+        }, [...moving, ...following]);
     }
 
     return { run, assign };

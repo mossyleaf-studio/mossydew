@@ -27,7 +27,7 @@ defineProps({
     confirmVariant: { type: String, default: 'danger' },
     disabled: { type: Boolean, default: false },
 });
-const emit = defineEmits(['confirm']);
+const emit = defineEmits(['confirm', 'closeAutoFocus']);
 
 const open = ref(false);
 </script>
@@ -43,7 +43,7 @@ const open = ref(false);
     <AlertDialogRoot v-model:open="open">
         <AlertDialogPortal>
             <AlertDialogOverlay class="modal">
-                <AlertDialogContent class="modal__panel">
+                <AlertDialogContent class="modal__panel" @close-auto-focus="emit('closeAutoFocus', $event)">
                     <AlertDialogTitle class="modal__title">{{ title ?? label }}</AlertDialogTitle>
                     <AlertDialogDescription class="confirm-dialog__message">{{ message ?? t('ui.confirm.message') }}</AlertDialogDescription>
                     <div class="actions-row">

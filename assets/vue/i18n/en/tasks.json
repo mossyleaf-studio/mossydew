@@ -113,7 +113,8 @@
         "clear": "Deselect all",
         "done": "Applied to 1 task. | Applied to {count} tasks.",
         "partial": "Applied to {done}, failed for {failed}: {error}",
-        "refused": "Not completed."
+        "refused": "Not completed.",
+        "deleted": "1 task deleted. | {count} tasks deleted."
     },
     "estimate": {
         "label": "Duration",

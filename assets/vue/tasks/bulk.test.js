@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { movePayload, runEach, subtasksFirst, undoOrder } from './bulk.js';
+import { movePayload, runEach, stillThere, subtasksFirst, undoOrder } from './bulk.js';
 
 describe('bulk actions', () => {
     it('moves a task with the whole edit payload, so nothing else is cleared', () => {
@@ -24,6 +24,15 @@ describe('bulk actions', () => {
 
         expect(seen).toEqual([1, 2, 3]);
         expect(report).toEqual({ done: 2, failed: 1, error: 'Refused', passed: [{ id: 1 }, { id: 3 }] });
+    });
+
+    it('keeps a task only when neither its delete nor its parent\'s went through', () => {
+        const child = { id: 'child', parentId: 'parent' };
+        const parent = { id: 'parent', parentId: null };
+
+        expect(stillThere([child, parent], [parent])).toEqual([]);
+        expect(stillThere([child, parent], [child])).toEqual([parent]);
+        expect(stillThere([child, parent], [])).toEqual([child, parent]);
     });
 
     it('undoes only the tasks that went through, last completed first', () => {
