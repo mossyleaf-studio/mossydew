@@ -5,6 +5,7 @@ import { X } from '../../icons.js';
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import NavMenu from './NavMenu.vue';
+import { ignoreToasts } from '../../composables/ignoreToasts.js';
 
 const emit = defineEmits(['new-project']);
 const open = defineModel('open', { type: Boolean, required: true });
@@ -24,7 +25,7 @@ function newProject() {
     <DialogRoot v-model:open="open">
         <DialogPortal>
             <DialogOverlay class="nav-drawer__overlay">
-                <DialogContent class="nav-drawer" :aria-describedby="undefined">
+                <DialogContent class="nav-drawer" :aria-describedby="undefined" @interact-outside="ignoreToasts">
                     <DialogTitle class="visually-hidden">{{ t('nav.menu') }}</DialogTitle>
                     <DialogClose class="nav-drawer__close" :aria-label="t('common.close')"><X size="1.25rem" aria-hidden="true" /></DialogClose>
                     <NavMenu @new-project="newProject" />

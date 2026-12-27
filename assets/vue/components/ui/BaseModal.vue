@@ -20,6 +20,7 @@ import {
 import { nextTick, onScopeDispose, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from './BaseButton.vue';
+import { ignoreToasts } from '../../composables/ignoreToasts.js';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.js';
 
 const CONTROLS = ':is(input, textarea, button, [role="combobox"]):not(:disabled, [aria-disabled="true"])';
@@ -127,7 +128,7 @@ defineExpose({ leave });
                     @open-auto-focus="focusFirstField"
                     @focusin="lastFocused = $event.target"
                     @escape-key-down="guard"
-                    @interact-outside="guard"
+                    @interact-outside="ignoreToasts($event), guard($event)"
                     @close-auto-focus="emit('closeAutoFocus', $event)"
                 >
                     <header class="modal__header">
