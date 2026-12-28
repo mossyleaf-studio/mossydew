@@ -17,7 +17,7 @@ const project = computed(() => props.task.projectId ? projects.byId.value.get(pr
     <p v-if="task.parentId" class="task-context">{{ t('focus.stepOf', { title: task.parentTitle }) }}</p>
     <p v-else class="task-context">
         <span class="task-context__dot" :style="{ '--tone': project ? `var(--project-${project.color})` : 'var(--color-subtle)' }" aria-hidden="true" />
-        {{ project?.name ?? t('nav.inbox') }}
+        {{ task.projectId ? project?.name ?? t('allTasks.unknownProject') : t('nav.inbox') }}
     </p>
 </template>
 

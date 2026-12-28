@@ -1,5 +1,6 @@
 import { expect, test } from './support/test.js';
-import { freshAccount, switchAdhdOn } from './support/adhd.js';
+import { freshAccount, seedTask, switchAdhdOn } from './support/adhd.js';
+import { row, unique } from './support/session.js';
 
 const failed = (page) => page.getByRole('alert').filter({ has: page.getByRole('button', { name: 'Try again' }) });
 const retry = (page) => page.getByRole('button', { name: 'Try again' });
@@ -122,4 +123,105 @@ test('/projects says it could not load instead of claiming there are no projects
     await retry(page).click();
     await expect(retry(page)).toHaveCount(0);
     await expect(main(page)).toContainText('No projects yet');
+});
+
+async function newProjectId(page) {
+    const response = await page.request.post('/api/projects', { data: { name: 'Rockery', color: 'moss' } });
+    expect(response.ok()).toBeTruthy();
+    return (await response.json()).id;
+}
+
+async function start(page) {
+    await page.goto('/upcoming');
+    await expect(page.locator('.upcoming__day')).toHaveCount(7);
+}
+
+test('an unavailable project offers to try again', async ({ page }) => {
+    await start(page);
+    const id = await newProjectId(page);
+    await page.route('**/api/projects**', down);
+    await visit(page, `/projects/${id}`);
+    await expect(failed(page)).toContainText('Project not available');
+
+    await page.unrouteAll();
+    await retry(page).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Rockery' })).toBeVisible();
+});
+
+test('the message leaves when the focus refresh brings the data, and content already seen stays', async ({ page }) => {
+    await start(page);
+    await page.route('**/api/stats', down);
+    await visit(page, '/stats');
+    await expect(retry(page)).toBeVisible();
+    await page.unroute('**/api/stats');
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(retry(page)).toHaveCount(0);
+    await expect(main(page).locator('.stats__tiles')).toBeVisible();
+
+    await visit(page, '/upcoming');
+    await expect(page.locator('.upcoming__day')).toHaveCount(7);
+    await page.route('**/api/stats', down);
+    await visit(page, '/stats');
+    await expect(main(page).locator('.stats__tiles')).toBeVisible();
+    await expect(retry(page)).toHaveCount(0);
+});
+
+test('without the projects, tasks still show, can be added and completed, and none is called Inbox by mistake', async ({ page }) => {
+    await switchAdhdOn(page);
+    await withoutPreload(page);
+    await start(page);
+    const projectId = await newProjectId(page);
+    const planted = unique('Planted');
+    const id = await seedTask(page, planted, { projectId });
+    await page.route('**/api/projects', down);
+    await page.route('**/api/player', down);
+    await page.reload();
+    await visit(page, `/focus/${id}`);
+    await expect(main(page)).toContainText('Another project');
+    await expect(failed(page)).toHaveCount(1);
+    await expect(retry(page)).toHaveCount(1);
+    await visit(page, '/all');
+    await expect(row(page, planted)).toBeVisible();
+
+    await visit(page, '/inbox');
+    const added = unique('Added');
+    await page.getByLabel('New task').fill(added);
+    await page.getByLabel('New task').press('Enter');
+    await expect(row(page, added)).toBeVisible();
+    const completed = page.waitForResponse((response) => response.url().endsWith('/complete') && response.ok());
+    await page.getByRole('checkbox', { name: `Complete “${added}”` }).click();
+    await completed;
+});
+
+test('older days that fail to load keep the days shown and the button', async ({ page }) => {
+    await withoutPreload(page);
+    await start(page);
+    const title = unique('Weeded');
+    const id = await seedTask(page, title);
+    await page.route(/\/api\/tasks\/done$/, async (route) => {
+        const view = await (await route.fetch()).json();
+        await route.fulfill({ json: { ...view, days: [{ date: '2026-01-02', tasks: [await (await page.request.get(`/api/tasks/${id}`)).json()] }], older: '2026-01-01' } });
+    });
+    await page.route(/\/api\/tasks\/done\?before=/, down);
+    await visit(page, '/done');
+    const older = page.getByRole('button', { name: 'Show older' });
+    await older.click();
+    await expect(page.getByText('could not be reached')).toBeVisible();
+    await expect(row(page, title)).toBeVisible();
+
+    await page.unroute(/\/api\/tasks\/done\?before=/);
+    await older.click();
+    await expect(older).toHaveCount(0);
+});
+
+test('a server error on the join page offers to try again', async ({ page }) => {
+    await start(page);
+    await page.route('**/api/friends/invites/*', (route) => route.fulfill({ status: 500, json: {} }));
+    await visit(page, `/friends/join/${'a'.repeat(48)}`);
+    await expect(failed(page)).toHaveCount(1);
+
+    await page.unroute('**/api/friends/invites/*');
+    await retry(page).click();
+    await expect(retry(page)).toHaveCount(0);
+    await expect(main(page).getByRole('link', { name: 'Back to friends' })).toBeVisible();
 });

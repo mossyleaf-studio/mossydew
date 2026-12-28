@@ -12,6 +12,7 @@ import DurationChips from '../components/tasks/DurationChips.vue';
 import DropCheck from '../components/tasks/DropCheck.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
+import PageFailure from '../components/ui/PageFailure.vue';
 import { ApiError, useApi } from '../composables/useApi.ts';
 import { useDates } from '../composables/useDates.ts';
 import { useFocusTimer } from '../composables/useFocusTimer.ts';
@@ -218,6 +219,7 @@ function moved(when: string) {
 <template>
     <div class="page focus">
         <p class="visually-hidden" aria-live="polite">{{ announcement }}</p>
+        <PageFailure v-if="!failure" />
         <EmptyState v-if="failure" :title="t(`focus.${failure}.title`)" :hint="t(`focus.${failure}.hint`)">
             <BaseButton v-if="failure === 'error'" variant="secondary" @click="fetchTask">{{ t('focus.retry') }}</BaseButton>
             <BaseButton @click="router.push('/')">{{ t('focus.backToToday') }}</BaseButton>

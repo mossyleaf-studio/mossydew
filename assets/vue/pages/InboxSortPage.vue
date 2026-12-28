@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useRequest } from '../composables/useLoad.ts';
+import { useLoad } from '../composables/useLoad.ts';
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -45,7 +45,9 @@ function askedIds() {
     return state.ids.filter((id): id is string => typeof id === 'string');
 }
 
-void useRequest(async () => { queue.value = sortQueue(await api.get<Task[]>('/api/tasks/inbox'), askedIds()); }, () => queue.value !== null).retry();
+const inbox = ref<Task[] | null>(null);
+useLoad('/api/tasks/inbox', inbox);
+watch(inbox, (tasks) => { if (tasks && !queue.value) queue.value = sortQueue(tasks, askedIds()); }, { immediate: true });
 
 const current = computed(() => queue.value?.[position.value] ?? null);
 const days = computed((): [when: string, key: string, day: string][] => [

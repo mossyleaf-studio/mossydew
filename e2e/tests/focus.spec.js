@@ -96,8 +96,10 @@ test('a duration picked while the one before is being saved stays with its task 
     await chips.getByRole('button', { name: '30 min' }).click();
     await page.goBack();
     await expect(page.getByRole('heading', { level: 1, name: 'Water' })).toBeVisible();
+    await expect(chips.locator('[aria-pressed="true"]')).toHaveCount(0);
+    await chips.getByRole('button', { name: '15 min' }).click();
     answer();
 
     await expect.poll(() => minutes(first)).toBe(30);
-    expect(await minutes(second)).toBeNull();
+    await expect.poll(() => minutes(second)).toBe(15);
 });
