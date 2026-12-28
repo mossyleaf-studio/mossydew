@@ -1,5 +1,5 @@
 import { expect, test } from './support/test.js';
-import { freshAccount, seedTask } from './support/adhd.js';
+import { freshAccount, seedTask, switchAdhdOn } from './support/adhd.js';
 import { row } from './support/session.js';
 
 test.beforeEach(async ({ page }) => {
@@ -71,4 +71,33 @@ test('a link to another page keeps the focus, and a click on nothing lets it go 
     await page.getByRole('main').getByRole('link', { name: /Rockery/ }).press('Enter');
     await expect(page.getByRole('heading', { level: 1, name: 'Rockery' })).toBeVisible();
     await expect(page.getByRole('main')).toBeFocused();
+});
+
+test('a duration picked while the one before is being saved stays with its task after leaving it', async ({ page }) => {
+    await switchAdhdOn(page);
+    const first = await seedTask(page, 'Sow', { plan: 'today' });
+    const second = await seedTask(page, 'Water', { plan: 'today' });
+    let answer;
+    const answered = new Promise((resolve) => { answer = resolve; });
+    await page.route('**/estimate', async (route) => {
+        await answered;
+        return route.fallback();
+    });
+    const minutes = async (id) => (await (await page.request.get(`/api/tasks/${id}`)).json()).estimateMinutes;
+    await page.goto(`/focus/${second}`);
+    await page.evaluate((path) => {
+        window.history.pushState({}, '', path);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+    }, `/focus/${first}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Sow' })).toBeVisible();
+
+    const chips = page.getByRole('group', { name: 'How long will it take?' });
+    await chips.getByRole('button', { name: '15 min' }).click();
+    await chips.getByRole('button', { name: '30 min' }).click();
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1, name: 'Water' })).toBeVisible();
+    answer();
+
+    await expect.poll(() => minutes(first)).toBe(30);
+    expect(await minutes(second)).toBeNull();
 });

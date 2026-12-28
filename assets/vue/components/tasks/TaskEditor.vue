@@ -87,6 +87,8 @@ const unitOptions = computed(() => [
 ]);
 
 async function save() {
+    const task = props.task;
+    if (!task) return;
     errors.value = {};
     if (form.repeatUnit && interval.value === null) {
         errors.value = { 'recurrence.interval': t('tasks.repeat.invalid') };
@@ -94,9 +96,9 @@ async function save() {
     }
     saving.value = true;
     try {
-        await api.patch(`/api/tasks/${props.task!.id}`, { title: form.title, notes: form.notes, projectId: form.projectId, dueOn: form.dueOn, recurrence: recurrence.value });
-        if (form.quadrant !== props.task!.quadrant) await api.post(`/api/tasks/${props.task!.id}/classify`, { quadrant: form.quadrant });
-        if (form.estimateMinutes !== (props.task!.estimateMinutes ?? null)) await api.post(`/api/tasks/${props.task!.id}/estimate`, { minutes: form.estimateMinutes });
+        await api.patch(`/api/tasks/${task.id}`, { title: form.title, notes: form.notes, projectId: form.projectId, dueOn: form.dueOn, recurrence: recurrence.value });
+        if (form.quadrant !== task.quadrant) await api.post(`/api/tasks/${task.id}/classify`, { quadrant: form.quadrant });
+        if (form.estimateMinutes !== (task.estimateMinutes ?? null)) await api.post(`/api/tasks/${task.id}/estimate`, { minutes: form.estimateMinutes });
         open.value = false;
     } catch (error) {
         if (error instanceof ApiError && error.violations.length) errors.value = error.fieldErrors;
@@ -112,15 +114,15 @@ const deleteConsequence = computed(() => {
         count ? t('tasks.subtasks.deletedToo', { count }, count) : null,
         props.task?.recurrence ? t('tasks.editor.noMoreRepeats') : null,
     ].filter(Boolean).join(' · ');
-    return parts ? parts[0]!.toUpperCase() + parts.slice(1) : undefined;
+    return parts ? parts.charAt(0).toUpperCase() + parts.slice(1) : undefined;
 });
 
 function openSubtask(subtask: Task) {
-    modal.value!.leave(() => editor.edit(subtask));
+    modal.value?.leave(() => editor.edit(subtask));
 }
 
 async function remove() {
-    if (await actions.remove(props.task!)) open.value = false;
+    if (props.task && await actions.remove(props.task)) open.value = false;
 }
 </script>
 

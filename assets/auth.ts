@@ -7,5 +7,7 @@ import { i18n } from './vue/i18n/index.ts';
 
 const PAGES: Record<string, Component> = { LoginPage };
 
-const root = document.getElementById('auth')!;
-createApp(PAGES[root.dataset['component']!]!, JSON.parse(root.dataset['props']!)).use(i18n).mount(root);
+const root = document.getElementById('auth');
+const page = PAGES[root?.dataset['component'] ?? ''];
+if (!root || !page) throw new Error('No page to show in #auth');
+createApp(page, JSON.parse(String(root.dataset['props']))).use(i18n).mount(root);

@@ -1,44 +1,45 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import { ArrowRight, CloudDrizzle, CloudRain, Warehouse } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import { useDew } from '../../composables/useDew.ts';
+import type { Facility, FacilityId } from '../../greenhouse/facility.ts';
 
 const ICONS = { glasshouse: Warehouse, misters: CloudDrizzle, rain_barrel: CloudRain };
 
-const props = defineProps({
-    facilities: { type: Array, required: true },
-    dew: { type: Number, required: true },
-    busy: { type: Boolean, default: false },
-});
-const emit = defineEmits(['upgrade']);
+const props = defineProps<{
+    facilities: readonly Facility[];
+    dew: number;
+    busy?: boolean;
+}>();
+const emit = defineEmits<{ upgrade: [facility: FacilityId, level: number] }>();
 
 const { t } = useI18n();
 const { number, dew: dewAmount } = useDew();
 
-const frame = ref(null);
+const frame = ref<HTMLElement | null>(null);
 
-function focusFacility(id) {
+function focusFacility(id: FacilityId) {
     const row = frame.value?.querySelector(`[data-test="facility-${id}"]`);
-    (row?.querySelector('.facilities__action button:not([aria-disabled="true"])') ?? row?.querySelector('.facilities__name'))?.focus();
+    (row?.querySelector<HTMLElement>('.facilities__action button:not([aria-disabled="true"])') ?? row?.querySelector<HTMLElement>('.facilities__name'))?.focus();
 }
 
 defineExpose({ focusFacility });
 
-const asked = ref(null);
+const asked = ref<ReturnType<typeof offerOf> | null>(null);
 
-async function closed(id) {
-    const last = props.facilities.find((facility) => facility.id === id).cost === null;
+async function closed(id: FacilityId) {
+    const last = props.facilities.find((facility) => facility.id === id)?.cost === null;
     asked.value = null;
     if (!last) return;
     await nextTick();
     focusFacility(id);
 }
 
-const effect = (id, value) => t(`greenhouse.facilities.${id}.effect`, { n: number(value) }, value);
+const effect = (id: FacilityId, value: number) => t(`greenhouse.facilities.${id}.effect`, { n: number(value) }, value);
 
-const offerOf = (facility) => ({
+const offerOf = (facility: Facility) => ({
     id: facility.id,
     level: facility.level + 1,
     cost: facility.cost,

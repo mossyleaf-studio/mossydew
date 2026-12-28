@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EmptyState from '../components/ui/EmptyState.vue';
@@ -7,13 +7,14 @@ import TaskGroup from '../components/tasks/TaskGroup.vue';
 import { useApi } from '../composables/useApi.ts';
 import { useProjects } from '../composables/useProjects.ts';
 import { overview, splitColumns } from '../tasks/overview.ts';
+import type { Task } from '../tasks/task.ts';
 
 const { t } = useI18n();
 const { projects } = useProjects();
-const tasks = ref(null);
+const tasks = ref<Task[] | null>(null);
 useApi().load('/api/matrix', tasks);
 
-const folders = reactive(new Map());
+const folders = reactive(new Map<string, 'peek' | 'all'>());
 const view = computed(() => overview(tasks.value ?? [], projects.value));
 const columns = computed(() => splitColumns(view.value.groups));
 const subtitle = computed(() => {
@@ -22,7 +23,7 @@ const subtitle = computed(() => {
     return t('allTasks.summary', { total: count + subtasks, tasks: t('allTasks.tasks', count), subtasks: t('allTasks.subtasks', subtasks) });
 });
 
-function fold(id, mode) {
+function fold(id: string, mode: 'peek' | 'all' | null) {
     if (mode) folders.set(id, mode);
     else folders.delete(id);
 }

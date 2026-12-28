@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Lock, Trophy } from '../icons.ts';
 import { useI18n } from 'vue-i18n';
@@ -10,7 +10,7 @@ import { usePlayer } from '../composables/usePlayer.ts';
 const { t } = useI18n();
 const dates = useDates();
 const { player } = usePlayer();
-const achievements = ref(null);
+const achievements = ref<{ id: string; unlockedAt: string | null }[] | null>(null);
 useApi().load('/api/achievements', achievements);
 
 const unlockedCount = computed(() => (achievements.value ?? []).filter((achievement) => achievement.unlockedAt).length);

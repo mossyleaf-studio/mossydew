@@ -28,7 +28,7 @@ export function useCaseNotes(investigation: Ref<Case | null>) {
 
     function change(next: Notes) {
         notes.value = next;
-        sync.edit({ id: investigation.value!.id, notes: next });
+        if (investigation.value) sync.edit({ id: investigation.value.id, notes: next });
     }
 
     const flushWhenHidden = () => {
@@ -43,8 +43,8 @@ export function useCaseNotes(investigation: Ref<Case | null>) {
 
     return {
         notes,
-        mark: (cell: number, person: number | null) => change(tap(notes.value!, cell, person)),
-        clearCrosses: () => change(clearCrosses(notes.value!)),
+        mark: (cell: number, person: number | null) => notes.value && change(tap(notes.value, cell, person)),
+        clearCrosses: () => notes.value && change(clearCrosses(notes.value)),
         settle: sync.flush,
     };
 }

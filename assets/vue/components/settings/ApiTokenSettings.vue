@@ -1,25 +1,34 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import FormField from '../ui/FormField.vue';
-import { useApi } from '../../composables/useApi.ts';
+import { ApiError, useApi } from '../../composables/useApi.ts';
 import { useClipboard } from '../../composables/useClipboard.ts';
 import { useToast } from '../../composables/useToast.ts';
 import { useDates } from '../../composables/useDates.ts';
 
 const URL = '/api/tokens';
 
+interface Token {
+    id: string;
+    name: string;
+    createdAt: string;
+    lastUsedAt: string | null;
+}
+
+type Created = { apiToken: Token; token: string };
+
 const { t } = useI18n();
 const api = useApi();
 const dates = useDates();
 const toast = useToast();
 const { copy } = useClipboard();
-const tokens = ref(null);
-const created = ref(null);
+const tokens = ref<Token[] | null>(null);
+const created = ref<Created | null>(null);
 const name = ref('');
-const error = ref(null);
+const error = ref<string | null>(null);
 const saving = ref(false);
 
 api.load(URL, tokens).catch(() => {});
@@ -30,24 +39,24 @@ async function create() {
     error.value = null;
     const sent = name.value;
     try {
-        created.value = await api.post(URL, { name: sent });
+        created.value = await api.post<Created>(URL, { name: sent });
         if (name.value === sent) name.value = '';
         await api.load(URL, tokens);
     } catch (failure) {
-        error.value = failure.fieldErrors?.name ?? failure.message;
+        error.value = (failure instanceof ApiError ? failure.fieldErrors['name'] : undefined) ?? (failure as Error).message;
     } finally {
         saving.value = false;
     }
 }
 
-async function revoke(token) {
+async function revoke(token: Token) {
     try {
         await api.del(`${URL}/${token.id}`);
         if (created.value?.apiToken.id === token.id) created.value = null;
         await api.load(URL, tokens);
         toast.success(t('settings.api.revoked', { name: token.name }));
     } catch (failure) {
-        toast.error(failure.message);
+        toast.error((failure as Error).message);
     }
 }
 </script>

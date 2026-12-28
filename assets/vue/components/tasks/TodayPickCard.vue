@@ -28,8 +28,8 @@ const announcement = ref('');
 const project = computed(() => props.task.projectId ? projects.byId.value.get(props.task.projectId) : undefined);
 const reason = computed(() => {
     const kind = pickReason(props.task, props.today);
-    if (kind !== 'due') return t(OWN[kind] ?? `today.next.reason.${kind}`);
-    return dueText(props.task.dueOn!, props.today, t, dates);
+    if (kind !== 'due' || !props.task.dueOn) return t(OWN[kind] ?? `today.next.reason.${kind}`);
+    return dueText(props.task.dueOn, props.today, t, dates);
 });
 
 watch(() => props.task.id, (id, before) => {

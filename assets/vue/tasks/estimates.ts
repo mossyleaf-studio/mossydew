@@ -29,7 +29,9 @@ export function dayBudget<T extends Sortable & Pick<Task, 'id' | 'done' | 'dueOn
         });
     const total = items.reduce((sum, item) => sum + item.minutes, 0);
     const over = total > (lowEnergy ? DAY_BUDGET / 2 : DAY_BUDGET);
-    const movable = (item: (typeof items)[number]) => item.task.id !== exclude && item.task.estimateMinutes && !item.subtasks && !(item.task.dueOn && item.task.dueOn <= today);
-    const largest = items.filter(movable).reduce<(typeof items)[number] | null>((best, item) => (best && best.task.estimateMinutes! > item.task.estimateMinutes! ? best : item), null);
+    type Item = (typeof items)[number];
+    type Movable = Item & { task: { estimateMinutes: number } };
+    const movable = (item: Item): item is Movable => Boolean(item.task.id !== exclude && item.task.estimateMinutes && !item.subtasks && !(item.task.dueOn && item.task.dueOn <= today));
+    const largest = items.filter(movable).reduce<Movable | null>((best, item) => (best && best.task.estimateMinutes > item.task.estimateMinutes ? best : item), null);
     return { total, over, unestimated: items.filter((item) => !item.minutes).length, suggestion: over ? (largest?.task ?? null) : null };
 }

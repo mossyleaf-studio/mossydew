@@ -22,7 +22,7 @@ onMounted(() => input.value?.focus());
 async function submit() {
     const text = title.value.trim();
     if (!text || saving.value) return;
-    input.value!.focus();
+    input.value?.focus();
     saving.value = true;
     const created = await actions.addSubtask(props.parent, text);
     saving.value = false;

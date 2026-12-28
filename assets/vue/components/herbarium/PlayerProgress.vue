@@ -18,8 +18,8 @@ const { player, progress } = usePlayer();
 const { state } = useCelebration();
 const { number } = useDew();
 const freshStart = computed(() => adhdMode.value && player.value?.streak === 0);
-const collected = computed(() => t('herbarium.collected', { collected: player.value!.speciesCollected, total: player.value!.speciesTotal }, player.value!.speciesCollected));
-const streak = computed(() => (freshStart.value ? t('herbarium.freshStart') : t('herbarium.days', player.value!.streak)));
+const collected = computed(() => player.value && t('herbarium.collected', { collected: player.value.speciesCollected, total: player.value.speciesTotal }, player.value.speciesCollected));
+const streak = computed(() => (freshStart.value ? t('herbarium.freshStart') : player.value && t('herbarium.days', player.value.streak)));
 const shortened = computed(() => props.compact && freshStart.value);
 </script>
 

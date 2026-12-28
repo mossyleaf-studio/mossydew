@@ -1,9 +1,9 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 
-const open = defineModel('open', { type: Boolean, required: true });
+const open = defineModel<boolean>('open', { required: true });
 const { t } = useI18n();
 const LINES = ['next', 'focus', 'day', 'guilt'];
 </script>

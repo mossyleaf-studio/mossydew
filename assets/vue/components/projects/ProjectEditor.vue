@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { reactive, ref, useId, watch } from 'vue';
 import { Check } from '../../icons.ts';
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
@@ -9,29 +9,29 @@ import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
 import { ApiError } from '../../composables/useApi.ts';
 import { useChanged } from '../../composables/useChanged.ts';
-import { useProjects } from '../../composables/useProjects.ts';
+import { useProjects, type Project } from '../../composables/useProjects.ts';
 import { useToast } from '../../composables/useToast.ts';
 
-const COLORS = ['moss', 'lichen', 'fjord', 'heather', 'blossom', 'berry', 'rust', 'honey'];
+const COLORS = ['moss', 'lichen', 'fjord', 'heather', 'blossom', 'berry', 'rust', 'honey'] as const;
 
-const props = defineProps({
-    project: { type: Object, default: null },
-});
-const emit = defineEmits(['saved']);
-const open = defineModel('open', { type: Boolean, required: true });
+const props = withDefaults(defineProps<{
+    project?: Project | null;
+}>(), { project: null });
+const emit = defineEmits<{ saved: [project: Project] }>();
+const open = defineModel<boolean>('open', { required: true });
 
 const { t } = useI18n();
 const toast = useToast();
 const projects = useProjects();
-const form = reactive({ name: '', color: 'moss' });
-const errors = ref({});
+const form = reactive<{ name: string; color: string }>({ name: '', color: 'moss' });
+const errors = ref<Record<string, string | undefined>>({});
 const saving = ref(false);
 const formId = useId();
 const { changed, take } = useChanged(() => ({ ...form }));
 
 watch(open, (value) => {
     if (!value) return;
-    Object.assign(form, { name: props.project?.name ?? '', color: props.project?.color ?? COLORS[Math.floor(Math.random() * COLORS.length)] });
+    Object.assign(form, { name: props.project?.name ?? '', color: props.project?.color ?? COLORS[Math.floor(Math.random() * COLORS.length)] ?? COLORS[0] });
     errors.value = {};
     take();
 }, { immediate: true });
@@ -44,18 +44,18 @@ async function save() {
         emit('saved', saved);
     } catch (error) {
         if (error instanceof ApiError && error.violations.length) errors.value = error.fieldErrors;
-        else errors.value = { name: error.message };
+        else errors.value = { name: (error as Error).message };
     } finally {
         saving.value = false;
     }
-    if (errors.value.form) toast.error(errors.value.form);
+    if (errors.value['form']) toast.error(errors.value['form']);
 }
 </script>
 
 <template>
     <BaseModal v-model:open="open" :title="project ? t('projects.editor.editTitle') : t('projects.editor.newTitle')" :name="project?.name" :changed="changed" :locked="saving">
         <form :id="formId" class="project-editor" @submit.prevent="save">
-            <FormField :label="t('projects.editor.name')" :error="errors.name">
+            <FormField :label="t('projects.editor.name')" :error="errors['name']">
                 <input v-model="form.name" type="text" maxlength="60" required>
             </FormField>
             <FormField :label="t('projects.editor.color')" as="div">

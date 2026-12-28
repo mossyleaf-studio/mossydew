@@ -19,13 +19,15 @@ export function wallsOf(rooms: readonly number[], size: number, cell: number) {
 export function roomTints(rooms: readonly number[], size: number) {
     const touching = Array.from({ length: Math.max(...rooms) + 1 }, () => new Set<number>());
     const touch = (first: number, second: number) => {
-        touching[first]!.add(second);
-        touching[second]!.add(first);
+        touching[first]?.add(second);
+        touching[second]?.add(first);
     };
     rooms.forEach((room, cell) => {
         const { right, bottom } = wallsOf(rooms, size, cell);
-        if (right) touch(room, rooms[cell + 1]!);
-        if (bottom) touch(room, rooms[cell + size]!);
+        const east = rooms[cell + 1];
+        const south = rooms[cell + size];
+        if (right && east !== undefined) touch(room, east);
+        if (bottom && south !== undefined) touch(room, south);
     });
 
     const tints: number[] = [];

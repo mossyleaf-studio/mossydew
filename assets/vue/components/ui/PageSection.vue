@@ -16,7 +16,7 @@ const toggleLabel = computed(() => (props.count === null ? props.title : `${prop
     <section class="page-section">
         <header class="page-section__header">
             <h2 class="page-section__title">
-                <button v-if="foldable" type="button" class="page-section__toggle" :aria-expanded="open!" :aria-controls="open ? contentId : undefined" :aria-label="toggleLabel" @click="open = !open">
+                <button v-if="foldable" type="button" class="page-section__toggle" :aria-expanded="open ?? undefined" :aria-controls="open ? contentId : undefined" :aria-label="toggleLabel" @click="open = !open">
                     <ChevronRight size="0.875rem" :class="['page-section__chevron', { 'page-section__chevron--open': open }]" aria-hidden="true" />{{ title }}<span v-if="count !== null" class="page-section__count tabular">{{ count }}</span>
                 </button>
                 <template v-else>{{ title }}<span v-if="count !== null" class="page-section__count tabular">{{ count }}</span></template>

@@ -39,9 +39,10 @@ export function useTaskActions() {
         }
     }
 
-    const completedText = (tasks: readonly Completable[]) => (tasks.length === 1
-        ? t('tasks.adhd.completed', { title: tasks[0]!.title })
-        : t('tasks.adhd.completedMany', { count: tasks.length }));
+    const completedText = (tasks: readonly Completable[]) => {
+        const [first] = tasks;
+        return first && tasks.length === 1 ? t('tasks.adhd.completed', { title: first.title }) : t('tasks.adhd.completedMany', { count: tasks.length });
+    };
 
     async function reopen(task: Completable) {
         const held = settling.delete(task.id);
@@ -50,11 +51,11 @@ export function useTaskActions() {
         if (reopened === null && held) api.settle();
         else if (reopened === null) task.done = true;
         const entry = undoToasts.get(task.id);
-        if (entry) {
+        if (entry && entry.id !== null) {
             undoToasts.delete(task.id);
             entry.tasks = entry.tasks.filter((covered) => covered.id !== task.id);
-            if (entry.tasks.length) toast.update(entry.id!, completedText(entry.tasks));
-            else toast.dismiss(entry.id!);
+            if (entry.tasks.length) toast.update(entry.id, completedText(entry.tasks));
+            else toast.dismiss(entry.id);
         }
         return reopened;
     }
@@ -115,13 +116,13 @@ export function useTaskActions() {
 
     return {
         create: (payload: object) => attempt(() => api.post('/api/tasks', payload)),
-        edit: (task: Pick<Task, 'id'>, payload: object) => attempt(() => api.patch(`/api/tasks/${task.id}`, payload)),
+        edit: (task: Pick<Task, 'id'>, payload: object) => attempt(() => api.patch<Task>(`/api/tasks/${task.id}`, payload)),
         plan: (task: Pick<Task, 'id'>, when: string, date: string | null = null, withSubtasks = false) => attempt(() => api.post(`/api/tasks/${task.id}/plan`, { when, date, withSubtasks })),
-        estimate: (task: Pick<Task, 'id'>, minutes: number | null) => attempt(() => api.post(`/api/tasks/${task.id}/estimate`, { minutes })),
+        estimate: (task: Pick<Task, 'id'>, minutes: number | null) => attempt(() => api.post<Task>(`/api/tasks/${task.id}/estimate`, { minutes })),
         async classify(task: Pick<Task, 'id' | 'title' | 'quadrant' | 'done' | 'subtasksDone' | 'subtaskCount'>, quadrant: Quadrant | null) {
             const withSubtasks = await question.ask([task], quadrant);
             if (withSubtasks === null) return null;
-            return attempt(() => api.post(`/api/tasks/${task.id}/classify`, { quadrant, withSubtasks }));
+            return attempt(() => api.post<Task>(`/api/tasks/${task.id}/classify`, { quadrant, withSubtasks }));
         },
         reorder: (quadrant: Quadrant, ids: string[], withSubtasks = false) => attempt(() => api.put(`/api/matrix/${quadrant}/order`, { ids, withSubtasks })),
         addSubtask: (parent: Pick<Task, 'id'>, title: string) => attempt(() => api.post(`/api/tasks/${parent.id}/subtasks`, { title })),

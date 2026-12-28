@@ -40,8 +40,10 @@ const totalText = computed(() => [
 ].filter(Boolean).join(' '));
 
 async function move() {
+    const task = suggestion.value;
+    if (!task) return;
     moving.value = true;
-    const planned = await actions.plan(suggestion.value!, 'tomorrow');
+    const planned = await actions.plan(task, 'tomorrow');
     moving.value = false;
     await nextTick();
     (planned === null ? moveButton.value?.$el : line.value)?.focus();
@@ -61,7 +63,7 @@ function dismiss() {
             <CollapsibleTrigger v-if="noted" class="day-budget__more">{{ t('today.budget.more') }}<ChevronRight size="1rem" aria-hidden="true" /></CollapsibleTrigger>
         </div>
         <CollapsibleContent v-if="noted" role="status" class="day-budget__note">
-            <p v-if="suggestion" class="day-budget__suggestion">{{ t('today.budget.suggest', { title: suggestion.title, duration: durationWords(suggestion.estimateMinutes!, t) }) }}</p>
+            <p v-if="suggestion" class="day-budget__suggestion">{{ t('today.budget.suggest', { title: suggestion.title, duration: durationWords(suggestion.estimateMinutes, t) }) }}</p>
             <div class="day-budget__buttons">
                 <BaseButton v-if="suggestion" ref="moveButton" variant="secondary" :loading="moving" :aria-label="t('today.budget.moveLabel', { title: suggestion.title })" @click="move">{{ t('today.budget.move') }}</BaseButton>
                 <BaseButton variant="ghost" @click="dismiss">{{ t('today.budget.keep') }}</BaseButton>
