@@ -11,7 +11,7 @@ import { entryOf } from './sections.ts';
 const emit = defineEmits<{ 'new-project': [] }>();
 
 const { t } = useI18n();
-const { projects } = useProjects();
+const { projects, known } = useProjects();
 const route = useRoute();
 const listId = useId();
 
@@ -58,7 +58,7 @@ function toggle() {
                 </button>
                 <IconButton :icon="Plus" :label="t('projects.new')" @click="emit('new-project')" />
             </div>
-            <p v-if="!projectsFolded && !projects.length" class="nav-menu__hint">{{ t('nav.noProjects') }}</p>
+            <p v-if="!projectsFolded && known && !projects.length" class="nav-menu__hint">{{ t('nav.noProjects') }}</p>
             <ul :id="listId" class="nav-menu__links">
                 <li v-for="project in shown" :key="project.id">
                     <RouterLink :to="`/projects/${project.id}`" class="nav-menu__link nav-menu__link--project" active-class="nav-menu__link--active" :style="{ '--project': `var(--project-${project.color})` }">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLoad } from '../composables/useLoad.ts';
 import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -28,7 +29,7 @@ type CaseView = Investigation & { id: string; clues: Clue[]; hiddenClues: number
 );
 
 const mystery = ref<{ investigation: CaseView | null; solved: number } | null>(null);
-api.load('/api/mystery', mystery);
+useLoad('/api/mystery', mystery);
 
 const investigation = computed(() => mystery.value?.investigation ?? null);
 const solvedCount = computed(() => mystery.value?.solved ?? 0);

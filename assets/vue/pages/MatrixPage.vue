@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLoad } from '../composables/useLoad.ts';
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { VueDraggable } from 'vue-draggable-plus';
@@ -7,7 +8,6 @@ import type { SortableEvent } from 'sortablejs';
 import ProjectFilter from '../components/matrix/ProjectFilter.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import TaskRow from '../components/tasks/TaskRow.vue';
-import { useApi } from '../composables/useApi.ts';
 import { useSelection } from '../composables/useSelection.ts';
 import { useSubtaskQuestion } from '../composables/useSubtaskQuestion.ts';
 import { useTaskActions } from '../composables/useTaskActions.ts';
@@ -23,7 +23,7 @@ const router = useRouter();
 const actions = useTaskActions();
 const question = useSubtaskQuestion();
 const tasks = ref<Task[] | null>(null);
-useApi().load('/api/matrix', tasks);
+useLoad('/api/matrix', tasks);
 
 const zones = ref<Record<Quadrant, Task[]>>({ do_first: [], schedule: [], delegate: [], eliminate: [] });
 const unsorted = ref<Task[]>([]);

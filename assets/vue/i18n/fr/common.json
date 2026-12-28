@@ -5,5 +5,8 @@
     "choose": "Choisir…",
     "error": "Une erreur est survenue. Réessayez.",
     "unreachable": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
-    "copyFailed": "Copie impossible. Sélectionnez le texte et copiez-le vous-même."
+    "copyFailed": "Copie impossible. Sélectionnez le texte et copiez-le vous-même.",
+    "retry": "Réessayer",
+    "loadFailed": "Cette page n’a pas pu être chargée",
+    "partLoadFailed": "Une partie de vos données n’a pas pu être chargée"
 }

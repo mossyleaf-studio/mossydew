@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLoad } from '../composables/useLoad.ts';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DailyChart from '../components/stats/DailyChart.vue';
@@ -9,7 +10,6 @@ import ProjectCounts from '../components/stats/ProjectCounts.vue';
 import QuadrantSplit from '../components/stats/QuadrantSplit.vue';
 import StatTile from '../components/stats/StatTile.vue';
 import { adhdMode } from '../composables/useAdhdMode.ts';
-import { useApi } from '../composables/useApi.ts';
 import { intlLocale } from '../i18n/locale.ts';
 import type { Quadrant } from '../tasks/task.ts';
 
@@ -35,7 +35,7 @@ interface Tile {
 }
 
 const statistics = ref<Statistics | null>(null);
-useApi().load('/api/stats', statistics);
+useLoad('/api/stats', statistics);
 
 const number = new Intl.NumberFormat(intlLocale());
 

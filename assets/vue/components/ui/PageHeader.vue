@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import PageFailure from './PageFailure.vue';
 
 withDefaults(defineProps<{
     title: string;
@@ -18,6 +19,7 @@ defineExpose({ title: heading });
         </div>
         <div v-if="$slots['default']" class="page-header__actions"><slot /></div>
     </header>
+    <PageFailure />
 </template>
 
 <style scoped>

@@ -134,3 +134,20 @@ class UniqueOrderTest(unittest.TestCase):
 
     def test_only_the_sources_are_read(self):
         self.assertEqual([], self.refused(self.method("$q->orderBy('t.name');"), "tests/SomeTest.php"))
+
+
+class ApiLoadTest(unittest.TestCase):
+    PAGE = "assets/vue/pages/A.vue"
+
+    def refused(self, text, config=None):
+        return len(list(rules_local.rule_api_load(self.PAGE, text, config or {})))
+
+    def test_an_unlisted_load_is_refused_however_it_is_called(self):
+        for text in ("api.load('/a', a).catch(() => {});", "useApi().load('/a', a);", "const { load } = useApi();"):
+            self.assertEqual(1, self.refused(text))
+
+    def test_listed_calls_are_accepted_only_with_a_reason_and_up_to_their_count(self):
+        listed = {"apiLoads": {self.PAGE: {"calls": 1, "reason": "caught into a message"}}}
+        self.assertEqual(0, self.refused("api.load('/a', a);", listed))
+        self.assertEqual(1, self.refused("api.load('/a', a); api.load('/b', b);", listed))
+        self.assertEqual(1, self.refused("api.load('/a', a);", {"apiLoads": {self.PAGE: {"calls": 1, "reason": ""}}}))

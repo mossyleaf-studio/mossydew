@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -59,8 +59,7 @@ const announcement = ref('');
 const stuckOpen = ref(false);
 const stuckButton = ref<InstanceType<typeof BaseButton> | null>(null);
 const timerPanel = ref<InstanceType<typeof FocusTimer> | null>(null);
-const picked = ref<number | null | undefined>(undefined);
-let wanted: { id: string; minutes: number | null };
+const picked = reactive(new Map<string, number | null>());
 let lookup = 0;
 
 function fetchTask() {
@@ -104,7 +103,7 @@ watch(() => Boolean(task.value?.done) && busy.value === null, (settled) => {
 }, { immediate: true });
 
 const timerEnded = (id = props.id) => focusTimer.timer.value?.taskId === id && isOver(focusTimer.timer.value, Date.now());
-const shownEstimate = computed(() => (picked.value === undefined ? task.value?.estimateMinutes ?? null : picked.value));
+const shownEstimate = computed(() => (picked.has(task.value?.id ?? '') ? picked.get(task.value?.id ?? '') ?? null : task.value?.estimateMinutes ?? null));
 const estimateCollapsed = computed(() => !estimateOpen.value && shownEstimate.value !== null);
 
 async function lookUp() {
@@ -164,18 +163,18 @@ async function changeEstimate() {
 }
 
 async function estimate(minutes: number | null) {
-    if (!task.value) return;
-    wanted = { id: task.value.id, minutes };
+    const item = task.value;
+    if (!item) return;
     estimateOpen.value = true;
-    const saving = picked.value !== undefined;
-    picked.value = minutes;
+    const saving = picked.has(item.id);
+    picked.set(item.id, minutes);
     if (saving) return;
-    let sent;
+    let sent: number | null;
     do {
-        sent = wanted;
-        await actions.estimate(sent, sent.minutes);
-    } while (sent.id !== wanted.id || sent.minutes !== wanted.minutes);
-    picked.value = undefined;
+        sent = picked.get(item.id) ?? null;
+        await actions.estimate(item, sent);
+    } while (picked.get(item.id) !== sent);
+    picked.delete(item.id);
 }
 
 function leave() {

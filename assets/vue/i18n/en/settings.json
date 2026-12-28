@@ -62,7 +62,8 @@
         "revokeMessage": "The token stops working for good; your tasks and projects stay as they are.",
         "revoked": "{name} is revoked.",
         "revokeConsequence": "{name} can no longer reach your tasks and projects",
-        "revokeConfirm": "Revoke token"
+        "revokeConfirm": "Revoke token",
+        "failed": "The token list could not be loaded"
     },
     "app": {
         "title": "App",

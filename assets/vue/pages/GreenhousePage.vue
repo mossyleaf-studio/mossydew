@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLoad } from '../composables/useLoad.ts';
 import { computed, nextTick, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DewSources from '../components/greenhouse/DewSources.vue';
@@ -41,7 +42,7 @@ interface Greenhouse {
 type Expedition = { species: Species; nextCost: number };
 
 const greenhouse = ref<Greenhouse | null>(null);
-api.load('/api/greenhouse', greenhouse);
+useLoad('/api/greenhouse', greenhouse);
 
 const glasshouse = computed(() => greenhouse.value?.facilities.find((facility) => facility.id === 'glasshouse')?.level ?? 1);
 const subtitle = computed(() => (greenhouse.value

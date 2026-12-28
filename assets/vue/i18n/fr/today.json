@@ -64,7 +64,8 @@
             "hint": "Ajoutez une tâche ci-dessus, ou choisissez-en une dans la boîte de réception.",
             "done": "1 faite aujourd’hui. | {count} faites aujourd’hui.",
             "inbox": "Ouvrir la boîte de réception"
-        }
+        },
+        "failed": "La suggestion n’a pas pu être chargée"
     },
     "pick": {
         "title": "Une tâche pour aujourd’hui",

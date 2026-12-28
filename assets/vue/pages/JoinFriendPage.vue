@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { useRequest } from '../composables/useLoad.ts';
 import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../components/ui/BaseButton.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
@@ -19,7 +20,17 @@ const invitation = ref<Invitation | null>(null);
 const problem = ref<string | null>(null);
 const accepting = ref(false);
 
-api.get<Invitation>(`/api/friends/invites/${props.token}`).then((found) => { invitation.value = found; }).catch((error) => { problem.value = (error as Error).message; });
+const load = useRequest(async () => {
+    try {
+        await api.get<Invitation>(`/api/friends/invites/${props.token}`).then((found) => { invitation.value = found; });
+    } catch (error) {
+        if (!(error instanceof ApiError) || error.status === 0 || error.status >= 500) throw error;
+        problem.value = error.message;
+    }
+}, () => invitation.value !== null || problem.value !== null);
+
+if (/^[0-9a-f]{48}$/.test(props.token)) void load.retry();
+else problem.value = t('friends.join.broken');
 
 async function accept() {
     accepting.value = true;
@@ -39,7 +50,10 @@ async function accept() {
 <template>
     <div class="page">
         <PageHeader :title="t('friends.join.title')" />
-        <p v-if="problem" class="join__text">{{ problem }}</p>
+        <template v-if="problem">
+            <p class="join__text">{{ problem }}</p>
+            <p><RouterLink to="/friends">{{ t('friends.join.back') }}</RouterLink></p>
+        </template>
         <template v-else-if="invitation">
             <p class="join__text">{{ t('friends.join.intro', { name: invitation.inviter }) }}</p>
             <div><BaseButton :loading="accepting" @click="accept">{{ t('friends.join.accept') }}</BaseButton></div>

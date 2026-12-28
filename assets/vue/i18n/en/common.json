@@ -5,5 +5,8 @@
     "choose": "Choose…",
     "error": "Something went wrong. Try again.",
     "unreachable": "The server could not be reached. Check your connection and try again.",
-    "copyFailed": "Couldn’t copy. Select the text and copy it yourself."
+    "copyFailed": "Couldn’t copy. Select the text and copy it yourself.",
+    "retry": "Try again",
+    "loadFailed": "This page could not be loaded",
+    "partLoadFailed": "Some of your data could not be loaded"
 }

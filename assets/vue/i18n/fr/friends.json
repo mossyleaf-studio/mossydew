@@ -23,7 +23,9 @@
         "title": "Invitation",
         "intro": "{name} vous invite à devenir amis sur MossyDew. Vous verrez le niveau, l’XP, la série et la taille de l’herbier de l’autre, jamais vos tâches.",
         "accept": "Accepter",
-        "accepted": "{name} fait maintenant partie de vos amis."
+        "accepted": "{name} fait maintenant partie de vos amis.",
+        "broken": "Ce lien d’invitation est incomplet ou mal recopié. Demandez à votre ami de vous le renvoyer.",
+        "back": "Retour aux amis"
     },
     "goals": {
         "title": "Objectifs communs",

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLoad } from '../composables/useLoad.ts';
 import { computed, effectScope, onScopeDispose, ref, shallowRef, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -24,16 +25,10 @@ interface DoneView {
     older: string | null;
 }
 
-const windows = shallowRef<Ref<DoneView | null>[]>([]);
+const newest = ref<DoneView | null>(null);
+useLoad('/api/tasks/done', newest);
+const windows = shallowRef<Ref<DoneView | null>[]>([newest]);
 const loadingOlder = ref(false);
-
-function loadWindow(before: string | null) {
-    const view = ref<DoneView | null>(null);
-    windows.value = [...windows.value, view];
-    return scope.run(() => api.load(before ? `/api/tasks/done?before=${before}` : '/api/tasks/done', view));
-}
-
-loadWindow(null);
 
 const first = computed(() => windows.value[0]?.value ?? null);
 const days = computed(() => windows.value.flatMap((view) => view.value?.days ?? []));
@@ -48,7 +43,9 @@ function heading(day: string) {
 async function showOlder() {
     loadingOlder.value = true;
     try {
-        await loadWindow(older.value);
+        const view = ref<DoneView | null>(null);
+        await scope.run(() => api.load(`/api/tasks/done?before=${older.value}`, view));
+        windows.value = [...windows.value, view];
     } catch (error) {
         toast.error((error as Error).message);
     } finally {
