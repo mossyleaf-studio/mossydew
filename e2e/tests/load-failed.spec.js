@@ -225,3 +225,23 @@ test('a server error on the join page offers to try again', async ({ page }) => 
     await expect(retry(page)).toHaveCount(0);
     await expect(main(page).getByRole('link', { name: 'Back to friends' })).toBeVisible();
 });
+
+test('the sort queue leaves out a task completed since the inbox was seen', async ({ page }) => {
+    const done = unique('Watered');
+    const kept = unique('Pruned');
+    await seedTask(page, done);
+    await seedTask(page, kept);
+    await start(page);
+    await visit(page, '/inbox');
+    await expect(row(page, done)).toBeVisible();
+
+    await visit(page, '/all');
+    const completed = page.waitForResponse((response) => response.url().endsWith('/complete') && response.ok());
+    await page.getByRole('checkbox', { name: `Complete “${done}”` }).click();
+    await completed;
+
+    await visit(page, '/inbox/sort');
+    await expect(main(page)).toContainText(kept);
+    await expect(main(page)).not.toContainText(done);
+    await expect(main(page)).toContainText('1 of 1');
+});
