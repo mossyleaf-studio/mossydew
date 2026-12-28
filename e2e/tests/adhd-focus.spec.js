@@ -504,8 +504,8 @@ test.describe('Focus screen', () => {
         expect((await page.request.post(`/api/tasks/${first}/complete`)).ok()).toBeTruthy();
         await page.goto(`/focus/${first}`);
         await expect(page.locator('.empty-state__title', { hasText: `“${doneTitle}” is done` })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Back to Today' })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Back to Today', includeHidden: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Start', exact: true, includeHidden: true })).toHaveCount(0);
         await expect(page.locator('p[aria-live="polite"]')).toHaveText(`“${doneTitle}” is done`);
 
         const secondTitle = unique('Call the bank');
