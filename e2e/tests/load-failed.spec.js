@@ -206,7 +206,7 @@ test('older days that fail to load keep the days shown and the button', async ({
     await visit(page, '/done');
     const older = page.getByRole('button', { name: 'Show older' });
     await older.click();
-    await expect(page.getByText('could not be reached')).toBeVisible();
+    await expect(page.locator('[data-test="toast"]')).toContainText('could not be reached');
     await expect(row(page, title)).toBeVisible();
 
     await page.unroute(/\/api\/tasks\/done\?before=/);
