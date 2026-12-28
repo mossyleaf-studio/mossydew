@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -15,6 +15,7 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import PageFailure from '../components/ui/PageFailure.vue';
 import { ApiError, useApi } from '../composables/useApi.ts';
 import { useDates } from '../composables/useDates.ts';
+import { useEstimatePick } from '../composables/useEstimatePick.ts';
 import { useFocusTimer } from '../composables/useFocusTimer.ts';
 import { focusPlaced } from '../composables/useKeptFocus.ts';
 import { useStepSheet } from '../composables/useStepSheet.ts';
@@ -60,7 +61,6 @@ const announcement = ref('');
 const stuckOpen = ref(false);
 const stuckButton = ref<InstanceType<typeof BaseButton> | null>(null);
 const timerPanel = ref<InstanceType<typeof FocusTimer> | null>(null);
-const picked = reactive(new Map<string, number | null>());
 let lookup = 0;
 
 function fetchTask() {
@@ -104,7 +104,7 @@ watch(() => Boolean(task.value?.done) && busy.value === null, (settled) => {
 }, { immediate: true });
 
 const timerEnded = (id = props.id) => focusTimer.timer.value?.taskId === id && isOver(focusTimer.timer.value, Date.now());
-const shownEstimate = computed(() => (picked.has(task.value?.id ?? '') ? picked.get(task.value?.id ?? '') ?? null : task.value?.estimateMinutes ?? null));
+const { shownEstimate, estimate: saveEstimate } = useEstimatePick(task);
 const estimateCollapsed = computed(() => !estimateOpen.value && shownEstimate.value !== null);
 
 async function lookUp() {
@@ -163,19 +163,10 @@ async function changeEstimate() {
     estimateBox.value?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
 }
 
-async function estimate(minutes: number | null) {
-    const item = task.value;
-    if (!item) return;
+function estimate(minutes: number | null) {
+    if (!task.value) return;
     estimateOpen.value = true;
-    const saving = picked.has(item.id);
-    picked.set(item.id, minutes);
-    if (saving) return;
-    let sent: number | null;
-    do {
-        sent = picked.get(item.id) ?? null;
-        await actions.estimate(item, sent);
-    } while (picked.get(item.id) !== sent);
-    picked.delete(item.id);
+    saveEstimate(task.value, minutes);
 }
 
 function leave() {
