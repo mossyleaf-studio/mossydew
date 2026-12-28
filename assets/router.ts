@@ -86,7 +86,10 @@ export const router = createRouter({
 router.afterEach(() => useApi().settle());
 
 let asked = '';
-router.beforeEach((to) => { asked = to.fullPath; });
+router.beforeEach((to) => {
+    asked = to.fullPath;
+    if (to.matched[0]?.components?.default === LoadFailedPage) throw new Error('page');
+});
 router.afterEach((to, from, failure) => {
     if (!isNavigationFailure(failure, NavigationFailureType.cancelled)) asked = to.fullPath;
 });
