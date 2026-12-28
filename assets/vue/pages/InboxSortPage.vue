@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -20,6 +20,7 @@ import { pendingDeletes } from '../tasks/pendingDeletes.ts';
 import { QUADRANTS } from '../tasks/quadrants.ts';
 import { putBack, sortQueue } from '../tasks/sortQueue.ts';
 import { ignoreWhenUnavailable } from '../composables/unavailableClick.ts';
+import type { Task } from '../tasks/task.ts';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -30,19 +31,25 @@ const dates = useDates();
 const { dueLabel } = useDueLabel();
 const { projects, byId } = useProjects();
 
-const queue = ref(null);
+const queue = ref<Task[] | null>(null);
 const position = ref(0);
 const busy = ref(false);
-const title = ref(null);
-const end = ref(null);
+const title = ref<HTMLElement | null>(null);
+const end = ref<HTMLElement | null>(null);
 const moved = ref('');
 
-api.get('/api/tasks/inbox')
-    .then((tasks) => { queue.value = sortQueue(tasks, window.history.state?.ids ?? null); })
-    .catch((error) => { queue.value = []; toast.error(error.message); });
+function askedIds() {
+    const state: unknown = window.history.state;
+    if (typeof state !== 'object' || !state || !('ids' in state) || !Array.isArray(state.ids)) return null;
+    return state.ids.filter((id): id is string => typeof id === 'string');
+}
+
+api.get<Task[]>('/api/tasks/inbox')
+    .then((tasks) => { queue.value = sortQueue(tasks, askedIds()); })
+    .catch((error) => { queue.value = []; toast.error((error as Error).message); });
 
 const current = computed(() => queue.value?.[position.value] ?? null);
-const days = computed(() => [
+const days = computed((): [when: string, key: string, day: string][] => [
     ['today', 'today', dates.today.value],
     ['tomorrow', 'tomorrow', addDays(dates.today.value, 1)],
     ['next_week', 'nextWeek', nextMonday(dates.today.value)],
@@ -60,74 +67,85 @@ watch(current, (value) => {
     if (!value && queue.value?.length) nextTick(() => end.value?.querySelector('button')?.focus());
 });
 
-async function decide(request) {
+async function decide(request: () => Promise<unknown>) {
     busy.value = true;
     const result = await request();
     busy.value = false;
     if (result !== null) position.value += 1;
 }
 
-const plan = (when) => decide(() => actions.plan(current.value, when));
+function plan(when: string) {
+    const task = current.value;
+    if (task) decide(() => actions.plan(task, when));
+}
 
-let tapped = null;
-const remember = (event) => { tapped = event.target.closest('button'); };
+let tapped: HTMLButtonElement | null = null;
+const remember = (event: Event) => { tapped = event.target instanceof Element ? event.target.closest('button') : null; };
 
-async function save(request) {
+async function save(request: () => Promise<Task | null>) {
     const chip = tapped;
     busy.value = true;
     const updated = await request();
     busy.value = false;
     nextTick(() => chip?.focus({ preventScroll: true }));
-    if (updated) queue.value[position.value] = updated;
+    if (updated && queue.value) queue.value[position.value] = updated;
     return updated;
 }
 
-async function move(value) {
-    if (!value || value === place.value) return;
+async function move(value: unknown) {
+    const task = current.value;
+    if (!task || typeof value !== 'string' || !value || value === place.value) return;
     const projectId = value === 'inbox' ? null : value;
-    if (!await save(() => actions.edit(current.value, movePayload(current.value, projectId)))) return;
+    if (!await save(() => actions.edit(task, movePayload(task, projectId)))) return;
     moved.value = projectId ? t('inbox.sort.moved', { project: byId.value.get(projectId)?.name ?? '' }) : t('inbox.sort.movedToInbox');
 }
 
-const classify = (quadrant) => save(() => actions.classify(current.value, quadrant || null));
+function classify(quadrant: unknown) {
+    const task = current.value;
+    if (task) save(() => actions.classify(task, QUADRANTS.find((known) => known.value === quadrant)?.value ?? null));
+}
 
 const someday = () => { position.value += 1; };
 
 function remove() {
     const task = current.value;
+    if (!task) return;
     position.value += 1;
     pendingDeletes.add(task.id);
     toast.success(t('tasks.deleted', { title: task.title }), {
         label: t('ui.toast.undo'),
         run: () => {
             pendingDeletes.delete(task.id);
+            if (!queue.value) return;
             const restored = putBack(queue.value, position.value, task.id);
             queue.value = restored.queue;
             position.value = restored.position;
         },
         expire: () => api.del(`/api/tasks/${task.id}`).catch((error) => {
             pendingDeletes.delete(task.id);
-            toast.error(error.message);
+            toast.error((error as Error).message);
         }),
     });
 }
 
-const picked = reactive(new Map());
+const picked = reactive(new Map<string, number | null>());
 let saving = Promise.resolve();
-const estimateShown = computed(() => (picked.has(current.value?.id) ? picked.get(current.value.id) : current.value?.estimateMinutes ?? null));
+const estimateShown = computed(() => (picked.has(current.value?.id ?? '') ? picked.get(current.value?.id ?? '') ?? null : current.value?.estimateMinutes ?? null));
 
-function estimate(minutes) {
+function estimate(minutes: number | null) {
     const task = current.value;
+    if (!task) return;
     picked.set(task.id, minutes);
     saving = saving.then(() => saveEstimate(task, minutes));
 }
 
-async function saveEstimate(task, minutes) {
+async function saveEstimate(task: Task, minutes: number | null) {
     if (picked.get(task.id) !== minutes) return;
     const updated = await actions.estimate(task, minutes);
     if (picked.get(task.id) !== minutes) return;
     picked.delete(task.id);
-    const index = updated ? queue.value.findIndex((each) => each.id === task.id) : -1;
+    if (!updated || !queue.value) return;
+    const index = queue.value.findIndex((each) => each.id === task.id);
     if (index !== -1) queue.value[index] = updated;
 }
 </script>

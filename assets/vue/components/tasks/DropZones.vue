@@ -20,7 +20,7 @@ const available = (zone: Zone) => acceptsAny(drag.state.tasks, zone);
 
 function name(zone: Zone) {
     if (zone.kind === 'quadrant') return zone.value ? t(`matrix.quadrants.${zone.value}.name`) : t('tasks.dropZones.noQuadrant');
-    return zone.value ? byId.value.get(zone.value)!.name : t('tasks.dropZones.noProject');
+    return zone.value ? byId.value.get(zone.value)?.name : t('tasks.dropZones.noProject');
 }
 
 function notch(zone: Zone) {
@@ -28,12 +28,12 @@ function notch(zone: Zone) {
     return zone.value ? 'project' : 'unsorted';
 }
 
-const style = (zone: Zone) => (zone.kind === 'project' && zone.value ? { '--notch': `var(--project-${byId.value.get(zone.value)!.color})` } : undefined);
+const style = (zone: Zone) => (zone.kind === 'project' && zone.value ? { '--notch': `var(--project-${byId.value.get(zone.value)?.color})` } : undefined);
 
 function onDragOver(event: DragEvent, zone: Zone) {
     if (!available(zone)) return;
     event.preventDefault();
-    event.dataTransfer!.dropEffect = 'move';
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
     drag.state.over = keyOf(zone);
 }
 
@@ -44,11 +44,12 @@ function onDragLeave(event: DragEvent, zone: Zone) {
 async function onDrop(event: DragEvent, zone: Zone) {
     drag.state.over = null;
     const dragged = { ...drag.state };
-    if (!available(zone)) return;
+    const { task } = dragged;
+    if (!available(zone) || !task) return;
     event.preventDefault();
     drag.state.zoned = true;
     drag.end();
-    await dropOnZone({ ...dragged, task: dragged.task! }, zone);
+    await dropOnZone({ ...dragged, task }, zone);
 }
 </script>
 

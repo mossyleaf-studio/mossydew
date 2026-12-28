@@ -17,7 +17,7 @@ export function useProjects() {
 
     async function reorder(ids: string[]) {
         const byId = new Map(projects.value.map((project) => [project.id, project]));
-        projects.value = [...ids.map((id) => byId.get(id)!), ...projects.value.filter((project) => !ids.includes(project.id))];
+        projects.value = [...ids.flatMap((id) => byId.get(id) ?? []), ...projects.value.filter((project) => !ids.includes(project.id))];
         try {
             await api.put('/api/projects/order', { ids });
         } catch (error) {
@@ -30,9 +30,9 @@ export function useProjects() {
         projects,
         byId: computed(() => new Map(projects.value.map((project) => [project.id, project]))),
         load: () => api.load('/api/projects', projects),
-        reload: () => api.reload('/api/projects'),
-        create: (payload: Pick<Project, 'name' | 'color'>) => api.post('/api/projects', payload),
-        edit: (id: string, payload: Partial<Pick<Project, 'name' | 'color'>>) => api.patch(`/api/projects/${id}`, payload),
+        reload: () => api.reload<Project[]>('/api/projects'),
+        create: (payload: Pick<Project, 'name' | 'color'>) => api.post<Project>('/api/projects', payload),
+        edit: (id: string, payload: Partial<Pick<Project, 'name' | 'color'>>) => api.patch<Project>(`/api/projects/${id}`, payload),
         remove: (id: string) => api.del(`/api/projects/${id}`),
         reorder,
     };

@@ -1,15 +1,16 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ChevronLeft, ChevronRight } from '../icons.ts';
 import { VueDraggable } from 'vue-draggable-plus';
 import { useI18n } from 'vue-i18n';
+import type { SortableEvent } from 'sortablejs';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import IconButton from '../components/ui/IconButton.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import TaskRow from '../components/tasks/TaskRow.vue';
-import { useApi } from '../composables/useApi.ts';
+import { ApiError, useApi } from '../composables/useApi.ts';
 import { useDates } from '../composables/useDates.ts';
 import { useSelection } from '../composables/useSelection.ts';
 import { useTaskActions } from '../composables/useTaskActions.ts';
@@ -19,6 +20,7 @@ import { sortTasks } from '../tasks/compareTasks.ts';
 import { addDays, FIRST_DAY, LAST_DAY } from '../tasks/days.ts';
 import { acceptsAny, zoneOfKey } from '../tasks/dropZones.ts';
 import { tolerateTremor } from '../tasks/holdGesture.ts';
+import type { Task } from '../tasks/task.ts';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -30,15 +32,30 @@ const drag = useTaskDrag();
 const dropOnZone = useZoneDrop();
 const selection = useSelection();
 
-const view = ref(null);
-const columns = ref([]);
-const refusal = ref(null);
-const failure = ref(null);
+interface UpcomingView {
+    today: string;
+    days: string[];
+    tasks: Task[];
+}
+
+interface Point {
+    clientX?: number;
+    clientY?: number;
+    changedTouches?: TouchList;
+    touches?: TouchList;
+}
+
+type DragEnd = SortableEvent & { originalEvent?: Point };
+
+const view = ref<UpcomingView | null>(null);
+const columns = ref<{ day: string; tasks: Task[] }[]>([]);
+const refusal = ref<string | null>(null);
+const failure = ref<string | null>(null);
 const loading = ref(false);
 
-const from = computed(() => (typeof route.query.from === 'string' && route.query.from) || null);
+const from = computed(() => (typeof route.query['from'] === 'string' && route.query['from']) || null);
 
-const isAllowedDay = (day) => /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= FIRST_DAY && day <= LAST_DAY;
+const isAllowedDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= FIRST_DAY && day <= LAST_DAY;
 const asked = computed(() => {
     if (!from.value) return view.value?.today;
     return isAllowedDay(from.value) ? from.value : view.value?.days[0];
@@ -54,8 +71,8 @@ function load() {
     loading.value = true;
     api.load(day ? `/api/tasks/upcoming?from=${encodeURIComponent(day)}` : '/api/tasks/upcoming', view).catch((error) => {
         if (day !== from.value) return;
-        if (error.status !== 422) {
-            failure.value = error.message;
+        if (!(error instanceof ApiError && error.status === 422)) {
+            failure.value = (error as Error).message;
             return;
         }
         view.value = null;
@@ -73,30 +90,32 @@ watch(from, () => {
 }, { immediate: true });
 
 function build() {
-    if (!view.value) return;
-    columns.value = view.value.days.map((day) => ({ day, tasks: sortTasks(view.value.tasks.filter((task) => (task.plannedOn ?? task.dueOn) === day)) }));
+    const loaded = view.value;
+    if (!loaded) return;
+    columns.value = loaded.days.map((day) => ({ day, tasks: sortTasks(loaded.tasks.filter((task) => (task.plannedOn ?? task.dueOn) === day)) }));
 }
 
 watch(view, build, { immediate: true });
 
-function shift(days) {
+function shift(days: number) {
+    if (!asked.value) return;
     const start = addDays(asked.value, days);
     router.replace({ query: start === view.value?.today ? {} : { from: start } });
 }
 
-const taskOf = (event) => view.value.tasks.find((candidate) => candidate.id === event.item.dataset.task);
+const taskOf = (event: SortableEvent) => view.value?.tasks.find((candidate) => candidate.id === event.item.dataset['task']);
 
-function elementAt(point) {
+function elementAt(point: Point | undefined) {
     const spot = point?.changedTouches?.[0] ?? point?.touches?.[0] ?? point;
-    return spot && spot.clientX !== undefined ? document.elementFromPoint(spot.clientX, spot.clientY) : null;
+    return spot?.clientX !== undefined && spot.clientY !== undefined ? document.elementFromPoint(spot.clientX, spot.clientY) : null;
 }
 
-function track(point) {
-    const key = elementAt(point)?.closest('[data-zone]')?.dataset.zone ?? null;
+function track(point: Point) {
+    const key = elementAt(point)?.closest<HTMLElement>('[data-zone]')?.dataset['zone'] ?? null;
     drag.state.over = key && acceptsAny(drag.state.tasks, zoneOfKey(key)) ? key : null;
 }
 
-function dragged(event) {
+function dragged(event: SortableEvent) {
     const task = taskOf(event);
     if (!task) return;
     drag.start(task, selection.has(task) ? selection.tasks.value : null);
@@ -104,27 +123,27 @@ function dragged(event) {
     document.addEventListener('touchmove', track);
 }
 
-const overZones = (event) => elementAt(event.originalEvent)?.closest('.drop-zones') ?? null;
+const overZones = (event: DragEnd) => elementAt(event.originalEvent)?.closest('.drop-zones') ?? null;
 
-function released(event) {
+function released(event: DragEnd) {
     document.removeEventListener('pointermove', track);
     document.removeEventListener('touchmove', track);
     const carried = { ...drag.state };
     const handled = drag.state.zoned;
     const section = overZones(event);
-    const zone = section && elementAt(event.originalEvent).closest('[data-zone]');
+    const zone = section && elementAt(event.originalEvent)?.closest<HTMLElement>('[data-zone]')?.dataset['zone'];
     drag.end();
     const moved = taskOf(event);
     if (handled || section || (moved && selection.has(moved))) build();
-    if (carried.task && !handled && zone) dropOnZone(carried, zoneOfKey(zone.dataset.zone));
+    if (carried.task && !handled && zone) dropOnZone({ ...carried, task: carried.task }, zoneOfKey(zone));
 }
 
-function dropped(event, day) {
+function dropped(event: DragEnd, day: string) {
     const task = taskOf(event);
     if (task && !selection.has(task) && !drag.state.zoned && !overZones(event)) actions.plan(task, 'date', day);
 }
 
-function heading(day) {
+function heading(day: string) {
     const relative = dates.relative(day);
     return relative === 'today' || relative === 'tomorrow' ? t(`tasks.days.${relative}`) : dates.weekday(day);
 }
@@ -143,7 +162,7 @@ function heading(day) {
         <EmptyState v-if="refusal" :title="t('upcoming.unavailable')" :hint="refusal">
             <BaseButton @click="router.replace({ query: {} })">{{ t('upcoming.thisWeek') }}</BaseButton>
         </EmptyState>
-        <div v-else-if="shown" class="upcoming">
+        <div v-else-if="view && shown" class="upcoming">
             <section v-for="column in columns" :key="column.day" :class="['upcoming__day', { 'upcoming__day--today': column.day === view.today }]">
                 <header class="upcoming__header">
                     <h2 class="upcoming__weekday">{{ heading(column.day) }}</h2>

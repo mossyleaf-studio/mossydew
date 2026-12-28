@@ -51,6 +51,7 @@ test('an import says it is running and cannot be started again', async ({ page }
 
 for (const [name, backup, message, requests] of [
     ['too many open tasks', { task: { entities: Object.fromEntries(Array.from({ length: 5001 }, (_, i) => [`t${i}`, { title: `Task ${i}` }])) } }, 'Up to 5,000 open tasks in one import.', 1],
+    ['a file holding only null', null, 'This file is not a Super Productivity backup.', 0],
     ['a body over 16 MiB', { task: { entities: { big: { title: 'Big', notes: 'a'.repeat(20 * 1024 * 1024) } } } }, 'This is too large to send: the limit is 16 MiB.', 0],
 ]) {
     test(`Settings shows why it refuses ${name}`, async ({ page }) => {

@@ -68,8 +68,16 @@ describe('project rules', { timeout: 60000 }, () => {
         expect(await lint(code, page)).toEqual([]);
     });
 
-    it('refuses an undefined name in a component that is not typed yet', async () => {
-        expect((await lint('<script setup>\nmissing();\n</script>\n\n<template>\n    <p />\n</template>\n', page)).map((message) => message.ruleId)).toEqual(['no-undef']);
+    it.each([
+        ['a TypeScript file', typedModule, 'export const size = (value?: string) => value!.length;\n'],
+        ['the script of a component', page, typed('defineProps<{ value?: string }>();\nconst size = (value?: string) => value!.length;\nsize();\n')],
+        ['a template', page, '<script setup lang="ts">\ndefineProps<{ value?: string }>();\n</script>\n\n<template>\n    <p>{{ value!.length }}</p>\n</template>\n'],
+    ])('refuses a non-null assertion in %s', async (_name, file, code) => {
+        expect(await messagesFor(code, file, 'check for null')).toHaveLength(1);
+    });
+
+    it('accepts a non-null assertion in a test', async () => {
+        expect(await lint('export const size = (value?: string) => value!.length;\n', typedTestFile)).toEqual([]);
     });
 
     it('refuses v-html and accepts text', async () => {

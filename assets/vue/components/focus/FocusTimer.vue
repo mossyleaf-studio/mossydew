@@ -33,7 +33,7 @@ let ticker: number | undefined;
 const custom = (length: number) => !LENGTHS.includes(length);
 const lengths = computed(() => (props.estimate && custom(props.estimate) ? [...LENGTHS, props.estimate] : LENGTHS));
 watch(lengths, (list) => {
-    if (!list.includes(minutes.value)) minutes.value = LENGTHS[0]!;
+    if (!list.includes(minutes.value)) minutes.value = LENGTHS[0];
 });
 const chipLabel = (length: number) => (custom(length) ? durationWords(length, t) : t('focus.timer.length', { count: length }));
 const startLabel = computed(() => (custom(minutes.value) ? t('focus.timer.startFor', { duration: durationWords(minutes.value, t) }) : t('focus.timer.start', { count: minutes.value })));
@@ -42,8 +42,12 @@ const mine = computed(() => (timer.value?.taskId === props.taskId ? timer.value 
 const over = computed(() => mine.value !== null && isOver(mine.value, now.value));
 const left = computed(() => (mine.value ? remaining(mine.value, now.value) : 0));
 const leftMinutes = computed(() => (mine.value ? minutesLeft(mine.value, now.value) : 0));
-const cheer = computed(() => (line.value ? t(line.value, { count: mine.value!.minutes }) : custom(mine.value!.minutes) ? t('focus.timer.startedFor', { duration: durationWords(mine.value!.minutes, t) }) : t('focus.timer.started', { count: mine.value!.minutes })));
-const leftText = computed(() => t('focus.timer.left', { count: leftMinutes.value, time: dates.time(mine.value!.endsAt) }, leftMinutes.value));
+const cheer = computed(() => {
+    if (!mine.value) return '';
+    const { minutes: length } = mine.value;
+    return line.value ? t(line.value, { count: length }) : custom(length) ? t('focus.timer.startedFor', { duration: durationWords(length, t) }) : t('focus.timer.started', { count: length });
+});
+const leftText = computed(() => (mine.value ? t('focus.timer.left', { count: leftMinutes.value, time: dates.time(mine.value.endsAt) }, leftMinutes.value) : ''));
 
 watch(over, (value) => {
     if (value) status.value = t('focus.timer.over');

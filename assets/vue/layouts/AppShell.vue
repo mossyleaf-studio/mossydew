@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { RouterLink, RouterView, useRoute } from 'vue-router';
 import { Grid2x2, Inbox, Menu, Sprout, Sun } from '../icons.ts';
@@ -52,13 +52,13 @@ const TABS = [
     { to: '/greenhouse', icon: Sprout, label: 'nav.garden' },
 ];
 
-const tabActive = (tab) => entryOf(route.path) === tab.to;
+const tabActive = (tab: { to: string }) => entryOf(route.path) === tab.to;
 const ZONE_ROUTES = ['today', 'inbox', 'project', 'upcoming'];
-const zonesShown = computed(() => dropZones.value && ZONE_ROUTES.includes(route.name));
+const zonesShown = computed(() => dropZones.value && typeof route.name === 'string' && ZONE_ROUTES.includes(route.name));
 const elsewhere = computed(() => !TABS.some(tabActive));
 
-function focusComposer(event) {
-    const typing = event.target.closest?.('input, textarea, [contenteditable], [role="dialog"], [role="alertdialog"], [role="menu"]');
+function focusComposer(event: KeyboardEvent) {
+    const typing = event.target instanceof Element && event.target.closest('input, textarea, [contenteditable], [role="dialog"], [role="alertdialog"], [role="menu"]');
     if (!typing && event.key === 'Escape' && selection.selecting.value) {
         selection.clear();
         return;
@@ -74,8 +74,8 @@ function focusComposer(event) {
 onMounted(() => document.addEventListener('keydown', focusComposer));
 onBeforeUnmount(() => document.removeEventListener('keydown', focusComposer));
 
-const tabBar = useTemplateRef('tabBar');
-const main = useTemplateRef('main');
+const tabBar = useTemplateRef<HTMLElement>('tabBar');
+const main = useTemplateRef<HTMLElement>('main');
 
 function publishTabBarHeight() {
     const height = tabBar.value?.offsetHeight;
@@ -85,11 +85,14 @@ function publishTabBarHeight() {
 
 const tabBarObserver = new ResizeObserver(publishTabBarHeight);
 onMounted(() => {
-    main.value.style.transition = 'none';
+    const content = main.value;
+    const bar = tabBar.value;
+    if (!content || !bar) return;
+    content.style.transition = 'none';
     publishTabBarHeight();
-    void main.value.offsetHeight;
-    main.value.style.transition = '';
-    tabBarObserver.observe(tabBar.value, { box: 'border-box' });
+    void content.offsetHeight;
+    content.style.transition = '';
+    tabBarObserver.observe(bar, { box: 'border-box' });
 });
 onBeforeUnmount(() => tabBarObserver.disconnect());
 </script>

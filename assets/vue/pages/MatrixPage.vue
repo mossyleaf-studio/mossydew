@@ -1,8 +1,9 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { VueDraggable } from 'vue-draggable-plus';
 import { useI18n } from 'vue-i18n';
+import type { SortableEvent } from 'sortablejs';
 import ProjectFilter from '../components/matrix/ProjectFilter.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import TaskRow from '../components/tasks/TaskRow.vue';
@@ -14,37 +15,38 @@ import { sortTasks } from '../tasks/compareTasks.ts';
 import { tolerateTremor } from '../tasks/holdGesture.ts';
 import { formatSelection, matchesSelection, mergeOrder, parseSelection } from '../tasks/projectFilter.ts';
 import { QUADRANTS } from '../tasks/quadrants.ts';
+import type { Quadrant, Task } from '../tasks/task.ts';
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const actions = useTaskActions();
 const question = useSubtaskQuestion();
-const tasks = ref(null);
+const tasks = ref<Task[] | null>(null);
 useApi().load('/api/matrix', tasks);
 
-const zones = ref({});
-const unsorted = ref([]);
+const zones = ref<Record<Quadrant, Task[]>>({ do_first: [], schedule: [], delegate: [], eliminate: [] });
+const unsorted = ref<Task[]>([]);
 
 const selection = computed({
-    get: () => parseSelection(route.query.projects),
-    set: (value) => router.replace({ query: { ...route.query, projects: formatSelection(value) } }),
+    get: () => parseSelection(route.query['projects']),
+    set: (value: string[]) => router.replace({ query: { ...route.query, projects: formatSelection(value) } }),
 });
 
-const inQuadrant = (quadrant) => sortTasks((tasks.value ?? []).filter((task) => task.quadrant === quadrant));
+const inQuadrant = (quadrant: Quadrant | null) => sortTasks((tasks.value ?? []).filter((task) => task.quadrant === quadrant));
 
 function layout() {
     if (!tasks.value) return;
-    const shown = (quadrant) => inQuadrant(quadrant).filter((task) => matchesSelection(task, selection.value));
-    zones.value = Object.fromEntries(QUADRANTS.map((quadrant) => [quadrant.value, shown(quadrant.value)]));
+    const shown = (quadrant: Quadrant | null) => inQuadrant(quadrant).filter((task) => matchesSelection(task, selection.value));
+    zones.value = { do_first: shown('do_first'), schedule: shown('schedule'), delegate: shown('delegate'), eliminate: shown('eliminate') };
     unsorted.value = shown(null);
 }
 
 watch([tasks, selection], layout, { immediate: true });
 
-const dropped = (event) => tasks.value.find((candidate) => candidate.id === event.item.dataset.task);
+const dropped = (event: SortableEvent) => tasks.value?.find((candidate) => candidate.id === event.item.dataset['task']);
 
-async function arranged(quadrant, event = null) {
+async function arranged(quadrant: Quadrant, event: SortableEvent | null = null) {
     const task = event && dropped(event);
     const withSubtasks = task ? await question.ask([task], quadrant) : false;
     if (withSubtasks === null) {
@@ -55,7 +57,7 @@ async function arranged(quadrant, event = null) {
     actions.reorder(quadrant, mergeOrder(all, zones.value[quadrant].map((each) => each.id)), withSubtasks);
 }
 
-async function unclassified(event) {
+async function unclassified(event: SortableEvent) {
     const task = dropped(event);
     if (task && await actions.classify(task, null) === null) layout();
 }

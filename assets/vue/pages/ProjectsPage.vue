@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { nextTick, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { VueDraggable } from 'vue-draggable-plus';
@@ -8,21 +8,21 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import ProjectEditor from '../components/projects/ProjectEditor.vue';
-import { useProjects } from '../composables/useProjects.ts';
+import { useProjects, type Project } from '../composables/useProjects.ts';
 import { moveBy } from '../projects/moveBy.ts';
 
 const { t } = useI18n();
 const { projects, reorder } = useProjects();
 const creating = ref(false);
 
-const ids = (list) => list.map((project) => project.id);
+const ids = (list: readonly Project[]) => list.map((project) => project.id);
 
-async function move(index, offset, link) {
+async function move(index: number, offset: number, link: EventTarget | null) {
     const moved = moveBy(projects.value, index, offset);
     if (!moved) return;
     reorder(ids(moved));
     await nextTick();
-    link.focus();
+    if (link instanceof HTMLElement) link.focus();
 }
 </script>
 

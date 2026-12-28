@@ -38,7 +38,7 @@ watch(() => sheet.state.task, (task) => {
     error.value = null;
     if (!task) return;
     scope = effectScope();
-    scope.run(() => api.load('/api/matrix', tasks))!.catch((failure) => {
+    scope.run(() => api.load('/api/matrix', tasks))?.catch((failure) => {
         error.value = (failure as Error).message || t('common.error');
     });
 });
@@ -51,7 +51,8 @@ watch(tasks, async (loaded) => {
 });
 
 async function pick(parent: Task) {
-    const task = sheet.state.task!;
+    const task = sheet.state.task;
+    if (!task) return;
     nesting.value = true;
     const nested = await actions.nest(task, parent);
     nesting.value = false;

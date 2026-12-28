@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, getCurrentScope, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -29,6 +29,8 @@ import { useTodayPick } from '../composables/useTodayPick.ts';
 import { calmToday } from '../tasks/calmToday.ts';
 import { isOver } from '../focus/timer.ts';
 import { entryFor, runningTask, shownEntry, swapTo } from '../tasks/nextUp.ts';
+import type { Task } from '../tasks/task.ts';
+import type { TodayView } from '../tasks/views.ts';
 
 const { t } = useI18n();
 const api = useApi();
@@ -39,21 +41,21 @@ const router = useRouter();
 const earlierOpen = ref(false);
 const freshStart = ref(false);
 const freshRunning = ref(false);
-const header = ref(null);
-const freshButton = ref(null);
-const view = ref(null);
+const header = ref<InstanceType<typeof PageHeader> | null>(null);
+const freshButton = ref<InstanceType<typeof BaseButton> | null>(null);
+const view = ref<TodayView | null>(null);
 api.load('/api/tasks/today', view);
 
 const open = computed(() => (view.value?.today ?? []).filter((task) => !task.done));
 const calm = computed(() => adhdMode.value && Array.isArray(view.value?.next));
-const shownId = ref(null);
+const shownId = ref<string | null>(null);
 const lowEnergy = ref(false);
 watch(() => view.value?.lowEnergy, (on, before) => {
     lowEnergy.value = on === true;
-    if (before !== undefined) savePick(view.value?.date, null);
-    shownId.value = before === undefined ? readPick(view.value?.date) : null;
+    if (before !== undefined && view.value) savePick(view.value.date, null);
+    shownId.value = before === undefined && view.value ? readPick(view.value.date) : null;
 }, { immediate: true });
-const entry = computed(() => (calm.value ? shownEntry(view.value.next, shownId.value) : null));
+const entry = computed(() => (calm.value && view.value?.next ? shownEntry(view.value.next, shownId.value) : null));
 const focusTimer = useFocusTimer();
 focusTimer.restore();
 const now = ref(Date.now());
@@ -64,70 +66,71 @@ onBeforeUnmount(() => {
     window.clearInterval(ticker);
     document.removeEventListener('visibilitychange', tick);
 });
-const over = computed(() => Boolean(focusTimer.timer.value) && isOver(focusTimer.timer.value, now.value));
+const over = computed(() => focusTimer.timer.value !== null && isOver(focusTimer.timer.value, now.value));
 const live = computed(() => (calm.value && focusTimer.timer.value && !over.value ? focusTimer.timer.value : null));
-const fetched = ref(null);
+const fetched = ref<Task | null>(null);
 const scope = getCurrentScope();
 watch(() => live.value?.taskId, (id) => {
-    if (!id || runningTask(view.value, id)) return;
-    scope.run(() => api.load(`/api/tasks/${id}`, fetched).catch(() => {}));
+    if (!id || !view.value || runningTask(view.value, id)) return;
+    scope?.run(() => api.load(`/api/tasks/${id}`, fetched).catch(() => {}));
 }, { immediate: true });
 const running = computed(() => {
-    const found = live.value && (runningTask(view.value, live.value.taskId) ?? (fetched.value?.id === live.value.taskId ? fetched.value : null));
+    const found = live.value && view.value && (runningTask(view.value, live.value.taskId) ?? (fetched.value?.id === live.value.taskId ? fetched.value : null));
     return found && !found.done ? { task: found, timer: live.value } : null;
 });
 const card = computed(() => (running.value ? { task: running.value.task } : entry.value));
-const calmList = computed(() => calm.value && calmToday(view.value.today, card.value?.task ?? null, view.value.date));
+const calmList = computed(() => (calm.value && view.value ? calmToday(view.value.today, card.value?.task ?? null, view.value.date) : null));
 const clear = computed(() => calm.value && !entry.value);
 const { ready, candidate, sortable, skip } = useTodayPick(clear, computed(() => view.value?.date));
 const inbox = computed(() => (sortable.value ? { path: '/inbox/sort', label: t('inbox.sort.title') } : { path: '/inbox', label: t('today.next.empty.inbox') }));
-const inboxButton = ref(null);
-const pickCard = ref(null);
+const inboxButton = ref<InstanceType<typeof BaseButton> | null>(null);
+const pickCard = ref<InstanceType<typeof TodayPickCard> | null>(null);
 const planning = ref(false);
-const nextUp = ref(null);
+const nextUp = ref<InstanceType<typeof NextUpCard> | null>(null);
 const listed = computed(() => [...(view.value?.today ?? []), ...(view.value?.earlier ?? [])]);
-const selectable = computed(() => (calm.value
-    ? Boolean(calmList.value.visible.length || calmList.value.folded.length || view.value.earlier.length)
+const selectable = computed(() => (calmList.value
+    ? Boolean(calmList.value.visible.length || calmList.value.folded.length || view.value?.earlier.length)
     : listed.value.some((task) => !task.done)));
 
-function choose(id) {
+function choose(id: string | null) {
     shownId.value = id;
-    savePick(view.value.date, id);
+    if (view.value) savePick(view.value.date, id);
 }
 
-function pickable(task) {
-    const found = entryFor(view.value.next, task);
+const nextFor = (task: Task) => (view.value?.next ? entryFor(view.value.next, task) : null);
+function pickable(task: Task) {
+    const found = nextFor(task);
     return !running.value && found !== null && found.task.id !== entry.value?.task.id;
 }
 
-async function pick(task) {
-    choose(entryFor(view.value.next, task).task.id);
+async function pick(task: Task) {
+    const found = nextFor(task);
+    if (found) choose(found.task.id);
     await nextTick();
-    nextUp.value?.start.$el.focus();
+    nextUp.value?.start?.$el.focus();
 }
 
-async function planToday(task) {
+async function planToday(task: Task) {
     planning.value = true;
     const planned = await actions.plan(task, 'today');
     planning.value = false;
-    if (planned && entryFor(view.value.next, task)) await pick(task);
+    if (planned && nextFor(task)) await pick(task);
 }
 
-async function skipPick(id) {
+async function skipPick(id: string) {
     skip(id);
     if (candidate.value) return;
     await nextTick();
     inboxButton.value?.$el.focus();
 }
 
-async function postpone(task) {
+async function postpone(task: Task) {
     const hadFocus = Boolean(document.activeElement?.closest('.task-row__actions'));
     if (await actions.postpone(task, listed.value) && hadFocus) {
         await nextTick();
-        header.value.title.focus();
+        header.value?.title?.focus();
     }
 }
-
 const quick = computed(() => (calm.value ? { pickable, pick, postpone } : null));
 
 watch(entry, (shown) => { shownId.value = shown?.task.id ?? null; }, { immediate: true });
@@ -160,17 +163,17 @@ watch(() => view.value?.earlier.length, (count) => {
     if (!count) earlierOpen.value = false;
 });
 
-async function placeFocus(event = null) {
-    const back = !freshRunning.value && view.value?.earlier.length > 0;
+async function placeFocus(event: Event | null = null) {
+    const back = !freshRunning.value && Boolean(view.value?.earlier.length);
     if (event && back) return;
     event?.preventDefault();
     await nextTick();
-    (back ? freshButton.value.$el : header.value.title).focus();
+    (back ? freshButton.value?.$el : header.value?.title)?.focus();
 }
 
 async function titleAfterWrapUp() {
     await nextTick();
-    if (!document.activeElement?.closest('input, textarea, [role="dialog"]')) header.value.title.focus();
+    if (!document.activeElement?.closest('input, textarea, [role="dialog"]')) header.value?.title?.focus();
 }
 
 watch(freshRunning, (running) => {
@@ -182,11 +185,11 @@ watch(freshRunning, (running) => {
     <div class="page">
         <PageHeader ref="header" :title="t('today.title')" :subtitle="subtitle"><SelectToggle :available="selectable" /><LowEnergyChip v-if="calm" v-model="lowEnergy" /><BrainDumpButton header /></PageHeader>
         <p v-if="calm" aria-live="polite" :class="['today__low-energy', { 'visually-hidden': !lowEnergy }]">{{ lowEnergy ? t('today.lowEnergy.line') : '' }}</p>
-        <template v-if="card">
-            <NextUpCard ref="nextUp" :entry="card" :timer="running?.timer ?? null" :now="now" :today="view.date" :listed="listed" :swappable="view.next.length > 1" @swap="choose(swapTo(view.next, entry.task.id))" />
+        <template v-if="view && card">
+            <NextUpCard ref="nextUp" :entry="card" :timer="running?.timer ?? null" :now="now" :today="view.date" :listed="listed" :swappable="view.next !== null && view.next.length > 1" @swap="view?.next && choose(swapTo(view.next, entry?.task.id))" />
             <p v-if="view.done.length" class="today__done-line">{{ t('today.next.doneToday', view.done.length) }}</p>
         </template>
-        <template v-else-if="candidate">
+        <template v-else-if="view && candidate">
             <p class="today__done-line">{{ t(view.done.length ? 'today.next.empty.clear' : 'today.empty.title') }}</p>
             <TodayPickCard ref="pickCard" :task="candidate" :today="view.date" :busy="planning" @today="planToday(candidate)" @skip="skipPick(candidate.id)" />
             <div class="today__pick-footer">
@@ -203,7 +206,7 @@ watch(freshRunning, (running) => {
                 </EmptyState>
             </template>
             <EmptyState v-else-if="empty" :title="t('today.empty.title')" :hint="t('today.empty.hint')" />
-            <template v-else-if="calm">
+            <template v-else-if="calmList">
                 <TaskList v-if="calmList.visible.length" :tasks="calmList.visible" :show-planned="false" :quick="quick" />
                 <CollapsibleRoot v-if="calmList.foldedCount" class="today__fold">
                     <CollapsibleTrigger class="today__more"><ChevronRight size="1rem" aria-hidden="true" />{{ t('today.next.more', { count: calmList.foldedCount }) }}</CollapsibleTrigger>

@@ -36,7 +36,7 @@ export async function mount(component: Component, props: Record<string, unknown>
 }
 
 export const nameOf = (element: Element): string | undefined => element.getAttribute('aria-label')
-    ?? document.getElementById(element.getAttribute('aria-labelledby')!)?.textContent?.trim()
+    ?? document.getElementById(element.getAttribute('aria-labelledby') ?? '')?.textContent?.trim()
     ?? element.textContent?.trim();
 
 export const find = <E extends HTMLElement = HTMLElement>(selector: string, name?: string) => [...document.querySelectorAll<E>(selector)].find((element) => !name || nameOf(element) === name) ?? null;
@@ -46,5 +46,6 @@ export const button = (name: string) => find('button', name);
 export const until = (check: () => void) => vi.waitFor(check, { interval: 5 });
 
 export function press(key: string) {
-    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    if (!document.activeElement) throw new Error('No element to press a key on');
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
 }

@@ -43,5 +43,5 @@ export function sectionOf(path: string, mysteries = false): Section | null {
 
 export function entryOf(path: string): string | null {
     if (path === '/') return '/';
-    return sectionOf(path, true)?.tabs[0]!.to ?? ENTRIES.get(path.split('/')[1] ?? '') ?? null;
+    return sectionOf(path, true)?.tabs[0]?.to ?? ENTRIES.get(path.split('/')[1] ?? '') ?? null;
 }

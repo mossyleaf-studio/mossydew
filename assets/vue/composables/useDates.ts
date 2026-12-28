@@ -10,8 +10,9 @@ const today = computed(() => dayIn(now.value, timezone.value));
 const formats = new Map<string, Intl.DateTimeFormat>();
 function format(options: Intl.DateTimeFormatOptions) {
     const key = JSON.stringify(options);
-    if (!formats.has(key)) formats.set(key, new Intl.DateTimeFormat(intlLocale(), options));
-    return formats.get(key)!;
+    const formatter = formats.get(key) ?? new Intl.DateTimeFormat(intlLocale(), options);
+    formats.set(key, formatter);
+    return formatter;
 }
 
 export function useDates() {

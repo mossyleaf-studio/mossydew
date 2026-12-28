@@ -16,10 +16,10 @@ const model = defineModel<string | null>({ default: null });
 const open = ref(false);
 
 async function clear({ currentTarget }: Event) {
-    const field = (currentTarget as HTMLElement).parentElement!;
+    const field = (currentTarget as HTMLElement).parentElement;
     model.value = null;
     await nextTick();
-    field.querySelector<HTMLElement>('.date-field__segment')!.focus();
+    field?.querySelector<HTMLElement>('.date-field__segment')?.focus();
 }
 
 const date = computed({

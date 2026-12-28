@@ -5,7 +5,7 @@ interface Theme {
     accent: string;
 }
 
-export const THEMES = [
+export const THEMES: readonly [Theme & { name: string }, ...(Theme & { name: string })[]] = [
     { name: 'moss', background: '#f5f5f3', accent: '#5b7f3a' },
     { name: 'terracotta', background: '#f7f2ec', accent: '#b0532c' },
     { name: 'fjord', background: '#eef2f5', accent: '#2f6a8f' },
@@ -13,7 +13,7 @@ export const THEMES = [
     { name: 'night', background: '#1d201b', accent: '#93bb6c' },
 ];
 
-export const DESIGNS = ['classic', 'cozy'];
+export const DESIGNS: readonly [string, ...string[]] = ['classic', 'cozy'];
 
 const DARK_LUMINANCE = 0.24;
 
@@ -43,7 +43,7 @@ export function applyDesign(design: string) {
 }
 
 export function useTheme() {
-    const saved = settings.theme ?? THEMES[0]!;
+    const saved = settings.theme ?? THEMES[0];
 
     async function choose({ background, accent }: Theme) {
         applyTheme({ background, accent });
@@ -57,7 +57,7 @@ export function useTheme() {
 
     return {
         saved: { background: saved.background, accent: saved.accent },
-        savedDesign: settings.design ?? DESIGNS[0]!,
+        savedDesign: settings.design ?? DESIGNS[0],
         choose,
         chooseDesign,
         chooseIcons: (icons: string) => saveSettings({ icons }),

@@ -3,7 +3,7 @@ import { reactive } from 'vue';
 type Kind = 'success' | 'error' | 'info';
 
 interface Action {
-    label?: string;
+    label: string;
     run: () => unknown;
     expire?: () => void;
 }
@@ -34,7 +34,7 @@ function dismiss(id: number) {
     if (index !== -1) {
         const [toast] = state.toasts.splice(index, 1);
         queueMicrotask(() => {
-            if (!toast!.acted) toast!.action?.expire?.();
+            if (toast && !toast.acted) toast.action?.expire?.();
         });
     }
 }
@@ -46,7 +46,7 @@ function update(id: number, message: string) {
 
 function act(toast: Toast) {
     toast.acted = true;
-    toast.action!.run();
+    toast.action?.run();
 }
 
 async function attempt(action: () => unknown, successMessage: string | null = null) {

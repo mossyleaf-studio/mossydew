@@ -71,7 +71,7 @@ function toggle() {
                 </li>
             </ul>
         </div>
-        <ul v-for="(group, index) in BOTTOM" :key="group[0]!.to" :class="['nav-menu__links', { 'nav-menu__links--secondary': index === 0 }]">
+        <ul v-for="(group, index) in BOTTOM" :key="group[0]?.to" :class="['nav-menu__links', { 'nav-menu__links--secondary': index === 0 }]">
             <li v-for="link in group" :key="link.to">
                 <RouterLink :to="link.to" :class="['nav-menu__link', { 'nav-menu__link--active': active === link.to }]" data-test="nav-entry">
                     <component :is="link.icon" class="nav-menu__icon" size="1.125rem" :stroke-width="1.75" aria-hidden="true" />{{ t(link.label) }}

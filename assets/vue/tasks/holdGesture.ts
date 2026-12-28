@@ -1,7 +1,12 @@
 export const HOLD_MS = 500;
-export const SLOP_PX = 10;
+const SLOP_PX = 10;
 
-export const tolerateTremor = (sortable: { option: (name: 'touchStartThreshold', value: number) => void } | null | undefined) => {
+interface Tunable {
+    option: (name: 'touchStartThreshold', value: number) => void;
+}
+
+export const tolerateTremor = (draggable: unknown) => {
+    const sortable = draggable as Tunable | null | undefined;
     if (sortable) queueMicrotask(() => sortable.option('touchStartThreshold', SLOP_PX * window.devicePixelRatio));
 };
 
@@ -54,7 +59,7 @@ export function holdGesture({ lift, select }: { lift: (lifted: boolean) => void;
             clearTimeout(timer);
             native = true;
         },
-        drop(dropEffect: string) {
+        drop(dropEffect: string | undefined) {
             const chosen = native && dropEffect === 'none';
             reset();
             if (chosen) select();

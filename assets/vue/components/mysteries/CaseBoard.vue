@@ -57,7 +57,7 @@ function roleOf(person: number) {
     return person === props.investigation.victim ? 'victim' : 'suspect';
 }
 
-const initial = (person: number) => [...props.investigation.people[person]!][0]!.toUpperCase();
+const initial = (person: number) => [...(props.investigation.people[person] ?? '')][0]?.toUpperCase();
 
 function parts(view: Cell) {
     return [
@@ -69,7 +69,10 @@ function parts(view: Cell) {
     ].filter(Boolean);
 }
 
-const status = computed(() => (active.value === null ? t('mysteries.board.hint') : parts(cells.value[active.value]!).join(' · ')));
+const status = computed(() => {
+    const cell = active.value === null ? undefined : cells.value[active.value];
+    return cell ? parts(cell).join(' · ') : t('mysteries.board.hint');
+});
 
 function choose(view: Cell) {
     active.value = view.cell;
@@ -83,7 +86,7 @@ function move(event: KeyboardEvent) {
     const cell = Number((event.target as HTMLElement).dataset['cell']);
     const column = Math.min(size.value - 1, Math.max(0, (cell % size.value) + step[0]));
     const row = Math.min(size.value - 1, Math.max(0, Math.floor(cell / size.value) + step[1]));
-    (grid.value!.children[row * size.value + column] as HTMLElement).focus();
+    (grid.value?.children[row * size.value + column] as HTMLElement | undefined)?.focus();
 }
 </script>
 

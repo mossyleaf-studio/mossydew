@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DewSources from '../components/greenhouse/DewSources.vue';
@@ -13,6 +13,11 @@ import { useApi } from '../composables/useApi.ts';
 import { useCelebration } from '../composables/useCelebration.ts';
 import { useDew } from '../composables/useDew.ts';
 import { useToast } from '../composables/useToast.ts';
+import type { Species } from '../composables/useCelebration.ts';
+import type { Facility, FacilityId } from '../greenhouse/facility.ts';
+import type { Pot } from '../greenhouse/pot.ts';
+import type { Rarity } from '../herbarium/catalog.ts';
+import type { Quadrant } from '../tasks/task.ts';
 
 const { t } = useI18n();
 const api = useApi();
@@ -20,7 +25,22 @@ const toast = useToast();
 const { yieldOf } = useDew();
 const { holdAchievements, releaseAchievements } = useCelebration();
 
-const greenhouse = ref(null);
+interface Greenhouse {
+    dew: number;
+    dewGathered: number;
+    yieldTenths: number;
+    wateringMultiplier: number;
+    pots: Pot[];
+    maxPots: number;
+    facilities: Facility[];
+    expedition: { cost: number; trips: number; speciesLeft: number };
+    plantable: { species: string; rarity: Rarity; yield: number; pot: number | null }[];
+    taskDew: { quadrant: Quadrant | null; base: number; watering: number; mist: number; amount: number }[];
+}
+
+type Expedition = { species: Species; nextCost: number };
+
+const greenhouse = ref<Greenhouse | null>(null);
 api.load('/api/greenhouse', greenhouse);
 
 const glasshouse = computed(() => greenhouse.value?.facilities.find((facility) => facility.id === 'glasshouse')?.level ?? 1);
@@ -33,50 +53,50 @@ const subtitle = computed(() => (greenhouse.value
     : null));
 
 const busy = ref(false);
-const plantingPot = ref(null);
+const plantingPot = ref<number | null>(null);
 const plantOpen = ref(false);
-const potTable = ref(null);
-const facilityTable = ref(null);
-const found = ref(null);
+const potTable = ref<InstanceType<typeof PotTable> | null>(null);
+const facilityTable = ref<InstanceType<typeof FacilityTable> | null>(null);
+const found = ref<Expedition | null>(null);
 
-async function act(action, success = null) {
+async function act<T>(action: () => Promise<T>, success: ((data: T) => string) | null = null) {
     busy.value = true;
     try {
         const data = await action();
         if (success) toast.success(success(data));
         return { data };
     } catch (error) {
-        toast.error(error.message);
+        toast.error((error as Error).message);
         return null;
     } finally {
         busy.value = false;
     }
 }
 
-function choosePot(pot) {
+function choosePot(pot: number) {
     plantingPot.value = pot;
     plantOpen.value = true;
 }
 
-async function plant(species) {
+async function plant(species: string) {
     const pot = plantingPot.value;
     const planted = await act(() => api.put(`/api/greenhouse/pots/${pot}`, { species }), () => t('greenhouse.plant.done', { name: t(`species.${species}`), pot }));
     if (planted) plantOpen.value = false;
 }
 
-async function unplant(pot) {
+async function unplant(pot: number) {
     await act(() => api.del(`/api/greenhouse/pots/${pot}`), () => t('greenhouse.pots.unplanted', { pot }));
     await nextTick();
     potTable.value?.focusPot(pot);
 }
 
-function returnToPot(event) {
+function returnToPot(event: Event) {
     event.preventDefault();
     const pot = plantingPot.value;
-    window.setTimeout(() => potTable.value?.focusPot(pot), 0);
+    window.setTimeout(() => { if (pot !== null) potTable.value?.focusPot(pot); }, 0);
 }
 
-async function upgrade(id, level) {
+async function upgrade(id: FacilityId, level: number) {
     const upgraded = await act(() => api.post(`/api/greenhouse/facilities/${id}/upgrade`, { level }), () => t(`greenhouse.facilities.${id}.upgraded`, { level }));
     if (!upgraded) await api.refreshAll();
     await nextTick();
@@ -85,7 +105,7 @@ async function upgrade(id, level) {
 
 async function launch() {
     holdAchievements();
-    const expedition = await act(() => api.post('/api/greenhouse/expeditions'));
+    const expedition = await act(() => api.post<Expedition>('/api/greenhouse/expeditions'));
     if (expedition) found.value = expedition.data;
     else releaseAchievements();
 }

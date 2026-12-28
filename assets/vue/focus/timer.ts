@@ -8,7 +8,7 @@ export interface Timer {
     endsAt: number;
 }
 
-export const LENGTHS = [5, 15, 25];
+export const LENGTHS: readonly [number, ...number[]] = [5, 15, 25];
 export const STALE_AFTER = 60 * MINUTE;
 
 export const start = (taskId: string, minutes: number, now: number): Timer => ({ taskId, minutes, endsAt: now + minutes * MINUTE });

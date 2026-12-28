@@ -1,7 +1,7 @@
-<script setup>
-defineProps({
-    title: { type: String, required: true },
-});
+<script setup lang="ts">
+defineProps<{
+    title: string;
+}>();
 </script>
 
 <template>
@@ -14,7 +14,7 @@ defineProps({
                     <slot />
                 </div>
             </section>
-            <p v-if="$slots.footer" class="auth-layout__footer"><slot name="footer" /></p>
+            <p v-if="$slots['footer']" class="auth-layout__footer"><slot name="footer" /></p>
         </div>
     </main>
 </template>

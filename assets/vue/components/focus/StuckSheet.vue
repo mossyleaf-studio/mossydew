@@ -33,7 +33,7 @@ let handover = false;
 
 const splittable = computed(() => canMakeSmaller(props.task));
 const options = computed<readonly Option[]>(() => (splittable.value ? OPTIONS : ['lost', 'boring', 'scary', 'notToday']));
-const whole = computed(() => (props.task.parentId ? { id: props.task.parentId, title: props.task.parentTitle! } : props.task));
+const whole = computed(() => (props.task.parentId ? { id: props.task.parentId, title: props.task.parentTitle } : props.task));
 const withSteps = computed(() => Boolean(props.task.parentId) || hasOpenSubtasks(props.task));
 const choices = computed<When[]>(() => (props.task.parentId || (props.task.dueOn && props.task.dueOn <= dates.today.value) ? ['tomorrow', 'next_week'] : ['tomorrow', 'next_week', 'none']));
 
@@ -76,7 +76,7 @@ function choose(option: Option) {
 async function back() {
     view.value = 'options';
     await nextTick();
-    buttons[from.value!]?.focus();
+    if (from.value) buttons[from.value]?.focus();
 }
 
 function stop() {

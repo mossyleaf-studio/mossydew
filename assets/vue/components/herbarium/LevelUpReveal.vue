@@ -38,9 +38,10 @@ const spores = Array.from({ length: SPORES[rarest.value] }, () => {
 });
 
 const message = computed(() => {
-    if (props.species.length === 0) return t('celebration.herbariumComplete');
+    const [first] = props.species;
+    if (!first) return t('celebration.herbariumComplete');
     if (props.species.length > 1) return t('celebration.newSpeciesMany', props.species.length);
-    return t(`celebration.newSpecies.${props.species[0]!.rarity}`);
+    return t(`celebration.newSpecies.${first.rarity}`);
 });
 
 onMounted(() => useSound().levelUp());

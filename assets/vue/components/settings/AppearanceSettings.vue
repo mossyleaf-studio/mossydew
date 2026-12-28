@@ -1,5 +1,5 @@
-<script setup>
-import { computed, ref } from 'vue';
+<script setup lang="ts">
+import { computed, ref, type Component } from 'vue';
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { Leaf as LucideLeaf } from '@lucide/vue';
@@ -15,9 +15,10 @@ const { saved, savedDesign, choose, chooseDesign, chooseIcons } = useTheme();
 const kept = ref({ ...saved });
 const preset = computed(() => presetOf(kept.value));
 const design = ref(savedDesign);
-const samples = { lucide: LucideLeaf, phosphor: PhLeaf };
+const samples: Record<string, Component> = { lucide: LucideLeaf, phosphor: PhLeaf };
 
-async function pick(name) {
+async function pick(name: unknown) {
+    if (typeof name !== 'string') return;
     const next = themeNamed(name);
     if (!next || preset.value === name) return;
     const previous = { ...kept.value };
@@ -28,7 +29,8 @@ async function pick(name) {
     }
 }
 
-async function pickDesign(next) {
+async function pickDesign(next: unknown) {
+    if (typeof next !== 'string') return;
     const previous = design.value;
     design.value = next;
     if (!await toast.attempt(() => chooseDesign(next), t('settings.appearance.saved'))) {
@@ -37,7 +39,8 @@ async function pickDesign(next) {
     }
 }
 
-async function pickIcons(next) {
+async function pickIcons(next: unknown) {
+    if (typeof next !== 'string') return;
     await toast.attempt(() => chooseIcons(next), t('settings.appearance.saved'));
 }
 </script>

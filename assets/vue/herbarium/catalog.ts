@@ -20,5 +20,5 @@ export function speciesOf(slug: string) {
 }
 
 export function allSpecies() {
-    return Object.keys(SPECIES).map(speciesOf);
+    return Object.keys(SPECIES).flatMap((slug) => speciesOf(slug) ?? []);
 }
