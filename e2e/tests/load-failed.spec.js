@@ -13,6 +13,10 @@ async function visit(page, path) {
     }, path);
 }
 
+const withoutPreload = (page) => page.addInitScript(() => {
+    document.addEventListener('readystatechange', () => document.getElementById('app-preload')?.remove());
+});
+
 test.beforeEach(async ({ page }) => {
     await freshAccount(page);
 });
@@ -54,17 +58,21 @@ for (const [path, url] of [
 }
 
 test('projects, player and page all failing show one message that reloads them all', async ({ page }) => {
+    await withoutPreload(page);
     for (const url of ['projects', 'player', 'stats']) await page.route(`**/api/${url}`, down);
     await page.goto('/upcoming');
     await expect(page.locator('.upcoming__day')).toHaveCount(7);
     await visit(page, '/stats');
+    await expect(failed(page)).toContainText('This page could not be loaded');
     await expect(failed(page)).toHaveCount(1);
     await expect(retry(page)).toHaveCount(1);
+    await expect(page.getByText('Group tasks by theme')).toHaveCount(0);
 
     await page.unrouteAll();
     await retry(page).click();
     await expect(retry(page)).toHaveCount(0);
     await expect(main(page).locator('.stats__tiles')).toBeVisible();
+    await expect(page.getByText('Group tasks by theme').first()).toBeVisible();
 });
 
 test('a failed suggestion does not claim there is nothing left to pick', async ({ page }) => {
@@ -99,4 +107,19 @@ test('the message fits narrow screens in both designs and languages', async ({ p
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
         }
     }
+});
+
+test('/projects says it could not load instead of claiming there are no projects', async ({ page }) => {
+    await withoutPreload(page);
+    await page.route('**/api/projects', down);
+    await page.goto('/upcoming');
+    await expect(page.locator('.upcoming__day')).toHaveCount(7);
+    await visit(page, '/projects');
+    await expect(failed(page)).toHaveCount(1);
+    await expect(main(page).locator('.empty-state')).toHaveCount(1);
+
+    await page.unroute('**/api/projects');
+    await retry(page).click();
+    await expect(retry(page)).toHaveCount(0);
+    await expect(main(page)).toContainText('No projects yet');
 });
