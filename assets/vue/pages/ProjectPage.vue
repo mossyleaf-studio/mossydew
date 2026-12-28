@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import LoadFailure from '../components/ui/LoadFailure.vue';
+import { failedLoads, useRequest } from '../composables/useLoad.ts';
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { Pencil, Trash2 } from '../icons.ts';
@@ -31,37 +33,58 @@ const editing = ref(false);
 const missing = ref(false);
 const failure = ref<string | null>(null);
 const removing = ref(false);
+const retrying = ref(false);
 const project = computed(() => projects.byId.value.get(props.id));
 const tasksUrl = (id: string) => `/api/projects/${encodeURIComponent(id)}/tasks`;
 const reason = (error: unknown) => (error instanceof ApiError && error.status ? error.message : t('common.error'));
 const isMissing = (error: unknown) => error instanceof ApiError && error.status === 404;
 let tasksAnswer: Promise<Task[] | null> | undefined;
 
-watch(() => props.id, (id) => {
-    tasks.value = null;
-    missing.value = false;
-    failure.value = null;
+const tasksLoad = useRequest(async () => {
+    const id = props.id;
     const gone = (error: unknown) => {
         if (id === props.id && isMissing(error)) missing.value = true;
     };
     tasksAnswer = api.load(tasksUrl(id), tasks, gone);
-    tasksAnswer.catch((error) => {
+    try {
+        await tasksAnswer;
+    } catch (error) {
         gone(error);
-        if (id === props.id && !isMissing(error)) toast.error((error as Error).message);
-    });
+        if (!isMissing(error)) throw error;
+    }
+}, () => tasks.value !== null);
+
+watch(() => props.id, () => {
+    tasks.value = null;
+    missing.value = false;
+    failure.value = null;
+    tasksLoad.reset();
+    void tasksLoad.retry();
 }, { immediate: true });
 
-watch(() => (project.value || removing.value ? null : props.id), async (id) => {
-    if (!id) return;
+async function find(id: string) {
     try {
         const [list] = await Promise.all([projects.reload(), tasks.value ?? tasksAnswer]);
-        if (id === props.id && !list.some((listed) => listed.id === id)) missing.value = true;
+        if (id !== props.id) return;
+        failure.value = null;
+        if (!list.some((listed) => listed.id === id)) missing.value = true;
     } catch (error) {
         if (id !== props.id) return;
         if (isMissing(error)) missing.value = true;
         else failure.value = reason(error);
     }
+}
+
+watch(() => (project.value || removing.value ? null : props.id), (id) => {
+    if (id) void find(id);
 }, { immediate: true });
+
+async function retry() {
+    retrying.value = true;
+    await Promise.all([...failedLoads().filter((load) => load !== tasksLoad).map((load) => load.retry()), tasksLoad.retry()]);
+    await find(props.id);
+    retrying.value = false;
+}
 
 const open = computed(() => (tasks.value ?? []).filter((task) => !task.done));
 const done = computed(() => (tasks.value ?? []).filter((task) => task.done));
@@ -106,9 +129,9 @@ async function remove() {
         <ProjectEditor v-model:open="editing" :project="project" />
     </div>
     <div v-else-if="failure" class="page">
-        <EmptyState :title="t('projects.unavailable')" :hint="failure">
-            <BaseButton @click="router.push('/projects')">{{ t('nav.allProjects') }}</BaseButton>
-        </EmptyState>
+        <LoadFailure :title="t('projects.unavailable')" :hint="failure" :loading="retrying" @retry="retry">
+            <BaseButton variant="secondary" @click="router.push('/projects')">{{ t('nav.allProjects') }}</BaseButton>
+        </LoadFailure>
     </div>
 </template>
 

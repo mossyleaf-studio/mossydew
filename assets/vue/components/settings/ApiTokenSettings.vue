@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SectionFailure from '../ui/SectionFailure.vue';
+import { sectionLoads, useLoad } from '../../composables/useLoad.ts';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -31,7 +33,7 @@ const name = ref('');
 const error = ref<string | null>(null);
 const saving = ref(false);
 
-api.load(URL, tokens).catch(() => {});
+const list = useLoad(URL, tokens, sectionLoads);
 
 async function create() {
     if (saving.value) return;
@@ -64,6 +66,7 @@ async function revoke(token: Token) {
 <template>
     <div class="api-tokens">
         <p class="api-tokens__intro">{{ t('settings.api.intro') }}</p>
+        <SectionFailure :load="list" :title="t('settings.api.failed')" />
         <ul v-if="tokens?.length" class="api-tokens__list">
             <li v-for="token in tokens" :key="token.id" class="api-tokens__item">
                 <span class="api-tokens__name">{{ token.name }}</span>

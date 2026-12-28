@@ -12,7 +12,7 @@ import { useProjects, type Project } from '../composables/useProjects.ts';
 import { moveBy } from '../projects/moveBy.ts';
 
 const { t } = useI18n();
-const { projects, reorder } = useProjects();
+const { projects, known, reorder } = useProjects();
 const creating = ref(false);
 
 const ids = (list: readonly Project[]) => list.map((project) => project.id);
@@ -31,8 +31,8 @@ async function move(index: number, offset: number, link: EventTarget | null) {
         <PageHeader :title="t('projects.title')" :subtitle="projects.length ? t('projects.subtitle') : null">
             <BaseButton @click="creating = true"><Plus size="1rem" aria-hidden="true" />{{ t('projects.new') }}</BaseButton>
         </PageHeader>
-        <EmptyState v-if="!projects.length" :title="t('projects.none_yet.title')" :hint="t('projects.none_yet.hint')" />
-        <div v-else class="projects">
+        <EmptyState v-if="known && !projects.length" :title="t('projects.none_yet.title')" :hint="t('projects.none_yet.hint')" />
+        <div v-else-if="known" class="projects">
             <VueDraggable v-model="projects" :animation="160" :delay="180" :delay-on-touch-only="true" ghost-class="projects__ghost" tag="ul" class="projects__list" @update="reorder(ids(projects))">
                 <li v-for="(project, index) in projects" :key="project.id">
                     <RouterLink

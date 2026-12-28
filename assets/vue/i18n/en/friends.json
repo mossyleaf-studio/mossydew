@@ -23,7 +23,9 @@
         "title": "Friend invitation",
         "intro": "{name} invites you to be friends on MossyDew. You will see each other’s level, XP, streak and herbarium size, never your tasks.",
         "accept": "Accept",
-        "accepted": "You and {name} are now friends."
+        "accepted": "You and {name} are now friends.",
+        "broken": "This invitation link is incomplete or mistyped. Ask your friend to send it again.",
+        "back": "Back to friends"
     },
     "goals": {
         "title": "Shared goals",

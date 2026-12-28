@@ -64,7 +64,8 @@
             "hint": "Add a task above, or pick one from the inbox.",
             "done": "1 done today. | {count} done today.",
             "inbox": "Open the inbox"
-        }
+        },
+        "failed": "The suggestion could not be loaded"
     },
     "pick": {
         "title": "Pick one for today",

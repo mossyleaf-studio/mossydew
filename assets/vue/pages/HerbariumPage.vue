@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import { useLoad } from '../composables/useLoad.ts';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import RarityMark from '../components/herbarium/RarityMark.vue';
 import SpeciesCard from '../components/herbarium/SpeciesCard.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
-import { useApi } from '../composables/useApi.ts';
 import type { Rarity } from '../herbarium/catalog.ts';
 
 const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'very_rare'];
@@ -18,7 +18,7 @@ interface Herbarium {
 
 const { t } = useI18n();
 const herbarium = ref<Herbarium | null>(null);
-useApi().load('/api/herbarium', herbarium);
+useLoad('/api/herbarium', herbarium);
 
 const specimens = computed(() => [...(herbarium.value?.specimens ?? [])].reverse());
 const left = computed(() => (herbarium.value ? Object.values(herbarium.value.remaining).reduce((sum, count) => sum + count, 0) : 0));

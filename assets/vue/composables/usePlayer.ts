@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue';
 import { useApi } from './useApi.ts';
+import { sharedLoad } from './useLoad.ts';
 
 export interface Player {
     displayName: string;
@@ -16,6 +17,7 @@ export interface Player {
 }
 
 const player = ref<Player | null>(null);
+const shared = sharedLoad('/api/player', player);
 
 export function usePlayer() {
     const api = useApi();
@@ -29,7 +31,7 @@ export function usePlayer() {
     return {
         player,
         progress,
-        load: () => api.load('/api/player', player),
+        load: () => shared.retry(),
         markAchievementsSeen: () => api.post('/api/achievements/seen'),
     };
 }

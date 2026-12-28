@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue';
 import { useApi } from './useApi.ts';
 import { useToast } from './useToast.ts';
+import { sharedLoad } from './useLoad.ts';
 
 export interface Project {
     id: string;
@@ -9,7 +10,10 @@ export interface Project {
     openTasks: number;
 }
 
-const projects = ref<Project[]>([]);
+const loaded = ref<Project[] | null>(null);
+const projects = computed({ get: () => loaded.value ?? [], set: (list: Project[]) => { loaded.value = list; } });
+const known = computed(() => loaded.value !== null);
+const shared = sharedLoad('/api/projects', loaded);
 
 export function useProjects() {
     const api = useApi();
@@ -22,14 +26,15 @@ export function useProjects() {
             await api.put('/api/projects/order', { ids });
         } catch (error) {
             toast.error((error as Error).message);
-            await api.load('/api/projects', projects).catch(() => {});
+            await shared.retry();
         }
     }
 
     return {
         projects,
+        known,
         byId: computed(() => new Map(projects.value.map((project) => [project.id, project]))),
-        load: () => api.load('/api/projects', projects),
+        load: () => shared.retry(),
         reload: () => api.reload<Project[]>('/api/projects'),
         create: (payload: Pick<Project, 'name' | 'color'>) => api.post<Project>('/api/projects', payload),
         edit: (id: string, payload: Partial<Pick<Project, 'name' | 'color'>>) => api.patch<Project>(`/api/projects/${id}`, payload),

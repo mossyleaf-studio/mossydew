@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed, getCurrentScope, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { useLoad } from '../composables/useLoad.ts';
+import SectionFailure from '../components/ui/SectionFailure.vue';
+import { useNow } from '../composables/useNow.ts';
+import { computed, getCurrentScope, nextTick, ref, watch } from 'vue';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -44,7 +47,7 @@ const freshRunning = ref(false);
 const header = ref<InstanceType<typeof PageHeader> | null>(null);
 const freshButton = ref<InstanceType<typeof BaseButton> | null>(null);
 const view = ref<TodayView | null>(null);
-api.load('/api/tasks/today', view);
+useLoad('/api/tasks/today', view);
 
 const open = computed(() => (view.value?.today ?? []).filter((task) => !task.done));
 const calm = computed(() => adhdMode.value && Array.isArray(view.value?.next));
@@ -58,14 +61,7 @@ watch(() => view.value?.lowEnergy, (on, before) => {
 const entry = computed(() => (calm.value && view.value?.next ? shownEntry(view.value.next, shownId.value) : null));
 const focusTimer = useFocusTimer();
 focusTimer.restore();
-const now = ref(Date.now());
-const tick = () => { now.value = Date.now(); };
-const ticker = window.setInterval(tick, 1000);
-document.addEventListener('visibilitychange', tick);
-onBeforeUnmount(() => {
-    window.clearInterval(ticker);
-    document.removeEventListener('visibilitychange', tick);
-});
+const now = useNow();
 const over = computed(() => focusTimer.timer.value !== null && isOver(focusTimer.timer.value, now.value));
 const live = computed(() => (calm.value && focusTimer.timer.value && !over.value ? focusTimer.timer.value : null));
 const fetched = ref<Task | null>(null);
@@ -81,7 +77,7 @@ const running = computed(() => {
 const card = computed(() => (running.value ? { task: running.value.task } : entry.value));
 const calmList = computed(() => (calm.value && view.value ? calmToday(view.value.today, card.value?.task ?? null, view.value.date) : null));
 const clear = computed(() => calm.value && !entry.value);
-const { ready, candidate, sortable, skip } = useTodayPick(clear, computed(() => view.value?.date));
+const { load: suggestion, ready, candidate, sortable, skip } = useTodayPick(clear, computed(() => view.value?.date));
 const inbox = computed(() => (sortable.value ? { path: '/inbox/sort', label: t('inbox.sort.title') } : { path: '/inbox', label: t('today.next.empty.inbox') }));
 const inboxButton = ref<InstanceType<typeof BaseButton> | null>(null);
 const pickCard = ref<InstanceType<typeof TodayPickCard> | null>(null);
@@ -201,7 +197,8 @@ watch(freshRunning, (running) => {
         <template v-if="view">
             <DayBudget :tasks="view.today" :date="view.date" :low-energy="lowEnergy" :next-id="card?.task.id ?? null" />
             <template v-if="calm && !entry">
-                <EmptyState v-if="ready && !candidate && !running" :title="t(view.done.length ? 'today.next.empty.clear' : 'today.empty.title')" :hint="view.done.length ? t('today.next.empty.done', view.done.length) : t('today.next.empty.hint')">
+                <SectionFailure v-if="suggestion.failure" :load="suggestion" :title="t('today.next.failed')" />
+                <EmptyState v-else-if="ready && !candidate && !running" :title="t(view.done.length ? 'today.next.empty.clear' : 'today.empty.title')" :hint="view.done.length ? t('today.next.empty.done', view.done.length) : t('today.next.empty.hint')">
                     <BaseButton ref="inboxButton" variant="secondary" class="today__inbox" @click="router.push(inbox.path)">{{ inbox.label }}</BaseButton>
                 </EmptyState>
             </template>

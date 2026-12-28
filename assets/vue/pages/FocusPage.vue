@@ -12,8 +12,10 @@ import DurationChips from '../components/tasks/DurationChips.vue';
 import DropCheck from '../components/tasks/DropCheck.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
+import PageFailure from '../components/ui/PageFailure.vue';
 import { ApiError, useApi } from '../composables/useApi.ts';
 import { useDates } from '../composables/useDates.ts';
+import { useEstimatePick } from '../composables/useEstimatePick.ts';
 import { useFocusTimer } from '../composables/useFocusTimer.ts';
 import { focusPlaced } from '../composables/useKeptFocus.ts';
 import { useStepSheet } from '../composables/useStepSheet.ts';
@@ -59,8 +61,6 @@ const announcement = ref('');
 const stuckOpen = ref(false);
 const stuckButton = ref<InstanceType<typeof BaseButton> | null>(null);
 const timerPanel = ref<InstanceType<typeof FocusTimer> | null>(null);
-const picked = ref<number | null | undefined>(undefined);
-let wanted: { id: string; minutes: number | null };
 let lookup = 0;
 
 function fetchTask() {
@@ -104,7 +104,7 @@ watch(() => Boolean(task.value?.done) && busy.value === null, (settled) => {
 }, { immediate: true });
 
 const timerEnded = (id = props.id) => focusTimer.timer.value?.taskId === id && isOver(focusTimer.timer.value, Date.now());
-const shownEstimate = computed(() => (picked.value === undefined ? task.value?.estimateMinutes ?? null : picked.value));
+const { shownEstimate, estimate: saveEstimate } = useEstimatePick(task);
 const estimateCollapsed = computed(() => !estimateOpen.value && shownEstimate.value !== null);
 
 async function lookUp() {
@@ -163,19 +163,10 @@ async function changeEstimate() {
     estimateBox.value?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
 }
 
-async function estimate(minutes: number | null) {
+function estimate(minutes: number | null) {
     if (!task.value) return;
-    wanted = { id: task.value.id, minutes };
     estimateOpen.value = true;
-    const saving = picked.value !== undefined;
-    picked.value = minutes;
-    if (saving) return;
-    let sent;
-    do {
-        sent = wanted;
-        await actions.estimate(sent, sent.minutes);
-    } while (sent.id !== wanted.id || sent.minutes !== wanted.minutes);
-    picked.value = undefined;
+    saveEstimate(task.value, minutes);
 }
 
 function leave() {
@@ -219,6 +210,7 @@ function moved(when: string) {
 <template>
     <div class="page focus">
         <p class="visually-hidden" aria-live="polite">{{ announcement }}</p>
+        <PageFailure v-if="!failure" />
         <EmptyState v-if="failure" :title="t(`focus.${failure}.title`)" :hint="t(`focus.${failure}.hint`)">
             <BaseButton v-if="failure === 'error'" variant="secondary" @click="fetchTask">{{ t('focus.retry') }}</BaseButton>
             <BaseButton @click="router.push('/')">{{ t('focus.backToToday') }}</BaseButton>

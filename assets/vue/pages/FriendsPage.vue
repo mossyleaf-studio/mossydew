@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLoad } from '../composables/useLoad.ts';
 import { ref } from 'vue';
 import { Flame, Leaf, LogOut, Plus, UserMinus } from '../icons.ts';
 import { useI18n } from 'vue-i18n';
@@ -46,7 +47,7 @@ const page = ref<{ friends: Friend[]; goals: Goal[] } | null>(null);
 const invite = ref<string | null>(null);
 const goalOpen = ref(false);
 const dates = useDates();
-api.load('/api/friends', page);
+useLoad('/api/friends', page);
 
 async function createInvite() {
     try {

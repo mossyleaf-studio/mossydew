@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import { useLoad } from '../composables/useLoad.ts';
 import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import TaskGroup from '../components/tasks/TaskGroup.vue';
-import { useApi } from '../composables/useApi.ts';
 import { useProjects } from '../composables/useProjects.ts';
 import { overview, splitColumns } from '../tasks/overview.ts';
 import type { Task } from '../tasks/task.ts';
@@ -12,7 +12,7 @@ import type { Task } from '../tasks/task.ts';
 const { t } = useI18n();
 const { projects } = useProjects();
 const tasks = ref<Task[] | null>(null);
-useApi().load('/api/matrix', tasks);
+useLoad('/api/matrix', tasks);
 
 const folders = reactive(new Map<string, 'peek' | 'all'>());
 const view = computed(() => overview(tasks.value ?? [], projects.value));

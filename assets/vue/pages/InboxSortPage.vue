@@ -12,13 +12,14 @@ import { useApi } from '../composables/useApi.ts';
 import { useDates } from '../composables/useDates.ts';
 import { useDueLabel } from '../composables/useDueLabel.ts';
 import { useProjects } from '../composables/useProjects.ts';
+import { useSortQueue } from '../composables/useSortQueue.ts';
 import { useTaskActions } from '../composables/useTaskActions.ts';
 import { useToast } from '../composables/useToast.ts';
 import { movePayload } from '../tasks/bulk.ts';
 import { addDays, isOverdue, nextMonday } from '../tasks/days.ts';
 import { pendingDeletes } from '../tasks/pendingDeletes.ts';
 import { QUADRANTS } from '../tasks/quadrants.ts';
-import { putBack, sortQueue } from '../tasks/sortQueue.ts';
+import { putBack } from '../tasks/sortQueue.ts';
 import { ignoreWhenUnavailable } from '../composables/unavailableClick.ts';
 import type { Task } from '../tasks/task.ts';
 
@@ -31,22 +32,12 @@ const dates = useDates();
 const { dueLabel } = useDueLabel();
 const { projects, byId } = useProjects();
 
-const queue = ref<Task[] | null>(null);
+const queue = useSortQueue();
 const position = ref(0);
 const busy = ref(false);
 const title = ref<HTMLElement | null>(null);
 const end = ref<HTMLElement | null>(null);
 const moved = ref('');
-
-function askedIds() {
-    const state: unknown = window.history.state;
-    if (typeof state !== 'object' || !state || !('ids' in state) || !Array.isArray(state.ids)) return null;
-    return state.ids.filter((id): id is string => typeof id === 'string');
-}
-
-api.get<Task[]>('/api/tasks/inbox')
-    .then((tasks) => { queue.value = sortQueue(tasks, askedIds()); })
-    .catch((error) => { queue.value = []; toast.error((error as Error).message); });
 
 const current = computed(() => queue.value?.[position.value] ?? null);
 const days = computed((): [when: string, key: string, day: string][] => [

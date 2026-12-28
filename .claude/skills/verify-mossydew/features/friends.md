@@ -5,7 +5,7 @@ Friends see each other's level, XP, streak and herbarium size, and can share goa
 ## Sub-features
 
 - `invite` `Invite a friend`: `Create an invitation link`, the link (one use, 7 days), `Copy the link`, toast `Link copied.`; when the browser refuses the copy, error toast `Couldn’t copy. Select the text and copy it yourself.` and the link stays on screen.
-- `join` page `Friend invitation`: `<name> invites you to be friends...` and `Accept`; afterwards both users are friends.
+- `join` page `Friend invitation`: `<name> invites you to be friends...` and `Accept`; afterwards both users are friends. A refused invitation (unknown, expired, used, one's own, from an existing friend) shows its reason and a `Back to friends` link; a cut or mistyped link says it is incomplete or mistyped, with the same link; when the server cannot be reached, `This page could not be loaded` and `Try again`.
 - `friends-list` `Your friends`: level, name, XP, streak, species; `No friends yet`.
 - `remove-friend` `Remove <name> from your friends` with confirm `You no longer see each other’s progress`, button `Remove friend`.
 - `goals` `Shared goals`: progress bar `N of M tasks`, members and their counts, `Members who left: N` with its own muted part of the bar once a member who had counted tasks has left, `Until <date>`, `Reached <date>`, `Ended <date> without reaching it`, `Leave “<title>”` with confirm, button `Leave the goal` (`Your next tasks no longer count for it` while active; `The goal is deleted` for the last member). Leaving a goal already left elsewhere shows `This shared goal no longer exists.` and the goal leaves the page.

@@ -62,7 +62,8 @@
         "revokeMessage": "Le jeton cesse de fonctionner définitivement ; vos tâches et projets ne changent pas.",
         "revoked": "{name} est révoqué.",
         "revokeConsequence": "{name} ne pourra plus accéder à vos tâches et projets",
-        "revokeConfirm": "Révoquer le jeton"
+        "revokeConfirm": "Révoquer le jeton",
+        "failed": "La liste des jetons n’a pas pu être chargée"
     },
     "app": {
         "title": "Application",

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import SectionFailure from '../components/ui/SectionFailure.vue';
+import { sectionLoads } from '../composables/useLoad.ts';
+import { computed, ref, watch, reactive, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ChevronLeft, ChevronRight } from '../icons.ts';
 import { VueDraggable } from 'vue-draggable-plus';
@@ -82,6 +84,10 @@ function load() {
         if (day === from.value) loading.value = false;
     });
 }
+
+const week = reactive({ failure, loading, retry: async () => load(), reset: () => {} });
+sectionLoads.add(week);
+onBeforeUnmount(() => sectionLoads.delete(week));
 
 watch(from, () => {
     refusal.value = null;
@@ -191,11 +197,7 @@ function heading(day: string) {
                 </div>
             </section>
         </div>
-        <div v-else-if="failure" role="alert">
-            <EmptyState :title="t('upcoming.failed')" :hint="failure">
-                <BaseButton :loading="loading" @click="load">{{ t('upcoming.retry') }}</BaseButton>
-            </EmptyState>
-        </div>
+        <SectionFailure v-else-if="failure" :load="week" :title="t('upcoming.failed')" :retry-label="t('upcoming.retry')" />
     </div>
 </template>
 

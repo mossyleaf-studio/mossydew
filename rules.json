@@ -1,5 +1,17 @@
 {
     "claudeMdMaxBytes": 14000,
+    "apiLoads": {
+        "assets/vue/components/settings/ApiTokenSettings.vue": {"calls": 2, "reason": "reloads after a write, caught into the form error or a toast"},
+        "assets/vue/components/tasks/ParentSheet.vue": {"calls": 1, "reason": "caught into the sheet's own error line"},
+        "assets/vue/components/tasks/SubtaskChecklist.vue": {"calls": 1, "reason": "caught and reported by a toast, in the task dialog"},
+        "assets/vue/composables/useLoad.ts": {"calls": 2, "reason": "the shared loader, which keeps the failure and shows it"},
+        "assets/vue/composables/useTodayPick.ts": {"calls": 1, "reason": "run through useRequest, which shows the failure"},
+        "assets/vue/pages/DonePage.vue": {"calls": 1, "reason": "older days: caught and reported by a toast, the button stays"},
+        "assets/vue/pages/FocusPage.vue": {"calls": 3, "reason": "caught into the focus page's own failure screen"},
+        "assets/vue/pages/ProjectPage.vue": {"calls": 1, "reason": "run through useRequest, which shows the failure"},
+        "assets/vue/pages/TodayPage.vue": {"calls": 1, "reason": "the task of a running timer: without it the usual next card shows"},
+        "assets/vue/pages/UpcomingPage.vue": {"calls": 1, "reason": "caught into the page's own failure message"}
+    },
     "gate": {
         "image": "mossydew-dev",
         "invariants": {
@@ -203,8 +215,8 @@
         "assets/vue/composables/useApi.test.ts": 198,
         "assets/vue/composables/useTaskActions.test.ts": 182,
         "assets/vue/mysteries/clues.test.ts": 354,
-        "assets/vue/pages/FocusPage.vue": 329,
-        "assets/vue/pages/InboxSortPage.vue": 281,
+        "assets/vue/pages/FocusPage.vue": 321,
+        "assets/vue/pages/InboxSortPage.vue": 272,
         "assets/vue/tasks/overview.test.ts": 202,
         "src/Domain/Mystery/ClueDraw.php": 531,
         "src/Domain/Mystery/Deduction.php": 762,

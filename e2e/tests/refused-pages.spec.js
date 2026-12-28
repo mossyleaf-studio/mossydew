@@ -180,7 +180,8 @@ test('a project that fails to load for another reason is not available, with its
     await page.route('**/api/projects/*/tasks', (route) => route.fulfill({ status: 500, json: { detail: 'The database sleeps.' } }));
     await page.goto('/projects/01ARZ3NDEKTSV4RRFFQ69G5FAV');
 
-    await expect(page.locator('.toast')).toContainText('The database sleeps.');
     await expect(refusal(page)).toContainText('Project not available');
+    await expect(refusal(page)).toContainText('The database sleeps.');
+    await expect(page.locator('.toast')).toHaveCount(0);
     await expect(refusal(page)).not.toContainText('Project not found');
 });

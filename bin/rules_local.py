@@ -158,6 +158,18 @@ def rule_business_numbers(root, files, config):
                 yield path, line, "%s is already the rule of %s: give this one a free number" % (match.group(1), first)
 
 
+API_LOAD = re.compile(r"(?:\bapi|\buseApi\(\))\s*\.\s*load\b|\{[^{}\n]*\bload\b[^{}\n]*\}\s*=\s*useApi\(\)")
+
+
+def rule_api_load(path, text, config):
+    if not path.startswith("assets/") or path.endswith(".test.ts"):
+        return
+    listed = config.get("apiLoads", {}).get(path, {})
+    calls = list(API_LOAD.finditer(text))
+    if len(calls) > (listed.get("calls", 0) if listed.get("reason") else 0):
+        yield text.count("\n", 0, calls[-1].start()) + 1, "use useLoad() so a failure is said on screen, or count this api.load in rules.json apiLoads with the reason its failure is handled"
+
+
 BUSINESS_RULE = re.compile(r"^- \*\*([A-Z]+\d+[a-z]?)\*\*", re.M)
-PER_FILE = {"unique-order": rule_unique_order}
+PER_FILE = {"unique-order": rule_unique_order, "api-load": rule_api_load}
 PER_REPO = {"get-route-writes": rule_get_route_writes, "untyped-front": rule_untyped_front, "claude-guide": rule_claude_guide, "business-numbers": rule_business_numbers}

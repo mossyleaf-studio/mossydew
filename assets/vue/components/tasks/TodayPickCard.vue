@@ -44,7 +44,7 @@ watch(() => props.task.id, (id, before) => {
             <div :key="task.id" class="today-pick__text">
                 <p class="today-pick__context">
                     <span class="today-pick__dot" :style="{ '--tone': project ? `var(--project-${project.color})` : 'var(--color-subtle)' }" aria-hidden="true" />
-                    {{ project?.name ?? t('nav.inbox') }}
+                    {{ task.projectId ? project?.name ?? t('allTasks.unknownProject') : t('nav.inbox') }}
                 </p>
                 <p class="today-pick__title">{{ task.title }}</p>
                 <p class="today-pick__reason">{{ reason }}</p>

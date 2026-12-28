@@ -46,10 +46,11 @@ test('in French on a narrow screen, a request without an answer says so and keep
 });
 
 test('a friend invitation can be accepted again after a request without an answer', async ({ page }) => {
+    const invite = 'a'.repeat(48);
     await freshAccount(page);
-    await page.route('**/api/friends/invites/mousse', (route) => route.fulfill({ json: { inviter: 'Mousse' } }));
-    await page.route('**/api/friends/invites/mousse/accept', (route) => route.abort());
-    await page.goto('/friends/join/mousse');
+    await page.route(`**/api/friends/invites/${invite}`, (route) => route.fulfill({ json: { inviter: 'Mousse' } }));
+    await page.route(`**/api/friends/invites/${invite}/accept`, (route) => route.abort());
+    await page.goto(`/friends/join/${invite}`);
     const accept = page.getByRole('button', { name: 'Accept' });
     await accept.tap();
     await expect(page.getByTestId('toast')).toContainText('The server could not be reached.');
