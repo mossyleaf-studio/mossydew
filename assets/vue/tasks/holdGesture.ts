@@ -1,5 +1,5 @@
 export const HOLD_MS = 500;
-export const SLOP_PX = 10;
+const SLOP_PX = 10;
 
 interface Tunable {
     option: (name: 'touchStartThreshold', value: number) => void;

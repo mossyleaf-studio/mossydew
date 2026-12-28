@@ -42,8 +42,8 @@ interface Message {
 
 const person = (clue: Fact, plan: Plan) => plan.people[clue.person ?? -1];
 const other = (clue: Fact, plan: Plan) => plan.people[clue.other ?? -1];
-const row = (clue: Fact) => Number(clue.number) + 1;
-const column = (clue: Fact) => columnLetter(Number(clue.number));
+const row = (clue: Fact) => (clue.number === undefined ? undefined : clue.number + 1);
+const column = (clue: Fact) => (clue.number === undefined ? undefined : columnLetter(clue.number));
 const roomPhrase = (clue: Fact, plan: Plan) => `mysteries.rooms.${plan.kinds[clue.room ?? -1]}.in`;
 const furniturePhrase = (variant: string) => (clue: Fact) => `mysteries.furniture.${clue.furniture}.${variant}`;
 const count = (clue: Fact) => clue.number;

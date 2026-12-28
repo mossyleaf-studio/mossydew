@@ -60,7 +60,7 @@ const stuckOpen = ref(false);
 const stuckButton = ref<InstanceType<typeof BaseButton> | null>(null);
 const timerPanel = ref<InstanceType<typeof FocusTimer> | null>(null);
 const picked = ref<number | null | undefined>(undefined);
-let estimating = false;
+let wanted: { id: string; minutes: number | null };
 let lookup = 0;
 
 function fetchTask() {
@@ -164,17 +164,17 @@ async function changeEstimate() {
 }
 
 async function estimate(minutes: number | null) {
+    if (!task.value) return;
+    wanted = { id: task.value.id, minutes };
     estimateOpen.value = true;
+    const saving = picked.value !== undefined;
     picked.value = minutes;
-    if (estimating) return;
-    estimating = true;
+    if (saving) return;
     let sent;
     do {
-        sent = picked.value;
-        if (!task.value || sent === undefined) break;
-        if ((await actions.estimate(task.value, sent)) === null && sent === picked.value) break;
-    } while (sent !== picked.value);
-    estimating = false;
+        sent = wanted;
+        await actions.estimate(sent, sent.minutes);
+    } while (sent.id !== wanted.id || sent.minutes !== wanted.minutes);
     picked.value = undefined;
 }
 

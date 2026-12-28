@@ -49,7 +49,11 @@ async function importBackup(event: Event) {
     if (!file) return;
     importing.value = true;
     try {
-        const parsed: Backup & { data?: Backup | null } = JSON.parse(await file.text());
+        const parsed: (Backup & { data?: Backup | null }) | null = JSON.parse(await file.text());
+        if (parsed === null) {
+            toast.error(t('settings.import.notJson'));
+            return;
+        }
         const { task, project, boards } = parsed.data ?? parsed;
         const backup = { task, project, boards };
         if (new Blob([JSON.stringify(backup)]).size > IMPORT_LIMIT_MIB * 1024 * 1024) {

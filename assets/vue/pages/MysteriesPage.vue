@@ -63,7 +63,10 @@ const sceneRoom = computed(() => {
     if (!investigation.value?.solved) return undefined;
     const { solution, victim, rooms, kinds } = investigation.value;
 
-    return t(`mysteries.rooms.${kinds[Number(rooms[Number(solution[victim])])]}.in`);
+    const cell = solution[victim];
+    const room = cell === undefined ? undefined : rooms[cell];
+
+    return room === undefined ? undefined : t(`mysteries.rooms.${kinds[room]}.in`);
 });
 
 function tapCell(cell: number) {

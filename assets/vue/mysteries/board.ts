@@ -24,8 +24,10 @@ export function roomTints(rooms: readonly number[], size: number) {
     };
     rooms.forEach((room, cell) => {
         const { right, bottom } = wallsOf(rooms, size, cell);
-        if (right) touch(room, Number(rooms[cell + 1]));
-        if (bottom) touch(room, Number(rooms[cell + size]));
+        const east = rooms[cell + 1];
+        const south = rooms[cell + size];
+        if (right && east !== undefined) touch(room, east);
+        if (bottom && south !== undefined) touch(room, south);
     });
 
     const tints: number[] = [];
