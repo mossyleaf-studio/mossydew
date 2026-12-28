@@ -15,6 +15,7 @@ The frame around every page: the left rail on wide screens, the strip and tab ba
 - `skip-link` `Skip to content`, reachable with Tab.
 - `toasts` at the bottom (top centre on Focus): an icon of the type (circled check for success, warning triangle for an error, information icon for the rest; hidden from screen readers), the message in full (cut at three lines on Focus when it has an action), an underlined action such as `Undo`, a close button at the top right.
 - `unreachable` a request with no answer shows `The server could not be reached. Check your connection and try again.` (French in the French app): a toast, or in place under the field or in the dialog (Brain dump, project name, move-into sheet); a friend invitation shows a toast on `Accept` and keeps the button; Focus keeps its own screen with `Try again`; a background refresh shows nothing.
+- `load-failed` a rarely opened page whose file cannot be fetched (opened by its address) reads `This page could not be loaded` with the unreachable message, `Try again` and `Back to today`, also on Focus; from inside the app offline the page stays and a toast says the unreachable message.
 - `not-found` `Page not found` with `Back to today`.
 - `redirects` `/today` goes to `/`; `/focus/<id>` goes back while ADHD mode is off.
 - `shortcut-n` `n` outside a field focuses the add-a-task field of the page. `Esc` outside a field clears a selection.

@@ -47,7 +47,7 @@ self.addEventListener('fetch', (event) => {
     }
     if (request.method !== 'GET') return;
 
-    if (url.pathname.startsWith('/build/assets/') || url.pathname.startsWith('/icons/')) {
+    if (/^\/build(-e2e)?\/assets\//.test(url.pathname) || url.pathname.startsWith('/icons/')) {
         event.respondWith(cacheFirst(request));
     } else if (request.mode === 'navigate') {
         event.respondWith(networkFirst(request));
