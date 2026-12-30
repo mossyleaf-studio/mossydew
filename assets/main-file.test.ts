@@ -20,16 +20,19 @@ describe('what the app downloads before it shows', () => {
     const files = loadedAtStart('./app.ts');
 
     it('follows the imports from the entry', () => {
-        expect(files).toContain('./vue/pages/TodayPage.vue');
-        expect(files).toContain('./vue/icons.ts');
+        expect(files).toContain('./vue/presentation/pages/TodayPage.vue');
+        expect(files).toContain('./vue/presentation/icons.ts');
     });
 
     it.each(['Achievements', 'Credits', 'Focus', 'Friends', 'Greenhouse', 'Herbarium', 'Mysteries', 'Settings', 'Stats'])('leaves %s for when it is opened', (page) => {
-        expect(files).not.toContain(`./vue/pages/${page}Page.vue`);
+        const file = `./vue/presentation/pages/${page}Page.vue`;
+        expect(Object.keys(sources)).toContain(file);
+        expect(files).not.toContain(file);
     });
 
     it('leaves the Phosphor icons apart', () => {
-        expect(files).not.toContain('./vue/phosphor.ts');
+        expect(Object.keys(sources)).toContain('./vue/presentation/phosphor.ts');
+        expect(files).not.toContain('./vue/presentation/phosphor.ts');
         expect(files).not.toContain('@phosphor-icons/vue');
     });
 });

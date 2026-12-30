@@ -1,21 +1,21 @@
 import { createRouter, createWebHistory, isNavigationFailure, NavigationFailureType, START_LOCATION } from 'vue-router';
-import { adhdMode } from './vue/composables/useAdhdMode.ts';
-import { useApi } from './vue/composables/useApi.ts';
-import { useToast } from './vue/composables/useToast.ts';
+import { adhdMode } from './vue/application/useAdhdMode.ts';
+import { useApi } from './vue/infrastructure/useApi.ts';
+import { useToast } from './vue/application/useToast.ts';
 import { t } from './vue/i18n/index.ts';
-import { loadPhosphor } from './vue/icons.ts';
-import AllTasksPage from './vue/pages/AllTasksPage.vue';
-import DonePage from './vue/pages/DonePage.vue';
-import InboxPage from './vue/pages/InboxPage.vue';
-import InboxSortPage from './vue/pages/InboxSortPage.vue';
-import JoinFriendPage from './vue/pages/JoinFriendPage.vue';
-import LoadFailedPage from './vue/pages/LoadFailedPage.vue';
-import MatrixPage from './vue/pages/MatrixPage.vue';
-import NotFoundPage from './vue/pages/NotFoundPage.vue';
-import ProjectPage from './vue/pages/ProjectPage.vue';
-import ProjectsPage from './vue/pages/ProjectsPage.vue';
-import TodayPage from './vue/pages/TodayPage.vue';
-import UpcomingPage from './vue/pages/UpcomingPage.vue';
+import { loadPhosphor } from './vue/presentation/icons.ts';
+import AllTasksPage from './vue/presentation/pages/AllTasksPage.vue';
+import DonePage from './vue/presentation/pages/DonePage.vue';
+import InboxPage from './vue/presentation/pages/InboxPage.vue';
+import InboxSortPage from './vue/presentation/pages/InboxSortPage.vue';
+import JoinFriendPage from './vue/presentation/pages/JoinFriendPage.vue';
+import LoadFailedPage from './vue/presentation/pages/LoadFailedPage.vue';
+import MatrixPage from './vue/presentation/pages/MatrixPage.vue';
+import NotFoundPage from './vue/presentation/pages/NotFoundPage.vue';
+import ProjectPage from './vue/presentation/pages/ProjectPage.vue';
+import ProjectsPage from './vue/presentation/pages/ProjectsPage.vue';
+import TodayPage from './vue/presentation/pages/TodayPage.vue';
+import UpcomingPage from './vue/presentation/pages/UpcomingPage.vue';
 
 type PageModule = () => Promise<unknown>;
 
@@ -36,15 +36,15 @@ function onOpening(load: PageModule) {
 }
 
 const pages = {
-    achievements: onOpening(() => import('./vue/pages/AchievementsPage.vue')),
-    credits: onOpening(() => import('./vue/pages/CreditsPage.vue')),
-    focus: onOpening(() => import('./vue/pages/FocusPage.vue')),
-    friends: onOpening(() => import('./vue/pages/FriendsPage.vue')),
-    greenhouse: onOpening(() => import('./vue/pages/GreenhousePage.vue')),
-    herbarium: onOpening(() => import('./vue/pages/HerbariumPage.vue')),
-    mysteries: onOpening(() => import('./vue/pages/MysteriesPage.vue')),
-    settings: onOpening(() => import('./vue/pages/SettingsPage.vue')),
-    stats: onOpening(() => import('./vue/pages/StatsPage.vue')),
+    achievements: onOpening(() => import('./vue/presentation/pages/AchievementsPage.vue')),
+    credits: onOpening(() => import('./vue/presentation/pages/CreditsPage.vue')),
+    focus: onOpening(() => import('./vue/presentation/pages/FocusPage.vue')),
+    friends: onOpening(() => import('./vue/presentation/pages/FriendsPage.vue')),
+    greenhouse: onOpening(() => import('./vue/presentation/pages/GreenhousePage.vue')),
+    herbarium: onOpening(() => import('./vue/presentation/pages/HerbariumPage.vue')),
+    mysteries: onOpening(() => import('./vue/presentation/pages/MysteriesPage.vue')),
+    settings: onOpening(() => import('./vue/presentation/pages/SettingsPage.vue')),
+    stats: onOpening(() => import('./vue/presentation/pages/StatsPage.vue')),
 };
 
 export function fetchPagesInAdvance() {

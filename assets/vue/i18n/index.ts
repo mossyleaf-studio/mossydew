@@ -1,5 +1,5 @@
 import { createI18n, type LocaleMessageDictionary, type VueMessageType } from 'vue-i18n';
-import type { Translate } from '../tasks/task.ts';
+import type { Translate } from '../domain/tasks/task.ts';
 import { currentLanguage } from './locale.ts';
 
 export type CountTranslate = Translate & ((key: string, named: Record<string, unknown>, count: number) => string);
