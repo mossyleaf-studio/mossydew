@@ -1,14 +1,12 @@
 import { computed, ref } from 'vue';
-import { useApi } from '../infrastructure/useApi.ts';
+import { loadPlayer, markAchievementsSeen } from '../infrastructure/api/gamification.ts';
 import { sharedLoad } from './useLoad.ts';
 import type { Player } from '../domain/player/player.ts';
 
 const player = ref<Player | null>(null);
-const shared = sharedLoad('/api/player', player);
+const shared = sharedLoad(loadPlayer, player);
 
 export function usePlayer() {
-    const api = useApi();
-
     const progress = computed(() => {
         if (!player.value) return 0;
         const { xp, levelStartXp, nextLevelXp } = player.value;
@@ -19,6 +17,6 @@ export function usePlayer() {
         player,
         progress,
         load: () => shared.retry(),
-        markAchievementsSeen: () => api.post('/api/achievements/seen'),
+        markAchievementsSeen,
     };
 }
