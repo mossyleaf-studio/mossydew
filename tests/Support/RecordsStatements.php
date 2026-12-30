@@ -8,6 +8,7 @@ use Symfony\Component\HttpKernel\KernelInterface;
 
 trait RecordsStatements
 {
+    /** @param array<array-key, mixed> $options */
     protected static function createKernel(array $options = []): KernelInterface
     {
         return parent::createKernel(['debug' => true] + $options);
