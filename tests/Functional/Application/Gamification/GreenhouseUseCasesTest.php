@@ -33,6 +33,7 @@ use App\Domain\Planning\Quadrant;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\PlansTasks;
+use App\Tests\Support\RecordsStatements;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -44,6 +45,7 @@ final class GreenhouseUseCasesTest extends KernelTestCase
     use ActsAsUser;
     use FreezesClock;
     use PlansTasks;
+    use RecordsStatements;
 
     private User $user;
 
@@ -282,12 +284,7 @@ final class GreenhouseUseCasesTest extends KernelTestCase
 
     private function locksTheGreenhouse(\Closure $change): bool
     {
-        $queries = self::getContainer()->get('doctrine.debug_data_holder');
-        $queries->reset();
-        $change();
-        $sql = array_column(array_merge([], ...array_values($queries->getData())), 'sql');
-
-        return [] !== preg_grep('/\bFROM greenhouse\b.*\bFOR UPDATE\b/s', array_filter($sql, is_string(...)));
+        return [] !== preg_grep('/\bFROM greenhouse\b.*\bFOR UPDATE\b/s', $this->statements($change));
     }
 
     private function changeMeanwhile(string $sql): void

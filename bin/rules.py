@@ -28,7 +28,7 @@ SUITE = re.compile(
 HEX = re.compile(r"(^\s*[\w-]+\(|:\s)[^;{}]*(?<!url\()#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?=[\s;,)]|$)")
 BUILD_FILES = ("Makefile", "common.mk", "android.mk")
 SYNCED = BUILD_FILES + (
-    "cliff.toml", "eslint.base.js", "vitest.setup.js", "bin/ci_plan.py", "bin/crap", "bin/rules.py", "bin/mutation", "bin/mutation-changed", "bin/changed-lines", "bin/gate.py", "bin/check.py", "bin/mutation-phpstan/phpstan.neon", "infection.changed.json5",
+    "cliff.toml", "eslint.base.js", "vitest.setup.js", "bin/ci_plan.py", "bin/crap", "bin/rules.py", "bin/mutation", "bin/mutation-changed", "bin/changed-lines", "bin/gate.py", "bin/check.py", "bin/qa-source", "bin/crap_changed.py", "bin/mutation-phpstan/phpstan.neon", "infection.changed.json5",
     "e2e/tests/support/layout.js", "e2e/tests/support/measure.js",
     "e2e/tests/support/focus.js", "e2e/tests/support/focus-watch.js", "deptrac.yaml", "phpunit.dist.xml",
     ".github/workflows/pr.yml", ".github/workflows/main.yml", ".github/workflows/release.yml", ".github/workflows/audit.yml",
@@ -56,6 +56,47 @@ ENTRYPOINT = "docker/php/docker-entrypoint.sh"
 
 def matches(path, globs):
     return any(fnmatch.fnmatch(path, glob) for glob in globs)
+
+
+LAYERS = ("Domain", "Application", "Infrastructure", "Presentation")
+WRAPPERS = ("Api", "Web", "Console", "Mail", "Persistence", "Doctrine")
+
+
+def context_of(source):
+    folders = [part for part in source.split("/")[1:-1] if part not in LAYERS]
+    while len(folders) > 1 and folders[0] in WRAPPERS:
+        folders = folders[1:]
+    return folders[0] if folders and folders[0] not in WRAPPERS[:-1] else None
+
+
+def context_tests(root, context, table):
+    named = {
+        os.path.relpath(folder, root)
+        for suite in ("Unit", "Functional")
+        for folder, _, _ in os.walk(os.path.join(root, "tests", suite))
+        if os.path.basename(folder) == context and any(name.endswith("Test.php") for _, _, names in os.walk(folder) for name in names)
+    }
+    return named | {path for path in table.get(context, ()) if os.path.exists(os.path.join(root, path))}
+
+
+def rule_tested_by(root, config):
+    table = config.get("gate", {}).get("testedBy")
+    if table is None:
+        return []
+    found = [
+        ("rules.json", 1, "gate.testedBy.%s names %s, which does not exist" % (context, path))
+        for context, paths in table.items() for path in paths if not os.path.exists(os.path.join(root, path))
+    ]
+    contexts = {}
+    for folder, _, names in os.walk(os.path.join(root, "src")):
+        for name in sorted(names):
+            path = os.path.relpath(os.path.join(folder, name), root)
+            if name.endswith(".php") and context_of(path):
+                contexts.setdefault(context_of(path), path)
+    return found + [
+        (path, 1, "no test folder is named %s: add its tests to gate.testedBy in rules.json" % context)
+        for context, path in sorted(contexts.items()) if not context_tests(root, context, table)
+    ]
 
 
 def is_test(path):
@@ -734,6 +775,7 @@ def check(root):
     shared += [(path, number, "docs-references", why) for path, number, why in rule_docs_references(root, files, config)]
     shared += [(path, number, "stale-exception", why) for path, number, why in rule_stale_allow(files, config, per_file)]
     shared += [(path, number, "layout-setting", why) for path, number, why in rule_layout_setting(config)]
+    shared += [(path, number, "tested-by", why) for path, number, why in rule_tested_by(root, config)]
     found += [problem for problem in shared if problem[2] not in local]
     enabled = {rule: scan for rule, (key, scan) in PER_REPO.items() if key in config and rule not in local}
     for rule, scan in {**enabled, **local_per_repo}.items():
