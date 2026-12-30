@@ -1,6 +1,7 @@
 import { expect, test } from './support/test.js';
 import { freshAccount, parisDay } from './support/adhd.js';
 import { row, unique } from './support/session.js';
+import { zoneSpaceTests } from './support/zone-space.js';
 
 const zones = (page) => page.getByRole('complementary', { name: 'Drop zones' });
 const zone = (page, label) => zones(page).locator('.drop-zone', { hasText: label });
@@ -267,3 +268,5 @@ test.describe('narrow windows', () => {
         });
     }
 });
+
+zoneSpaceTests({ scrollbarsTakeRoom: false });
