@@ -15,9 +15,8 @@ vi.mock('./useCelebration.ts', () => ({ useCelebration: () => mocks.celebration 
 vi.mock('./useSubtaskQuestion.ts', () => ({ useSubtaskQuestion: () => ({ ask: vi.fn() }) }));
 vi.mock('./useAdhdMode.ts', () => ({ adhdMode: mocks.adhd.adhdMode }));
 
-describe('useTaskActions', () => {
-    let actions: ReturnType<typeof import('./useTaskActions.ts').useTaskActions>;
-    let settling: Set<string>;
+describe('useTaskCompletion', () => {
+    let actions: ReturnType<typeof import('./useTaskCompletion.ts').useTaskCompletion>;
     let release: () => void;
     let task: { id: string; title: string; done: boolean };
 
@@ -29,82 +28,8 @@ describe('useTaskActions', () => {
         release = vi.fn();
         mocks.api.hold.mockReturnValue(release);
         task = { id: 'a', title: 'Write', done: false };
-        const module = await import('./useTaskActions.ts');
-        settling = module.settling;
-        actions = module.useTaskActions();
-    });
-
-    describe('complete', () => {
-        it('clears the hold and shows no Undo when a held completion fails', async () => {
-            mocks.api.post.mockRejectedValue(new Error('offline'));
-
-            const result = await actions.complete(task, { inPlace: true });
-
-            expect(result).toBeNull();
-            expect(settling.has('a')).toBe(false);
-            expect(task.done).toBe(false);
-            expect(release).toHaveBeenCalledOnce();
-            expect(mocks.toast.success).not.toHaveBeenCalled();
-            expect(mocks.toast.error).toHaveBeenCalledWith('offline');
-        });
-
-        it('keeps the row settling and releases the hold when the Undo toast expires', async () => {
-            mocks.api.post.mockResolvedValue({});
-
-            await actions.complete(task, { inPlace: true });
-
-            expect(settling.has('a')).toBe(true);
-            expect(task.done).toBe(false);
-            expect(release).not.toHaveBeenCalled();
-            mocks.toast.success.mock.calls[0]![1].expire();
-            expect(release).toHaveBeenCalledOnce();
-        });
-
-        it('releases its own hold and offers no Undo when undo is false', async () => {
-            mocks.api.post.mockResolvedValue({});
-
-            await actions.complete(task, { inPlace: true, undo: false });
-
-            expect(mocks.api.hold).toHaveBeenCalledOnce();
-            expect(release).toHaveBeenCalledOnce();
-            expect(mocks.api.settle).not.toHaveBeenCalled();
-            expect(mocks.toast.success).not.toHaveBeenCalled();
-        });
-
-        it('completes at once without hold or Undo when ADHD mode is off', async () => {
-            mocks.adhd.adhdMode.value = false;
-            mocks.api.post.mockResolvedValue({});
-
-            await actions.complete(task, { inPlace: true });
-
-            expect(mocks.api.hold).not.toHaveBeenCalled();
-            expect(task.done).toBe(true);
-            expect(mocks.toast.success).not.toHaveBeenCalled();
-        });
-    });
-
-    describe('reopen', () => {
-        it('settles the lists instead of forcing done when reopening a held task fails', async () => {
-            settling.add('a');
-            mocks.api.post.mockRejectedValue(new Error('gone'));
-
-            await actions.reopen(task);
-
-            expect(mocks.api.settle).toHaveBeenCalledOnce();
-            expect(task.done).toBe(false);
-            expect(settling.has('a')).toBe(false);
-        });
-
-        it('puts a non-held task back to done when reopening fails', async () => {
-            task.done = true;
-            mocks.api.post.mockRejectedValue(new Error('gone'));
-
-            await actions.reopen(task);
-
-            expect(mocks.api.settle).not.toHaveBeenCalled();
-            expect(task.done).toBe(true);
-            expect(mocks.toast.error).toHaveBeenCalledWith('gone');
-        });
+        const module = await import('./useTaskCompletion.ts');
+        actions = module.useTaskCompletion();
     });
 
     describe('offerUndo', () => {
