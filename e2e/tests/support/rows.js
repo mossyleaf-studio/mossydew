@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { seedStep, seedTask } from './adhd.js';
+import { openDrawn } from './layout.js';
 
 export const LOOKS = [['en', 'classic'], ['en', 'cozy'], ['fr', 'classic'], ['fr', 'cozy']];
 
@@ -7,12 +8,7 @@ export async function choose(page, { language = 'en', design = 'classic', adhd =
     expect((await page.request.patch('/api/me/settings', { data: { language, design, adhdMode: adhd } })).ok()).toBeTruthy();
 }
 
-export async function open(page, path) {
-    await page.goto(path);
-    await page.locator('h1').first().waitFor();
-    await page.waitForLoadState('networkidle');
-    await page.evaluate(() => document.fonts.ready);
-}
+export const open = openDrawn;
 
 export async function resize(page, width, height = 800) {
     await page.setViewportSize({ width, height });

@@ -162,8 +162,10 @@ export default async ({ page, expect, sql, base, main, go, row, setSwitch, step 
         await expect(page.getByRole('menuitem', { name: /Tomorrow/ })).toBeVisible();
         await expect(page.getByRole('menuitem', { name: /Next week/ })).toBeVisible();
         await page.keyboard.press('Escape');
+        const completed = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/complete'));
         await page.getByRole('button', { name: 'Done' }).first().click();
         await expect(page.getByText(/is done$/)).toBeVisible();
+        await completed;
         await expect(page.getByRole('link', { name: 'Back to Today' }).or(page.getByRole('button', { name: 'Back to Today' }))).toBeVisible();
     });
     await step('adhd-focus-missing-task', async () => {

@@ -29,7 +29,9 @@ const element = (parentElement: FakeElement | null, id?: string) => {
     return node;
 };
 
-let listeners: Record<string, (event: { target: FakeElement }) => void>;
+type Listener = (event: { target: FakeElement; type?: string; key?: string }) => void;
+
+let listeners: Record<string, Listener>;
 let mutated: () => void;
 let body: FakeElement;
 let main: FakeElement;
@@ -39,7 +41,7 @@ beforeEach(() => {
     listeners = {};
     body = element(null, 'body');
     main = element(body, 'main');
-    vi.stubGlobal('document', { body, activeElement: body, getElementById: () => main, addEventListener: (type: string, listener: (event: { target: FakeElement }) => void) => { listeners[type] = listener; } });
+    vi.stubGlobal('document', { body, activeElement: body, getElementById: () => main, addEventListener: (type: string, listener: Listener) => { listeners[type] = listener; } });
     vi.stubGlobal('MutationObserver', class {
         constructor(callback: () => void) { mutated = callback; }
 
@@ -78,6 +80,37 @@ test('a focused element that disappears hands focus to the one that takes its pl
     list.children.splice(0, 1);
     first.isConnected = false;
     Object.assign(document, { activeElement: body });
+    mutated();
+    vi.runAllTimers();
+
+    expect(second.focus).toHaveBeenCalledWith({ preventScroll: true });
+});
+
+test('a tooltip that closes after Tab has left the page does not pull focus back', () => {
+    const more = element(main);
+    focus(more);
+
+    listeners['keydown']?.({ target: more, type: 'keydown', key: 'Tab' });
+    listeners['focusout']?.({ target: more });
+    Object.assign(document, { activeElement: body });
+    listeners['keyup']?.({ target: body, type: 'keyup', key: 'Tab' });
+    mutated();
+    vi.runAllTimers();
+
+    expect(more.focus).not.toHaveBeenCalled();
+});
+
+test('a focused element removed after a Tab that stayed on the page still hands focus back', () => {
+    const list = element(main);
+    const [first, second] = [element(list), element(list)];
+    listeners['keydown']?.({ target: body, type: 'keydown', key: 'Tab' });
+    listeners['focusout']?.({ target: body });
+    focus(first);
+
+    list.children.splice(0, 1);
+    first.isConnected = false;
+    Object.assign(document, { activeElement: body });
+    listeners['focusout']?.({ target: first });
     mutated();
     vi.runAllTimers();
 

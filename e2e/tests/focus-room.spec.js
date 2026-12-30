@@ -1,5 +1,6 @@
 import { expect, test } from './support/test.js';
 import { freshAccount, seedTask } from './support/adhd.js';
+import { open } from './support/rows.js';
 import { adhdOn, seedTasks } from './support/scroll.js';
 import { frenchCozyToday, longInbox, tabbingScrollPadding, walkRowsBothWays, walkRowsWithSelectionBar, walkTodayBothWays } from './support/focus-room.js';
 
@@ -67,12 +68,15 @@ test.describe('phone', () => {
         await freshAccount(page);
         await seedTasks(page, 10, (index) => ({ title: `Task 0${index}`, plan: 'today' }));
         await seedTasks(page, 10, (index) => ({ title: `Task 1${index}` }));
-        await page.goto('/inbox');
+        await open(page, '/inbox');
         const row = page.locator('.shell__main .task-row').nth(10);
         const trigger = row.locator('.plan-menu__trigger');
         const choice = page.locator('.plan-menu').getByRole('button', { name: /^Today/ });
         for (const close of [() => choice.tap(), () => page.keyboard.press('Escape')]) {
-            await trigger.evaluate((element) => window.scrollBy(0, element.getBoundingClientRect().top - document.querySelector('.brain-dump--floating').getBoundingClientRect().top + 20));
+            await trigger.evaluate((element) => {
+                window.scrollBy(0, element.getBoundingClientRect().top - document.querySelector('.brain-dump--floating').getBoundingClientRect().top + 20);
+                return new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted)));
+            });
             const before = await page.evaluate(() => window.scrollY);
             const box = await trigger.boundingBox();
             await trigger.tap({ position: { x: box.width / 2, y: 8 } });

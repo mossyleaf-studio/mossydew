@@ -33,7 +33,7 @@ export async function openDrawn(page, path, ready = page.locator('h1').first()) 
     const ended = (request) => loading.delete(request);
     page.on('request', started).on('requestfinished', ended).on('requestfailed', ended);
     await page.goto(path);
-    await expect(page).toHaveURL((url) => url.pathname === path);
+    await expect(page).toHaveURL((url) => url.pathname === new URL(path, url).pathname);
     await ready.waitFor();
     do await page.evaluate(drawn); while (loading.size > 0);
     page.off('request', started).off('requestfinished', ended).off('requestfailed', ended);
