@@ -10,6 +10,7 @@ const task = (overrides: Partial<Task> & Pick<Task, 'id'>) => ({
     dueOn: null,
     plannedOn: null,
     title: 'Task',
+    createdAt: '2026-10-01T10:00:00+00:00',
     ...overrides,
 } satisfies Partial<Task>);
 
