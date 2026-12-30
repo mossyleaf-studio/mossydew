@@ -96,6 +96,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 
 .popover__item[data-highlighted] { background: var(--color-bg); }
+.popover__item--danger { color: var(--color-danger); }
 .popover__item[data-disabled] { color: var(--color-subtle); cursor: default; }
 .popover__item[data-state="checked"] { color: var(--color-accent-strong); font-weight: 600; }
 .popover__hint { margin-left: auto; color: var(--color-subtle); font-size: var(--font-size-xs); }

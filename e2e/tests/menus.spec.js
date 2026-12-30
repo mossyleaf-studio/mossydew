@@ -134,6 +134,8 @@ test.describe('on a short touch screen', () => {
 
         await openByKeyboard(page, opener(page, title));
         await page.keyboard.press('End');
+        await expect(menuOf(page).getByRole('menuitem', { name: 'Delete task' })).toBeFocused();
+        await page.keyboard.press('ArrowUp');
         await expect(menuOf(page).getByRole('menuitemradio', { name: 'Unsorted' })).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(row(page, title)).toHaveClass(/task-row--unsorted/);
@@ -309,4 +311,71 @@ test('the Project list of the task editor fits a small phone', async ({ page }) 
     await expectNothingCutOff(list);
     await list.getByRole('option', { name: NAMES[1], exact: true }).click();
     await expect(project).toHaveText(NAMES[1]);
+});
+
+test('a right click opens the row menu, which deletes the task after a confirmation', async ({ page }) => {
+    await freshAccount(page);
+    const { titles, step } = await seedInbox(page);
+    const [title, parent] = [titles[1], titles[3]];
+    const confirmation = page.getByRole('alertdialog');
+    const remove = page.getByRole('menuitem', { name: 'Delete task' });
+
+    await row(page, step).click({ button: 'right' });
+    await remove.click();
+    await expect(confirmation).toContainText(`Delete “${step}”?`);
+    await confirmation.getByRole('button', { name: 'Cancel' }).click();
+    await expect(opener(page, step)).toBeFocused();
+
+    await row(page, parent).click({ button: 'right' });
+    await expect(items(menuOf(page)).last()).toHaveText('Delete task');
+    await remove.click();
+    await expect(confirmation).toContainText('1 subtask deleted too');
+    await page.keyboard.press('Escape');
+    await expect(opener(page, parent)).toBeFocused();
+
+    await row(page, title).focus();
+    await page.keyboard.press('Shift+F10');
+    await expect(menuOf(page)).toBeVisible();
+    await closeMenu(page);
+
+    await row(page, title).click({ button: 'right' });
+    await remove.click();
+    await confirmation.getByRole('button', { name: 'Delete task' }).click();
+    await expect(page.getByTestId('toast').getByText(`“${title}” deleted.`)).toBeVisible();
+    await expect(row(page, title)).toBeHidden();
+    await expect(page.locator('#main :focus')).toBeVisible();
+});
+
+test('a right release chooses nothing, one menu stays open, and done or selectable rows have none', async ({ page }) => {
+    await freshAccount(page);
+    const [first, second, done] = ['First', 'Second', 'Done'].map((name) => unique(name));
+    for (const title of [first, second]) await seedTask(page, title, { plan: 'today' });
+    const id = await seedTask(page, done, { plan: 'today' });
+    expect((await page.request.post(`/api/tasks/${id}/complete`)).ok()).toBeTruthy();
+    expect((await page.request.post('/api/achievements/seen')).ok()).toBeTruthy();
+    await page.goto('/');
+    const menu = menuOf(page);
+
+    await row(page, first).hover();
+    await page.mouse.down({ button: 'right' });
+    await menu.getByRole('menuitem', { name: 'Edit' }).hover();
+    await page.mouse.up({ button: 'right' });
+    await expect(menu).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await row(page, second).click({ button: 'right', position: { x: 10, y: 10 } });
+    await expect(opener(page, second)).toHaveAttribute('data-state', 'open');
+    await expect(menu).toHaveCount(1);
+    await closeMenu(page);
+
+    await row(page, done).click({ button: 'right' });
+    await expect(menu).toHaveCount(0);
+
+    await switchAdhdOn(page);
+    await page.goto('/inbox');
+    await row(page, first).focus();
+    await page.keyboard.press('x');
+    await expect(bulkBar(page)).toContainText('1 selected');
+    await row(page, second).click({ button: 'right' });
+    await expect(menu).toHaveCount(0);
 });
