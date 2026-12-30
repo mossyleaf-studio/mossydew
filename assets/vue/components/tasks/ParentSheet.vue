@@ -89,6 +89,5 @@ async function pick(parent: Task) {
 .parent-sheet__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .parent-sheet__choice { width: 100%; min-height: 2.75rem; padding: var(--space-2) var(--space-3); border: none; border-radius: var(--radius-inner); background: none; color: var(--color-ink); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .parent-sheet__choice:is(:hover, :active):not([aria-disabled="true"]) { background: var(--color-hover); }
-.parent-sheet__choice:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .parent-sheet__choice[aria-disabled="true"] { color: var(--color-subtle); cursor: default; }
 </style>

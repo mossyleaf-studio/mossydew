@@ -275,14 +275,12 @@ function onKeydown(event: KeyboardEvent) {
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius);
     background: var(--color-surface);
-    outline: none;
     transition: background var(--transition), opacity var(--transition), transform var(--transition), box-shadow var(--transition);
 }
 
 .task-row::before { content: ""; position: absolute; inset: calc(-1 * var(--border-width)); border-radius: var(--radius); background: linear-gradient(to right, var(--notch) 0.3125rem, transparent 0); pointer-events: none; }
 .task-row--unsorted::before { top: 0.625rem; right: auto; bottom: 0.625rem; width: 0.1875rem; border-radius: 0 0.125rem 0.125rem 0; background: var(--notch); }
 .task-row:hover, .task-row:focus-within { border-color: var(--color-border-strong); }
-.task-row:focus-visible { box-shadow: var(--focus-ring); }
 
 .task-row--do_first { --notch: var(--quadrant-do-first); }
 .task-row--schedule { --notch: var(--quadrant-schedule); }
@@ -333,7 +331,6 @@ html[data-adhd="on"] .task-row__selector { margin: 0; }
 .task-row__folder { display: inline-flex; flex-shrink: 0; align-items: center; gap: var(--space-1); min-height: 1.75rem; padding: 0.125rem var(--space-2); border: var(--border-width) solid var(--color-border-strong); border-radius: var(--radius-pill); background: none; color: var(--color-text); font-size: var(--font-size-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 button.task-row__folder { cursor: pointer; }
 button.task-row__folder:hover { background: var(--color-hover); }
-.task-row__folder:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .task-row__folder--open { border-color: var(--color-accent); background: var(--color-accent-soft); }
 .task-row__folder :deep(svg) { color: var(--color-muted); }
 .task-row__folder-chevron { transition: transform var(--transition); }

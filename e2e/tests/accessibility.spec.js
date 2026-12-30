@@ -177,7 +177,7 @@ for (const look of Object.keys(LOOKS)) {
 
 for (const [theme, colors] of Object.entries(THEMES)) {
     for (const design of ['classic', 'cozy']) {
-        test(`the quadrant names are readable whichever is selected, ${theme}, ${design}`, async ({ page }) => {
+        test(`the quadrant names and descriptions are readable whichever is selected, ${theme}, ${design}`, async ({ page }) => {
             await authenticate(page, DEMO.account);
             await send(page, 'patch', '/api/me/settings', { theme: colors, design });
             await openEditor(page);
@@ -188,9 +188,64 @@ for (const [theme, colors] of Object.entries(THEMES)) {
                 await expect(choice).toBeChecked();
                 await page.mouse.move(0, 0);
                 await settle(page);
-                const { violations } = await new AxeBuilder({ page }).include('.quadrant-picker__name').withRules(['color-contrast']).analyze();
+                const { violations } = await new AxeBuilder({ page }).include('.quadrant-picker__name').include('.quadrant-picker__plain').withRules(['color-contrast']).analyze();
                 expect(violations.flatMap(({ nodes }) => nodes.map((node) => node.any[0]?.message))).toEqual([]);
             }
+        });
+    }
+}
+
+async function focusRing(page, selector) {
+    const target = page.locator(selector);
+    await expect(target.first()).toBeVisible();
+    let presses = 0;
+    do {
+        await page.keyboard.press('Tab');
+    } while (++presses < 60 && !(await target.evaluateAll((elements) => elements.includes(document.activeElement))));
+    await settle(page);
+    return page.evaluate((wanted) => {
+        const element = document.activeElement;
+        if (!element.matches(wanted)) return null;
+        const context = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
+        const rgba = (color) => {
+            context.clearRect(0, 0, 1, 1);
+            context.fillStyle = color;
+            context.fillRect(0, 0, 1, 1);
+            return context.getImageData(0, 0, 1, 1).data;
+        };
+        const luminance = (color) => {
+            const [red, green, blue] = [...rgba(color)].map((value) => {
+                const channel = value / 255;
+                return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+        };
+        let around = element.parentElement;
+        while (rgba(getComputedStyle(around).backgroundColor)[3] === 0) around = around.parentElement;
+        const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(element);
+        const [low, high] = [luminance(outlineColor), luminance(getComputedStyle(around).backgroundColor)].sort((a, b) => a - b);
+        return { style: outlineStyle, width: parseFloat(outlineWidth), contrast: (high + 0.05) / (low + 0.05) };
+    }, selector);
+}
+
+function expectVisibleRing(ring) {
+    expect(ring).toMatchObject({ style: 'solid' });
+    expect(ring.width).toBeGreaterThanOrEqual(2);
+    expect(ring.contrast).toBeGreaterThanOrEqual(3);
+}
+
+for (const [theme, colors] of Object.entries(THEMES)) {
+    for (const design of ['classic', 'cozy']) {
+        test(`the keyboard focus of a chip and an option card is easy to see, ${theme}, ${design}`, async ({ page }) => {
+            await authenticate(page, DEMO.account);
+            await send(page, 'patch', '/api/me/settings', { theme: colors, design });
+            await switchAdhdOn(page);
+            await openEditor(page);
+            expectVisibleRing(await focusRing(page, '.duration-chips__chip'));
+            const id = await seedTask(page, unique('Repot'));
+            await openDrawn(page, `/focus/${id}`);
+            await page.getByRole('button', { name: "I'm stuck" }).click();
+            expectVisibleRing(await focusRing(page, '.stuck-sheet__option'));
         });
     }
 }

@@ -47,7 +47,6 @@ const options = computed(() => [
 }
 .project-filter__option::before { content: ""; flex-shrink: 0; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--tone); }
 .project-filter__option:hover { border-color: var(--tone); }
-.project-filter__option:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .project-filter__option[data-state="on"] { border-color: var(--tone); background: color-mix(in oklch, var(--tone) 14%, var(--color-surface)); font-weight: 600; }
 .project-filter__clear { padding: var(--space-1) var(--space-2); border: none; background: none; color: var(--color-muted); font-size: var(--font-size-sm); text-decoration: underline; cursor: pointer; }
 .project-filter__clear:hover { color: var(--color-accent-strong); }

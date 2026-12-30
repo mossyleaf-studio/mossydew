@@ -51,5 +51,6 @@ const UNSORTED = 'unsorted';
 .quadrant-picker__name { color: var(--color-ink); font-weight: 600; }
 .quadrant-picker__option[data-state="checked"]:not(.quadrant-picker__option--unsorted) .quadrant-picker__name { color: color-mix(in oklch, var(--tone) 80%, var(--color-ink)); }
 .quadrant-picker__plain { color: var(--color-muted); font-size: var(--font-size-xs); }
+.quadrant-picker__option[data-state="checked"] .quadrant-picker__plain { color: var(--color-text); }
 html[data-adhd="on"] .quadrant-picker__option { justify-content: center; min-height: 2.75rem; }
 </style>

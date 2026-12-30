@@ -55,13 +55,12 @@ const caption = computed(() => [t('allTasks.tasks', props.group.tasks), ...(prop
 .task-group__name { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; color: var(--color-ink); text-decoration: none; overflow-wrap: anywhere; }
 .task-group__name::before { content: ""; flex-shrink: 0; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--project); }
 .task-group__name:hover { color: var(--color-accent-strong); }
-.task-group__name:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-ring); }
+.task-group__name:focus-visible { border-radius: var(--radius-sm); }
 .task-group__count { color: var(--color-muted); font-size: var(--font-size-sm); font-weight: 400; font-variant-numeric: tabular-nums; }
 .task-group__list { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 .task-group__subtasks { display: flex; flex-direction: column; gap: var(--space-1); margin-left: var(--space-5); padding-left: var(--space-2); border-left: 0.125rem solid var(--color-border); }
 .task-group__more { align-self: flex-start; min-height: 2rem; padding: var(--space-1) var(--space-3); border: none; border-radius: var(--radius-inner); background: none; color: var(--color-accent-strong); font-size: var(--font-size-sm); font-weight: 700; cursor: pointer; }
 .task-group__more:hover { background: var(--color-hover); }
-.task-group__more:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 html[data-adhd="on"] .task-group__list { gap: var(--space-2); }
 html[data-adhd="on"] .task-group__name { min-height: 2.75rem; min-width: 2.75rem; }
 html[data-adhd="on"] .task-group__more { min-height: 2.75rem; }

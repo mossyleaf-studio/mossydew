@@ -35,7 +35,6 @@ const toggleLabel = computed(() => (props.count === null ? props.title : `${prop
 .page-section__count { color: var(--color-subtle); font-weight: 400; }
 .page-section__toggle { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2.75rem; padding: 0; border: none; border-radius: var(--radius); background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
 @media (hover: hover) { .page-section__toggle:hover { color: var(--color-ink); } }
-.page-section__toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .page-section__chevron { transition: transform var(--transition); }
 .page-section__chevron--open { transform: rotate(90deg); }
 .page-section__content { display: flex; flex-direction: column; gap: var(--space-3); }

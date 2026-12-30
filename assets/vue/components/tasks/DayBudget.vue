@@ -76,7 +76,6 @@ function dismiss() {
 .day-budget { display: flex; flex-direction: column; gap: var(--space-2); }
 .day-budget__line { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); }
 .day-budget__more { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 2.75rem; padding: 0; border: none; border-radius: var(--radius); background: none; color: var(--color-accent-strong); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.day-budget__more:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .day-budget__more[data-state="open"] svg { transform: rotate(90deg); }
 .day-budget__total { margin: 0; color: var(--color-muted); }
 .day-budget__total:focus { outline: none; }
