@@ -10,7 +10,7 @@ Read this before changing a page, component, form, style, icon, asset or composa
 |---|---|---|
 | `presentation/` | pages, components, layouts, icons, interface composables (`presentation/composables/`) | `presentation/`, `application/`, `domain/`, `i18n/`, never infrastructure |
 | `application/` | state and use cases, Vue reactivity | `application/`, `infrastructure/`, `domain/`, `i18n/`, never presentation |
-| `infrastructure/` | requests, session, browser storage (`device/`), pending deletes | `domain/`, its own folder, packages |
+| `infrastructure/` | requests (`useApi.ts`, endpoint functions in `api/`), session, browser storage (`device/`), pending deletes | `domain/`, its own folder, packages |
 | `domain/` | types and rules, one folder per subject | `domain/` only, no package (its tests also `vitest`, `vue-i18n`, the JSON files of `i18n/` and `tests/Support/`) |
 | `i18n/` | translations and the formatters that follow the language | `domain/`, its own folder, packages |
 

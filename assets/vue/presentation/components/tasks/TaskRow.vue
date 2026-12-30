@@ -18,7 +18,9 @@ import { useProjects } from '../../../application/useProjects.ts';
 import { useRowDrag } from '../../composables/useRowDrag.ts';
 import { useSelection } from '../../../application/useSelection.ts';
 import { useSubtaskComposer } from '../../../application/useSubtaskComposer.ts';
-import { settling, useTaskActions } from '../../../application/useTaskActions.ts';
+import { useTaskChanges } from '../../../application/useTaskChanges.ts';
+import { settling, useTaskCompletion } from '../../../application/useTaskCompletion.ts';
+import { useTaskPlanning } from '../../../application/useTaskPlanning.ts';
 import { useTaskEditor } from '../../../application/useTaskEditor.ts';
 import { useToast } from '../../../application/useToast.ts';
 import { isOverdue, isPlannedFor } from '../../../domain/tasks/days.ts';
@@ -47,7 +49,9 @@ const { t } = useI18n();
 const dates = useDates();
 const { dayLabel, dueLabel: labelForDue } = useDueLabel();
 const { byId } = useProjects();
-const actions = useTaskActions();
+const changes = useTaskChanges();
+const completion = useTaskCompletion();
+const planning = useTaskPlanning();
 const editor = useTaskEditor();
 const composer = useSubtaskComposer();
 const toast = useToast();
@@ -65,10 +69,7 @@ const due = computed(() => props.task.dueOn ?? props.nextDue);
 const overdue = computed(() => isOverdue({ done: done.value, dueOn: due.value }, dates.today.value));
 const calm = computed(() => adhdMode.value && overdue.value);
 
-const plannedLabel = computed(() => {
-    if (!props.showPlanned || !props.task.plannedOn || done.value) return null;
-    return dayLabel(props.task.plannedOn);
-});
+const plannedLabel = computed(() => (!props.showPlanned || !props.task.plannedOn || done.value ? null : dayLabel(props.task.plannedOn)));
 
 const locked = computed(() => hasOpenSubtasks(props.task));
 const selected = computed(() => selection.has(props.task));
@@ -145,7 +146,7 @@ function fold(open: boolean) {
 
 function toggle() {
     if (locked.value) return null;
-    return done.value ? actions.reopen(props.task) : actions.complete(props.task, { inPlace: true });
+    return done.value ? completion.reopen(props.task) : completion.complete(props.task, { inPlace: true });
 }
 
 function addSubtask() {
@@ -155,14 +156,12 @@ function addSubtask() {
 }
 
 async function promote() {
-    if (await actions.promote(props.task)) toast.success(t('tasks.subtasks.promoted', { title: props.task.title }));
+    if (await changes.promote(props.task)) toast.success(t('tasks.subtasks.promoted', { title: props.task.title }));
 }
 
 const { draggable, dragged, dropping, onDragStart, onDragEnd, onDragOver, onDragLeave, onDrop } = useRowDrag(props, { done, selected, selectMode, hold });
 
-function plan(when: string, date: string | null = null) {
-    actions.plan(props.task, when, date);
-}
+const plan = (when: string, date: string | null = null) => { planning.plan(props.task, when, date); };
 
 function selectKey(event: KeyboardEvent) {
     if (![' ', 'Enter', 'x'].includes(event.key)) return;
@@ -257,7 +256,7 @@ function onKeydown(event: KeyboardEvent) {
                 @click="plan(inToday ? 'none' : 'today')"
             />
             <PlanMenu v-model:open="planOpen" :task="task" @plan="plan" />
-            <TaskMenu ref="menu" :task="task" :selected="selected" @edit="editor.edit(task)" @classify="(quadrant) => actions.classify(task, quadrant)" @add-subtask="addSubtask" @promote="promote" @select="selectFromMenu" />
+            <TaskMenu ref="menu" :task="task" :selected="selected" @edit="editor.edit(task)" @classify="(quadrant) => changes.classify(task, quadrant)" @add-subtask="addSubtask" @promote="promote" @select="selectFromMenu" />
         </div>
     </li>
 </template>

@@ -3,7 +3,7 @@ import { computed, ref, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { useHoldToSelect } from './useHoldToSelect.ts';
 import { useSelection } from '../../application/useSelection.ts';
-import { useTaskActions } from '../../application/useTaskActions.ts';
+import { useTaskChanges } from '../../application/useTaskChanges.ts';
 import { useTaskDrag } from '../../application/useTaskDrag.ts';
 import { useToast } from '../../application/useToast.ts';
 import { canNest } from '../../domain/tasks/subtasks.ts';
@@ -13,7 +13,7 @@ export function useRowDrag(
     { done, selected, selectMode, hold }: { done: Ref<boolean>; selected: Ref<boolean>; selectMode: Ref<boolean>; hold: ReturnType<typeof useHoldToSelect> },
 ) {
     const { t } = useI18n();
-    const actions = useTaskActions();
+    const changes = useTaskChanges();
     const drag = useTaskDrag();
     const toast = useToast();
     const selection = useSelection();
@@ -52,7 +52,7 @@ export function useRowDrag(
         if (!task || !row.nestable || drag.state.selection || !canNest(task, row.task)) return;
         event.preventDefault();
         drag.end();
-        if (await actions.nest(task, row.task)) toast.success(t('tasks.subtasks.nested', { title: task.title, parent: row.task.title }));
+        if (await changes.nest(task, row.task)) toast.success(t('tasks.subtasks.nested', { title: task.title, parent: row.task.title }));
     }
 
     return { draggable, dragged, dropping, onDragStart, onDragEnd, onDragOver, onDragLeave, onDrop };

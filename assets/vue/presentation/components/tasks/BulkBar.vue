@@ -10,23 +10,24 @@ import BaseButton from '../ui/BaseButton.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import { menuKeydown } from '../../composables/menuKeydown.ts';
 import { adhdMode } from '../../../application/useAdhdMode.ts';
-import { useApi, type ApiError } from '../../../infrastructure/useApi.ts';
+import { useApi } from '../../../infrastructure/useApi.ts';
 import { useBulkApply } from '../../../application/useBulkApply.ts';
+import { useDelayedDelete } from '../../../application/useDelayedDelete.ts';
 import { useProjects } from '../../../application/useProjects.ts';
 import { useSelection } from '../../../application/useSelection.ts';
-import { settling, useTaskActions } from '../../../application/useTaskActions.ts';
+import { settling, useTaskCompletion } from '../../../application/useTaskCompletion.ts';
 import { useTaskDrag } from '../../../application/useTaskDrag.ts';
 import { useToast } from '../../../application/useToast.ts';
-import { runEach, stillThere, subtasksDeletedToo, subtasksFirst } from '../../../domain/tasks/bulk.ts';
-import { pendingDeletes } from '../../../infrastructure/pendingDeletes.ts';
+import { runEach, subtasksDeletedToo, subtasksFirst } from '../../../domain/tasks/bulk.ts';
 import { QUADRANTS } from '../../../domain/tasks/quadrants.ts';
 import { describeError } from '../../../application/describeError.ts';
 
 const { t } = useI18n();
 const api = useApi();
 const toast = useToast();
-const actions = useTaskActions();
+const completing = useTaskCompletion();
 const selection = useSelection();
+const deleteLater = useDelayedDelete();
 const drag = useTaskDrag();
 const { run, assign } = useBulkApply();
 const { projects } = useProjects();
@@ -50,7 +51,7 @@ function completer(options?: { inPlace: boolean; undo: boolean }) {
             if (options?.inPlace) settling.add(task.id);
             return;
         }
-        const completion = await actions.complete(task, options);
+        const completion = await completing.complete(task, options);
         if (completion === null) throw new Error(t('tasks.bulk.refused'));
         if (completion.parent?.done) completedParents.add(completion.parent.id);
     };
@@ -61,7 +62,7 @@ async function completeHeld() {
     const { done, failed, error, passed } = await runEach(subtasksFirst(selection.tasks.value), completer({ inPlace: true, undo: false }));
     selection.clear();
     if (failed) toast.error(t('tasks.bulk.partial', { done, failed, error: describeError(error) }));
-    if (passed.length) actions.offerUndo(passed, release);
+    if (passed.length) completing.offerUndo(passed, release);
     else release();
 }
 
@@ -69,22 +70,6 @@ const complete = () => (adhdMode.value ? completeHeld() : run(completer(), subta
 const plan = (when: (typeof PLANS)[number]) => run((task) => api.post(`/api/tasks/${task.id}/plan`, { when, date: null }));
 const classify = (quadrant: Quadrant | null) => assign({ kind: 'quadrant', value: quadrant });
 const move = (projectId: string | null) => assign({ kind: 'project', value: projectId });
-
-async function deleteOne(task: Task) {
-    try {
-        await api.del(`/api/tasks/${task.id}`);
-    } catch (error) {
-        if ((error as ApiError).status !== 404) throw error;
-    }
-}
-
-async function sendDeletes(tasks: Task[]) {
-    const { error, passed } = await runEach(tasks, deleteOne);
-    const kept = stillThere(tasks, passed);
-    if (!kept.length) return;
-    kept.forEach((task) => pendingDeletes.delete(task.id));
-    toast.error(t('tasks.bulk.partial', { done: tasks.length - kept.length, failed: kept.length, error: describeError(error) }));
-}
 
 const alsoDeleted = computed(() => subtasksDeletedToo(selection.tasks.value));
 
@@ -97,13 +82,7 @@ function leaveDialog(event: Event) {
 function remove() {
     const tasks = subtasksFirst(selection.tasks.value);
     selection.clear();
-    api.settle();
-    tasks.forEach((task) => pendingDeletes.add(task.id));
-    toast.success(t('tasks.bulk.deleted', { count: tasks.length }, tasks.length), {
-        label: t('ui.toast.undo'),
-        run: () => tasks.forEach((task) => pendingDeletes.delete(task.id)),
-        expire: () => sendDeletes(tasks),
-    });
+    deleteLater(tasks, t('tasks.bulk.deleted', { count: tasks.length }, tasks.length), (done, failed, error) => t('tasks.bulk.partial', { done, failed, error }));
 }
 </script>
 

@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { Plus } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
-import { useTaskActions } from '../../../application/useTaskActions.ts';
+import { useTaskChanges } from '../../../application/useTaskChanges.ts';
 
 const props = withDefaults(defineProps<{
     defaults?: { projectId?: string; plan?: 'today' };
@@ -10,7 +10,7 @@ const props = withDefaults(defineProps<{
 }>(), { defaults: () => ({}), placeholder: null });
 
 const { t } = useI18n();
-const actions = useTaskActions();
+const changes = useTaskChanges();
 const title = ref('');
 const saving = ref(false);
 const input = ref<HTMLInputElement | null>(null);
@@ -20,7 +20,7 @@ async function submit() {
     if (!text || saving.value) return;
     input.value?.focus();
     saving.value = true;
-    const created = await actions.create({ title: text, ...props.defaults });
+    const created = await changes.create({ title: text, ...props.defaults });
     saving.value = false;
     if (created !== null) title.value = '';
 }

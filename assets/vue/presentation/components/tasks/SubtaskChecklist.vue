@@ -5,7 +5,7 @@ import { Plus } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import DropCheck from './DropCheck.vue';
 import { useApi } from '../../../infrastructure/useApi.ts';
-import { useTaskActions } from '../../../application/useTaskActions.ts';
+import { useTaskCompletion } from '../../../application/useTaskCompletion.ts';
 import { useToast } from '../../../application/useToast.ts';
 import { describeError } from '../../../application/describeError.ts';
 
@@ -19,7 +19,7 @@ const emit = defineEmits<{ edit: [subtask: Task] }>();
 const { t } = useI18n();
 const api = useApi();
 const toast = useToast();
-const actions = useTaskActions();
+const completion = useTaskCompletion();
 const subtasks = ref<Task[] | null>(null);
 const input = ref<HTMLInputElement | null>(null);
 
@@ -31,7 +31,7 @@ watch(() => props.task.id, (id) => {
 defineExpose({ subtasks });
 
 function toggle(subtask: Task) {
-    return subtask.done ? actions.reopen(subtask) : actions.complete(subtask);
+    return subtask.done ? completion.reopen(subtask) : completion.complete(subtask);
 }
 
 async function add() {
