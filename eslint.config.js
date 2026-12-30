@@ -75,24 +75,12 @@ export const wideComposables = {
 export const wrongImports = {
     'assets/vue/domain/herbarium/catalog.ts': ['herbarium/species.json'],
 
-    'assets/vue/presentation/components/tasks/BrainDumpButton.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/components/tasks/ParentSheet.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/components/tasks/SubtaskChecklist.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/components/tasks/TaskEditor.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/components/tasks/BulkBar.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/components/tasks/FreshStartSheet.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/components/tasks/LowEnergyChip.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/components/tasks/WrapUpDay.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/components/tasks/DayBudget.vue': ['infrastructure/device/storage.ts'],
-
     'assets/vue/presentation/components/settings/ApiTokenSettings.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/SettingsPage.vue': ['infrastructure/useApi.ts', 'infrastructure/useSession.ts', 'infrastructure/device/storage.ts', 'infrastructure/device/accountStorage.ts'],
 
     'assets/vue/presentation/pages/DonePage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/FocusPage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/MatrixPage.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/pages/ProjectPage.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/pages/TodayPage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/UpcomingPage.vue': ['infrastructure/useApi.ts'],
 };
 
