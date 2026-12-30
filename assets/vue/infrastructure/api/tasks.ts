@@ -14,6 +14,9 @@ export const loadToday = (target: Ref<TodayView | null>) => api.load('/api/tasks
 export const loadInbox = (target: Ref<Task[] | null>) => api.load('/api/tasks/inbox', target);
 export const loadMatrix = (target: Ref<Task[] | null>) => api.load('/api/matrix', target);
 
+export const freshSubtasks = (id: string) => api.get<Task[]>(`/api/tasks/${id}/subtasks`);
+export const freshToday = () => api.get<TodayView>('/api/tasks/today');
+
 export const createTask = (payload: object) => api.post('/api/tasks', payload);
 export const editTask = (task: Id, payload: object) => api.patch<Task>(`/api/tasks/${task.id}`, payload);
 export const deleteTask = (task: Id) => api.del(`/api/tasks/${task.id}`);

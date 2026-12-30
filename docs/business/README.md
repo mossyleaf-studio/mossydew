@@ -6,7 +6,7 @@
 | Project | `Domain\Planning\Project` | [tasks.md](tasks.md) |
 | Subtask | `Domain\Planning\Task` (`parent`) | [tasks.md](tasks.md) |
 | Today, Upcoming, Inbox | `Application\Planning\List*TasksHandler` | [tasks.md](tasks.md) |
-| Sort one at a time | `assets/vue/presentation/pages/InboxSortPage.vue`, `assets/vue/domain/tasks/sortQueue.ts` | [tasks.md](tasks.md) |
+| Sort one at a time | `assets/vue/presentation/pages/InboxSortPage.vue`, `assets/vue/application/useSorting.ts`, `assets/vue/domain/tasks/sortQueue.ts` | [tasks.md](tasks.md) |
 | Brain dump | `assets/vue/presentation/components/tasks/BrainDumpButton.vue`, `Domain\Planning\BrainDump` | [tasks.md](tasks.md) |
 | Wrap up the day | `assets/vue/presentation/components/tasks/WrapUpDay.vue`, `Application\Planning\WrapUpDay\*` | [tasks.md](tasks.md) |
 | All tasks | `assets/vue/presentation/pages/AllTasksPage.vue`, `assets/vue/domain/tasks/overview.ts` | [tasks.md](tasks.md) |
