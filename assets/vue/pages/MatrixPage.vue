@@ -9,6 +9,7 @@ import ProjectFilter from '../components/matrix/ProjectFilter.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import TaskRow from '../components/tasks/TaskRow.vue';
 import { useSelection } from '../composables/useSelection.ts';
+import { useApi } from '../composables/useApi.ts';
 import { useSubtaskQuestion } from '../composables/useSubtaskQuestion.ts';
 import { useTaskActions } from '../composables/useTaskActions.ts';
 import { sortByRank } from '../tasks/compareTasks.ts';
@@ -21,6 +22,7 @@ const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const actions = useTaskActions();
+const api = useApi();
 const question = useSubtaskQuestion();
 const tasks = ref<Task[] | null>(null);
 useLoad('/api/matrix', tasks);
@@ -54,7 +56,9 @@ async function arranged(quadrant: Quadrant, event: SortableEvent | null = null) 
         return;
     }
     const all = inQuadrant(quadrant).map((each) => each.id);
-    actions.reorder(quadrant, mergeOrder(all, zones.value[quadrant].map((each) => each.id)), withSubtasks);
+    if (await actions.reorder(quadrant, mergeOrder(all, zones.value[quadrant].map((each) => each.id)), withSubtasks)) return;
+    layout();
+    await api.reload('/api/matrix').catch(() => {});
 }
 
 async function unclassified(event: SortableEvent) {

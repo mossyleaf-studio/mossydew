@@ -117,3 +117,74 @@ test('a drag inside a quadrant holds after a reload and leaves the lists alone',
     await page.goto('/');
     await expect(page.locator('.shell__main .task-row__title')).toHaveText(['Apple', 'Banana']);
 });
+
+const failSaves = (page, handler = (route) => route.fulfill({ status: 500 })) => page.route('**/api/matrix/*/order', handler);
+const savingDrag = (page, source, target, then = () => {}) => expect(async () => {
+    const answered = page.waitForResponse('**/api/matrix/*/order', { timeout: 2000 });
+    await source.dragTo(target, { targetPosition: { x: 20, y: 4 } });
+    await then();
+    await answered;
+}).toPass();
+
+test('a failed save puts the quadrant back in its saved order', async ({ page }) => {
+    await freshAccount(page);
+    const ids = [];
+    for (const title of ['Apple', 'Banana']) {
+        const created = await page.request.post('/api/tasks', { data: { title, plan: 'today', quadrant: 'do_first' } });
+        expect(created.ok()).toBeTruthy();
+        ids.push((await created.json()).id);
+    }
+    const titles = page.locator('.matrix__zone--do_first .task-row__title');
+
+    await page.goto('/matrix');
+    await expect(titles).toHaveText(['Apple', 'Banana']);
+    await failSaves(page);
+    await page.route('**/api/matrix', (route) => route.abort());
+    await savingDrag(page, row(page, 'Banana'), row(page, 'Apple'));
+    await expect(page.getByTestId('toast').first()).toBeVisible();
+    await expect(titles).toHaveText(['Apple', 'Banana']);
+
+    await page.unroute('**/api/matrix');
+    await page.unroute('**/api/matrix/*/order');
+    await savingDrag(page, row(page, 'Banana'), row(page, 'Apple'));
+    await page.reload();
+    await expect(titles).toHaveText(['Banana', 'Apple']);
+
+    await failSaves(page, async (route) => {
+        expect((await page.request.delete(`/api/tasks/${ids[0]}`)).ok()).toBeTruthy();
+        await route.fulfill({ status: 500 });
+    });
+    await savingDrag(page, row(page, 'Apple'), row(page, 'Banana'));
+    await expect(titles).toHaveText(['Banana']);
+});
+
+test('a failed save returns a task dragged from a quadrant or the tray', async ({ page }) => {
+    await freshAccount(page);
+    await page.goto('/inbox');
+    const parent = unique('Fox drawing');
+    const loose = unique('Moss');
+    await newTask(page, parent);
+    await addStep(page, parent, unique('Sketch'));
+    await row(page, parent).getByRole('button', { name: `More actions for “${parent}”` }).click();
+    await page.getByRole('menuitemradio', { name: /Water/ }).click();
+    const sorted = written(page, '/classify');
+    await page.getByRole('dialog').getByRole('button', { name: 'Leave them' }).click();
+    await sorted;
+    await seedTask(page, loose);
+
+    await page.goto('/matrix');
+    const counts = page.locator('.matrix__count');
+    await expect(counts).toHaveText(['1', '0', '0', '0', '2']);
+    await failSaves(page);
+    const schedule = page.locator('.matrix__zone--schedule .matrix__tasks');
+
+    const sortedParent = page.locator('.matrix__zone--do_first .task-row', { hasText: parent });
+    await savingDrag(page, sortedParent, schedule, () => page.getByRole('dialog').getByRole('button', { name: 'Move them too' }).click());
+    await expect(page.getByTestId('toast').first()).toBeVisible();
+    await expect(sortedParent).toBeVisible();
+    await expect(counts).toHaveText(['1', '0', '0', '0', '2']);
+
+    await savingDrag(page, row(page, loose), schedule);
+    await expect(page.locator('.matrix__tasks--tray .task-row', { hasText: loose })).toBeVisible();
+    await expect(counts).toHaveText(['1', '0', '0', '0', '2']);
+});
