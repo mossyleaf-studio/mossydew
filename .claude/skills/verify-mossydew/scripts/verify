@@ -91,7 +91,7 @@ function browserPath() {
 function helpers(page, expect, openDrawn, shot, journey) {
     const rail = page.locator('.shell__rail');
     const main = page.locator('.shell__main');
-    const go = async (path) => { await page.keyboard.press('Escape'); await openDrawn(page, path, page.locator('h1, .empty-state').first()); };
+    const go = async (path) => { await page.keyboard.press('Escape'); await openDrawn(page, path, page.locator('h1, .empty-state').first(), () => true); };
     const setSwitch = async (name, on) => {
         await go('/settings');
         const toggle = page.getByRole('switch', { name });
