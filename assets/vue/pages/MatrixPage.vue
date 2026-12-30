@@ -11,7 +11,7 @@ import TaskRow from '../components/tasks/TaskRow.vue';
 import { useSelection } from '../composables/useSelection.ts';
 import { useSubtaskQuestion } from '../composables/useSubtaskQuestion.ts';
 import { useTaskActions } from '../composables/useTaskActions.ts';
-import { sortTasks } from '../tasks/compareTasks.ts';
+import { sortByRank } from '../tasks/compareTasks.ts';
 import { tolerateTremor } from '../tasks/holdGesture.ts';
 import { formatSelection, matchesSelection, mergeOrder, parseSelection } from '../tasks/projectFilter.ts';
 import { QUADRANTS } from '../tasks/quadrants.ts';
@@ -33,7 +33,7 @@ const selection = computed({
     set: (value: string[]) => router.replace({ query: { ...route.query, projects: formatSelection(value) } }),
 });
 
-const inQuadrant = (quadrant: Quadrant | null) => sortTasks((tasks.value ?? []).filter((task) => task.quadrant === quadrant));
+const inQuadrant = (quadrant: Quadrant | null) => sortByRank((tasks.value ?? []).filter((task) => task.quadrant === quadrant));
 
 function layout() {
     if (!tasks.value) return;

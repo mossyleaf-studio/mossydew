@@ -7,7 +7,7 @@ Four views of the same tasks under the rail entry Tasks, with the section tabs M
 - `matrix` title `Matrix`: four boxes Water (urgent and important, do it now), Plant (important, plan it), Trim (urgent, hand it off), Compost (neither), axis labels Urgent, Not urgent, Important, Not important.
 - `matrix-filter` project chips (each project and `Inbox`) and `Show all`.
 - `matrix-unsorted` the `Unsorted` tray, only while tasks have no quadrant.
-- `matrix-drag` dragging a task into a box classifies it and orders it.
+- `matrix-drag` dragging a task into a box classifies it and orders it on the Matrix page only (the lists keep their own order, M3).
 - `upcoming` title `Upcoming`: seven day columns, `Previous week`, `Next week`, `This week` (only away from this week), `Nothing planned` on empty days, drag a task to another day to plan it. An arrow is disabled at the limits of the range (2000-01-01 to 2099-12-31).
 - `upcoming-refused` `Week not available`, the reason and a `This week` button, for `/upcoming?from=abc` or a day out of range.
 - `upcoming-failed` `This week could not be loaded`, the reason and a `Try again` button, when a week never seen cannot be fetched.

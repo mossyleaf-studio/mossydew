@@ -10,6 +10,8 @@ const task = (id: string, overrides: Partial<Task> = {}) => ({
     done: false,
     quadrant: 'schedule',
     rank: 0,
+    title: 'Task',
+    plannedOn: null,
     dueOn: null,
     subtaskCount: 0,
     subtasksDone: 0,

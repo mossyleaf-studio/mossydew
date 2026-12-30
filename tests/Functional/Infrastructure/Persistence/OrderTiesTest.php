@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Infrastructure\Persistence;
 
+use App\Application\Planning\ShowMatrix\ShowMatrixHandler;
+use App\Application\Planning\TaskView;
 use App\Domain\Gamification\Achievement\Rule\CommonGround;
 use App\Domain\Gamification\Achievement\Rule\FirstCase;
 use App\Domain\Gamification\Achievement\UnlockedAchievement;
@@ -65,6 +67,20 @@ final class OrderTiesTest extends KernelTestCase
         $found = self::getContainer()->get(DoctrineTaskRepository::class)->openInQuadrant(Quadrant::DoFirst);
 
         self::assertSame([$lower, $higher], $found);
+    }
+
+    public function testTasksWithTheSameDatesAndTitleAreListedById(): void
+    {
+        $user = self::createUser();
+        self::actAs($user);
+        $now = new \DateTimeImmutable();
+        $lower = Task::create($user, 'Same', $now);
+        $higher = Task::create($user, 'Same', $now);
+        $this->store($higher, $lower);
+
+        $found = self::getContainer()->get(ShowMatrixHandler::class)();
+
+        self::assertSame([(string) $lower->id(), (string) $higher->id()], array_map(static fn (TaskView $task): string => $task->id, $found));
     }
 
     public function testTheLatestCompletedTaskOfASecondHasTheGreatestId(): void

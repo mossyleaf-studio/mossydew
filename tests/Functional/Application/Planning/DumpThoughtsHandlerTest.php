@@ -33,7 +33,7 @@ final class DumpThoughtsHandlerTest extends KernelTestCase
         foreach ($tasks as $task) {
             self::assertSame([null, null, null, null, null, false], [$task->projectId, $task->plannedOn, $task->dueOn, $task->quadrant, $task->notes, $task->done]);
         }
-        self::assertSame(['Call the vet', 'Buy stamps', 'Reply to Sam'], self::titles(self::getContainer()->get(ListInboxTasksHandler::class)()));
+        self::assertSame(['Buy stamps', 'Call the vet', 'Reply to Sam'], self::titles(self::getContainer()->get(ListInboxTasksHandler::class)()));
     }
 
     public function testALongLineKeepsItsWholeTextInTheNotes(): void

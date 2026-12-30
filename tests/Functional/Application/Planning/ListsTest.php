@@ -100,10 +100,10 @@ final class ListsTest extends KernelTestCase
 
         $tasks = self::getContainer()->get(ListProjectTasksHandler::class)(Ulid::fromString($home->id));
 
-        self::assertSame(['Someday', 'Next month', 'Done thirteen days ago'], self::titles($tasks));
+        self::assertSame(['Next month', 'Someday', 'Done thirteen days ago'], self::titles($tasks));
     }
 
-    public function testMatrixOrdersByQuadrantThenRankThenDeadlineThenCreation(): void
+    public function testMatrixOrdersByQuadrantThenDeadlineThenTitle(): void
     {
         self::createTask('Unsorted early deadline', dueOn: '2026-10-07');
         self::createTask('Unsorted no deadline');
@@ -118,7 +118,7 @@ final class ListsTest extends KernelTestCase
         self::completeTask(self::createTask('Done water', quadrant: Quadrant::DoFirst));
 
         self::assertSame(
-            ['Water', 'Plant first', 'Plant second', 'Trim', 'Compost', 'Unsorted early deadline', 'Unsorted later deadline', 'Unsorted no deadline', 'Unsorted created later'],
+            ['Water', 'Plant first', 'Plant second', 'Trim', 'Compost', 'Unsorted early deadline', 'Unsorted later deadline', 'Unsorted created later', 'Unsorted no deadline'],
             self::titles(self::getContainer()->get(ShowMatrixHandler::class)()),
         );
     }

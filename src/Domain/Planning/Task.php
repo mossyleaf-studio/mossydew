@@ -48,7 +48,7 @@ class Task
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private User $owner;
 
-    #[ORM\Column(length: self::MAX_TITLE_LENGTH)]
+    #[ORM\Column(length: self::MAX_TITLE_LENGTH, options: ['collation' => 'und-x-icu'])]
     private string $title;
 
     #[ORM\Column(type: 'text', nullable: true)]

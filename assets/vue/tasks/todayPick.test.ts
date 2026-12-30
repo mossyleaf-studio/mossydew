@@ -13,6 +13,8 @@ const task = (overrides: Partial<Task>) => ({
     plannedOn: null,
     quadrant: null,
     rank: 0,
+    title: 'Task',
+    plannedOn: null,
     dueOn: null,
     createdAt: '2026-10-01T10:00:00+00:00',
     ...overrides,

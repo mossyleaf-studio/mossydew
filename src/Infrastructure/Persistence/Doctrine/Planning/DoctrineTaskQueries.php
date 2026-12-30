@@ -145,9 +145,9 @@ final readonly class DoctrineTaskQueries implements TaskQueries
             ->addSelect(\sprintf('CASE t.quadrant %s ELSE %d END AS HIDDEN quadrantOrder', $priority, Quadrant::UNSORTED_PRIORITY))
             ->orderBy('doneOrder', 'ASC')
             ->addOrderBy('quadrantOrder', 'ASC')
-            ->addOrderBy('t.rank', 'ASC')
             ->addOrderBy('t.dueOn', 'ASC')
-            ->addOrderBy('t.createdAt', 'ASC')
+            ->addOrderBy('t.plannedOn', 'ASC')
+            ->addOrderBy('t.title', 'ASC')
             ->addOrderBy('t.id', 'ASC');
     }
 

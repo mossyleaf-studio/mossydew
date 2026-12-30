@@ -104,7 +104,7 @@ final class RecurringTasksTest extends KernelTestCase
 
         $next = self::occurrenceOf('Water the ferns');
         self::assertSame([$home->id, 'The big one too', 'schedule', 3], [$next->projectId, $next->notes, $next->quadrant, $next->rank]);
-        self::assertSame(['Already planted', 'Planted after', 'Water the ferns'], self::titles(self::open()));
+        self::assertSame(['Water the ferns', 'Already planted', 'Planted after'], self::titles(self::open()));
     }
 
     public function testReopeningAndCompletingAgainDoesNotDuplicateTheSeries(): void

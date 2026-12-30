@@ -9,6 +9,7 @@ const task = (overrides: Partial<Task> & Pick<Task, 'id'>) => ({
     done: false,
     quadrant: null,
     rank: 0,
+    plannedOn: null,
     dueOn: null,
     plannedOn: null,
     subtaskCount: 0,
