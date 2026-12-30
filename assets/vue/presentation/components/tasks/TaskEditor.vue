@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { Quadrant, RecurrenceUnit, Task } from '../../../domain/tasks/task.ts';
-import { computed, reactive, ref, useId, watch } from 'vue';
+import type { Task } from '../../../domain/tasks/task.ts';
+import { computed, ref, useId, watch } from 'vue';
 import { Trash2 } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import { DialogClose } from 'reka-ui';
@@ -14,41 +14,24 @@ import DurationChips from './DurationChips.vue';
 import QuadrantPicker from './QuadrantPicker.vue';
 import SubtaskChecklist from './SubtaskChecklist.vue';
 import { adhdMode } from '../../../application/useAdhdMode.ts';
-import { useApi, type ApiError } from '../../../infrastructure/useApi.ts';
 import { useChanged } from '../../composables/useChanged.ts';
 import { useProjects } from '../../../application/useProjects.ts';
 import { useTaskChanges } from '../../../application/useTaskChanges.ts';
 import { useTaskEditor } from '../../../application/useTaskEditor.ts';
-import { useToast } from '../../../application/useToast.ts';
+import { useTaskForm } from '../../../application/useTaskForm.ts';
 import { deleteConsequence } from '../../../domain/tasks/deleteConsequence.ts';
-import { RECURRENCE_UNITS, parseInterval, recurrenceLabel } from '../../../domain/tasks/recurrence.ts';
-import { describeError, fieldErrors } from '../../../application/describeError.ts';
+import { RECURRENCE_UNITS, recurrenceLabel } from '../../../domain/tasks/recurrence.ts';
 
 const props = withDefaults(defineProps<{
     task?: Task | null;
 }>(), { task: null });
 const open = defineModel<boolean>('open', { required: true });
 
-interface Form {
-    title: string;
-    notes: string;
-    projectId: string | null;
-    dueOn: string | null;
-    quadrant: Quadrant | null;
-    estimateMinutes: number | null;
-    repeatUnit: RecurrenceUnit | null;
-    repeatInterval: string;
-}
-
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const changes = useTaskChanges();
 const { projects } = useProjects();
 
-const form = reactive<Form>({ title: '', notes: '', projectId: null, dueOn: null, quadrant: null, estimateMinutes: null, repeatUnit: null, repeatInterval: '1' });
-const errors = ref<ApiError['fieldErrors']>({});
-const saving = ref(false);
+const { form, errors, saving, interval, recurrence, fill, save } = useTaskForm();
 const step = ref('');
 const addingStep = ref(false);
 const checklist = ref<InstanceType<typeof SubtaskChecklist> | null>(null);
@@ -59,17 +42,7 @@ const { changed, take } = useChanged(() => ({ ...form, repeatInterval: form.repe
 
 watch(() => [open.value, props.task], () => {
     if (!open.value || !props.task) return;
-    Object.assign(form, {
-        title: props.task.title,
-        notes: props.task.notes ?? '',
-        projectId: props.task.projectId,
-        dueOn: props.task.dueOn,
-        quadrant: props.task.quadrant,
-        estimateMinutes: props.task.estimateMinutes ?? null,
-        repeatUnit: props.task.recurrence?.unit ?? null,
-        repeatInterval: String(props.task.recurrence?.interval ?? 1),
-    });
-    errors.value = {};
+    fill(props.task);
     step.value = '';
     take();
 }, { immediate: true });
@@ -79,36 +52,13 @@ const projectOptions = computed(() => [
     ...projects.value.map((project) => ({ value: project.id, label: project.name, color: project.color })),
 ]);
 
-const interval = computed(() => parseInterval(form.repeatInterval));
-
-const recurrence = computed(() => (form.repeatUnit && interval.value !== null ? { interval: interval.value, unit: form.repeatUnit } : null));
-
 const unitOptions = computed(() => [
     { value: null, label: t('tasks.repeat.never') },
     ...RECURRENCE_UNITS.map((unit) => ({ value: unit, label: t(`tasks.repeat.units.${unit}`, interval.value ?? 1) })),
 ]);
 
-async function save() {
-    const task = props.task;
-    if (!task) return;
-    errors.value = {};
-    if (form.repeatUnit && interval.value === null) {
-        errors.value = { 'recurrence.interval': t('tasks.repeat.invalid') };
-        return;
-    }
-    saving.value = true;
-    try {
-        await api.patch(`/api/tasks/${task.id}`, { title: form.title, notes: form.notes, projectId: form.projectId, dueOn: form.dueOn, recurrence: recurrence.value });
-        if (form.quadrant !== task.quadrant) await api.post(`/api/tasks/${task.id}/classify`, { quadrant: form.quadrant });
-        if (form.estimateMinutes !== (task.estimateMinutes ?? null)) await api.post(`/api/tasks/${task.id}/estimate`, { minutes: form.estimateMinutes });
-        open.value = false;
-    } catch (error) {
-        const fields = fieldErrors(error);
-        if (fields) errors.value = fields;
-        else toast.error(describeError(error));
-    } finally {
-        saving.value = false;
-    }
+async function submit() {
+    if (props.task && await save(props.task)) open.value = false;
 }
 
 const consequence = computed(() => deleteConsequence(checklist.value?.subtasks?.length ?? props.task?.subtaskCount, Boolean(props.task?.recurrence), t, t('tasks.editor.noMoreRepeats')));
@@ -124,7 +74,7 @@ async function remove() {
 
 <template>
     <BaseModal ref="modal" v-model:open="open" :title="t('tasks.editor.title')" :name="task?.title" wide :changed="changed" :locked="saving || addingStep">
-        <form v-if="task" :id="formId" class="task-editor" @submit.prevent="save">
+        <form v-if="task" :id="formId" class="task-editor" @submit.prevent="submit">
             <FormField :label="t('tasks.editor.name')" :error="errors['title']">
                 <input v-model="form.title" type="text" maxlength="200" required>
             </FormField>
