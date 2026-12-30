@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { compareTasks, sortTasks } from './compareTasks.ts';
+import titles from '../../../tests/Support/title-order.json';
+import { compareTasks, sortByRank, sortTasks } from './compareTasks.ts';
 import type { Task } from './task.ts';
 
 const task = (overrides: Partial<Task> & Pick<Task, 'id'>) => ({
@@ -7,6 +8,8 @@ const task = (overrides: Partial<Task> & Pick<Task, 'id'>) => ({
     quadrant: null,
     rank: 0,
     dueOn: null,
+    plannedOn: null,
+    title: 'Task',
     createdAt: '2026-10-01T10:00:00+00:00',
     ...overrides,
 } satisfies Partial<Task>);
@@ -27,18 +30,26 @@ describe('compareTasks', () => {
         expect(sortTasks(tasks).map((t) => t.id)).toEqual(['do_first', 'schedule', 'delegate', 'eliminate', 'unsorted']);
     });
 
-    it('orders by rank inside a quadrant', () => {
-        expect(sortTasks([task({ id: 'b', quadrant: 'schedule', rank: 2 }), task({ id: 'a', quadrant: 'schedule', rank: 1 })]).map((t) => t.id)).toEqual(['a', 'b']);
-    });
-
     it('then by deadline with tasks without one last', () => {
         const tasks = [task({ id: 'none' }), task({ id: 'late', dueOn: '2026-10-09' }), task({ id: 'soon', dueOn: '2026-10-07' })];
         expect(sortTasks(tasks).map((t) => t.id)).toEqual(['soon', 'late', 'none']);
     });
 
-    it('then by creation', () => {
-        const tasks = [task({ id: 'new', createdAt: '2026-10-02T00:00:00+00:00' }), task({ id: 'old', createdAt: '2026-10-01T00:00:00+00:00' })];
-        expect(sortTasks(tasks).map((t) => t.id)).toEqual(['old', 'new']);
+    it('then by planned day, none last, which also splits equal deadlines', () => {
+        const tasks = [task({ id: 'none', title: 'a' }), task({ id: 'late', plannedOn: '2026-10-09' }), task({ id: 'soon', plannedOn: '2026-10-07' })];
+        expect(sortTasks(tasks).map((t) => t.id)).toEqual(['soon', 'late', 'none']);
+        const due = [task({ id: 'b', dueOn: '2026-10-09', title: 'a' }), task({ id: 'a', dueOn: '2026-10-09', plannedOn: '2026-10-07', title: 'b' })];
+        expect(sortTasks(due).map((t) => t.id)).toEqual(['a', 'b']);
+    });
+
+    it('then by title, in the order the server gives', () => {
+        const tasks = [...titles].reverse().map((title, index) => task({ id: String(index), title }));
+        expect(sortTasks(tasks).map((t) => t.title)).toEqual(titles);
+    });
+
+    it('sorts the matrix by rank, then as a list', () => {
+        const tasks = [task({ id: 'c', rank: 1, title: 'a' }), task({ id: 'b', title: 'b' }), task({ id: 'a', title: 'c' })];
+        expect(sortByRank(tasks).map((t) => t.id)).toEqual(['b', 'a', 'c']);
     });
 
     it('then by id when only the id differs', () => {

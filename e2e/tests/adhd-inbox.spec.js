@@ -134,7 +134,7 @@ for (const [language, design, name] of [['en', 'classic', 'Sort one at a time'],
     });
 }
 
-test('a brain dump from Today saves each line to the inbox in order', async ({ page }) => {
+test('a brain dump from Today saves each line to the inbox, listed by title', async ({ page }) => {
     await signInFresh(page);
     await adhdOn(page);
 
@@ -148,7 +148,7 @@ test('a brain dump from Today saves each line to the inbox in order', async ({ p
     await expect(dialog).toBeHidden();
 
     await page.goto('/inbox');
-    await expect(page.locator('.shell__main .task-row')).toContainText(['Call the vet', 'Buy stamps', 'Reply to Sam']);
+    await expect(page.locator('.shell__main .task-row')).toContainText(['Buy stamps', 'Call the vet', 'Reply to Sam']);
 });
 
 test('Sort them now sorts only the new thoughts', async ({ page }) => {
@@ -225,7 +225,7 @@ test('Important? chips set the quadrant in one tap and keep the card', async ({ 
 test('a Project chip moves the card, Inbox moves it back, and a day plans it in its project', async ({ page }) => {
     await signInFresh(page);
     await seed(page, 'Fix the tap');
-    await seed(page, 'Call mum');
+    await seed(page, 'Ring mum');
     const [home] = await projects(page, 1);
     await adhdOn(page, '/inbox/sort');
     const sent = patches(page);
@@ -258,7 +258,7 @@ test('a Project chip moves the card, Inbox moves it back, and a day plans it in 
     expect(sent).toHaveLength(3);
     await button(page, /^Today/).click();
     await expect(progress(page)).toHaveText('2 of 2');
-    await expect(card(page)).toHaveText('Call mum');
+    await expect(card(page)).toHaveText('Ring mum');
 
     const moved = (await projectTasks(page, home.id)).find((task) => task.title === 'Fix the tap');
     expect(moved.plannedOn).toBe(parisDay(0));

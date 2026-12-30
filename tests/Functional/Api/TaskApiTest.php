@@ -469,7 +469,7 @@ final class TaskApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(204);
 
         $client->jsonRequest('GET', '/api/matrix');
-        self::assertSame(['Second', 'First'], array_column(self::body($client), 'title'));
+        self::assertSame(['First' => 1, 'Second' => 0], array_column(self::body($client), 'rank', 'title'));
 
         $client->jsonRequest('PUT', '/api/matrix/do_first/order', ['ids' => ['not-a-ulid']]);
         self::assertResponseStatusCodeSame(422);
@@ -492,7 +492,7 @@ final class TaskApiTest extends WebTestCase
         self::assertSame([null, null, null], array_column($tasks, 'projectId'));
         self::assertSame([null, null, null], array_column($tasks, 'plannedOn'));
         $client->jsonRequest('GET', '/api/tasks/inbox');
-        self::assertSame(['Vet', 'Stamps', 'Sam'], array_column(self::body($client), 'title'));
+        self::assertSame(['Sam', 'Stamps', 'Vet'], array_column(self::body($client), 'title'));
         $client->jsonRequest('GET', '/api/player');
         self::assertSame($before, Json::decode((string) $client->getResponse()->getContent()));
 
@@ -578,7 +578,7 @@ final class TaskApiTest extends WebTestCase
         self::assertSame(['ab', $long, $long], array_column(self::body($client), 'title'));
         self::assertSame([null, null, "{$long}bc"], array_column(self::body($client), 'notes'));
         $client->jsonRequest('GET', '/api/tasks/inbox');
-        self::assertSame(['ab', $long, $long], array_column(self::body($client), 'title'));
+        self::assertSame([$long, $long, 'ab'], array_column(self::body($client), 'title'));
 
         $client->jsonRequest('POST', '/api/tasks/brain-dump', ['text' => "\0\n\u{0001}"]);
         self::assertResponseStatusCodeSame(422);

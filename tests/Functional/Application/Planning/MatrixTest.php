@@ -54,17 +54,17 @@ final class MatrixTest extends KernelTestCase
         $this->classify($ink, Quadrant::Eliminate);
 
         $this->classify($parent, Quadrant::DoFirst);
-        self::assertSame(['Fox drawing' => 'do_first', 'Plant' => 'schedule', 'Ink' => 'eliminate', 'Sketch' => null], $this->quadrants());
+        self::assertEquals(['Fox drawing' => 'do_first', 'Plant' => 'schedule', 'Ink' => 'eliminate', 'Sketch' => null], $this->quadrants());
 
         $this->classify($parent, Quadrant::Schedule, withSubtasks: true);
-        $matrix = self::getContainer()->get(ShowMatrixHandler::class)();
+        $matrix = $this->byRank();
         self::assertSame(
             [['Plant', 'schedule', 0], ['Fox drawing', 'schedule', 1], ['Sketch', 'schedule', 2], ['Ink', 'schedule', 3]],
             array_map(static fn (TaskView $task): array => [$task->title, $task->quadrant, $task->rank], $matrix),
         );
 
         $this->classify($parent, null, withSubtasks: true);
-        self::assertSame(['Plant' => 'schedule', 'Fox drawing' => null, 'Sketch' => null, 'Ink' => null], $this->quadrants());
+        self::assertEquals(['Plant' => 'schedule', 'Fox drawing' => null, 'Sketch' => null, 'Ink' => null], $this->quadrants());
     }
 
     public function testDoneSubtasksStayWhereTheyWere(): void
@@ -75,7 +75,7 @@ final class MatrixTest extends KernelTestCase
 
         $this->classify($parent, Quadrant::DoFirst, withSubtasks: true);
 
-        self::assertSame(['Fox drawing' => 'do_first', 'Sketch' => 'do_first'], $this->quadrants());
+        self::assertEquals(['Fox drawing' => 'do_first', 'Sketch' => 'do_first'], $this->quadrants());
     }
 
     public function testDraggingAParentIntoAnotherQuadrantRanksTheAskedSubtasksLast(): void
@@ -85,11 +85,11 @@ final class MatrixTest extends KernelTestCase
         self::addSubtask($parent, 'Sketch');
 
         $this->reorder(Quadrant::DoFirst, $parent, $plant);
-        self::assertSame(['Fox drawing' => 'do_first', 'Plant' => 'do_first', 'Sketch' => null], $this->quadrants());
+        self::assertEquals(['Fox drawing' => 'do_first', 'Plant' => 'do_first', 'Sketch' => null], $this->quadrants());
 
         $this->classify($parent, Quadrant::Schedule);
         $this->reorderWithSubtasks(Quadrant::DoFirst, $parent, $plant);
-        $matrix = self::getContainer()->get(ShowMatrixHandler::class)();
+        $matrix = $this->byRank();
         self::assertSame(
             [['Fox drawing', 'do_first', 0], ['Plant', 'do_first', 1], ['Sketch', 'do_first', 2]],
             array_map(static fn (TaskView $task): array => [$task->title, $task->quadrant, $task->rank], $matrix),
@@ -106,7 +106,7 @@ final class MatrixTest extends KernelTestCase
 
         $this->reorder(Quadrant::DoFirst, $c, $moved, $unsorted);
 
-        $matrix = self::getContainer()->get(ShowMatrixHandler::class)();
+        $matrix = $this->byRank();
         self::assertSame(
             [['C', 'do_first', 0], ['Moved', 'do_first', 1], ['Unsorted', 'do_first', 2], ['A', 'do_first', 3], ['B', 'do_first', 4]],
             array_map(static fn (TaskView $task): array => [$task->title, $task->quadrant, $task->rank], $matrix),
@@ -127,6 +127,17 @@ final class MatrixTest extends KernelTestCase
     private function classify(TaskView $task, ?Quadrant $quadrant, bool $withSubtasks = false): TaskView
     {
         return self::getContainer()->get(ClassifyTaskHandler::class)(new ClassifyTask(Ulid::fromString($task->id), $quadrant, $withSubtasks));
+    }
+
+    /**
+     * @return list<TaskView>
+     */
+    private function byRank(): array
+    {
+        $matrix = self::getContainer()->get(ShowMatrixHandler::class)();
+        usort($matrix, static fn (TaskView $a, TaskView $b): int => $a->rank <=> $b->rank);
+
+        return $matrix;
     }
 
     /**

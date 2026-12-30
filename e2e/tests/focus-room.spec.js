@@ -1,6 +1,6 @@
 import { expect, test } from './support/test.js';
 import { freshAccount, seedTask } from './support/adhd.js';
-import { adhdOn } from './support/scroll.js';
+import { adhdOn, seedTasks } from './support/scroll.js';
 import { frenchCozyToday, longInbox, tabbingScrollPadding, walkRowsBothWays, walkRowsWithSelectionBar, walkTodayBothWays } from './support/focus-room.js';
 
 test.describe('phone', () => {
@@ -38,7 +38,7 @@ test.describe('phone', () => {
         for (const width of [320, 390]) {
             await page.setViewportSize({ width, height: 844 });
             await expect(page.locator('.shell__main .task-row__sun:visible')).toHaveCount(20);
-            const sun = page.locator('.shell__main .task-row__sun').nth(3);
+            const sun = page.locator('.shell__main .task-row__sun').first();
             for (const name of ['Remove from today', 'Add to today']) {
                 await sun.tap();
                 await expect(sun).toHaveAttribute('aria-label', name);
@@ -65,7 +65,9 @@ test.describe('phone', () => {
 
     test('closing the Plan menu of a row behind the pill does not move the page', async ({ page }) => {
         await freshAccount(page);
-        await longInbox(page);
+        await seedTasks(page, 10, (index) => ({ title: `Task 0${index}`, plan: 'today' }));
+        await seedTasks(page, 10, (index) => ({ title: `Task 1${index}` }));
+        await page.goto('/inbox');
         const row = page.locator('.shell__main .task-row').nth(10);
         const trigger = row.locator('.plan-menu__trigger');
         const choice = page.locator('.plan-menu').getByRole('button', { name: /^Today/ });

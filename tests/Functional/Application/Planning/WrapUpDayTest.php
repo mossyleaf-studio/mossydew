@@ -122,7 +122,7 @@ final class WrapUpDayTest extends KernelTestCase
 
         self::assertSame('2026-10-07', $result->date);
         self::assertCount(1, $result->ids);
-        self::assertSame(['Local today' => '2026-10-08', 'Server today' => '2026-10-06'], self::plannedDays());
+        self::assertEquals(['Local today' => '2026-10-08', 'Server today' => '2026-10-06'], self::plannedDays());
 
         self::freezeAt('2026-10-06 03:00 UTC');
         self::actAsNewUser('America/Los_Angeles');

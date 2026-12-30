@@ -16,6 +16,8 @@ const task = (id: number, estimateMinutes: number | null, extra: Partial<Task> =
     done: false,
     quadrant: null,
     rank: 0,
+    title: 'Task',
+    plannedOn: null,
     dueOn: null,
     parentId: null,
     createdAt: `2026-12-06T09:0${id}:00+00:00`,

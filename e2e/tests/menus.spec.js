@@ -211,7 +211,7 @@ for (const viewport of [ROOMY, { width: 390, height: 844 }]) {
         await switchAdhdOn(page);
         const title = unique('Roomy');
         await seedTask(page, title, { plan: 'today' });
-        await seedTask(page, unique('Other'), { plan: 'today' });
+        await seedTask(page, unique('Second'), { plan: 'today' });
         await page.goto('/inbox');
 
         await opener(page, title).click();

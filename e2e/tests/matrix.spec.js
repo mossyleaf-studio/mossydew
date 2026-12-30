@@ -97,3 +97,23 @@ test('a crowded unsorted tray keeps every card whole and fits a phone', async ({
     const overflow = await tray.evaluate((element) => element.scrollWidth - element.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
 });
+
+test('a drag inside a quadrant holds after a reload and leaves the lists alone', async ({ page }) => {
+    await freshAccount(page);
+    for (const title of ['Apple', 'Banana']) {
+        const created = await page.request.post('/api/tasks', { data: { title, plan: 'today', quadrant: 'do_first' } });
+        expect(created.ok()).toBeTruthy();
+    }
+    const titles = page.locator('.matrix__zone--do_first .task-row__title');
+
+    await page.goto('/matrix');
+    await expect(titles).toHaveText(['Apple', 'Banana']);
+    const saved = written(page, '/order');
+    await row(page, 'Banana').dragTo(row(page, 'Apple'), { targetPosition: { x: 20, y: 4 } });
+    await saved;
+
+    await page.reload();
+    await expect(titles).toHaveText(['Banana', 'Apple']);
+    await page.goto('/');
+    await expect(page.locator('.shell__main .task-row__title')).toHaveText(['Apple', 'Banana']);
+});
