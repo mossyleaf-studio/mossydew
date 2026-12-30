@@ -1,38 +1,24 @@
 <script setup lang="ts">
-import type { Quadrant, Task } from '../../../domain/tasks/task.ts';
 import { CalendarDays, Check, FolderInput, Grid2x2, Trash2, X } from '../../icons.ts';
 import {
     DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger,
 } from 'reka-ui';
-import { computed, useTemplateRef, watch } from 'vue';
+import { useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import { menuKeydown } from '../../composables/menuKeydown.ts';
-import { adhdMode } from '../../../application/useAdhdMode.ts';
-import { useApi } from '../../../infrastructure/useApi.ts';
-import { useBulkApply } from '../../../application/useBulkApply.ts';
-import { useDelayedDelete } from '../../../application/useDelayedDelete.ts';
+import { PLANS, useBulkActions } from '../../../application/useBulkActions.ts';
 import { useProjects } from '../../../application/useProjects.ts';
 import { useSelection } from '../../../application/useSelection.ts';
-import { settling, useTaskCompletion } from '../../../application/useTaskCompletion.ts';
 import { useTaskDrag } from '../../../application/useTaskDrag.ts';
-import { useToast } from '../../../application/useToast.ts';
-import { runEach, subtasksDeletedToo, subtasksFirst } from '../../../domain/tasks/bulk.ts';
 import { QUADRANTS } from '../../../domain/tasks/quadrants.ts';
-import { describeError } from '../../../application/describeError.ts';
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
-const completing = useTaskCompletion();
 const selection = useSelection();
-const deleteLater = useDelayedDelete();
 const drag = useTaskDrag();
-const { run, assign } = useBulkApply();
 const { projects } = useProjects();
-
-const PLANS = ['today', 'tomorrow', 'next_week', 'none'] as const;
+const { complete, plan, classify, move, alsoDeleted, remove } = useBulkActions();
 
 const bar = useTemplateRef<HTMLElement>('bar');
 watch(bar, (shown, _, onCleanup) => {
@@ -44,45 +30,10 @@ watch(bar, (shown, _, onCleanup) => {
     onCleanup(() => observer.disconnect());
 });
 
-function completer(options?: { inPlace: boolean; undo: boolean }) {
-    const completedParents = new Set<string>();
-    return async (task: Task) => {
-        if (completedParents.has(task.id)) {
-            if (options?.inPlace) settling.add(task.id);
-            return;
-        }
-        const completion = await completing.complete(task, options);
-        if (completion === null) throw new Error(t('tasks.bulk.refused'));
-        if (completion.parent?.done) completedParents.add(completion.parent.id);
-    };
-}
-
-async function completeHeld() {
-    const release = api.hold();
-    const { done, failed, error, passed } = await runEach(subtasksFirst(selection.tasks.value), completer({ inPlace: true, undo: false }));
-    selection.clear();
-    if (failed) toast.error(t('tasks.bulk.partial', { done, failed, error: describeError(error) }));
-    if (passed.length) completing.offerUndo(passed, release);
-    else release();
-}
-
-const complete = () => (adhdMode.value ? completeHeld() : run(completer(), subtasksFirst(selection.tasks.value)));
-const plan = (when: (typeof PLANS)[number]) => run((task) => api.post(`/api/tasks/${task.id}/plan`, { when, date: null }));
-const classify = (quadrant: Quadrant | null) => assign({ kind: 'quadrant', value: quadrant });
-const move = (projectId: string | null) => assign({ kind: 'project', value: projectId });
-
-const alsoDeleted = computed(() => subtasksDeletedToo(selection.tasks.value));
-
 function leaveDialog(event: Event) {
     if (selection.count.value) return;
     event.preventDefault();
     document.getElementById('main')?.focus({ preventScroll: true });
-}
-
-function remove() {
-    const tasks = subtasksFirst(selection.tasks.value);
-    selection.clear();
-    deleteLater(tasks, t('tasks.bulk.deleted', { count: tasks.length }, tasks.length), (done, failed, error) => t('tasks.bulk.partial', { done, failed, error }));
 }
 </script>
 

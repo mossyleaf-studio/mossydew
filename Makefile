@@ -31,7 +31,7 @@ db-test-lanes: db-test ## Copy the migrated test database for each paratest proc
 		token=$$((token + 1)); \
 	done
 
-test-timing: ## Without coverage: the time budgets, the statistics and large boards of the mysteries, the exhaustive check of the deductions
+test-timing: db-test ## Without coverage: the time budgets, the statistics and large boards of the mysteries, the exhaustive check of the deductions
 	$(PHP) php bin/phpunit --group timing
 
 ios: ## Generate and open the iPad/iPhone Xcode project (needs Xcode and brew install xcodegen; signing team in ios/Team.xcconfig)

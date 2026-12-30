@@ -125,8 +125,10 @@ endif
 ifneq ($(filter gate,$(BRANCH_CHECKS)),)
 ifeq ($(shell grep -E '^gate[[:space:]]*:' $(firstword $(MAKEFILE_LIST))),)
 .PHONY: gate
+GATE_PROJECT = $(shell n=$$(basename '$(CURDIR)' | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-' | sed 's/^[_-]*//'); echo "$${n:-app}-$$(printf '%s' '$(CURDIR)' | cksum | cut -d' ' -f1)-gate")
+GATE_PORTS = $(addsuffix =0,$(shell grep -ohE '\$$\{[A-Z0-9_]*_PORT' compose.yaml compose.override.yaml 2>/dev/null | tr -d '$${' | LC_ALL=C sort -u))
 gate: ## Before the pull request: what its CI will run for what the branch changed, without the steps that passed on the same files (BASE=<commit>, default origin/main)
-	mkdir -p var && lockf -k -t 3600 var/gate.lock python3 bin/gate.py $(or $(BASE),origin/main)
+	mkdir -p var && lockf -k -t 3600 var/gate.lock env COMPOSE_PROJECT_NAME=$(GATE_PROJECT) $(GATE_PORTS) python3 bin/gate.py $(or $(BASE),origin/main)
 endif
 endif
 

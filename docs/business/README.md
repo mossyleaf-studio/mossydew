@@ -7,7 +7,7 @@
 | Subtask | `Planning\Domain\Task` (`parent`) | [tasks.md](tasks.md) |
 | Today, Upcoming, Inbox | `Planning\Application\List*TasksHandler` | [tasks.md](tasks.md) |
 | Sort one at a time | `assets/vue/presentation/pages/InboxSortPage.vue`, `assets/vue/domain/tasks/sortQueue.ts` | [tasks.md](tasks.md) |
-| Brain dump | `assets/vue/presentation/components/tasks/BrainDumpButton.vue`, `Planning\Domain\BrainDump` | [tasks.md](tasks.md) |
+| Brain dump | `assets/vue/presentation/components/tasks/BrainDumpButton.vue`, `assets/vue/application/useBrainDump.ts`, `Planning\Domain\BrainDump` | [tasks.md](tasks.md) |
 | Wrap up the day | `assets/vue/presentation/components/tasks/WrapUpDay.vue`, `Planning\Application\WrapUpDay\*` | [tasks.md](tasks.md) |
 | All tasks | `assets/vue/presentation/pages/AllTasksPage.vue`, `assets/vue/domain/tasks/overview.ts` | [tasks.md](tasks.md) |
 | Matrix: Water / Plant / Trim / Compost | `Planning\Domain\Quadrant` (`DoFirst`, `Schedule`, `Delegate`, `Eliminate`) | [tasks.md](tasks.md) |
