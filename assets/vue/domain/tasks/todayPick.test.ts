@@ -1,5 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { pendingDeletes } from '../../infrastructure/pendingDeletes.ts';
+import { describe, expect, it } from 'vitest';
 import { pickQueue, pickReason } from './todayPick.ts';
 import type { Task } from './task.ts';
 
@@ -22,10 +21,7 @@ const task = (overrides: Partial<Task>) => ({
 const ids = (tasks: { id: string }[]) => tasks.map((each) => each.id);
 
 describe('pickQueue', () => {
-    afterEach(() => pendingDeletes.clear());
-
     it('drops done tasks, subtasks, pending deletes and what Today already lists', () => {
-        pendingDeletes.add('pending');
         const tasks = [
             task({ id: 'done', projectId: 'p', done: true }),
             task({ id: 'sub', projectId: 'p', parentId: 'x' }),
@@ -39,7 +35,7 @@ describe('pickQueue', () => {
             task({ id: 'free', projectId: 'p', dueOn: '2026-12-20' }),
         ];
 
-        expect(ids(pickQueue(tasks, DATE)).sort()).toEqual(['free', 'later']);
+        expect(ids(pickQueue(tasks, DATE, new Set(['pending']))).sort()).toEqual(['free', 'later']);
     });
 
     it('puts the top inbox task first, then project tasks in M3 order, then the rest of the inbox', () => {
@@ -50,19 +46,19 @@ describe('pickQueue', () => {
             task({ id: 'p2', projectId: 'p', quadrant: 'do_first' }),
         ];
 
-        expect(ids(pickQueue(tasks, DATE))).toEqual(['a', 'p2', 'p1', 'b']);
+        expect(ids(pickQueue(tasks, DATE, new Set()))).toEqual(['a', 'p2', 'p1', 'b']);
     });
 
     it('shows project tasks only when the inbox is empty', () => {
         const tasks = [task({ id: 'p', projectId: 'p', quadrant: 'schedule' }), task({ id: 'q', projectId: 'p', quadrant: 'do_first' })];
 
-        expect(ids(pickQueue(tasks, DATE))).toEqual(['q', 'p']);
+        expect(ids(pickQueue(tasks, DATE, new Set()))).toEqual(['q', 'p']);
     });
 
     it('keeps the inbox in M3 order without project tasks', () => {
         const tasks = [task({ id: 'c' }), task({ id: 'b', quadrant: 'schedule' }), task({ id: 'a', quadrant: 'do_first' })];
 
-        expect(ids(pickQueue(tasks, DATE))).toEqual(['a', 'b', 'c']);
+        expect(ids(pickQueue(tasks, DATE, new Set()))).toEqual(['a', 'b', 'c']);
     });
 });
 

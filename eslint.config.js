@@ -1,3 +1,6 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import tseslint from 'typescript-eslint';
 import base from './eslint.base.js';
 
@@ -8,10 +11,20 @@ const indexKeyedRowGuard = {
     message: 'A row that holds inputs needs a stable :key (an id or a key made when the row is added), never its v-for index: removing a row would leave what was typed on the wrong one.',
 };
 
-const staleAnswerGuard = {
-    selector: "AssignmentExpression[left.property.name='value'][right.type='AwaitExpression']:not([right.argument.callee.object.name='api'][right.argument.callee.property.name=/^(post|put|patch|del)$/])",
+const apiCall = (methods) => new RegExp(`(?:\\bapi|\\buseApi\\(\\))\\s*\\.\\s*(?:${methods})\\b`);
+
+export const endpointWriters = (folder) => (existsSync(folder) ? readdirSync(folder) : [])
+    .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
+    .flatMap((name) => readFileSync(join(folder, name), 'utf8').split(/^(?=[a-z])/m))
+    .filter((statement) => apiCall('post|put|patch|del').test(statement) && !apiCall('load|reload|get').test(statement))
+    .flatMap((statement) => /^export (?:async )?(?:const|function) (\w+)/.exec(statement)?.[1] ?? []);
+
+export const staleAnswerGuard = (writers) => ({
+    selector: `AssignmentExpression[left.property.name='value'][right.type='AwaitExpression']:not([right.argument.callee.object.name='api'][right.argument.callee.property.name=/^(post|put|patch|del)$/])${writers.length ? `:not([right.argument.callee.name=/^(${writers.join('|')})$/])` : ''}`,
     message: 'Load through useApi().load, which drops stale answers (api.load); never assign an awaited result to .value.',
-};
+});
+
+const writers = endpointWriters(join(dirname(fileURLToPath(import.meta.url)), 'assets/vue/infrastructure/api'));
 
 const currentTimeGuard = {
     selector: "NewExpression[callee.name='Date'][arguments.length=0]",
@@ -62,13 +75,6 @@ export const wideComposables = {
 };
 
 export const wrongImports = {
-    'assets/vue/infrastructure/useApi.ts': ['i18n/index.ts'],
-    'assets/vue/infrastructure/useSession.ts': ['application/useSettings.ts'],
-    'assets/vue/domain/tasks/sortQueue.ts': ['infrastructure/pendingDeletes.ts'],
-    'assets/vue/domain/tasks/sortQueue.test.ts': ['infrastructure/pendingDeletes.ts'],
-    'assets/vue/domain/tasks/todayPick.ts': ['infrastructure/pendingDeletes.ts'],
-    'assets/vue/domain/tasks/todayPick.test.ts': ['infrastructure/pendingDeletes.ts'],
-
     'assets/vue/domain/mysteries/clues.ts': ['i18n/index.ts'],
     'assets/vue/domain/mysteries/furniture.ts': ['presentation/icons.ts'],
     'assets/vue/presentation/pages/MysteriesPage.vue': ['infrastructure/useApi.ts'],
@@ -85,7 +91,6 @@ export const wrongImports = {
     'assets/vue/presentation/components/tasks/BulkBar.vue': ['infrastructure/useApi.ts', 'infrastructure/pendingDeletes.ts'],
     'assets/vue/presentation/components/tasks/DayBudget.vue': ['infrastructure/device/storage.ts'],
 
-    'assets/vue/presentation/components/projects/ProjectEditor.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/components/friends/GoalDialog.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/components/settings/ApiTokenSettings.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/SettingsPage.vue': ['infrastructure/useApi.ts', 'infrastructure/useSession.ts', 'infrastructure/device/storage.ts', 'infrastructure/device/accountStorage.ts'],
@@ -129,7 +134,7 @@ const layerImports = Object.keys(directions).filter((name) => name !== 'domainTe
 
 const restrictions = ({ requests = true, stored = true, clock = true, nonNull = true, members = false } = {}) => {
     const guarded = [requests && network, stored && storage].filter(Boolean);
-    const syntax = [staleAnswerGuard, ...(clock ? [currentTimeGuard] : []), ...(nonNull ? [nonNullGuard] : []), ...(members ? [membersGuard] : [])];
+    const syntax = [staleAnswerGuard(writers), ...(clock ? [currentTimeGuard] : []), ...(nonNull ? [nonNullGuard] : []), ...(members ? [membersGuard] : [])];
 
     return {
         'no-restricted-globals': guarded.length ? ['error', ...guarded.flatMap((guard) => guard.globals)] : 'off',

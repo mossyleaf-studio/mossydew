@@ -4,10 +4,12 @@ import { runEach, undoOrder } from '../domain/tasks/bulk.ts';
 import { tomorrowBlock, undoPlan } from '../domain/tasks/tomorrow.ts';
 import { adhdMode } from './useAdhdMode.ts';
 import { useApi } from '../infrastructure/useApi.ts';
-import { useCelebration, type Completion } from './useCelebration.ts';
+import { useCelebration } from './useCelebration.ts';
+import type { Completion } from '../domain/player/completion.ts';
 import { useSubtaskQuestion } from './useSubtaskQuestion.ts';
 import { useToast } from './useToast.ts';
 import type { Quadrant, Task } from '../domain/tasks/task.ts';
+import { describeError } from './describeError.ts';
 
 type Completable = Pick<Task, 'id' | 'title' | 'done'>;
 
@@ -34,7 +36,7 @@ export function useTaskActions() {
         try {
             return await action();
         } catch (error) {
-            toast.error((error as Error).message);
+            toast.error(describeError(error));
             return null;
         }
     }
@@ -82,14 +84,14 @@ export function useTaskActions() {
     const planEach = <T extends Pick<Task, 'id'>>(tasks: readonly T[], payload: (task: T) => unknown) => runEach(tasks, (task) => api.post(`/api/tasks/${task.id}/plan`, payload(task)));
 
     async function restore(moved: readonly Pick<Task, 'id' | 'plannedOn'>[]) {
-        const { error } = await planEach(moved, undoPlan);
-        if (error) toast.error(error);
+        const { failed, error } = await planEach(moved, undoPlan);
+        if (failed) toast.error(describeError(error));
     }
 
     async function postpone(task: Pick<Task, 'id' | 'title' | 'done' | 'parentId' | 'plannedOn'>, listed: readonly Pick<Task, 'id' | 'parentId' | 'done' | 'plannedOn'>[]) {
         const block = tomorrowBlock(task, listed.filter((each) => !settling.has(each.id))).map(({ id, plannedOn }) => ({ id, plannedOn }));
         const { failed, error, passed } = await planEach(block, () => ({ when: 'tomorrow', date: null }));
-        if (error) toast.error(error);
+        if (failed) toast.error(describeError(error));
         if (passed.length) toast.success(t('today.next.moved', { title: task.title }), { label: t('ui.toast.undo'), run: () => restore(passed) });
         return failed === 0;
     }
@@ -135,15 +137,9 @@ export function useTaskActions() {
         postpone,
         reopen,
         offerUndo,
-        async remove(task: Pick<Task, 'id' | 'title'>) {
-            try {
-                await api.del(`/api/tasks/${task.id}`);
-                toast.success(t('tasks.deleted', { title: task.title }));
-                return true;
-            } catch (error) {
-                toast.error((error as Error).message);
-                return false;
-            }
-        },
+        remove: async (task: Pick<Task, 'id' | 'title'>) => (await attempt(() => api.del(`/api/tasks/${task.id}`).then(() => {
+            toast.success(t('tasks.deleted', { title: task.title }));
+            return true;
+        }))) === true,
     };
 }

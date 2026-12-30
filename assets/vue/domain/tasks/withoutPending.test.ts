@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withoutPending } from './pendingDeletes.ts';
+import { withoutPending } from './withoutPending.ts';
 
 const task = (id: string, parentId: string | null = null) => ({ id, parentId, done: false });
 

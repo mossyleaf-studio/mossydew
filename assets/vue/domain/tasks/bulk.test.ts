@@ -27,13 +27,14 @@ describe('bulk actions', () => {
 
     it('runs every task in turn and reports the refused ones', async () => {
         const seen: number[] = [];
+        const refusal = new Error('Refused');
         const report = await runEach([{ id: 1 }, { id: 2 }, { id: 3 }], async (task) => {
             seen.push(task.id);
-            if (task.id === 2) throw new Error('Refused');
+            if (task.id === 2) throw refusal;
         });
 
         expect(seen).toEqual([1, 2, 3]);
-        expect(report).toEqual({ done: 2, failed: 1, error: 'Refused', passed: [{ id: 1 }, { id: 3 }] });
+        expect(report).toEqual({ done: 2, failed: 1, error: refusal, passed: [{ id: 1 }, { id: 3 }] });
     });
 
     it('keeps a task only when neither its delete nor its parent\'s went through', () => {

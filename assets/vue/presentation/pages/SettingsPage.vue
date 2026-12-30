@@ -24,6 +24,7 @@ import { useToast } from '../../application/useToast.ts';
 import { LANGUAGES, currentLanguage } from '../../i18n/locale.ts';
 import { forgetAccount } from '../../infrastructure/device/accountStorage.ts';
 import { withStorage } from '../../infrastructure/device/storage.ts';
+import { describeError } from '../../application/describeError.ts';
 
 const { t } = useI18n();
 const api = useApi();
@@ -63,7 +64,7 @@ async function importBackup(event: Event) {
         const report = await api.post<{ imported: number; skipped: number; projects: number }>('/api/imports/super-productivity', backup);
         toast.success(t('settings.import.done', { ...report }));
     } catch (error) {
-        toast.error(error instanceof SyntaxError ? t('settings.import.notJson') : (error as Error).message);
+        toast.error(error instanceof SyntaxError ? t('settings.import.notJson') : describeError(error));
     } finally {
         importing.value = false;
     }
@@ -81,7 +82,7 @@ async function saveTimezone(value: unknown) {
         await saveSettings({ timezone: value });
         toast.success(t('settings.timezoneSaved'));
     } catch (error) {
-        toast.error((error as Error).message);
+        toast.error(describeError(error));
     }
 }
 
@@ -91,7 +92,7 @@ async function saveLanguage(value: unknown) {
         await saveSettings({ language: value });
         window.location.reload();
     } catch (error) {
-        toast.error((error as Error).message);
+        toast.error(describeError(error));
     }
 }
 

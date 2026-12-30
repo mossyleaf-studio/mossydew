@@ -11,7 +11,7 @@ import BrainDumpButton from '../components/tasks/BrainDumpButton.vue';
 import SelectToggle from '../components/tasks/SelectToggle.vue';
 import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
-import { sortQueue } from '../../domain/tasks/sortQueue.ts';
+import { queueToSort } from '../../application/useSortQueue.ts';
 import type { Task } from '../../domain/tasks/task.ts';
 
 const { t } = useI18n();
@@ -19,7 +19,7 @@ const router = useRouter();
 const tasks = ref<Task[] | null>(null);
 useLoad('/api/tasks/inbox', tasks);
 
-const sortable = computed(() => tasks.value !== null && sortQueue(tasks.value).length > 0);
+const sortable = computed(() => tasks.value !== null && queueToSort(tasks.value).length > 0);
 </script>
 
 <template>

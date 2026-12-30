@@ -1,5 +1,6 @@
 import { computed, getCurrentScope, onScopeDispose, reactive, ref, shallowReactive, type Ref } from 'vue';
 import { useApi } from '../infrastructure/useApi.ts';
+import { describeError } from './describeError.ts';
 
 export interface Load {
     readonly failure: string | null;
@@ -40,7 +41,7 @@ function createLoad(run: () => unknown, known: () => boolean): Load {
                 await (scope?.active ? scope.run(run) : run());
                 if (mine === latest) error.value = null;
             } catch (failed) {
-                if (mine === latest) error.value = (failed as Error).message;
+                if (mine === latest) error.value = describeError(failed);
             } finally {
                 if (mine === latest) loading.value = false;
             }
@@ -55,16 +56,22 @@ export function useRequest(run: () => unknown, known: () => boolean, loads = pag
     return load;
 }
 
-export function useLoad<T>(url: string, target: Ref<T | null>, loads = pageLoads) {
+type Endpoint<T> = (target: Ref<T | null>) => Promise<unknown>;
+
+function fetching<T>(source: string | Endpoint<T>, target: Ref<T | null>) {
+    if (typeof source !== 'string') return () => source(target);
     const api = useApi();
-    const load = useRequest(() => api.load(url, target), () => target.value !== null, loads);
+    return () => api.load(source, target);
+}
+
+export function useLoad<T>(source: string | Endpoint<T>, target: Ref<T | null>, loads = pageLoads) {
+    const load = useRequest(fetching(source, target), () => target.value !== null, loads);
     void load.retry();
     return load;
 }
 
-export function sharedLoad<T>(url: string, target: Ref<T | null>) {
-    const api = useApi();
-    const load = createLoad(() => api.load(url, target), () => target.value !== null);
+export function sharedLoad<T>(source: string | Endpoint<T>, target: Ref<T | null>) {
+    const load = createLoad(fetching(source, target), () => target.value !== null);
     sharedLoads.add(load);
     return load;
 }

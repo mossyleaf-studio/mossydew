@@ -1,5 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { pendingDeletes } from '../../infrastructure/pendingDeletes.ts';
+import { describe, expect, it } from 'vitest';
 import { putBack, sortQueue } from './sortQueue.ts';
 import type { Task } from './task.ts';
 
@@ -16,8 +15,6 @@ const task = (overrides: Partial<Task> & Pick<Task, 'id'>) => ({
 } satisfies Partial<Task>);
 
 describe('sortQueue', () => {
-    afterEach(() => pendingDeletes.clear());
-
     it('keeps open, top-level, unplanned tasks in the inbox order', () => {
         const tasks = [
             task({ id: 'c' }),
@@ -28,7 +25,7 @@ describe('sortQueue', () => {
             task({ id: 'a', quadrant: 'do_first' }),
         ];
 
-        expect(sortQueue(tasks).map((each) => each.id)).toEqual(['a', 'b', 'c']);
+        expect(sortQueue(tasks, new Set()).map((each) => each.id)).toEqual(['a', 'b', 'c']);
     });
 
     it('keeps the given ids in order and drops the ones that are gone or already sorted', () => {
@@ -40,15 +37,15 @@ describe('sortQueue', () => {
             task({ id: 'e', parentId: 'a' }),
         ];
 
-        expect(sortQueue(tasks, ['b', 'missing', 'c', 'd', 'e', 'a']).map((each) => each.id)).toEqual(['b', 'a']);
+        expect(sortQueue(tasks, new Set(), ['b', 'missing', 'c', 'd', 'e', 'a']).map((each) => each.id)).toEqual(['b', 'a']);
     });
 
     it('leaves out a task whose deletion is pending, also from given ids', () => {
-        pendingDeletes.add('b');
+        const pending = new Set(['b']);
         const tasks = [task({ id: 'a' }), task({ id: 'b' })];
 
-        expect(sortQueue(tasks).map((each) => each.id)).toEqual(['a']);
-        expect(sortQueue(tasks, ['b', 'a']).map((each) => each.id)).toEqual(['a']);
+        expect(sortQueue(tasks, pending).map((each) => each.id)).toEqual(['a']);
+        expect(sortQueue(tasks, pending, ['b', 'a']).map((each) => each.id)).toEqual(['a']);
     });
 });
 

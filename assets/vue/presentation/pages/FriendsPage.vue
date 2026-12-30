@@ -14,6 +14,7 @@ import { useClipboard } from '../composables/useClipboard.ts';
 import { useDates } from '../../application/useDates.ts';
 import { useToast } from '../../application/useToast.ts';
 import { progressChoice } from '../../i18n/progressChoice.ts';
+import { describeError } from '../../application/describeError.ts';
 
 const { t } = useI18n();
 const api = useApi();
@@ -54,7 +55,7 @@ async function createInvite() {
         const { token } = await api.post<{ token: string }>('/api/friends/invites');
         invite.value = `${window.location.origin}/friends/join/${token}`;
     } catch (error) {
-        toast.error((error as Error).message);
+        toast.error(describeError(error));
     }
 }
 
@@ -68,7 +69,7 @@ async function leave(goal: Goal) {
         await api.post(`/api/goals/${goal.id}/leave`);
         toast.success(t('friends.goals.left', { title: goal.title }));
     } catch (error) {
-        toast.error((error as Error).message);
+        toast.error(describeError(error));
         if (error instanceof ApiError && error.status === 404) await api.reload('/api/friends').catch(() => {});
     }
 }
@@ -78,7 +79,7 @@ async function remove(friend: Friend) {
         await api.del(`/api/friends/${friend.id}`);
         toast.success(t('friends.removed', { name: friend.displayName }));
     } catch (error) {
-        toast.error((error as Error).message);
+        toast.error(describeError(error));
     }
 }
 </script>

@@ -1,4 +1,5 @@
 import { reactive } from 'vue';
+import { describeError } from './describeError.ts';
 
 type Kind = 'success' | 'error' | 'info';
 
@@ -55,7 +56,7 @@ async function attempt(action: () => unknown, successMessage: string | null = nu
         if (successMessage) push('success', successMessage);
         return true;
     } catch (error) {
-        push('error', (error as Error).message);
+        push('error', describeError(error));
         return false;
     }
 }

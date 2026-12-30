@@ -7,6 +7,7 @@ import { useApi } from '../../../infrastructure/useApi.ts';
 import { useTaskActions } from '../../../application/useTaskActions.ts';
 import { useToast } from '../../../application/useToast.ts';
 import { runEach } from '../../../domain/tasks/bulk.ts';
+import { describeError } from '../../../application/describeError.ts';
 
 const props = defineProps<{
     tasks: readonly Task[];
@@ -33,7 +34,7 @@ const plan = (task: Moved, when: string, date: string | null = null) => api.post
 
 async function unplan(snapshot: Moved[]) {
     const report = await runEach(snapshot, (task) => plan(task, 'none'));
-    if (report.failed) toast.error(t('tasks.bulk.partial', report));
+    if (report.failed) toast.error(t('tasks.bulk.partial', { done: report.done, failed: report.failed, error: describeError(report.error) }));
     return report.passed;
 }
 
@@ -46,7 +47,7 @@ const RUN = {
 async function undo(snapshot: Moved[]) {
     running.value = true;
     const { done, failed, error } = await runEach(snapshot, (task) => plan(task, 'date', task.plannedOn));
-    if (failed) toast.error(t('tasks.bulk.partial', { done, failed, error }));
+    if (failed) toast.error(t('tasks.bulk.partial', { done, failed, error: describeError(error) }));
     else toast.success(t('today.adhd.undone'));
     running.value = false;
 }

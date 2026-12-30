@@ -5,7 +5,7 @@ import { DialogDescription, DialogTitle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import SpeciesCard from './SpeciesCard.vue';
-import type { Species } from '../../../application/useCelebration.ts';
+import type { Species } from '../../../domain/herbarium/species.ts';
 import type { Rarity } from '../../../domain/herbarium/catalog.ts';
 import { useSound } from '../../../application/useSound.ts';
 

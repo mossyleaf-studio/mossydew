@@ -2,13 +2,8 @@ import { computed, ref } from 'vue';
 import { useApi } from '../infrastructure/useApi.ts';
 import { useToast } from './useToast.ts';
 import { sharedLoad } from './useLoad.ts';
-
-export interface Project {
-    id: string;
-    name: string;
-    color: string;
-    openTasks: number;
-}
+import { describeError } from './describeError.ts';
+import type { Project } from '../domain/projects/project.ts';
 
 const loaded = ref<Project[] | null>(null);
 const projects = computed({ get: () => loaded.value ?? [], set: (list: Project[]) => { loaded.value = list; } });
@@ -25,7 +20,7 @@ export function useProjects() {
         try {
             await api.put('/api/projects/order', { ids });
         } catch (error) {
-            toast.error((error as Error).message);
+            toast.error(describeError(error));
             await shared.retry();
         }
     }

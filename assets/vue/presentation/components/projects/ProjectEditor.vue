@@ -7,10 +7,11 @@ import { DialogClose } from 'reka-ui';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
-import { ApiError } from '../../../infrastructure/useApi.ts';
 import { useChanged } from '../../composables/useChanged.ts';
-import { useProjects, type Project } from '../../../application/useProjects.ts';
+import { useProjects } from '../../../application/useProjects.ts';
+import type { Project } from '../../../domain/projects/project.ts';
 import { useToast } from '../../../application/useToast.ts';
+import { describeError, fieldErrors } from '../../../application/describeError.ts';
 
 const COLORS = ['moss', 'lichen', 'fjord', 'heather', 'blossom', 'berry', 'rust', 'honey'] as const;
 
@@ -43,8 +44,7 @@ async function save() {
         open.value = false;
         emit('saved', saved);
     } catch (error) {
-        if (error instanceof ApiError && error.violations.length) errors.value = error.fieldErrors;
-        else errors.value = { name: (error as Error).message };
+        errors.value = fieldErrors(error) ?? { name: describeError(error) };
     } finally {
         saving.value = false;
     }

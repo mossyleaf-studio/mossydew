@@ -15,6 +15,8 @@ vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => ({ patch }) }));
 import { adhdMode, chooseAdhdMode } from './useAdhdMode.ts';
 import { useToast } from './useToast.ts';
 
+vi.mock('../i18n/index.ts', () => ({ t: (key: string) => key }));
+
 describe('useAdhdMode', () => {
     it('starts from the session', () => {
         expect(adhdMode.value).toBe(true);

@@ -159,17 +159,107 @@ def rule_business_numbers(root, files, config):
 
 
 API_LOAD = re.compile(r"(?:\bapi|\buseApi\(\))\s*\.\s*load\b|\{[^{}\n]*\bload\b[^{}\n]*\}\s*=\s*useApi\(\)")
+ENDPOINTS = "assets/vue/infrastructure/api/"
+STATEMENT = re.compile(r"^(?=[a-z])", re.M)
+DECLARED = re.compile(r"(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function|const|let)\s+(\w+)")
+MODULE_LINK = re.compile(r"^(import|export)\s+(?!type\b)([\w*{}\s,$]+?)\s+from\s+['\"]([^'\"]+)['\"];?", re.M)
+NAMED = re.compile(r"(\w+)(?:\s+as\s+(\w+))?")
+LOADER = re.compile(r"\b(?:useLoad|sharedLoad)\s*(?:<[^()]*>)?\s*\(")
 
 
-def rule_api_load(path, text, config):
-    if not path.startswith("assets/") or path.endswith(".test.ts"):
-        return
-    listed = config.get("apiLoads", {}).get(path, {})
-    calls = list(API_LOAD.finditer(text))
-    if len(calls) > (listed.get("calls", 0) if listed.get("reason") else 0):
-        yield text.count("\n", 0, calls[-1].start()) + 1, "use useLoad() so a failure is said on screen, or count this api.load in rules.json apiLoads with the reason its failure is handled"
+def target_of(path, source):
+    return os.path.normpath(os.path.join(os.path.dirname(path), source))
+
+
+def named(clause):
+    return [(name, alias or name) for braces in re.findall(r"\{([^}]*)\}", clause) for name, alias in NAMED.findall(braces)]
+
+
+def mentions(name, text):
+    return re.search(r"(?<![\w$.])%s(?![\w$:])" % re.escape(name), text)
+
+
+def loads_of(text):
+    patterns = [API_LOAD.pattern] + [r"\b%s\s*\.\s*load\b" % api for api in re.findall(r"\b(\w+)\s*=\s*useApi\(\)", text)]
+    patterns += [r"(?<![\w$.])%s\s*(?:<[^()]*>)?\s*\(" % (alias or "load") for alias in re.findall(r"\{[^{}]*?\bload\b(?:\s*:\s*(\w+))?[^{}]*\}\s*=\s*useApi\(\)", text)]
+    return re.compile("|".join(patterns))
+
+
+def loading_in(path, text, found):
+    statements = [(match.group(1), statement) for statement in STATEMENT.split(text) for match in [DECLARED.match(statement)] if match]
+    loads = loads_of(text)
+    known = {name for name, statement in statements if loads.search(statement)}
+    for kind, clause, source in (link.groups() for link in MODULE_LINK.finditer(text)):
+        theirs = found.get(target_of(path, source), set())
+        known |= {alias for name, alias in named(clause) if name in theirs}
+        if kind == "export" and clause.strip() == "*":
+            known |= theirs
+    while True:
+        more = {name for name, statement in statements if any(mentions(other, statement) for other in known)}
+        more |= {alias for clause in re.findall(r"^export\s*(\{[^}]*\})", text, re.M) for name, alias in named(clause) if name in known}
+        if more <= known:
+            return known
+        known |= more
+
+
+def loading_endpoints(files):
+    modules = [(path, text) for path, text in files if path.startswith(ENDPOINTS) and not path.endswith(".test.ts")]
+    found = {}
+    while True:
+        grown = {path: loading_in(path, text, found) for path, text in modules}
+        if grown == found:
+            return found
+        found = grown
+
+
+def arguments_end(text, start):
+    depth = 0
+    for token in ARGUMENT_TOKEN.finditer(text, start):
+        word = token.group()
+        if word in ")]}" and not depth:
+            return token.start()
+        depth += 1 if word in "[({" else -1 if word in "])}" else 0
+    return len(text)
+
+
+def endpoint_uses(path, text, loading):
+    names, spaces, handed_on = set(), {}, []
+    for link in MODULE_LINK.finditer(text):
+        kind, clause, source = link.groups()
+        theirs = loading.get(target_of(path, source))
+        if not theirs:
+            continue
+        space = re.search(r"\*\s*(?:as\s+(\w+))?", clause)
+        if space and kind == "import":
+            spaces[space.group(1)] = theirs
+        elif space:
+            handed_on.append(link.start())
+        for name, alias in named(clause):
+            if name in theirs:
+                if kind == "import":
+                    names.add(alias)
+                else:
+                    handed_on.append(link.start())
+    body = MODULE_LINK.sub(lambda link: re.sub(r"[^\n]", " ", link.group()), text)
+    allowed = [(match.end(), arguments_end(body, match.end())) for match in LOADER.finditer(body)]
+    used = [match.start() for name in names for match in re.finditer(r"(?<![\w$])(?<!(?<!\.\.)\.)%s(?![\w$])" % re.escape(name), body)]
+    for space, theirs in spaces.items():
+        used += [match.start() for match in re.finditer(r"(?<![\w$.])%s(?![\w$])(?:\s*\.\s*(\w+))?" % re.escape(space), body)
+                     if match.group(1) is None or match.group(1) in theirs]
+    return handed_on + [at for at in used if not any(start <= at < end for start, end in allowed)]
+
+
+def rule_api_load(root, files, config):
+    loading = loading_endpoints(files)
+    for path, text in files:
+        if not path.startswith("assets/") or path.startswith(ENDPOINTS) or path.endswith(".test.ts"):
+            continue
+        listed = config.get("apiLoads", {}).get(path, {})
+        calls = sorted([match.start() for match in API_LOAD.finditer(text)] + endpoint_uses(path, text, loading))
+        if len(calls) > (listed.get("calls", 0) if listed.get("reason") else 0):
+            yield path, text.count("\n", 0, calls[-1]) + 1, "use useLoad() so a failure is said on screen, or count this load (api.load or an endpoint function that loads) in rules.json apiLoads with the reason its failure is handled"
 
 
 BUSINESS_RULE = re.compile(r"^- \*\*([A-Z]+\d+[a-z]?)\*\*", re.M)
-PER_FILE = {"unique-order": rule_unique_order, "api-load": rule_api_load}
-PER_REPO = {"get-route-writes": rule_get_route_writes, "untyped-front": rule_untyped_front, "claude-guide": rule_claude_guide, "business-numbers": rule_business_numbers}
+PER_FILE = {"unique-order": rule_unique_order}
+PER_REPO = {"api-load": rule_api_load, "get-route-writes": rule_get_route_writes, "untyped-front": rule_untyped_front, "claude-guide": rule_claude_guide, "business-numbers": rule_business_numbers}

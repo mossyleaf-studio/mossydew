@@ -23,6 +23,7 @@ import { addDays, FIRST_DAY, LAST_DAY } from '../../domain/tasks/days.ts';
 import { acceptsAny, zoneOfKey } from '../../domain/tasks/dropZones.ts';
 import { tolerateTremor } from '../composables/holdGesture.ts';
 import type { Task } from '../../domain/tasks/task.ts';
+import { describeError } from '../../application/describeError.ts';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -74,12 +75,12 @@ function load() {
     api.load(day ? `/api/tasks/upcoming?from=${encodeURIComponent(day)}` : '/api/tasks/upcoming', view).catch((error) => {
         if (day !== from.value) return;
         if (!(error instanceof ApiError && error.status === 422)) {
-            failure.value = (error as Error).message;
+            failure.value = describeError(error);
             return;
         }
         view.value = null;
         failure.value = null;
-        refusal.value = error.message;
+        refusal.value = describeError(error);
     }).finally(() => {
         if (day === from.value) loading.value = false;
     });

@@ -14,7 +14,7 @@ import DurationChips from './DurationChips.vue';
 import QuadrantPicker from './QuadrantPicker.vue';
 import SubtaskChecklist from './SubtaskChecklist.vue';
 import { adhdMode } from '../../../application/useAdhdMode.ts';
-import { ApiError, useApi } from '../../../infrastructure/useApi.ts';
+import { useApi, type ApiError } from '../../../infrastructure/useApi.ts';
 import { useChanged } from '../../composables/useChanged.ts';
 import { useProjects } from '../../../application/useProjects.ts';
 import { useTaskActions } from '../../../application/useTaskActions.ts';
@@ -22,6 +22,7 @@ import { useTaskEditor } from '../../../application/useTaskEditor.ts';
 import { useToast } from '../../../application/useToast.ts';
 import { deleteConsequence } from '../../../domain/tasks/deleteConsequence.ts';
 import { RECURRENCE_UNITS, parseInterval, recurrenceLabel } from '../../../domain/tasks/recurrence.ts';
+import { describeError, fieldErrors } from '../../../application/describeError.ts';
 
 const props = withDefaults(defineProps<{
     task?: Task | null;
@@ -102,8 +103,9 @@ async function save() {
         if (form.estimateMinutes !== (task.estimateMinutes ?? null)) await api.post(`/api/tasks/${task.id}/estimate`, { minutes: form.estimateMinutes });
         open.value = false;
     } catch (error) {
-        if (error instanceof ApiError && error.violations.length) errors.value = error.fieldErrors;
-        else toast.error((error as Error).message);
+        const fields = fieldErrors(error);
+        if (fields) errors.value = fields;
+        else toast.error(describeError(error));
     } finally {
         saving.value = false;
     }

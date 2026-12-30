@@ -6,10 +6,11 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import FormField from '../ui/FormField.vue';
-import { ApiError, useApi } from '../../../infrastructure/useApi.ts';
+import { useApi } from '../../../infrastructure/useApi.ts';
 import { useClipboard } from '../../composables/useClipboard.ts';
 import { useToast } from '../../../application/useToast.ts';
 import { useDates } from '../../../application/useDates.ts';
+import { describeError, fieldErrors } from '../../../application/describeError.ts';
 
 const URL = '/api/tokens';
 
@@ -45,7 +46,7 @@ async function create() {
         if (name.value === sent) name.value = '';
         await api.load(URL, tokens);
     } catch (failure) {
-        error.value = (failure instanceof ApiError ? failure.fieldErrors['name'] : undefined) ?? (failure as Error).message;
+        error.value = fieldErrors(failure)?.['name'] ?? describeError(failure);
     } finally {
         saving.value = false;
     }
@@ -58,7 +59,7 @@ async function revoke(token: Token) {
         await api.load(URL, tokens);
         toast.success(t('settings.api.revoked', { name: token.name }));
     } catch (failure) {
-        toast.error((failure as Error).message);
+        toast.error(describeError(failure));
     }
 }
 </script>

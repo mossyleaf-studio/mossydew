@@ -1,9 +1,9 @@
 import { sortTasks, type Sortable } from './compareTasks.ts';
-import { withoutPending } from '../../infrastructure/pendingDeletes.ts';
+import { withoutPending } from './withoutPending.ts';
 import type { Task } from './task.ts';
 
-export function sortQueue<T extends Sortable & Pick<Task, 'id' | 'done' | 'parentId' | 'plannedOn'>>(tasks: readonly T[], ids: readonly string[] | null = null): T[] {
-    const open = withoutPending(tasks).filter((task) => !task.done && task.parentId === null && task.plannedOn === null);
+export function sortQueue<T extends Sortable & Pick<Task, 'id' | 'done' | 'parentId' | 'plannedOn'>>(tasks: readonly T[], pending: ReadonlySet<string>, ids: readonly string[] | null = null): T[] {
+    const open = withoutPending(tasks, pending).filter((task) => !task.done && task.parentId === null && task.plannedOn === null);
     return ids ? ids.map((id) => open.find((task) => task.id === id)).filter((task): task is T => Boolean(task)) : sortTasks(open);
 }
 

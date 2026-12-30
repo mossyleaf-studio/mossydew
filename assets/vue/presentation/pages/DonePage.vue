@@ -11,6 +11,7 @@ import { useApi } from '../../infrastructure/useApi.ts';
 import { useDates } from '../../application/useDates.ts';
 import { useToast } from '../../application/useToast.ts';
 import type { Task } from '../../domain/tasks/task.ts';
+import { describeError } from '../../application/describeError.ts';
 
 const { t } = useI18n();
 const api = useApi();
@@ -47,7 +48,7 @@ async function showOlder() {
         await scope.run(() => api.load(`/api/tasks/done?before=${older.value}`, view));
         windows.value = [...windows.value, view];
     } catch (error) {
-        toast.error((error as Error).message);
+        toast.error(describeError(error));
     } finally {
         loadingOlder.value = false;
     }

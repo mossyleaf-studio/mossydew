@@ -1,7 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
-import { wideComposables, wrongImports } from './eslint.config.js';
+import { endpointWriters, staleAnswerGuard, wideComposables, wrongImports } from './eslint.config.js';
 
 const eslint = new ESLint();
 
@@ -179,5 +181,42 @@ describe('exceptions', { timeout: 60000 }, () => {
         const composable = (size) => `export function useA() {\n    return { ${Array.from({ length: size }, (_, i) => `a${i}: ${i}`).join(', ')} };\n}\n`;
         expect(await messagesFor(composable(10), `assets/vue/${folder}/useA.ts`, 'at most 10')).toEqual([]);
         expect(await messagesFor(composable(11), `assets/vue/${folder}/useA.ts`, 'at most 10')).toHaveLength(1);
+    });
+});
+
+describe('awaited answers of endpoint functions', () => {
+    const endpoints = [
+        "export const fetchThings = (target) => api.load('/a', target);",
+        "export const readThing = () => api.get('/a');",
+        'export async function saveThing(name) {',
+        "    return api.post('/a', { name });",
+        '}',
+        "export const removeThing = (id) => useApi().del(`/a/${id}`);",
+        '',
+    ].join('\n');
+
+    const refusals = async (writers, call) => {
+        const guarded = new ESLint({ overrideConfigFile: true, overrideConfig: [{ rules: { 'no-restricted-syntax': ['error', staleAnswerGuard(writers)] } }] });
+        const [{ messages }] = await guarded.lintText(`async function go(view) { view.value = await ${call}; }\n`);
+        return messages.length;
+    };
+
+    it('accepts those that write, and refuses those that read and any other function', async () => {
+        const folder = mkdtempSync(join(tmpdir(), 'endpoints-'));
+        writeFileSync(join(folder, 'things.ts'), endpoints);
+        const writers = endpointWriters(folder);
+        rmSync(folder, { recursive: true });
+
+        expect(writers).toEqual(['saveThing', 'removeThing']);
+        expect(await refusals(writers, 'saveThing("a")')).toBe(0);
+        expect(await refusals(writers, 'api.post("/a")')).toBe(0);
+        for (const call of ['fetchThings(view)', 'readThing()', 'other()']) expect(await refusals(writers, call)).toBe(1);
+    });
+
+    it('runs without the folder', async () => {
+        const writers = endpointWriters(join(tmpdir(), 'no-such-endpoints'));
+
+        expect(writers).toEqual([]);
+        expect(await refusals(writers, 'saveThing("a")')).toBe(1);
     });
 });
