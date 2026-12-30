@@ -379,3 +379,100 @@ test('a right release chooses nothing, one menu stays open, and done or selectab
     await row(page, second).click({ button: 'right' });
     await expect(menu).toHaveCount(0);
 });
+
+async function expectTabBackTo(page, button, keys = ['Tab', 'Shift+Tab']) {
+    for (const key of keys) {
+        await openByKeyboard(page, button);
+        await page.keyboard.press(key);
+        await expect(menuOf(page)).toBeHidden();
+        await expect(button).toBeFocused();
+    }
+}
+
+for (const [viewport, adhd] of [[ROOMY, false], [{ width: 360, height: 740 }, false], [ROOMY, true]]) {
+    test(`Tab closes a row menu and keeps the focus on its button, ${viewport.width}px, ADHD mode ${adhd ? 'on' : 'off'}`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await freshAccount(page);
+        if (adhd) await switchAdhdOn(page);
+        const titles = ['First', 'Last'].map((name) => unique(name));
+        for (const title of titles) await seedTask(page, title);
+        await page.goto('/all');
+        const last = opener(page, (await page.getByRole('button', { name: /^More actions for/ }).last().getAttribute('aria-label')).match(/“(.*)”/)[1]);
+
+        for (const button of [opener(page, titles[0]), last]) {
+            for (const key of ['Tab', 'Shift+Tab']) {
+                await button.focus();
+                await page.keyboard.press(key);
+                const neighbour = await page.evaluateHandle(() => document.activeElement);
+
+                await expectTabBackTo(page, button, [key]);
+                await expect(button).toBeInViewport({ ratio: 1 });
+                expect(await button.evaluate((element) => element.matches(':focus-visible') && getComputedStyle(element).outlineStyle !== 'none')).toBeTruthy();
+                await page.keyboard.press(key);
+                expect(await neighbour.evaluate((element) => element === document.activeElement)).toBeTruthy();
+            }
+        }
+
+        for (const item of ['End', 'ArrowDown']) {
+            await openByKeyboard(page, last);
+            await page.keyboard.press(item);
+            await page.keyboard.press('Tab');
+            await expect(menuOf(page)).toBeHidden();
+            await expect(last).toBeFocused();
+        }
+        await expect(page.getByRole('alertdialog')).toHaveCount(0);
+
+        for (const open of [
+            () => last.click(),
+            () => row(page, titles[0]).click({ button: 'right' }),
+            () => row(page, titles[0]).focus().then(() => page.keyboard.press('Shift+F10')),
+        ]) {
+            await open();
+            await expect(menuOf(page)).toBeVisible();
+            await page.keyboard.press('Tab');
+            await expect(menuOf(page)).toBeHidden();
+            await expect(page.locator('.task-menu__trigger:focus')).toBeVisible();
+        }
+    });
+}
+
+test('Tab closes the selection bar menus and Not now, back on their button', async ({ page }) => {
+    await freshAccount(page);
+    await switchAdhdOn(page);
+    const title = unique('Bar');
+    await seedTask(page, title, { plan: 'today' });
+    await page.goto('/inbox');
+    await row(page, title).focus();
+    await page.keyboard.press('x');
+
+    for (const name of ['Plan', 'Matrix', 'Move']) {
+        await expectTabBackTo(page, bulkBar(page).getByRole('button', { name }));
+    }
+    await expect(bulkBar(page)).toContainText('1 selected');
+    await bulkBar(page).getByRole('button', { name: 'Deselect all' }).click();
+
+    await openFocus(page, title);
+    await expectTabBackTo(page, page.getByRole('button', { name: 'Not now' }));
+    await expect(page).toHaveURL(/focus/);
+});
+
+test('Tab in a row menu leaves the Undo toast on screen', async ({ page }) => {
+    await freshAccount(page);
+    await switchAdhdOn(page);
+    const titles = ['Done', 'Kept'].map((name) => unique(name));
+    for (const title of titles) await seedTask(page, title);
+    await page.goto('/all');
+    const undo = page.getByTestId('toast').getByRole('button', { name: 'Undo' });
+
+    await page.getByRole('checkbox', { name: `Complete “${titles[0]}”` }).click();
+    await page.getByRole('dialog', { name: 'New achievement' }).getByRole('button', { name: 'Continue' }).click();
+    await expect(undo).toBeVisible();
+    await opener(page, titles[1]).focus();
+    await page.keyboard.press('Enter');
+    await expect(menuOf(page)).toBeVisible();
+    await page.keyboard.press('Tab');
+
+    await expect(menuOf(page)).toBeHidden();
+    await expect(opener(page, titles[1])).toBeFocused();
+    await expect(undo).toBeVisible();
+});

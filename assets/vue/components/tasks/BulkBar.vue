@@ -8,7 +8,7 @@ import { computed, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
-import { showFocused } from '../../composables/showFocused.ts';
+import { menuKeydown } from '../../composables/menuKeydown.ts';
 import { adhdMode } from '../../composables/useAdhdMode.ts';
 import { useApi, type ApiError } from '../../composables/useApi.ts';
 import { useBulkApply } from '../../composables/useBulkApply.ts';
@@ -116,7 +116,7 @@ function remove() {
                 <DropdownMenuRoot :modal="false">
                     <DropdownMenuTrigger as-child><BaseButton variant="secondary"><CalendarDays size="1rem" aria-hidden="true" />{{ t('tasks.plan.open') }}</BaseButton></DropdownMenuTrigger>
                     <DropdownMenuPortal>
-                        <DropdownMenuContent class="popover popover--bounded" :side-offset="6" :collision-padding="8" prioritize-position side="top" @keydown="showFocused">
+                        <DropdownMenuContent class="popover popover--bounded" :side-offset="6" :collision-padding="8" prioritize-position side="top" @keydown="menuKeydown">
                             <DropdownMenuItem v-for="when in PLANS" :key="when" class="popover__item" @select="plan(when)">{{ t(`tasks.plan.${when}`) }}</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenuPortal>
@@ -124,7 +124,7 @@ function remove() {
                 <DropdownMenuRoot :modal="false">
                     <DropdownMenuTrigger as-child><BaseButton variant="secondary"><Grid2x2 size="1rem" aria-hidden="true" />{{ t('matrix.title') }}</BaseButton></DropdownMenuTrigger>
                     <DropdownMenuPortal>
-                        <DropdownMenuContent class="popover popover--bounded task-menu" :side-offset="6" :collision-padding="8" prioritize-position side="top" @keydown="showFocused">
+                        <DropdownMenuContent class="popover popover--bounded task-menu" :side-offset="6" :collision-padding="8" prioritize-position side="top" @keydown="menuKeydown">
                             <DropdownMenuItem v-for="known in QUADRANTS" :key="known.value" class="popover__item" @select="classify(known.value)">
                                 <span :class="['task-menu__dot', `task-menu__dot--${known.value}`]" aria-hidden="true" />{{ t(`matrix.quadrants.${known.value}.name`) }}
                             </DropdownMenuItem>
@@ -135,7 +135,7 @@ function remove() {
                 <DropdownMenuRoot :modal="false">
                     <DropdownMenuTrigger as-child><BaseButton variant="secondary"><FolderInput size="1rem" aria-hidden="true" />{{ t('tasks.bulk.move') }}</BaseButton></DropdownMenuTrigger>
                     <DropdownMenuPortal>
-                        <DropdownMenuContent class="popover popover--bounded" :side-offset="6" :collision-padding="8" prioritize-position side="top" @keydown="showFocused">
+                        <DropdownMenuContent class="popover popover--bounded" :side-offset="6" :collision-padding="8" prioritize-position side="top" @keydown="menuKeydown">
                             <DropdownMenuItem class="popover__item" @select="move(null)">{{ t('nav.inbox') }}</DropdownMenuItem>
                             <DropdownMenuItem v-for="project in projects" :key="project.id" class="popover__item" @select="move(project.id)">{{ project.name }}</DropdownMenuItem>
                         </DropdownMenuContent>

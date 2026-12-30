@@ -3,7 +3,7 @@ import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenu
 import { useI18n } from 'vue-i18n';
 import { ChevronDown } from '../../icons.ts';
 import BaseButton from '../ui/BaseButton.vue';
-import { showFocused } from '../../composables/showFocused.ts';
+import { menuKeydown } from '../../composables/menuKeydown.ts';
 
 defineProps<{
     disabled: boolean;
@@ -21,7 +21,7 @@ const { t } = useI18n();
             <BaseButton variant="secondary" :loading="loading">{{ t('focus.notNow') }}<ChevronDown size="1rem" aria-hidden="true" /></BaseButton>
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
-            <DropdownMenuContent class="popover popover--bounded focus__menu" :side-offset="4" :collision-padding="8" prioritize-position align="center" @keydown="showFocused">
+            <DropdownMenuContent class="popover popover--bounded focus__menu" :side-offset="4" :collision-padding="8" prioritize-position align="center" @keydown="menuKeydown">
                 <DropdownMenuItem class="popover__item" @select="emit('later', 'tomorrow')">{{ t('tasks.plan.tomorrow') }}</DropdownMenuItem>
                 <DropdownMenuItem class="popover__item" @select="emit('later', 'next_week')">{{ t('tasks.plan.next_week') }}</DropdownMenuItem>
             </DropdownMenuContent>

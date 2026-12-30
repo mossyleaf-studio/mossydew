@@ -9,7 +9,7 @@ import {
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import ConfirmDialog from '../ui/ConfirmDialog.vue';
-import { showFocused } from '../../composables/showFocused.ts';
+import { menuKeydown } from '../../composables/menuKeydown.ts';
 import { adhdMode } from '../../composables/useAdhdMode.ts';
 import { useParentSheet } from '../../composables/useParentSheet.ts';
 import { useStepSheet } from '../../composables/useStepSheet.ts';
@@ -74,7 +74,7 @@ const quadrant = computed({
             <Ellipsis size="1.125rem" aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
-            <DropdownMenuContent class="popover popover--bounded task-menu" v-bind="point ? { reference: point } : {}" :side-offset="4" :collision-padding="8" prioritize-position :align="point ? 'start' : 'end'" @keydown="showFocused" @contextmenu.prevent @pointerup.capture="ignoreRightRelease" @close-auto-focus="keepForDialog">
+            <DropdownMenuContent class="popover popover--bounded task-menu" v-bind="point ? { reference: point } : {}" :side-offset="4" :collision-padding="8" prioritize-position :align="point ? 'start' : 'end'" @keydown="menuKeydown" @contextmenu.prevent @pointerup.capture="ignoreRightRelease" @close-auto-focus="keepForDialog">
                 <DropdownMenuItem v-if="adhdMode" class="popover__item" @select="router.push({ name: 'focus', params: { id: task.id } })">{{ t('tasks.menu.focus') }}</DropdownMenuItem>
                 <DropdownMenuItem v-if="adhdMode && canMakeSmaller(task)" class="popover__item" @select="stepSheet.open(task)">{{ t('tasks.menu.makeSmaller') }}</DropdownMenuItem>
                 <DropdownMenuItem class="popover__item" @select="emit('edit')">{{ t('tasks.menu.edit') }}<kbd class="popover__hint">e</kbd></DropdownMenuItem>
