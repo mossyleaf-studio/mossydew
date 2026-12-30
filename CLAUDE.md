@@ -43,7 +43,7 @@ make qa              # every check and e2e at the same time, whatever changed
 
 Shared make targets (`common.mk`, `android.mk`), CI and the PHPUnit config are synced from `~/Sites/mossyleaf-studio/toolchain`: change them there and run its `./sync`, never edit the copies here. `deptrac.yaml` belongs to MossyDew: `.toolchain-own` lists it so that `./sync` leaves it alone, edit it here.
 
-## Backend architecture (Onion) — `src/<Context>/<Layer>/`
+## Backend architecture (Onion) — `src/`
 
 `src/` holds one folder per bounded context, plus `Shared` (the technical code no context owns) and `Kernel.php`. `make rules` refuses a file anywhere else (`layout`).
 

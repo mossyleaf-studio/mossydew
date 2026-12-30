@@ -34,8 +34,8 @@
         "tests"
     ],
     "restricted": [
-        {"pattern": "(?m)^\\s*(?:private|protected|public) (?:[\\w\\\\|?]+ )+\\$(?!(?:id|email|accountId|displayName|createdAt|settings|lowEnergyOn)\\b)", "paths": ["src/Identity/Domain/User.php"], "reason": "User holds who someone is: a new setting is one line in Domain/Identity/Settings.php"},
-        {"pattern": "#\\[Route\\('/api/me/(?!settings'|low-energy')", "paths": ["src/*/Presentation/Api/*"], "reason": "every setting is saved through PATCH /api/me/settings: add it to Domain/Identity/Settings.php, not a new endpoint"},
+        {"pattern": "(?m)^\\s*(?:private|protected|public) (?:[\\w\\\\|?]+ )+\\$(?!(?:id|email|accountId|displayName|createdAt|settings|lowEnergyOn)\\b)", "paths": ["src/Identity/Domain/User.php"], "reason": "User holds who someone is: a new setting is one line in src/Identity/Domain/Settings.php"},
+        {"pattern": "#\\[Route\\('/api/me/(?!settings'|low-energy')", "paths": ["src/*/Presentation/Api/*"], "reason": "every setting is saved through PATCH /api/me/settings: add it to src/Identity/Domain/Settings.php, not a new endpoint"},
         {
             "pattern": "\\b(?:hrtime|microtime)\\s*\\(",
             "paths": [
