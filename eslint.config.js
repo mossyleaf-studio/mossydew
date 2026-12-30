@@ -74,10 +74,6 @@ export const wideComposables = {
 };
 
 export const wrongImports = {
-    'assets/vue/domain/mysteries/clues.ts': ['i18n/index.ts'],
-    'assets/vue/domain/mysteries/furniture.ts': ['presentation/icons.ts'],
-    'assets/vue/presentation/pages/MysteriesPage.vue': ['infrastructure/useApi.ts'],
-
     'assets/vue/domain/herbarium/catalog.ts': ['herbarium/species.json'],
 
     'assets/vue/presentation/components/tasks/BrainDumpButton.vue': ['infrastructure/useApi.ts'],
@@ -95,7 +91,6 @@ export const wrongImports = {
 
     'assets/vue/presentation/pages/DonePage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/FocusPage.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/pages/GreenhousePage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/MatrixPage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/ProjectPage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/TodayPage.vue': ['infrastructure/useApi.ts'],

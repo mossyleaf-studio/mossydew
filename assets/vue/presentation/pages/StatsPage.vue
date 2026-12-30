@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { useLoad } from '../../application/useLoad.ts';
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DailyChart from '../components/stats/DailyChart.vue';
 import OnTimeMeter from '../components/stats/OnTimeMeter.vue';
@@ -11,20 +10,9 @@ import QuadrantSplit from '../components/stats/QuadrantSplit.vue';
 import StatTile from '../components/stats/StatTile.vue';
 import { adhdMode } from '../../application/useAdhdMode.ts';
 import { intlLocale } from '../../i18n/locale.ts';
-import type { Quadrant } from '../../domain/tasks/task.ts';
+import { useStatistics } from '../../application/useStatistics.ts';
 
 const { t } = useI18n();
-interface Statistics {
-    today: string;
-    totals: { completed: number; completedThisWeek: number; completedThisMonth: number; open: number; overdue: number };
-    streak: number;
-    bestStreak: number;
-    perDay: { date: string; count: number }[];
-    byQuadrant: Partial<Record<Quadrant | 'unsorted', number>>;
-    byProject: { id: string | null; name: string | null; color: string | null; count: number }[];
-    onTime: { onTime: number; late: number };
-}
-
 interface Tile {
     key: string;
     label: string;
@@ -34,8 +22,7 @@ interface Tile {
     text?: boolean;
 }
 
-const statistics = ref<Statistics | null>(null);
-useLoad('/api/stats', statistics);
+const { statistics } = useStatistics();
 
 const number = new Intl.NumberFormat(intlLocale());
 

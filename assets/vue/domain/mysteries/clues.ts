@@ -1,4 +1,4 @@
-import type { CountTranslate } from '../../i18n/index.ts';
+import type { CountTranslate } from '../tasks/task.ts';
 import { columnLetter } from './board.ts';
 import type { ClueKind } from './clueKind.ts';
 

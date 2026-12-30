@@ -1,17 +1,16 @@
 <script setup lang="ts">
-import { useLoad } from '../../application/useLoad.ts';
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { Lock, Trophy } from '../icons.ts';
 import { useI18n } from 'vue-i18n';
 import PageHeader from '../components/ui/PageHeader.vue';
 import { useDates } from '../../application/useDates.ts';
 import { usePlayer } from '../../application/usePlayer.ts';
+import { useAchievements } from '../../application/useAchievements.ts';
 
 const { t } = useI18n();
 const dates = useDates();
 const { player } = usePlayer();
-const achievements = ref<{ id: string; unlockedAt: string | null }[] | null>(null);
-useLoad('/api/achievements', achievements);
+const { achievements } = useAchievements();
 
 const unlockedCount = computed(() => (achievements.value ?? []).filter((achievement) => achievement.unlockedAt).length);
 </script>

@@ -3,7 +3,8 @@ import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui
 import { useI18n } from 'vue-i18n';
 import { ChevronDown } from '../../icons.ts';
 import { SEATS } from '../../../domain/mysteries/board.ts';
-import { BLOCKERS, FURNITURE, type Furniture } from '../../../domain/mysteries/furniture.ts';
+import { BLOCKERS, type Furniture } from '../../../domain/mysteries/furniture.ts';
+import { FURNITURE_ICONS } from './furnitureIcons.ts';
 
 defineProps<{
     defaultOpen?: boolean;
@@ -33,7 +34,7 @@ const { t } = useI18n();
                     <p :id="`rules-${group.id}`" class="rules__group-title">{{ t(`mysteries.rules.${group.id}`) }}</p>
                     <ul class="rules__legend" :aria-labelledby="`rules-${group.id}`">
                         <li v-for="piece in group.pieces" :key="piece" class="rules__piece">
-                            <component :is="FURNITURE[piece]" class="rules__icon" size="1.125rem" :stroke-width="2" aria-hidden="true" />
+                            <component :is="FURNITURE_ICONS[piece]" class="rules__icon" size="1.125rem" :stroke-width="2" aria-hidden="true" />
                             {{ t(`mysteries.furniture.${piece}.name`) }}
                         </li>
                     </ul>

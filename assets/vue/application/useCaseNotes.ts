@@ -1,21 +1,15 @@
 import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
-import { useApi } from '../infrastructure/useApi.ts';
+import { saveNotes } from '../infrastructure/api/mysteries.ts';
 import { useToast } from './useToast.ts';
 import { clearCrosses, copyNotes, tap, type Notes } from '../domain/mysteries/notes.ts';
+import type { CaseView } from '../domain/mysteries/investigation.ts';
 import { createNotesSync } from './mysteries/notesSync.ts';
 
-interface Case {
-    id: string;
-    solved: boolean;
-    notes: Notes;
-}
-
-export function useCaseNotes(investigation: Ref<Case | null>) {
-    const api = useApi();
+export function useCaseNotes(investigation: Ref<CaseView | null>) {
     const toast = useToast();
     const notes = ref<Notes | null>(null);
     const sync = createNotesSync({
-        save: ({ id, notes: snapshot }: { id: string; notes: Notes }) => toast.attempt(() => api.put(`/api/mystery/investigations/${id}/notes`, snapshot)),
+        save: ({ id, notes: snapshot }: { id: string; notes: Notes }) => toast.attempt(() => saveNotes(id, snapshot)),
     });
 
     watch(investigation, (next, previous) => {
