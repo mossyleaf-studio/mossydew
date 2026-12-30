@@ -88,10 +88,10 @@ function browserPath() {
     return join(dir, arch, 'chrome-headless-shell');
 }
 
-function helpers(page, expect, shot, journey) {
+function helpers(page, expect, openDrawn, shot, journey) {
     const rail = page.locator('.shell__rail');
     const main = page.locator('.shell__main');
-    const go = async (path) => { await page.keyboard.press('Escape'); await page.goto(path); await page.waitForLoadState('networkidle'); };
+    const go = async (path) => { await page.keyboard.press('Escape'); await openDrawn(page, path, page.locator('h1, .empty-state').first(), () => true); };
     const setSwitch = async (name, on) => {
         await go('/settings');
         const toggle = page.getByRole('switch', { name });
@@ -123,6 +123,7 @@ function helpers(page, expect, shot, journey) {
 async function run(file, account = 'demo', options = {}) {
     if (!file) throw new Error('usage: verify run <steps.mjs> [account]');
     const { chromium, expect, selectors } = await import(pathToFileURL(join(root, 'e2e/node_modules/@playwright/test/index.mjs')));
+    const { openDrawn } = await import(pathToFileURL(join(root, 'e2e/tests/support/layout.js')));
     mkdirSync(evidence, { recursive: true });
     selectors.setTestIdAttribute('data-test');
     const browser = await chromium.launch({ executablePath: browserPath(), headless: true, ...options });
@@ -149,7 +150,7 @@ async function run(file, account = 'demo', options = {}) {
     try {
         page = await open(account);
         const steps = await import(pathToFileURL(resolve(file)));
-        await steps.default({ page, expect, shot, sql: (q) => sql(q).out, base, session: open, ...helpers(page, expect, shot, journey) });
+        await steps.default({ page, expect, shot, sql: (q) => sql(q).out, base, session: open, ...helpers(page, expect, openDrawn, shot, journey) });
         console.log('steps finished');
     } catch (e) {
         for (const [i, { name, tab }] of tabs.entries()) await shot(i ? `${journey}-failure-${name}` : `${journey}-failure`, tab).catch(() => {});

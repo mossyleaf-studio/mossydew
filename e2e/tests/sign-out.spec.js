@@ -135,6 +135,7 @@ test('a session that ended on its own drops the pages, and only another account 
     await signInAs(page, first);
     expect(await stored(page)).toEqual(before);
 
+    await page.goto('about:blank');
     await context.clearCookies();
     await signInAs(page, account());
     await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();

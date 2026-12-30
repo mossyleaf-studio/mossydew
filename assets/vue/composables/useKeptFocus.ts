@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted } from 'vue';
 const CONTROLS = ':is(a[href], button, [tabindex="0"]):not([tabindex="-1"], :disabled)';
 const POP_INS = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], .toast';
 const PRESSES = ['pointerdown', 'pointerup', 'pointercancel'];
+const KEYS = ['keydown', 'keyup'] as const;
 
 interface Level {
     node: Element;
@@ -61,15 +62,24 @@ export const focusPlaced = () => Boolean(document.activeElement?.closest('#main 
 export function useKeptFocus() {
     let held: Held | null = null;
     let pressing = false;
+    let tabbing = false;
+    let tabbedAway = false;
 
-    const follow = ({ target }: FocusEvent) => { held = hold(target as HTMLElement, held); };
+    const follow = ({ target }: FocusEvent) => {
+        tabbing = tabbedAway = false;
+        held = hold(target as HTMLElement, held);
+    };
+    const tab = ({ type, key }: KeyboardEvent) => { if (key === 'Tab') tabbing = type === 'keydown'; };
+    const leave = () => { tabbedAway = tabbing; };
     const letGo = () => { if (lostFocus()) held = null; };
     const press = ({ type }: Event) => { pressing = type === 'pointerdown'; };
-    const giveBack = () => { if (held && !pressing && lostFocus()) targetOf(held)?.focus({ preventScroll: true }); };
+    const giveBack = () => { if (held && !pressing && !tabbedAway && lostFocus()) targetOf(held)?.focus({ preventScroll: true }); };
     const observer = new MutationObserver(() => setTimeout(giveBack));
 
     onMounted(() => {
         document.addEventListener('focusin', follow);
+        document.addEventListener('focusout', leave);
+        KEYS.forEach((type) => document.addEventListener(type, tab, true));
         PRESSES.forEach((type) => document.addEventListener(type, press, true));
         document.addEventListener('click', letGo, true);
         observer.observe(document.body, { childList: true, subtree: true });
@@ -77,6 +87,8 @@ export function useKeptFocus() {
 
     onBeforeUnmount(() => {
         document.removeEventListener('focusin', follow);
+        document.removeEventListener('focusout', leave);
+        KEYS.forEach((type) => document.removeEventListener(type, tab, true));
         PRESSES.forEach((type) => document.removeEventListener(type, press, true));
         document.removeEventListener('click', letGo, true);
         observer.disconnect();
