@@ -20,6 +20,8 @@ async function accept(...answers: (Response | Error)[]) {
     vi.stubGlobal('fetch', fetch);
     await mount(Page);
     await until(() => expect(button('Accept')).not.toBeNull());
+    const shownAt = Date.now();
+    await until(() => expect(Date.now()).toBeGreaterThan(shownAt));
     button('Accept')!.focus();
     button('Accept')!.click();
 }
