@@ -29,6 +29,8 @@ export interface Task {
 
 export type Translate = (key: string, named?: Record<string, unknown>) => string;
 
+export type CountTranslate = Translate & ((key: string, named: Record<string, unknown>, count: number) => string);
+
 export interface QuickActions {
     pickable: (task: Task) => boolean;
     pick: (task: Task) => unknown;
