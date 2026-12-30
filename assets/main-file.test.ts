@@ -31,6 +31,7 @@ describe('what the app downloads before it shows', () => {
     });
 
     it('leaves the Phosphor icons apart', () => {
+        expect(Object.keys(sources)).toContain('./vue/presentation/phosphor.ts');
         expect(files).not.toContain('./vue/presentation/phosphor.ts');
         expect(files).not.toContain('@phosphor-icons/vue');
     });
