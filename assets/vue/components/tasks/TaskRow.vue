@@ -310,7 +310,7 @@ function onKeydown(event: KeyboardEvent) {
 .task-row:not(.task-row--unsorted) { --drop-check-ring: color-mix(in oklch, var(--notch) 70%, var(--color-border-strong)); }
 
 .task-row__main { display: flex; flex: 1 1 9rem; flex-direction: column; min-width: 0; }
-.task-row__title { padding: 0; border: none; background: none; color: var(--color-ink); font-size: var(--font-size); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.task-row__title { min-height: 1.5rem; padding: 0; border: none; background: none; color: var(--color-ink); font-size: var(--font-size); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .task-row__title:hover { color: var(--color-accent-strong); }
 .task-row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); color: var(--color-muted); font-size: var(--font-size-sm); }
 .task-row__project { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; }

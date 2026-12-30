@@ -59,7 +59,7 @@ for (const { name, phone, options } of SIZES) {
             }
 
             await press(button(page, 'Back to the inbox'));
-            await expect(page.locator('.shell__main .task-row')).toContainText(['Old one', 'Call the vet', 'Buy stamps', 'Reply to Sam', 'Water the moss', 'Book the train']);
+            await expect(page.locator('.shell__main .task-row')).toContainText(['Book the train', 'Buy stamps', 'Call the vet', 'Old one', 'Reply to Sam', 'Water the moss']);
         });
 
         test('keeps the draft, returns focus, steps aside for select mode and stays off other pages', async ({ page }) => {
