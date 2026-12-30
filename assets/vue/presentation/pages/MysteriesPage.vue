@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useLoad } from '../../application/useLoad.ts';
 import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -12,37 +11,19 @@ import PeoplePalette from '../components/mysteries/PeoplePalette.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
-import { useApi } from '../../infrastructure/useApi.ts';
-import { useCaseNotes } from '../../application/useCaseNotes.ts';
+import { useInvestigation } from '../../application/useInvestigation.ts';
 import { mysteriesEnabled } from '../../application/useMysteries.ts';
-import { useToast } from '../../application/useToast.ts';
-import type { Clue } from '../../domain/mysteries/clues.ts';
-import type { Investigation } from '../../domain/mysteries/investigation.ts';
-import { everyonePlaced, type Notes } from '../../domain/mysteries/notes.ts';
+import { sceneKind, suspectsOf } from '../../domain/mysteries/investigation.ts';
+import { everyonePlaced } from '../../domain/mysteries/notes.ts';
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
+const { mystery, investigation, notes, mark, clearCrosses, murderer, opening, openCase, accusing, accuse } = useInvestigation();
 
-type CaseView = Investigation & { id: string; clues: Clue[]; hiddenClues: number; notes: Notes } & (
-    { solved: true; solution: number[]; murderer: number } | { solved: false; solution: null; murderer: null }
-);
-
-const mystery = ref<{ investigation: CaseView | null; solved: number } | null>(null);
-useLoad('/api/mystery', mystery);
-
-const investigation = computed(() => mystery.value?.investigation ?? null);
 const solvedCount = computed(() => mystery.value?.solved ?? 0);
-const { notes, mark, clearCrosses, settle } = useCaseNotes(investigation);
-
 const picked = ref<number | null>(null);
-const murderer = ref<number | null>(null);
-const opening = ref(false);
-const accusing = ref(false);
 
 watch(() => investigation.value?.id, () => {
     picked.value = null;
-    murderer.value = null;
 });
 
 const caseOpen = computed(() => investigation.value !== null && !investigation.value.solved);
@@ -54,47 +35,19 @@ const subtitle = computed(() => {
     return t('mysteries.progress', { revealed: clues.length, total: clues.length + hiddenClues });
 });
 
-const suspects = computed(() => (investigation.value?.people ?? [])
-    .map((name, person) => ({ person, name }))
-    .filter(({ person }) => person !== investigation.value?.victim));
+const suspects = computed(() => (investigation.value ? suspectsOf(investigation.value) : []));
 const ready = computed(() => notes.value !== null && everyonePlaced(notes.value));
 const murdererName = computed(() => (investigation.value?.solved ? investigation.value.people[investigation.value.murderer] : undefined));
 const victimName = computed(() => investigation.value?.people[investigation.value.victim]);
 const sceneRoom = computed(() => {
-    if (!investigation.value?.solved) return undefined;
-    const { solution, victim, rooms, kinds } = investigation.value;
+    const kind = investigation.value?.solved ? sceneKind(investigation.value) : undefined;
 
-    const cell = solution[victim];
-    const room = cell === undefined ? undefined : rooms[cell];
-
-    return room === undefined ? undefined : t(`mysteries.rooms.${kinds[room]}.in`);
+    return kind && t(`mysteries.rooms.${kind}.in`);
 });
 
 function tapCell(cell: number) {
     mark(cell, picked.value);
     picked.value = null;
-}
-
-async function openCase() {
-    opening.value = true;
-    await toast.attempt(() => api.post('/api/mystery/investigations'));
-    opening.value = false;
-}
-
-async function accuse() {
-    const id = investigation.value?.id;
-    if (!id) return;
-    accusing.value = true;
-    await settle();
-    const chosen = murderer.value;
-    const placements = notes.value?.placements;
-    if (chosen !== null && placements) {
-        await toast.attempt(
-            () => api.post(`/api/mystery/investigations/${id}/accusation`, { placements, murderer: chosen }),
-            t('mysteries.accusation.solved', { name: investigation.value?.people[chosen] }),
-        );
-    }
-    accusing.value = false;
 }
 </script>
 

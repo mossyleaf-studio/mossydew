@@ -74,10 +74,6 @@ export const wideComposables = {
 };
 
 export const wrongImports = {
-    'assets/vue/domain/mysteries/clues.ts': ['i18n/index.ts'],
-    'assets/vue/domain/mysteries/furniture.ts': ['presentation/icons.ts'],
-    'assets/vue/presentation/pages/MysteriesPage.vue': ['infrastructure/useApi.ts'],
-
     'assets/vue/domain/herbarium/catalog.ts': ['herbarium/species.json'],
 
     'assets/vue/presentation/components/tasks/BrainDumpButton.vue': ['infrastructure/useApi.ts'],

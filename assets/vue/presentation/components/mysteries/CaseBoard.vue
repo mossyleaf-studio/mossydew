@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ArrowUp, X } from '../../icons.ts';
 import { blocksCell, cellName, columnLetter, roomTints, wallsOf } from '../../../domain/mysteries/board.ts';
-import { FURNITURE } from '../../../domain/mysteries/furniture.ts';
+import { FURNITURE_ICONS } from './furnitureIcons.ts';
 import { occupantOf } from '../../../domain/mysteries/notes.ts';
 import type { Investigation } from '../../../domain/mysteries/investigation.ts';
 import type { Notes } from '../../../domain/mysteries/notes.ts';
@@ -128,7 +128,7 @@ function move(event: KeyboardEvent) {
                     @focus="active = view.cell"
                 >
                     <span class="board__body" aria-hidden="true">
-                        <component :is="FURNITURE[view.piece]" v-if="view.piece" :class="['board__furniture', view.blocked ? 'board__furniture--blocking' : 'board__furniture--seat']" :stroke-width="2" />
+                        <component :is="FURNITURE_ICONS[view.piece]" v-if="view.piece" :class="['board__furniture', view.blocked ? 'board__furniture--blocking' : 'board__furniture--seat']" :stroke-width="2" />
                         <X v-if="view.crossed" class="board__cross" :stroke-width="2.5" />
                         <span v-if="view.person !== null" :class="['board__person', `board__person--${roleOf(view.person)}`]">{{ initial(view.person) }}</span>
                     </span>
