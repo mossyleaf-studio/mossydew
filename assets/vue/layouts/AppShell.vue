@@ -182,7 +182,7 @@ onBeforeUnmount(() => tabBarObserver.disconnect());
 
 @media (min-width: 80rem) {
     .shell--zones { grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--zones-width); }
-    .shell__zones { display: block; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; padding: var(--space-6) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom)) 0; }
+    .shell__zones { display: block; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; padding: var(--space-6) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom)); }
 }
 
 @media (max-width: 72rem) {
