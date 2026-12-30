@@ -310,3 +310,36 @@ test('the Project list of the task editor fits a small phone', async ({ page }) 
     await list.getByRole('option', { name: NAMES[1], exact: true }).click();
     await expect(project).toHaveText(NAMES[1]);
 });
+
+test('a right click opens the row menu, which deletes the task after a confirmation', async ({ page }) => {
+    await freshAccount(page);
+    const { titles, step } = await seedInbox(page);
+    const [title, parent] = [titles[1], titles[3]];
+    const confirmation = page.getByRole('alertdialog');
+    const remove = page.getByRole('menuitem', { name: 'Delete task' });
+
+    await row(page, step).click({ button: 'right' });
+    await remove.click();
+    await expect(confirmation).toContainText(`Delete “${step}”?`);
+    await confirmation.getByRole('button', { name: 'Cancel' }).click();
+    await expect(opener(page, step)).toBeFocused();
+
+    await row(page, parent).click({ button: 'right' });
+    await expect(items(menuOf(page)).last()).toHaveText('Delete task');
+    await remove.click();
+    await expect(confirmation).toContainText('1 subtask deleted too');
+    await page.keyboard.press('Escape');
+    await expect(opener(page, parent)).toBeFocused();
+
+    await row(page, title).focus();
+    await page.keyboard.press('Shift+F10');
+    await expect(menuOf(page)).toBeVisible();
+    await closeMenu(page);
+
+    await row(page, title).click({ button: 'right' });
+    await remove.click();
+    await confirmation.getByRole('button', { name: 'Delete task' }).click();
+    await expect(page.getByText(`“${title}” deleted.`)).toBeVisible();
+    await expect(row(page, title)).toBeHidden();
+    await expect(page.locator('#main :focus')).toBeVisible();
+});

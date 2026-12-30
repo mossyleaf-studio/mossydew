@@ -23,7 +23,7 @@ export default async ({ page, expect, main, go, row, step }) => {
         await go('/');
         await row('Water the ferns').getByRole('button', { name: 'More actions for “Water the ferns”' }).click();
         const menu = page.getByRole('menu');
-        for (const name of ['Edit', 'Add a subtask', 'Select']) await expect(menu.getByRole('menuitem', { name })).toBeVisible();
+        for (const name of ['Edit', 'Add a subtask', 'Select', 'Delete task']) await expect(menu.getByRole('menuitem', { name })).toBeVisible();
         for (const name of [/Water/, /Plant/, /Trim/, /Compost/, /Unsorted/]) await expect(menu.getByRole('menuitemradio', { name })).toBeVisible();
     });
     await step('task-menu-subtask-promote', async () => {

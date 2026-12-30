@@ -1,21 +1,9 @@
 <script setup lang="ts">
 import type { ButtonVariant } from './buttonVariant.ts';
-import {
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogOverlay,
-    AlertDialogPortal,
-    AlertDialogRoot,
-    AlertDialogTitle,
-} from 'reka-ui';
 import { ref, watch, type Component } from 'vue';
-import { useI18n } from 'vue-i18n';
 import BaseButton from './BaseButton.vue';
+import ConfirmDialog from './ConfirmDialog.vue';
 import IconButton from './IconButton.vue';
-
-const { t } = useI18n();
 
 withDefaults(defineProps<{
     label: string;
@@ -43,23 +31,7 @@ watch(open, (opened) => { if (opened) emit('open'); });
     </BaseButton>
     <IconButton v-else-if="icon" :icon="icon" :label="label" variant="danger" :disabled="disabled" aria-haspopup="dialog" @click="open = true" />
     <BaseButton v-else :variant="variant" :disabled="disabled" :aria-label="title" aria-haspopup="dialog" @click="open = true">{{ label }}</BaseButton>
-    <AlertDialogRoot v-model:open="open">
-        <AlertDialogPortal>
-            <AlertDialogOverlay class="modal">
-                <AlertDialogContent class="modal__panel modal__panel--ask" @close-auto-focus="emit('closeAutoFocus', $event)">
-                    <AlertDialogTitle class="modal__title">{{ t('ui.confirm.title', { action: title ?? label }) }}</AlertDialogTitle>
-                    <AlertDialogDescription as="div" class="modal__text">
-                        <p v-if="consequence" class="modal__consequence">{{ consequence }}</p>
-                        <p class="modal__question">{{ message }}</p>
-                    </AlertDialogDescription>
-                    <div class="actions-row modal__answers">
-                        <AlertDialogCancel as-child><BaseButton variant="ghost">{{ t('common.cancel') }}</BaseButton></AlertDialogCancel>
-                        <AlertDialogAction as-child><BaseButton :variant="confirmVariant" @click="emit('confirm')">{{ confirmLabel }}</BaseButton></AlertDialogAction>
-                    </div>
-                </AlertDialogContent>
-            </AlertDialogOverlay>
-        </AlertDialogPortal>
-    </AlertDialogRoot>
+    <ConfirmDialog v-model:open="open" :action="title ?? label" :consequence="consequence" :message="message" :confirm-label="confirmLabel" :confirm-variant="confirmVariant" @confirm="emit('confirm')" @close-auto-focus="emit('closeAutoFocus', $event)" />
 </template>
 
 <style>

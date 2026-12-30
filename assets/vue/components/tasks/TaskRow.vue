@@ -98,6 +98,15 @@ async function selectFromMenu() {
     requestAnimationFrame(() => requestAnimationFrame(() => line.value?.scrollIntoView({ block: 'nearest' })));
 }
 
+const menu = useTemplateRef('menu');
+const hasMenu = computed(() => !done.value && !selectMode.value);
+
+function onContextMenu(event: MouseEvent) {
+    if (!hold.menu(event) || !hasMenu.value) return;
+    event.preventDefault();
+    menu.value?.openAt(event.clientX, event.clientY);
+}
+
 const hold = useHoldToSelect(() => done.value, select);
 const { held } = hold;
 
@@ -198,6 +207,14 @@ function selectKey(event: KeyboardEvent) {
 }
 
 function onKeydown(event: KeyboardEvent) {
+    hold.key();
+    const menuKey = event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
+    if (menuKey && event.target === event.currentTarget && hasMenu.value) {
+        event.preventDefault();
+        const box = (event.currentTarget as Element).getBoundingClientRect();
+        menu.value?.openAt(box.left, box.bottom);
+        return;
+    }
     if (event.target !== event.currentTarget || event.metaKey || event.ctrlKey || event.altKey) return;
     if (selectMode.value) return selectKey(event);
     const shortcuts: Record<string, () => unknown> = {
@@ -233,7 +250,7 @@ function onKeydown(event: KeyboardEvent) {
         @pointermove="hold.move"
         @pointerup="hold.release"
         @pointercancel="hold.cancel"
-        @contextmenu="hold.menu"
+        @contextmenu="onContextMenu"
         @click.capture="hold.click"
         @dragover="onDragOver"
         @dragleave="onDragLeave"
@@ -276,7 +293,7 @@ function onKeydown(event: KeyboardEvent) {
                 @click="plan(inToday ? 'none' : 'today')"
             />
             <PlanMenu v-model:open="planOpen" :task="task" @plan="plan" />
-            <TaskMenu :task="task" :selected="selected" @edit="editor.edit(task)" @classify="(quadrant) => actions.classify(task, quadrant)" @add-subtask="addSubtask" @promote="promote" @select="selectFromMenu" />
+            <TaskMenu ref="menu" :task="task" :selected="selected" @edit="editor.edit(task)" @classify="(quadrant) => actions.classify(task, quadrant)" @add-subtask="addSubtask" @promote="promote" @select="selectFromMenu" />
         </div>
     </li>
 </template>

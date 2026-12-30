@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Quadrant, Task } from '../../tasks/task.ts';
-import { computed } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { Ellipsis } from '../../icons.ts';
 import {
     DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuPortal, DropdownMenuRadioGroup, DropdownMenuRadioItem,
@@ -8,10 +8,13 @@ import {
 } from 'reka-ui';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import ConfirmDialog from '../ui/ConfirmDialog.vue';
 import { showFocused } from '../../composables/showFocused.ts';
 import { adhdMode } from '../../composables/useAdhdMode.ts';
 import { useParentSheet } from '../../composables/useParentSheet.ts';
 import { useStepSheet } from '../../composables/useStepSheet.ts';
+import { useTaskActions } from '../../composables/useTaskActions.ts';
+import { deleteConsequence } from '../../tasks/deleteConsequence.ts';
 import { QUADRANTS } from '../../tasks/quadrants.ts';
 import { canMakeSmaller } from '../../tasks/subtasks.ts';
 
@@ -27,6 +30,38 @@ const UNSORTED = 'unsorted' as const;
 const stepSheet = useStepSheet();
 const parentSheet = useParentSheet();
 
+const actions = useTaskActions();
+const open = ref(false);
+const confirming = ref(false);
+const point = ref<{ getBoundingClientRect: () => DOMRect }>();
+const trigger = useTemplateRef('trigger');
+const consequence = computed(() => deleteConsequence(props.task.subtaskCount, Boolean(props.task.recurrence), t, t('tasks.editor.noMoreRepeats')));
+
+function onOpen(value: boolean) {
+    if (value) point.value = undefined;
+    open.value = value;
+}
+
+function openAt(x: number, y: number) {
+    point.value = { getBoundingClientRect: () => new DOMRect(x, y, 0, 0) };
+    open.value = true;
+}
+
+defineExpose({ openAt });
+
+function keepForDialog(event: Event) {
+    if (confirming.value) event.preventDefault();
+}
+
+function ignoreRightRelease(event: PointerEvent) {
+    if (event.button === 2 || event.ctrlKey) event.stopPropagation();
+}
+
+function focusTrigger(event: Event) {
+    event.preventDefault();
+    (trigger.value?.$el as HTMLElement | undefined)?.focus();
+}
+
 const quadrant = computed({
     get: () => props.task.quadrant ?? UNSORTED,
     set: (value: Quadrant | typeof UNSORTED) => emit('classify', value === UNSORTED ? null : value),
@@ -34,12 +69,12 @@ const quadrant = computed({
 </script>
 
 <template>
-    <DropdownMenuRoot :modal="false">
-        <DropdownMenuTrigger class="task-menu__trigger" :aria-label="t('tasks.menu.open', { title: task.title })">
+    <DropdownMenuRoot :open="open" :modal="false" @update:open="onOpen">
+        <DropdownMenuTrigger ref="trigger" class="task-menu__trigger" :aria-label="t('tasks.menu.open', { title: task.title })">
             <Ellipsis size="1.125rem" aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
-            <DropdownMenuContent class="popover popover--bounded task-menu" :side-offset="4" :collision-padding="8" prioritize-position align="end" @keydown="showFocused">
+            <DropdownMenuContent class="popover popover--bounded task-menu" :reference="point" :side-offset="4" :collision-padding="8" prioritize-position :align="point ? 'start' : 'end'" @keydown="showFocused" @contextmenu.prevent @pointerup.capture="ignoreRightRelease" @close-auto-focus="keepForDialog">
                 <DropdownMenuItem v-if="adhdMode" class="popover__item" @select="router.push({ name: 'focus', params: { id: task.id } })">{{ t('tasks.menu.focus') }}</DropdownMenuItem>
                 <DropdownMenuItem v-if="adhdMode && canMakeSmaller(task)" class="popover__item" @select="stepSheet.open(task)">{{ t('tasks.menu.makeSmaller') }}</DropdownMenuItem>
                 <DropdownMenuItem class="popover__item" @select="emit('edit')">{{ t('tasks.menu.edit') }}<kbd class="popover__hint">e</kbd></DropdownMenuItem>
@@ -59,9 +94,12 @@ const quadrant = computed({
                         <span class="task-menu__dot task-menu__dot--unsorted" aria-hidden="true" />{{ t('matrix.unsorted') }}
                     </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
+                <DropdownMenuSeparator class="popover__separator" />
+                <DropdownMenuItem class="popover__item popover__item--danger" @select="confirming = true">{{ t('tasks.editor.delete') }}</DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenuPortal>
     </DropdownMenuRoot>
+    <ConfirmDialog v-model:open="confirming" :action="t('tasks.editor.deleteTitle', { title: task.title })" :consequence="consequence" :message="t('tasks.editor.deleteMessage')" :confirm-label="t('tasks.editor.delete')" @confirm="actions.remove(task)" @close-auto-focus="focusTrigger" />
 </template>
 
 <style scoped>
