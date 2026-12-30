@@ -188,3 +188,21 @@ test('a failed save returns a task dragged from a quadrant or the tray', async (
     await expect(page.locator('.matrix__tasks--tray .task-row', { hasText: loose })).toBeVisible();
     await expect(counts).toHaveText(['1', '0', '0', '0', '2']);
 });
+
+test('a failed save keeps the project filter and the shown order', async ({ page }) => {
+    await freshAccount(page);
+    const project = await (await page.request.post('/api/projects', { data: { name: 'Studio', color: 'moss' } })).json();
+    for (const [title, projectId] of [['Apple', project.id], ['Loose', null], ['Banana', project.id]]) {
+        const created = await page.request.post('/api/tasks', { data: { title, projectId, plan: 'today', quadrant: 'do_first' } });
+        expect(created.ok()).toBeTruthy();
+    }
+    const titles = page.locator('.matrix__zone--do_first .task-row__title');
+
+    await page.goto(`/matrix?projects=${project.id}`);
+    await expect(titles).toHaveText(['Apple', 'Banana']);
+    await failSaves(page);
+    await savingDrag(page, row(page, 'Banana'), row(page, 'Apple'));
+    await expect(page.getByTestId('toast').first()).toBeVisible();
+    await expect(titles).toHaveText(['Apple', 'Banana']);
+    await expect(page).toHaveURL(/projects=/);
+});
