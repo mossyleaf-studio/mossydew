@@ -14,7 +14,9 @@ final class EndToEndRollbackTest extends WebTestCase
     public function testWhatWasWrittenSinceTheStartingStateIsGone(): void
     {
         $client = self::createClient();
-        $client->jsonRequest('POST', '/login/e2e', ['account' => 'account-1', 'name' => 'Fern']);
+        $client->jsonRequest('POST', '/login/e2e', ['account' => 'account-1', 'email' => 'fern@example.com', 'name' => 'Fern']);
+        self::assertResponseStatusCodeSame(204);
+        self::assertNotNull(self::getContainer()->get(UserRepository::class)->findByAccountId('account-1'));
 
         $client->jsonRequest('POST', '/login/e2e/rollback');
 
