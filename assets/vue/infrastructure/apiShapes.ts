@@ -28,9 +28,9 @@ export class ApiError extends Error {
     violations: Violation[];
     code: ErrorCode | undefined;
 
-    constructor(message: string | undefined, status: number, violations: Violation[] = []) {
+    constructor(message: string | null | undefined, status: number, violations: Violation[] = []) {
         super(message ?? '');
-        if (message === undefined) this.code = status ? 'common.error' : 'common.unreachable';
+        if (message == null) this.code = status ? 'common.error' : 'common.unreachable';
         this.status = status;
         this.violations = violations;
     }

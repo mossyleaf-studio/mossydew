@@ -189,8 +189,8 @@ describe('useApi with no answer from the server', () => {
         expect(inbox.value).toBe('inbox');
     });
 
-    it('a proxy error without JSON keeps the generic message', async () => {
-        server.mockImplementation(async () => ({ status: 502, ok: false, headers: new Headers(), json: async () => { throw new SyntaxError(); } }));
+    it.each([async () => { throw new SyntaxError(); }, async () => ({ title: null, detail: null })])('a proxy error with no text keeps the generic message', async (json) => {
+        server.mockImplementation(async () => ({ status: 502, ok: false, headers: new Headers(), json }));
 
         await expect(api.get('/api/tasks')).rejects.toMatchObject({ code: 'common.error', status: 502 });
     });
