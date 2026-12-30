@@ -115,7 +115,6 @@ function sortNow() {
     transition: transform 120ms ease-out;
 }
 .brain-dump--floating.button:active:not([aria-disabled="true"]) { transform: scale(0.97); box-shadow: var(--shadow); }
-.brain-dump--floating.button:focus-visible { outline: none; box-shadow: var(--shadow), var(--focus-ring); }
 .brain-dump__form { display: flex; flex-direction: column; gap: var(--space-3); }
 .brain-dump__intro { color: var(--color-muted); }
 .brain-dump__text { min-height: 14rem; font-size: 1.125rem; resize: vertical; }

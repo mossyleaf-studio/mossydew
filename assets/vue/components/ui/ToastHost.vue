@@ -42,10 +42,8 @@ const ICONS = { success: CircleCheckBig, error: TriangleAlert, info: Info };
 .toast-host--top .toast:has(.toast__action) .toast__message { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 .toast__action { flex-shrink: 0; min-width: 2.75rem; min-height: 2.75rem; margin-block: -0.625rem; padding: 0; border: none; border-radius: var(--radius); background: none; color: var(--color-accent-strong); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .toast__action:hover { background: var(--color-hover); }
-.toast__action:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .toast__close { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; margin: -0.625rem -0.75rem -0.625rem 0; border: none; border-radius: var(--radius); background: none; color: var(--color-muted); cursor: pointer; }
 .toast__close:hover { color: var(--color-ink); }
-.toast__close:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 @media (hover: hover) { .toast__close:hover { background: var(--color-hover); } }
 @media (width > 48rem) { html:not([data-adhd="on"]) .toast__close { width: auto; height: auto; margin: 0.25rem 0 0; } }
 .toast[data-state="open"] { animation: toast-in var(--transition); }

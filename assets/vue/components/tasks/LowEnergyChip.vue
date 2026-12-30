@@ -45,6 +45,5 @@ async function choose(on: boolean) {
     cursor: pointer;
     transition: border-color var(--transition), background var(--transition);
 }
-.low-energy:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .low-energy[data-state="on"] { border-color: var(--color-accent); background: var(--color-accent-soft); font-weight: 600; }
 </style>
