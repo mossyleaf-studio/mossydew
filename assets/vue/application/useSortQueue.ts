@@ -3,6 +3,9 @@ import { useApi } from '../infrastructure/useApi.ts';
 import { useLoad } from './useLoad.ts';
 import { sortQueue } from '../domain/tasks/sortQueue.ts';
 import type { Task } from '../domain/tasks/task.ts';
+import { pendingDeletes } from '../infrastructure/pendingDeletes.ts';
+
+export const queueToSort = <T extends Parameters<typeof sortQueue>[0][number]>(tasks: readonly T[], ids: readonly string[] | null = null) => sortQueue(tasks, pendingDeletes, ids);
 
 function askedIds() {
     const state: unknown = window.history.state;
@@ -18,7 +21,7 @@ export function useSortQueue() {
     useLoad(url, inbox);
     useApi().reload(url).catch(() => {}).finally(() => { settled.value = true; });
     watch([inbox, settled], () => {
-        if (settled.value && inbox.value && !queue.value) queue.value = sortQueue(inbox.value, askedIds());
+        if (settled.value && inbox.value && !queue.value) queue.value = queueToSort(inbox.value, askedIds());
     });
     return queue;
 }

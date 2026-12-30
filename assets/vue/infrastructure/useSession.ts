@@ -1,4 +1,4 @@
-import type { Settings } from '../application/useSettings.ts';
+import type { Settings } from '../domain/settings/settings.ts';
 
 interface Session {
     id: string;

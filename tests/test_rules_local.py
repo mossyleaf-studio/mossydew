@@ -140,7 +140,7 @@ class ApiLoadTest(unittest.TestCase):
     PAGE = "assets/vue/pages/A.vue"
 
     def refused(self, text, config=None):
-        return len(list(rules_local.rule_api_load(self.PAGE, text, config or {})))
+        return len(list(rules_local.rule_api_load(".", [(self.PAGE, text)], config or {})))
 
     def test_an_unlisted_load_is_refused_however_it_is_called(self):
         for text in ("api.load('/a', a).catch(() => {});", "useApi().load('/a', a);", "const { load } = useApi();"):
@@ -151,3 +151,62 @@ class ApiLoadTest(unittest.TestCase):
         self.assertEqual(0, self.refused("api.load('/a', a);", listed))
         self.assertEqual(1, self.refused("api.load('/a', a); api.load('/b', b);", listed))
         self.assertEqual(1, self.refused("api.load('/a', a);", {"apiLoads": {self.PAGE: {"calls": 1, "reason": ""}}}))
+
+
+class EndpointLoadTest(unittest.TestCase):
+    PAGE = "assets/vue/presentation/pages/A.vue"
+    API = "assets/vue/infrastructure/api/things.ts"
+    ENDPOINTS = (
+        "const api = useApi();\n"
+        "export const fetchThings = (target) => api.load('/a', target);\n"
+        "export function showThing(id, target) {\n    return useApi().load(`/a/${id}`, target);\n}\n"
+        "export const loadThing = (name) => api.post('/a', { name });\n"
+    )
+    IMPORT = "import { fetchThings, showThing } from '../../infrastructure/api/things.ts';\n"
+
+    def refused(self, text, config=None, path=None, endpoints=ENDPOINTS):
+        files = [(self.API, endpoints), (path or self.PAGE, text)]
+        return [(where, line) for where, line, _ in rules_local.rule_api_load(".", files, config or {})]
+
+    def test_a_bare_use_of_an_endpoint_that_loads_is_refused(self):
+        for use in ("fetchThings(a);", "useRequest(() => fetchThings(a), known);", "return { fetchThings };", "showThing(1, a).catch(() => {});"):
+            self.assertEqual([(self.PAGE, 2)], self.refused(self.IMPORT + use), use)
+
+    def test_a_renamed_a_namespaced_and_a_re_exported_endpoint_are_counted(self):
+        source = "'../../infrastructure/api/things.ts';\n"
+        self.assertEqual([(self.PAGE, 2)], self.refused("import { fetchThings as all } from " + source + "all(a);"))
+        self.assertEqual([(self.PAGE, 2)], self.refused("import * as things from " + source + "things.fetchThings(a);"))
+        self.assertEqual([(self.PAGE, 1)], self.refused("export { fetchThings } from " + source))
+
+    def test_an_endpoint_given_to_a_loader_is_accepted(self):
+        for use in ("useLoad(fetchThings, a);", "sharedLoad<Thing[]>((target) => showThing(id(), target), a);", "useLoad((target) => fetchThings(target), a, sectionLoads);"):
+            self.assertEqual([], self.refused(self.IMPORT + use), use)
+
+    def test_what_does_not_load_or_does_not_come_from_the_endpoints_is_ignored(self):
+        self.assertEqual([], self.refused("import { loadThing } from '../../infrastructure/api/things.ts';\nloadThing('a');"))
+        self.assertEqual([], self.refused("import { fetchThings } from './things.ts';\nfetchThings(a);"))
+        self.assertEqual([], self.refused("", path=self.API.replace("things", "other"), endpoints=self.ENDPOINTS))
+        self.assertEqual([], self.refused(self.IMPORT + "fetchThings(a);", endpoints=""))
+
+    def test_an_endpoint_behind_a_helper_is_still_recognised(self):
+        endpoints = "const read = (target) => useApi().load('/a', target);\nexport const fetchThings = (target) => read(target);\n"
+        self.assertEqual([(self.PAGE, 2)], self.refused(self.IMPORT + "fetchThings(a);", endpoints=endpoints))
+
+    def test_an_endpoint_is_recognised_however_it_reaches_the_request_layer(self):
+        for endpoints in (
+            "const http = useApi();\nexport const fetchThings = (target) => http.load('/a', target);\n",
+            "const { load: read } = useApi();\nexport const fetchThings = (target) => read('/a', target);\n",
+            "const get = (target) => useApi().load('/a', target);\nexport { get as fetchThings };\n",
+        ):
+            self.assertEqual([(self.PAGE, 2)], self.refused(self.IMPORT + "fetchThings(a);", endpoints=endpoints), endpoints)
+
+    def test_a_writer_keeps_its_name_apart_from_a_loader_of_another_file(self):
+        other = (self.API.replace("things", "other"), "export const loadThing = (target) => useApi().load('/a', target);\n")
+        page = (self.PAGE, "import { loadThing } from '../../infrastructure/api/things.ts';\nloadThing('a');")
+        self.assertEqual([], list(rules_local.rule_api_load(".", [(self.API, self.ENDPOINTS), other, page], {})))
+
+    def test_listed_uses_count_with_the_direct_loads(self):
+        listed = {"apiLoads": {self.PAGE: {"calls": 2, "reason": "caught into a message"}}}
+        self.assertEqual([], self.refused(self.IMPORT + "fetchThings(a); api.load('/b', b);", listed))
+        self.assertEqual([(self.PAGE, 3)], self.refused(self.IMPORT + "fetchThings(a); api.load('/b', b);\nshowThing(1, a);", listed))
+

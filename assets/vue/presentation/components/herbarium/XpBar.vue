@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { Player } from '../../../application/usePlayer.ts';
+import type { Player } from '../../../domain/player/player.ts';
 
 const props = defineProps<{
     player: Player;

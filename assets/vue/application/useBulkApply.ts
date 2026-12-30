@@ -6,6 +6,7 @@ import { useSelection } from './useSelection.ts';
 import { useSubtaskQuestion } from './useSubtaskQuestion.ts';
 import { useToast } from './useToast.ts';
 import type { Quadrant, Task } from '../domain/tasks/task.ts';
+import { describeError } from './describeError.ts';
 
 export function useBulkApply() {
     const api = useApi();
@@ -17,7 +18,7 @@ export function useBulkApply() {
     async function run(action: (task: Task) => unknown, tasks: readonly Task[] = selection.tasks.value) {
         const { done, failed, error } = await runEach(tasks, action);
         selection.clear();
-        if (failed) toast.error(t('tasks.bulk.partial', { done, failed, error }));
+        if (failed) toast.error(t('tasks.bulk.partial', { done, failed, error: describeError(error) }));
         else toast.success(t('tasks.bulk.done', { count: done }, done));
     }
 

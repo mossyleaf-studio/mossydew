@@ -6,11 +6,12 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
-import { ApiError, useApi } from '../../../infrastructure/useApi.ts';
+import { useApi, type ApiError } from '../../../infrastructure/useApi.ts';
 import { useChanged } from '../../composables/useChanged.ts';
 import { useDates } from '../../../application/useDates.ts';
 import { useToast } from '../../../application/useToast.ts';
 import { addDays } from '../../../domain/tasks/days.ts';
+import { describeError, fieldErrors } from '../../../application/describeError.ts';
 
 const props = defineProps<{
     friends: readonly { id: string; displayName: string }[];
@@ -45,8 +46,9 @@ async function save() {
         toast.success(t('friends.goals.created', { title: form.title.trim() }));
         open.value = false;
     } catch (error) {
-        if (error instanceof ApiError && error.violations.length) errors.value = error.fieldErrors;
-        else toast.error((error as Error).message);
+        const fields = fieldErrors(error);
+        if (fields) errors.value = fields;
+        else toast.error(describeError(error));
     } finally {
         saving.value = false;
     }

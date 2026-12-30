@@ -21,12 +21,16 @@ export interface Changed {
 
 export type Write = 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
+export type ErrorCode = 'common.unreachable' | 'common.error';
+
 export class ApiError extends Error {
     status: number;
     violations: Violation[];
+    code: ErrorCode | undefined;
 
-    constructor(message: string, status: number, violations: Violation[] = []) {
-        super(message);
+    constructor(message: string | undefined, status: number, violations: Violation[] = []) {
+        super(message ?? '');
+        if (message === undefined) this.code = status ? 'common.error' : 'common.unreachable';
         this.status = status;
         this.violations = violations;
     }

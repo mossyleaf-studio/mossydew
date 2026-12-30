@@ -14,8 +14,9 @@ import { Brain } from '../../icons.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FieldError from '../ui/FieldError.vue';
-import { ApiError, useApi } from '../../../infrastructure/useApi.ts';
+import { useApi } from '../../../infrastructure/useApi.ts';
 import { useSelection } from '../../../application/useSelection.ts';
+import { describeError, fieldErrors } from '../../../application/describeError.ts';
 
 defineProps<{
     header?: boolean;
@@ -52,7 +53,7 @@ async function save() {
         await nextTick();
         sortNowButton.value?.$el.focus();
     } catch (failure) {
-        error.value = failure instanceof ApiError ? failure.fieldErrors['text'] ?? failure.message : (failure as Error).message;
+        error.value = fieldErrors(failure)?.['text'] ?? describeError(failure);
     } finally {
         saving.value = false;
     }

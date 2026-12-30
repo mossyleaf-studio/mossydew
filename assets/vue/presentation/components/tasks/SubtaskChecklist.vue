@@ -7,6 +7,7 @@ import DropCheck from './DropCheck.vue';
 import { useApi } from '../../../infrastructure/useApi.ts';
 import { useTaskActions } from '../../../application/useTaskActions.ts';
 import { useToast } from '../../../application/useToast.ts';
+import { describeError } from '../../../application/describeError.ts';
 
 const props = defineProps<{
     task: Pick<Task, 'id'>;
@@ -24,7 +25,7 @@ const input = ref<HTMLInputElement | null>(null);
 
 watch(() => props.task.id, (id) => {
     subtasks.value = null;
-    api.load(`/api/tasks/${id}/subtasks`, subtasks).catch((error: Error) => toast.error(error.message));
+    api.load(`/api/tasks/${id}/subtasks`, subtasks).catch((error) => toast.error(describeError(error)));
 }, { immediate: true });
 
 defineExpose({ subtasks });
@@ -42,7 +43,7 @@ async function add() {
         await api.post(`/api/tasks/${props.task.id}/subtasks`, { title: text });
         title.value = '';
     } catch (error) {
-        toast.error((error as Error).message);
+        toast.error(describeError(error));
     } finally {
         saving.value = false;
     }

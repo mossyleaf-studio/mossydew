@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Project } from '../../../application/useProjects.ts';
+import type { Project } from '../../../domain/projects/project.ts';
 import type { Task } from '../../../domain/tasks/task.ts';
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';

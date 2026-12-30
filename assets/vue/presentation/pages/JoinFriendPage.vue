@@ -7,6 +7,7 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import { ApiError, useApi } from '../../infrastructure/useApi.ts';
 import { useToast } from '../../application/useToast.ts';
+import { describeError } from '../../application/describeError.ts';
 
 const props = defineProps<{ token: string }>();
 
@@ -25,7 +26,7 @@ const load = useRequest(async () => {
         await api.get<Invitation>(`/api/friends/invites/${props.token}`).then((found) => { invitation.value = found; });
     } catch (error) {
         if (!(error instanceof ApiError) || error.status === 0 || error.status >= 500) throw error;
-        problem.value = error.message;
+        problem.value = describeError(error);
     }
 }, () => invitation.value !== null || problem.value !== null);
 
@@ -39,8 +40,8 @@ async function accept() {
         toast.success(t('friends.join.accepted', { name: friend.displayName }));
         router.push('/friends');
     } catch (error) {
-        if (error instanceof ApiError && error.status >= 400 && error.status < 500) problem.value = error.message;
-        else toast.error((error as Error).message);
+        if (error instanceof ApiError && error.status >= 400 && error.status < 500) problem.value = describeError(error);
+        else toast.error(describeError(error));
     } finally {
         accepting.value = false;
     }

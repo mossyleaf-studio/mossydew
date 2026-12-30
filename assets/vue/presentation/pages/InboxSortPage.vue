@@ -22,6 +22,7 @@ import { QUADRANTS } from '../../domain/tasks/quadrants.ts';
 import { putBack } from '../../domain/tasks/sortQueue.ts';
 import { ignoreWhenUnavailable } from '../composables/unavailableClick.ts';
 import type { Task } from '../../domain/tasks/task.ts';
+import { describeError } from '../../application/describeError.ts';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -65,10 +66,7 @@ async function decide(request: () => Promise<unknown>) {
     if (result !== null) position.value += 1;
 }
 
-function plan(when: string) {
-    const task = current.value;
-    if (task) decide(() => actions.plan(task, when));
-}
+const plan = (when: string) => { const task = current.value; if (task) decide(() => actions.plan(task, when)); };
 
 let tapped: HTMLButtonElement | null = null;
 const remember = (event: Event) => { tapped = event.target instanceof Element ? event.target.closest('button') : null; };
@@ -114,7 +112,7 @@ function remove() {
         },
         expire: () => api.del(`/api/tasks/${task.id}`).catch((error) => {
             pendingDeletes.delete(task.id);
-            toast.error((error as Error).message);
+            toast.error(describeError(error));
         }),
     });
 }

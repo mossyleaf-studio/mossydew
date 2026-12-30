@@ -1,6 +1,7 @@
 import { computed, watch } from 'vue';
 import { saveSettings, settings } from './useSettings.ts';
 import { useToast } from './useToast.ts';
+import { describeError } from './describeError.ts';
 
 export const adhdMode = computed(() => settings.adhdMode ?? false);
 
@@ -16,6 +17,6 @@ export async function chooseAdhdMode(enabled: boolean) {
     try {
         await saveSettings({ adhdMode: enabled });
     } catch (error) {
-        useToast().error((error as Error).message);
+        useToast().error(describeError(error));
     }
 }

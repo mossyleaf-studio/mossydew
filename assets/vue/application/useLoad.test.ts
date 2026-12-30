@@ -1,6 +1,6 @@
-import { effectScope, ref } from 'vue';
+import { effectScope, getCurrentScope, ref } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { failedLoads, pageLoads, sectionLoads, sharedLoads, useRequest } from './useLoad.ts';
+import { failedLoads, pageLoads, sectionLoads, sharedLoad, sharedLoads, useLoad, useRequest } from './useLoad.ts';
 
 vi.mock('../i18n/index.ts', () => ({ t: (key: string) => key }));
 
@@ -31,5 +31,25 @@ describe('useRequest', () => {
 
         scope.stop();
         expect(failedLoads()).toEqual([]);
+    });
+
+    it.each([['useLoad', useLoad], ['sharedLoad', sharedLoad]])('%s takes an endpoint function, says its failure and calls it again on retry', async (_name, loader) => {
+        const data = ref<string | null>(null);
+        const scope = effectScope();
+        const endpoint = vi.fn<(target: typeof data) => Promise<void>>().mockRejectedValue(new Error('down'));
+        const load = scope.run(() => loader(endpoint, data));
+        await load?.retry();
+        expect(load?.failure).toBe('down');
+
+        let followedBy: unknown;
+        endpoint.mockImplementation(async (target) => {
+            followedBy = getCurrentScope();
+            target.value = 'filled';
+        });
+        await load?.retry();
+
+        expect(data.value).toBe('filled');
+        expect(load?.failure).toBeNull();
+        expect(followedBy).toBe(scope);
     });
 });

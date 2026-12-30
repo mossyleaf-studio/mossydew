@@ -1,25 +1,7 @@
 import { computed, reactive } from 'vue';
 import { useSound } from './useSound.ts';
-import type { Rarity } from '../domain/herbarium/catalog.ts';
-import type { Task } from '../domain/tasks/task.ts';
-import type { Player } from './usePlayer.ts';
-
-export interface Species {
-    slug: string;
-    rarity: Rarity;
-}
-
-export interface Completion {
-    task: Task;
-    reward: { xp: number } | null;
-    dew: { base: number; watering: number; mist: number; amount: number } | null;
-    leveledUpTo: number | null;
-    newSpecies: Species[];
-    player: Player;
-    parent: Task | null;
-    goalsReached: string[];
-    cluesRevealed: number;
-}
+import type { Species } from '../domain/herbarium/species.ts';
+import type { Completion } from '../domain/player/completion.ts';
 
 interface Burst {
     id: number;

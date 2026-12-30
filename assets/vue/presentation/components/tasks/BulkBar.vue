@@ -20,6 +20,7 @@ import { useToast } from '../../../application/useToast.ts';
 import { runEach, stillThere, subtasksDeletedToo, subtasksFirst } from '../../../domain/tasks/bulk.ts';
 import { pendingDeletes } from '../../../infrastructure/pendingDeletes.ts';
 import { QUADRANTS } from '../../../domain/tasks/quadrants.ts';
+import { describeError } from '../../../application/describeError.ts';
 
 const { t } = useI18n();
 const api = useApi();
@@ -59,7 +60,7 @@ async function completeHeld() {
     const release = api.hold();
     const { done, failed, error, passed } = await runEach(subtasksFirst(selection.tasks.value), completer({ inPlace: true, undo: false }));
     selection.clear();
-    if (failed) toast.error(t('tasks.bulk.partial', { done, failed, error }));
+    if (failed) toast.error(t('tasks.bulk.partial', { done, failed, error: describeError(error) }));
     if (passed.length) actions.offerUndo(passed, release);
     else release();
 }
@@ -82,7 +83,7 @@ async function sendDeletes(tasks: Task[]) {
     const kept = stillThere(tasks, passed);
     if (!kept.length) return;
     kept.forEach((task) => pendingDeletes.delete(task.id));
-    toast.error(t('tasks.bulk.partial', { done: tasks.length - kept.length, failed: kept.length, error }));
+    toast.error(t('tasks.bulk.partial', { done: tasks.length - kept.length, failed: kept.length, error: describeError(error) }));
 }
 
 const alsoDeleted = computed(() => subtasksDeletedToo(selection.tasks.value));

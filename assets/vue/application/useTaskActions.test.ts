@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref, type Ref } from 'vue';
-
 const mocks = vi.hoisted(() => ({
     api: { post: vi.fn(), hold: vi.fn(), settle: vi.fn(), holding: null as Ref<boolean> | null },
     toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn(), update: vi.fn() },
@@ -8,6 +7,7 @@ const mocks = vi.hoisted(() => ({
     adhd: { adhdMode: { value: true } },
 }));
 
+vi.mock('../i18n/index.ts', () => ({ t: (key: string) => key }));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => mocks.api }));
 vi.mock('./useToast.ts', () => ({ useToast: () => mocks.toast }));

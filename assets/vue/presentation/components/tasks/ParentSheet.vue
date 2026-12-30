@@ -10,6 +10,7 @@ import { useTaskActions } from '../../../application/useTaskActions.ts';
 import { useToast } from '../../../application/useToast.ts';
 import { parentChoices } from '../../../domain/tasks/overview.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
+import { describeError } from '../../../application/describeError.ts';
 
 const { t } = useI18n();
 const api = useApi();
@@ -39,7 +40,7 @@ watch(() => sheet.state.task, (task) => {
     if (!task) return;
     scope = effectScope();
     scope.run(() => api.load('/api/matrix', tasks))?.catch((failure) => {
-        error.value = (failure as Error).message || t('common.error');
+        error.value = describeError(failure) || t('common.error');
     });
 });
 

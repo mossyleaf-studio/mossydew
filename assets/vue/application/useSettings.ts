@@ -1,16 +1,7 @@
 import { reactive } from 'vue';
 import { useApi } from '../infrastructure/useApi.ts';
 import { useSession } from '../infrastructure/useSession.ts';
-
-export interface Settings {
-    timezone: string;
-    language: 'en' | 'fr' | null;
-    theme: { background: string; accent: string } | null;
-    design: string;
-    icons: string;
-    mysteries: boolean;
-    adhdMode: boolean;
-}
+import type { Settings } from '../domain/settings/settings.ts';
 
 export const settings = reactive<Partial<Settings>>(useSession()?.settings ?? {});
 

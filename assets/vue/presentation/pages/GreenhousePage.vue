@@ -14,11 +14,12 @@ import { useApi } from '../../infrastructure/useApi.ts';
 import { useCelebration } from '../../application/useCelebration.ts';
 import { useDew } from '../composables/useDew.ts';
 import { useToast } from '../../application/useToast.ts';
-import type { Species } from '../../application/useCelebration.ts';
+import type { Species } from '../../domain/herbarium/species.ts';
 import type { Facility, FacilityId } from '../../domain/greenhouse/facility.ts';
 import type { Pot } from '../../domain/greenhouse/pot.ts';
 import type { Rarity } from '../../domain/herbarium/catalog.ts';
 import type { Quadrant } from '../../domain/tasks/task.ts';
+import { describeError } from '../../application/describeError.ts';
 
 const { t } = useI18n();
 const api = useApi();
@@ -67,7 +68,7 @@ async function act<T>(action: () => Promise<T>, success: ((data: T) => string) |
         if (success) toast.success(success(data));
         return { data };
     } catch (error) {
-        toast.error((error as Error).message);
+        toast.error(describeError(error));
         return null;
     } finally {
         busy.value = false;

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { Check } from '../../icons.ts';
 import { useApi } from '../../../infrastructure/useApi.ts';
 import { useToast } from '../../../application/useToast.ts';
+import { describeError } from '../../../application/describeError.ts';
 
 const model = defineModel<boolean>({ required: true });
 const { t } = useI18n();
@@ -19,7 +20,7 @@ async function choose(on: boolean) {
         await useApi().put('/api/me/low-energy', { on });
     } catch (error) {
         model.value = previous;
-        useToast().error((error as Error).message);
+        useToast().error(describeError(error));
     } finally {
         busy.value = false;
     }

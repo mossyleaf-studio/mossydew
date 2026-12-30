@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useToast } from './useToast.ts';
 
+vi.mock('../i18n/index.ts', () => ({ t: (key: string) => key }));
+
 describe('useToast', () => {
     const toast = useToast();
 

@@ -18,6 +18,7 @@ import { ApiError, useApi } from '../../infrastructure/useApi.ts';
 import { useProjects } from '../../application/useProjects.ts';
 import { useToast } from '../../application/useToast.ts';
 import type { Task } from '../../domain/tasks/task.ts';
+import { describeError } from '../../application/describeError.ts';
 
 const props = defineProps<{
     id: string;
@@ -36,7 +37,7 @@ const removing = ref(false);
 const retrying = ref(false);
 const project = computed(() => projects.byId.value.get(props.id));
 const tasksUrl = (id: string) => `/api/projects/${encodeURIComponent(id)}/tasks`;
-const reason = (error: unknown) => (error instanceof ApiError && error.status ? error.message : t('common.error'));
+const reason = (error: unknown) => (error instanceof ApiError && error.status ? describeError(error) : t('common.error'));
 const isMissing = (error: unknown) => error instanceof ApiError && error.status === 404;
 let tasksAnswer: Promise<Task[] | null> | undefined;
 
@@ -101,7 +102,7 @@ async function remove() {
         router.push('/');
     } catch (error) {
         removing.value = false;
-        toast.error((error as Error).message);
+        toast.error(describeError(error));
     }
 }
 </script>

@@ -8,7 +8,8 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import ProjectEditor from '../components/projects/ProjectEditor.vue';
-import { useProjects, type Project } from '../../application/useProjects.ts';
+import { useProjects } from '../../application/useProjects.ts';
+import type { Project } from '../../domain/projects/project.ts';
 import { moveBy } from '../../domain/projects/moveBy.ts';
 
 const { t } = useI18n();

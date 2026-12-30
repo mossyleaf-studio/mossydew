@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import SpeciesCard from '../herbarium/SpeciesCard.vue';
-import type { Species } from '../../../application/useCelebration.ts';
+import type { Species } from '../../../domain/herbarium/species.ts';
 import { useDew } from '../../composables/useDew.ts';
 
 const props = defineProps<{

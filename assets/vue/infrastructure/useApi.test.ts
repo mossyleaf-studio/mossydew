@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../i18n/index.ts', () => ({ t: (key: string) => key }));
 
 const TODAY = '/api/tasks/today';
 const PLAYER = '/api/player';
@@ -176,13 +175,13 @@ describe('useApi with no answer from the server', () => {
     });
 
     it.each(['post', 'put', 'patch', 'del', 'get'] as const)('%s raises the unreachable message', async (method) => {
-        await expect(api[method]('/api/tasks')).rejects.toMatchObject({ message: 'common.unreachable', status: 0, violations: [] });
+        await expect(api[method]('/api/tasks')).rejects.toMatchObject({ code: 'common.unreachable', status: 0, violations: [] });
         expect(api.pending.value).toBe(0);
     });
 
     it('a first load raises it and the next one asks the server again', async () => {
         const inbox = { value: null };
-        await expect(api.load('/api/tasks/inbox', inbox)).rejects.toThrow('common.unreachable');
+        await expect(api.load('/api/tasks/inbox', inbox)).rejects.toMatchObject({ code: 'common.unreachable' });
 
         server.mockImplementation(async () => ({ status: 200, ok: true, headers: new Headers(), json: async () => 'inbox' }));
         await api.load('/api/tasks/inbox', inbox);
@@ -193,6 +192,6 @@ describe('useApi with no answer from the server', () => {
     it('a proxy error without JSON keeps the generic message', async () => {
         server.mockImplementation(async () => ({ status: 502, ok: false, headers: new Headers(), json: async () => { throw new SyntaxError(); } }));
 
-        await expect(api.get('/api/tasks')).rejects.toMatchObject({ message: 'common.error', status: 502 });
+        await expect(api.get('/api/tasks')).rejects.toMatchObject({ code: 'common.error', status: 502 });
     });
 });

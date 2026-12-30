@@ -1,6 +1,6 @@
 import { getCurrentScope, onScopeDispose, ref, watch } from 'vue';
-import { t } from '../i18n/index.ts';
-import { pendingDeletes, withoutPending } from './pendingDeletes.ts';
+import { pendingDeletes } from './pendingDeletes.ts';
+import { withoutPending } from '../domain/tasks/withoutPending.ts';
 import { ApiError, type Changed, type Problem, type Target, type Write } from './apiShapes.ts';
 
 export { ApiError };
@@ -34,7 +34,7 @@ function takePreloaded(url: string) {
 function publish(url: string, data: unknown) {
     cache.set(url, data);
     if (heldUrls.has(url)) deferredUrls.add(url);
-    else targets.get(url)?.forEach((target) => { target.value = withoutPending(data); });
+    else targets.get(url)?.forEach((target) => { target.value = withoutPending(data, pendingDeletes); });
 }
 
 function settle() {
@@ -91,7 +91,7 @@ async function send(method: 'GET' | Write, url: string, body?: unknown, refresh:
             },
             ...(json ? { body: JSON.stringify(body) } : {}),
         }).catch(() => {
-            throw new ApiError(t('common.unreachable'), 0);
+            throw new ApiError(undefined, 0);
         });
 
         if (response.status === 401) {
@@ -102,7 +102,7 @@ async function send(method: 'GET' | Write, url: string, body?: unknown, refresh:
 
         if (!response.ok) {
             const problem: Problem | null = payload;
-            throw new ApiError(problem?.detail ?? problem?.title ?? t('common.error'), response.status, problem?.violations ?? []);
+            throw new ApiError(problem?.detail ?? problem?.title, response.status, problem?.violations ?? []);
         }
 
         if (method === 'GET') return payload;
@@ -148,7 +148,7 @@ async function load(url: string, target: Target<unknown>, staleFailed: (error: u
         return preload.data;
     }
     if (cache.has(url)) {
-        target.value = withoutPending(cache.get(url));
+        target.value = withoutPending(cache.get(url), pendingDeletes);
         fresh(url).catch(staleFailed);
         return target.value;
     }

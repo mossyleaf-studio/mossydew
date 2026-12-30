@@ -16,6 +16,7 @@ import { timezone } from '../../../application/useTimezone.ts';
 import { useToast } from '../../../application/useToast.ts';
 import { runEach } from '../../../domain/tasks/bulk.ts';
 import { isEvening, wrapUp } from '../../../domain/tasks/wrapUp.ts';
+import { describeError } from '../../../application/describeError.ts';
 
 const props = defineProps<{
     tasks: readonly Task[];
@@ -40,7 +41,7 @@ const hint = computed(() => sentence(t('today.wrapUp.hint', split.value.move.len
 async function undo(date: string, ids: string[]) {
     running.value = true;
     const { done, failed, error } = await runEach(ids, (id) => api.post(`/api/tasks/${id}/plan`, { when: 'date', date }));
-    if (failed) toast.error(t('tasks.bulk.partial', { done, failed, error }));
+    if (failed) toast.error(t('tasks.bulk.partial', { done, failed, error: describeError(error) }));
     else toast.success(t('today.adhd.undone'));
     running.value = false;
 }

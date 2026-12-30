@@ -21,13 +21,13 @@ export function subtasksDeletedToo(tasks: readonly Pick<Task, 'id' | 'parentId' 
 
 export async function runEach<T>(tasks: readonly T[], action: (task: T) => unknown) {
     const passed: T[] = [];
-    const errors: string[] = [];
+    const errors: unknown[] = [];
     for (const task of tasks) {
         try {
             await action(task);
             passed.push(task);
         } catch (error) {
-            errors.push((error as Error).message);
+            errors.push(error);
         }
     }
     return { done: passed.length, failed: errors.length, error: errors[0] ?? null, passed };
