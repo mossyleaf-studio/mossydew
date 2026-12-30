@@ -74,7 +74,7 @@ const quadrant = computed({
             <Ellipsis size="1.125rem" aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
-            <DropdownMenuContent class="popover popover--bounded task-menu" :reference="point" :side-offset="4" :collision-padding="8" prioritize-position :align="point ? 'start' : 'end'" @keydown="showFocused" @contextmenu.prevent @pointerup.capture="ignoreRightRelease" @close-auto-focus="keepForDialog">
+            <DropdownMenuContent class="popover popover--bounded task-menu" v-bind="point ? { reference: point } : {}" :side-offset="4" :collision-padding="8" prioritize-position :align="point ? 'start' : 'end'" @keydown="showFocused" @contextmenu.prevent @pointerup.capture="ignoreRightRelease" @close-auto-focus="keepForDialog">
                 <DropdownMenuItem v-if="adhdMode" class="popover__item" @select="router.push({ name: 'focus', params: { id: task.id } })">{{ t('tasks.menu.focus') }}</DropdownMenuItem>
                 <DropdownMenuItem v-if="adhdMode && canMakeSmaller(task)" class="popover__item" @select="stepSheet.open(task)">{{ t('tasks.menu.makeSmaller') }}</DropdownMenuItem>
                 <DropdownMenuItem class="popover__item" @select="emit('edit')">{{ t('tasks.menu.edit') }}<kbd class="popover__hint">e</kbd></DropdownMenuItem>

@@ -134,6 +134,8 @@ test.describe('on a short touch screen', () => {
 
         await openByKeyboard(page, opener(page, title));
         await page.keyboard.press('End');
+        await expect(menuOf(page).getByRole('menuitem', { name: 'Delete task' })).toBeFocused();
+        await page.keyboard.press('ArrowUp');
         await expect(menuOf(page).getByRole('menuitemradio', { name: 'Unsorted' })).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(row(page, title)).toHaveClass(/task-row--unsorted/);

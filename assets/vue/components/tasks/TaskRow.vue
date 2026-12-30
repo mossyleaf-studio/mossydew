@@ -15,16 +15,16 @@ import { useDates } from '../../composables/useDates.ts';
 import { useDueLabel } from '../../composables/useDueLabel.ts';
 import { useHoldToSelect } from '../../composables/useHoldToSelect.ts';
 import { useProjects } from '../../composables/useProjects.ts';
+import { useRowDrag } from '../../composables/useRowDrag.ts';
 import { useSelection } from '../../composables/useSelection.ts';
 import { useSubtaskComposer } from '../../composables/useSubtaskComposer.ts';
 import { settling, useTaskActions } from '../../composables/useTaskActions.ts';
-import { useTaskDrag } from '../../composables/useTaskDrag.ts';
 import { useTaskEditor } from '../../composables/useTaskEditor.ts';
 import { useToast } from '../../composables/useToast.ts';
 import { isOverdue, isPlannedFor } from '../../tasks/days.ts';
 import { durationLabel } from '../../tasks/estimates.ts';
 import { recurrenceLabel } from '../../tasks/recurrence.ts';
-import { canNest, hasOpenSubtasks } from '../../tasks/subtasks.ts';
+import { hasOpenSubtasks } from '../../tasks/subtasks.ts';
 import { progressChoice } from '../../i18n/progressChoice.ts';
 
 const props = withDefaults(defineProps<{
@@ -50,7 +50,6 @@ const { byId } = useProjects();
 const actions = useTaskActions();
 const editor = useTaskEditor();
 const composer = useSubtaskComposer();
-const drag = useTaskDrag();
 const toast = useToast();
 const selection = useSelection();
 const collapse = useCollapsed();
@@ -58,7 +57,6 @@ const controlled = computed(() => props.expanded !== null);
 const foldable = computed(() => props.collapsible || controlled.value);
 const unfolded = computed(() => (controlled.value ? props.expanded === true : !collapse.isCollapsed(props.task)));
 const planOpen = ref(false);
-const dropping = ref(false);
 
 const done = computed(() => props.task.done || settling.has(props.task.id));
 const project = computed(() => (props.task.projectId ? byId.value.get(props.task.projectId) : null));
@@ -160,41 +158,7 @@ async function promote() {
     if (await actions.promote(props.task)) toast.success(t('tasks.subtasks.promoted', { title: props.task.title }));
 }
 
-const draggable = computed(() => props.nestable && !done.value && (selection.count.value ? selected.value : !selectMode.value));
-const dragged = computed(() => drag.state.tasks.some((each) => each.id === props.task.id));
-
-function onDragStart(event: DragEvent) {
-    hold.lifted();
-    if (!draggable.value) return;
-    drag.start(props.task, selected.value ? selection.tasks.value : null);
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer?.setData('text/plain', props.task.title);
-}
-
-function onDragEnd(event: DragEvent) {
-    hold.drop(event);
-    drag.end();
-}
-
-function onDragOver(event: DragEvent) {
-    if (!props.nestable || drag.state.selection || !canNest(drag.state.task, props.task)) return;
-    event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-    dropping.value = true;
-}
-
-function onDragLeave(event: DragEvent) {
-    if (!(event.currentTarget as Element).contains(event.relatedTarget as Node | null)) dropping.value = false;
-}
-
-async function onDrop(event: DragEvent) {
-    dropping.value = false;
-    const task = drag.state.task;
-    if (!task || !props.nestable || drag.state.selection || !canNest(task, props.task)) return;
-    event.preventDefault();
-    drag.end();
-    if (await actions.nest(task, props.task)) toast.success(t('tasks.subtasks.nested', { title: task.title, parent: props.task.title }));
-}
+const { draggable, dragged, dropping, onDragStart, onDragEnd, onDragOver, onDragLeave, onDrop } = useRowDrag(props, { done, selected, selectMode, hold });
 
 function plan(when: string, date: string | null = null) {
     actions.plan(props.task, when, date);
