@@ -1,12 +1,5 @@
-<script lang="ts">
-import type { Task } from '../../../domain/tasks/task.ts';
-import { ref } from 'vue';
-
-const draft = ref('');
-</script>
-
 <script setup lang="ts">
-import { computed, nextTick, useId, watch } from 'vue';
+import { nextTick, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { DialogClose } from 'reka-ui';
@@ -14,49 +7,25 @@ import { Brain } from '../../icons.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FieldError from '../ui/FieldError.vue';
-import { useApi } from '../../../infrastructure/useApi.ts';
+import { useBrainDump } from '../../../application/useBrainDump.ts';
 import { useSelection } from '../../../application/useSelection.ts';
-import { describeError, fieldErrors } from '../../../application/describeError.ts';
 
 defineProps<{
     header?: boolean;
 }>();
 
 const { t } = useI18n();
-const api = useApi();
 const router = useRouter();
 const selection = useSelection();
 
-const open = ref(false);
-const saving = ref(false);
-const error = ref<string | null>(null);
-const saved = ref<Task[] | null>(null);
+const { draft, count, open, saving, error, saved, save } = useBrainDump();
 const sortNowButton = ref<InstanceType<typeof BaseButton> | null>(null);
 const formId = useId();
 
-const count = computed(() => draft.value.split(/\r\n|\r|\n/).filter((line) => line.trim() !== '').length);
-
-watch(open, (value) => {
-    if (!value) {
-        saved.value = null;
-        error.value = null;
-    }
-});
-
-async function save() {
-    if (!count.value || saving.value) return;
-    saving.value = true;
-    error.value = null;
-    try {
-        saved.value = await api.post<Task[]>('/api/tasks/brain-dump', { text: draft.value });
-        draft.value = '';
-        await nextTick();
-        sortNowButton.value?.$el.focus();
-    } catch (failure) {
-        error.value = fieldErrors(failure)?.['text'] ?? describeError(failure);
-    } finally {
-        saving.value = false;
-    }
+async function submit() {
+    if (!await save()) return;
+    await nextTick();
+    sortNowButton.value?.$el.focus();
 }
 
 function sortNow() {
@@ -73,7 +42,7 @@ function sortNow() {
     </BaseButton>
     <BaseModal v-model:open="open" :title="t('inbox.brainDump.title')" :locked="saving">
         <p v-if="saved">{{ t('inbox.brainDump.saved', saved.length) }}</p>
-        <form v-else :id="formId" class="brain-dump__form" @submit.prevent="save">
+        <form v-else :id="formId" class="brain-dump__form" @submit.prevent="submit">
             <p class="brain-dump__intro">{{ t('inbox.brainDump.intro') }}</p>
             <textarea
                 v-model="draft"
@@ -85,8 +54,8 @@ function sortNow() {
                 autocapitalize="sentences"
                 spellcheck="true"
                 enterkeyhint="enter"
-                @keydown.enter.meta.prevent="save"
-                @keydown.enter.ctrl.prevent="save"
+                @keydown.enter.meta.prevent="submit"
+                @keydown.enter.ctrl.prevent="submit"
             />
             <FieldError v-if="error">{{ error }}</FieldError>
         </form>

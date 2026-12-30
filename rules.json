@@ -2,13 +2,13 @@
     "claudeMdMaxBytes": 14000,
     "apiLoads": {
         "assets/vue/presentation/components/settings/ApiTokenSettings.vue": {"calls": 2, "reason": "reloads after a write, caught into the form error or a toast"},
-        "assets/vue/presentation/components/tasks/ParentSheet.vue": {"calls": 1, "reason": "caught into the sheet's own error line"},
-        "assets/vue/presentation/components/tasks/SubtaskChecklist.vue": {"calls": 1, "reason": "caught and reported by a toast, in the task dialog"},
+        "assets/vue/application/useParentChoices.ts": {"calls": 1, "reason": "caught into the sheet's own error line"},
+        "assets/vue/application/useChecklist.ts": {"calls": 1, "reason": "caught and reported by a toast, in the task dialog"},
         "assets/vue/application/useLoad.ts": {"calls": 1, "reason": "the shared loader, which keeps the failure and shows it"},
         "assets/vue/application/useTodayPick.ts": {"calls": 1, "reason": "run through useRequest, which shows the failure"},
         "assets/vue/presentation/pages/DonePage.vue": {"calls": 1, "reason": "older days: caught and reported by a toast, the button stays"},
         "assets/vue/presentation/pages/FocusPage.vue": {"calls": 3, "reason": "caught into the focus page's own failure screen"},
-        "assets/vue/presentation/pages/ProjectPage.vue": {"calls": 1, "reason": "run through useRequest, which shows the failure"},
+        "assets/vue/application/useOpenProject.ts": {"calls": 1, "reason": "run through useRequest, which shows the failure"},
         "assets/vue/presentation/pages/TodayPage.vue": {"calls": 1, "reason": "the task of a running timer: without it the usual next card shows"},
         "assets/vue/presentation/pages/UpcomingPage.vue": {"calls": 1, "reason": "caught into the page's own failure message"}
     },
@@ -222,7 +222,7 @@
         ".php": 0
     },
     "fileLimits": {
-        "assets/vue/presentation/components/tasks/TaskRow.vue": 376,
+        "assets/vue/presentation/components/tasks/TaskRow.vue": 354,
         "assets/vue/infrastructure/useApi.ts": 186,
         "assets/vue/infrastructure/useApi.test.ts": 197,
         "assets/vue/domain/mysteries/clues.test.ts": 354,

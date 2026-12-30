@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { useLoad } from '../../application/useLoad.ts';
-import { computed, nextTick, onUnmounted, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DewSources from '../components/greenhouse/DewSources.vue';
 import ExpeditionPanel from '../components/greenhouse/ExpeditionPanel.vue';
@@ -10,40 +9,13 @@ import PlantDialog from '../components/greenhouse/PlantDialog.vue';
 import PotTable from '../components/greenhouse/PotTable.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
-import { useApi } from '../../infrastructure/useApi.ts';
-import { useCelebration } from '../../application/useCelebration.ts';
 import { useDew } from '../composables/useDew.ts';
-import { useToast } from '../../application/useToast.ts';
-import type { Species } from '../../domain/herbarium/species.ts';
-import type { Facility, FacilityId } from '../../domain/greenhouse/facility.ts';
-import type { Pot } from '../../domain/greenhouse/pot.ts';
-import type { Rarity } from '../../domain/herbarium/catalog.ts';
-import type { Quadrant } from '../../domain/tasks/task.ts';
-import { describeError } from '../../application/describeError.ts';
+import { useGreenhouse } from '../../application/useGreenhouse.ts';
+import type { FacilityId } from '../../domain/greenhouse/facility.ts';
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const { yieldOf } = useDew();
-const { holdAchievements, releaseAchievements } = useCelebration();
-
-interface Greenhouse {
-    dew: number;
-    dewGathered: number;
-    yieldTenths: number;
-    wateringMultiplier: number;
-    pots: Pot[];
-    maxPots: number;
-    facilities: Facility[];
-    expedition: { cost: number; trips: number; speciesLeft: number };
-    plantable: { species: string; rarity: Rarity; yield: number; pot: number | null }[];
-    taskDew: { quadrant: Quadrant | null; base: number; watering: number; mist: number; amount: number }[];
-}
-
-type Expedition = { species: Species; nextCost: number };
-
-const greenhouse = ref<Greenhouse | null>(null);
-useLoad('/api/greenhouse', greenhouse);
+const { greenhouse, busy, found, plant, unplant, upgrade, launch, releaseAchievements } = useGreenhouse();
 
 const glasshouse = computed(() => greenhouse.value?.facilities.find((facility) => facility.id === 'glasshouse')?.level ?? 1);
 const subtitle = computed(() => (greenhouse.value
@@ -54,40 +26,22 @@ const subtitle = computed(() => (greenhouse.value
     }, greenhouse.value.yieldTenths / 10)
     : null));
 
-const busy = ref(false);
 const plantingPot = ref<number | null>(null);
 const plantOpen = ref(false);
 const potTable = ref<InstanceType<typeof PotTable> | null>(null);
 const facilityTable = ref<InstanceType<typeof FacilityTable> | null>(null);
-const found = ref<Expedition | null>(null);
-
-async function act<T>(action: () => Promise<T>, success: ((data: T) => string) | null = null) {
-    busy.value = true;
-    try {
-        const data = await action();
-        if (success) toast.success(success(data));
-        return { data };
-    } catch (error) {
-        toast.error(describeError(error));
-        return null;
-    } finally {
-        busy.value = false;
-    }
-}
 
 function choosePot(pot: number) {
     plantingPot.value = pot;
     plantOpen.value = true;
 }
 
-async function plant(species: string) {
-    const pot = plantingPot.value;
-    const planted = await act(() => api.put(`/api/greenhouse/pots/${pot}`, { species }), () => t('greenhouse.plant.done', { name: t(`species.${species}`), pot }));
-    if (planted) plantOpen.value = false;
+async function choosePlant(species: string) {
+    if (plantingPot.value !== null && await plant(plantingPot.value, species)) plantOpen.value = false;
 }
 
-async function unplant(pot: number) {
-    await act(() => api.del(`/api/greenhouse/pots/${pot}`), () => t('greenhouse.pots.unplanted', { pot }));
+async function unplantPot(pot: number) {
+    await unplant(pot);
     await nextTick();
     potTable.value?.focusPot(pot);
 }
@@ -98,21 +52,11 @@ function returnToPot(event: Event) {
     window.setTimeout(() => { if (pot !== null) potTable.value?.focusPot(pot); }, 0);
 }
 
-async function upgrade(id: FacilityId, level: number) {
-    const upgraded = await act(() => api.post(`/api/greenhouse/facilities/${id}/upgrade`, { level }), () => t(`greenhouse.facilities.${id}.upgraded`, { level }));
-    if (!upgraded) await api.refreshAll();
+async function upgradeFacility(id: FacilityId, level: number) {
+    await upgrade(id, level);
     await nextTick();
     facilityTable.value?.focusFacility(id);
 }
-
-async function launch() {
-    holdAchievements();
-    const expedition = await act(() => api.post<Expedition>('/api/greenhouse/expeditions'));
-    if (expedition) found.value = expedition.data;
-    else releaseAchievements();
-}
-
-onUnmounted(releaseAchievements);
 </script>
 
 <template>
@@ -124,12 +68,12 @@ onUnmounted(releaseAchievements);
 
             <PageSection :title="t('greenhouse.pots.title')">
                 <p class="greenhouse__hint">{{ t(greenhouse.plantable.length ? 'greenhouse.pots.hint' : 'greenhouse.pots.noMoss') }}</p>
-                <PotTable ref="potTable" :pots="greenhouse.pots" :max-pots="greenhouse.maxPots" :busy="busy" @plant="choosePot" @unplant="unplant" />
+                <PotTable ref="potTable" :pots="greenhouse.pots" :max-pots="greenhouse.maxPots" :busy="busy" @plant="choosePot" @unplant="unplantPot" />
             </PageSection>
 
             <PageSection :title="t('greenhouse.facilities.title')">
                 <p class="greenhouse__hint">{{ t('greenhouse.facilities.hint') }}</p>
-                <FacilityTable ref="facilityTable" :facilities="greenhouse.facilities" :dew="greenhouse.dew" :busy="busy" @upgrade="upgrade" />
+                <FacilityTable ref="facilityTable" :facilities="greenhouse.facilities" :dew="greenhouse.dew" :busy="busy" @upgrade="upgradeFacility" />
             </PageSection>
 
             <div class="greenhouse__columns">
@@ -141,7 +85,7 @@ onUnmounted(releaseAchievements);
                 </PageSection>
             </div>
 
-            <PlantDialog v-model:open="plantOpen" :pot="plantingPot" :plantable="greenhouse.plantable" :busy="busy" @choose="plant" @close-auto-focus="returnToPot" />
+            <PlantDialog v-model:open="plantOpen" :pot="plantingPot" :plantable="greenhouse.plantable" :busy="busy" @choose="choosePlant" @close-auto-focus="returnToPot" />
         </template>
     </div>
 </template>
