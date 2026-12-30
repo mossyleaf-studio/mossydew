@@ -114,7 +114,7 @@ const draggable = computed(() => ({ group: 'matrix', animation: 160, delay: 180,
 .matrix__count { color: var(--color-subtle); font-family: var(--font-body); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
 .matrix__plain { color: var(--color-muted); font-size: var(--font-size-sm); }
 .matrix__header { flex-shrink: 0; padding-right: var(--space-1); }
-.matrix__tasks { display: flex; flex: 1; flex-direction: column; gap: var(--space-2); min-height: 4rem; margin: 0; padding: var(--space-1); overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.matrix__tasks { display: flex; flex: 1; flex-direction: column; gap: var(--space-2); min-height: 4rem; margin: 0 0 0 -0.125rem; padding: var(--space-1); overflow-y: auto; overscroll-behavior: contain; list-style: none; }
 .matrix__tasks :deep(.task-row) { flex-shrink: 0; }
 .matrix__tray { grid-area: tray; display: flex; flex-direction: column; gap: var(--space-3); max-height: 24rem; margin-top: var(--space-3); padding: var(--space-4) var(--space-3) var(--space-3) var(--space-4); border: 0.0625rem dashed var(--color-border-strong); border-radius: var(--radius); }
 .matrix__tasks--tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); grid-auto-rows: max-content; align-content: start; }
