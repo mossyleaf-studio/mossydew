@@ -455,3 +455,24 @@ test('Tab closes the selection bar menus and Not now, back on their button', asy
     await expectTabBackTo(page, page.getByRole('button', { name: 'Not now' }));
     await expect(page).toHaveURL(/focus/);
 });
+
+test('Tab in a row menu leaves the Undo toast on screen', async ({ page }) => {
+    await freshAccount(page);
+    await switchAdhdOn(page);
+    const titles = ['Done', 'Kept'].map((name) => unique(name));
+    for (const title of titles) await seedTask(page, title);
+    await page.goto('/all');
+    const undo = page.getByTestId('toast').getByRole('button', { name: 'Undo' });
+
+    await page.getByRole('checkbox', { name: `Complete “${titles[0]}”` }).click();
+    await page.getByRole('dialog', { name: 'New achievement' }).getByRole('button', { name: 'Continue' }).click();
+    await expect(undo).toBeVisible();
+    await opener(page, titles[1]).focus();
+    await page.keyboard.press('Enter');
+    await expect(menuOf(page)).toBeVisible();
+    await page.keyboard.press('Tab');
+
+    await expect(menuOf(page)).toBeHidden();
+    await expect(opener(page, titles[1])).toBeFocused();
+    await expect(undo).toBeVisible();
+});

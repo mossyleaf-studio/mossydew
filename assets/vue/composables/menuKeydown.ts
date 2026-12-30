@@ -1,7 +1,8 @@
 export function menuKeydown(event: KeyboardEvent) {
     if (event.key === 'Tab') {
         event.preventDefault();
-        event.target?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        const triggerId = (event.currentTarget as HTMLElement).getAttribute('aria-labelledby') ?? '';
+        document.getElementById(triggerId)?.click();
         return;
     }
     requestAnimationFrame(() => {
