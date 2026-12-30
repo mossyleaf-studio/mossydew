@@ -1,7 +1,6 @@
 import { onScopeDispose, ref } from 'vue';
 import { useApi } from '../infrastructure/useApi.ts';
 import { launchExpedition, loadGreenhouse, plantPot, unplantPot, upgradeFacility } from '../infrastructure/api/gamification.ts';
-import { describeError } from './describeError.ts';
 import { useCelebration } from './useCelebration.ts';
 import { useLoad } from './useLoad.ts';
 import { useToast } from './useToast.ts';
@@ -18,31 +17,25 @@ export function useGreenhouse() {
     const found = ref<Expedition | null>(null);
     onScopeDispose(releaseAchievements);
 
-    async function act<T>(action: () => Promise<T>, done: (data: T) => void) {
+    async function act(action: () => Promise<unknown>, done: string | null = null) {
         busy.value = true;
-        try {
-            done(await action());
-            return true;
-        } catch (error) {
-            toast.error(describeError(error));
-            return false;
-        } finally {
-            busy.value = false;
-        }
+        const succeeded = await toast.attempt(action, done);
+        busy.value = false;
+        return succeeded;
     }
 
-    const plant = (pot: number, species: string) => act(() => plantPot(pot, species), () => toast.success(t('greenhouse.plant.done', { name: t(`species.${species}`), pot })));
+    const plant = (pot: number, species: string) => act(() => plantPot(pot, species), t('greenhouse.plant.done', { name: t(`species.${species}`), pot }));
 
-    const unplant = (pot: number) => act(() => unplantPot(pot), () => toast.success(t('greenhouse.pots.unplanted', { pot })));
+    const unplant = (pot: number) => act(() => unplantPot(pot), t('greenhouse.pots.unplanted', { pot }));
 
     async function upgrade(id: FacilityId, level: number) {
-        const upgraded = await act(() => upgradeFacility(id, level), () => toast.success(t(`greenhouse.facilities.${id}.upgraded`, { level })));
+        const upgraded = await act(() => upgradeFacility(id, level), t(`greenhouse.facilities.${id}.upgraded`, { level }));
         if (!upgraded) await useApi().refreshAll();
     }
 
     async function launch() {
         holdAchievements();
-        const launched = await act(launchExpedition, (expedition) => { found.value = expedition; });
+        const launched = await act(async () => { found.value = await launchExpedition(); });
         if (!launched) releaseAchievements();
     }
 
