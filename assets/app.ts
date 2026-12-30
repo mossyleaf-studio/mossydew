@@ -1,15 +1,15 @@
-import './vue/device/claimDevice.ts';
+import './vue/infrastructure/device/claimDevice.ts';
 import { createApp } from 'vue';
 import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/calendar.css';
-import AppShell from './vue/layouts/AppShell.vue';
+import AppShell from './vue/presentation/layouts/AppShell.vue';
 import { i18n } from './vue/i18n/index.ts';
 import { fetchPagesInAdvance, router } from './router.ts';
-import { iconSet, loadPhosphor } from './vue/icons.ts';
-import './vue/composables/useInstall.ts';
-import './vue/composables/useAdhdMode.ts';
+import { iconSet, loadPhosphor } from './vue/presentation/icons.ts';
+import './vue/application/useInstall.ts';
+import './vue/application/useAdhdMode.ts';
 
 const app = createApp(AppShell).use(i18n).use(router);
 
