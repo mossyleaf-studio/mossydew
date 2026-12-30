@@ -4,14 +4,14 @@ import { onMounted, ref } from 'vue';
 import { CornerDownRight } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import { useSubtaskComposer } from '../../../application/useSubtaskComposer.ts';
-import { useTaskActions } from '../../../application/useTaskActions.ts';
+import { useTaskChanges } from '../../../application/useTaskChanges.ts';
 
 const props = defineProps<{
     parent: Pick<Task, 'id'>;
 }>();
 
 const { t } = useI18n();
-const actions = useTaskActions();
+const changes = useTaskChanges();
 const composer = useSubtaskComposer();
 const title = ref('');
 const saving = ref(false);
@@ -24,7 +24,7 @@ async function submit() {
     if (!text || saving.value) return;
     input.value?.focus();
     saving.value = true;
-    const created = await actions.addSubtask(props.parent, text);
+    const created = await changes.addSubtask(props.parent, text);
     saving.value = false;
     if (created !== null) title.value = '';
 }

@@ -27,7 +27,7 @@ import { readPick, savePick } from '../../application/useNextPick.ts';
 import { useDates } from '../../application/useDates.ts';
 import { useFocusTimer } from '../../application/useFocusTimer.ts';
 import { focusPlaced } from '../composables/useKeptFocus.ts';
-import { useTaskActions } from '../../application/useTaskActions.ts';
+import { useTaskPlanning } from '../../application/useTaskPlanning.ts';
 import { useTodayPick } from '../../application/useTodayPick.ts';
 import { calmToday } from '../../domain/tasks/calmToday.ts';
 import { isOver } from '../../domain/focus/timer.ts';
@@ -38,7 +38,7 @@ import type { TodayView } from '../../domain/tasks/views.ts';
 const { t } = useI18n();
 const api = useApi();
 const dates = useDates();
-const actions = useTaskActions();
+const planner = useTaskPlanning();
 const router = useRouter();
 
 const earlierOpen = ref(false);
@@ -108,7 +108,7 @@ async function pick(task: Task) {
 
 async function planToday(task: Task) {
     planning.value = true;
-    const planned = await actions.plan(task, 'today');
+    const planned = await planner.plan(task, 'today');
     planning.value = false;
     if (planned && nextFor(task)) await pick(task);
 }
@@ -122,7 +122,7 @@ async function skipPick(id: string) {
 
 async function postpone(task: Task) {
     const hadFocus = Boolean(document.activeElement?.closest('.task-row__actions'));
-    if (await actions.postpone(task, listed.value) && hadFocus) {
+    if (await planner.postpone(task, listed.value) && hadFocus) {
         await nextTick();
         header.value?.title?.focus();
     }
@@ -222,7 +222,7 @@ watch(freshRunning, (running) => {
                 </PageSection>
                 <PageSection v-else :title="t('today.earlier')" :count="view.earlier.length">
                     <template #actions>
-                        <BaseButton variant="secondary" @click="actions.moveOverdueToToday()">{{ t('today.moveAll') }}</BaseButton>
+                        <BaseButton variant="secondary" @click="planner.moveOverdueToToday()">{{ t('today.moveAll') }}</BaseButton>
                     </template>
                     <TaskList :tasks="view.earlier" />
                 </PageSection>

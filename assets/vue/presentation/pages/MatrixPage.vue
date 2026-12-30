@@ -11,7 +11,7 @@ import TaskRow from '../components/tasks/TaskRow.vue';
 import { useSelection } from '../../application/useSelection.ts';
 import { useApi } from '../../infrastructure/useApi.ts';
 import { useSubtaskQuestion } from '../../application/useSubtaskQuestion.ts';
-import { useTaskActions } from '../../application/useTaskActions.ts';
+import { useTaskChanges } from '../../application/useTaskChanges.ts';
 import { sortByRank } from '../../domain/tasks/compareTasks.ts';
 import { tolerateTremor } from '../composables/holdGesture.ts';
 import { formatSelection, matchesSelection, mergeOrder, parseSelection } from '../../domain/tasks/projectFilter.ts';
@@ -21,7 +21,7 @@ import type { Quadrant, Task } from '../../domain/tasks/task.ts';
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
-const actions = useTaskActions();
+const changes = useTaskChanges();
 const api = useApi();
 const question = useSubtaskQuestion();
 const tasks = ref<Task[] | null>(null);
@@ -56,14 +56,14 @@ async function arranged(quadrant: Quadrant, event: SortableEvent | null = null) 
         return;
     }
     const all = inQuadrant(quadrant).map((each) => each.id);
-    if (await actions.reorder(quadrant, mergeOrder(all, zones.value[quadrant].map((each) => each.id)), withSubtasks)) return;
+    if (await changes.reorder(quadrant, mergeOrder(all, zones.value[quadrant].map((each) => each.id)), withSubtasks)) return;
     layout();
     await api.reload('/api/matrix').catch(() => {});
 }
 
 async function unclassified(event: SortableEvent) {
     const task = dropped(event);
-    if (task && await actions.classify(task, null) === null) layout();
+    if (task && await changes.classify(task, null) === null) layout();
 }
 
 const bulk = useSelection();

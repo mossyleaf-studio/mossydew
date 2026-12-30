@@ -11,7 +11,8 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import { useApi } from '../../../infrastructure/useApi.ts';
 import { useDates } from '../../../application/useDates.ts';
-import { settling, useTaskActions } from '../../../application/useTaskActions.ts';
+import { settling } from '../../../application/useTaskCompletion.ts';
+import { useTaskPlanning } from '../../../application/useTaskPlanning.ts';
 import { timezone } from '../../../application/useTimezone.ts';
 import { useToast } from '../../../application/useToast.ts';
 import { runEach } from '../../../domain/tasks/bulk.ts';
@@ -27,7 +28,7 @@ const emit = defineEmits<{ done: [] }>();
 const { t } = useI18n();
 const api = useApi();
 const toast = useToast();
-const actions = useTaskActions();
+const planning = useTaskPlanning();
 
 const { now } = useDates();
 
@@ -50,7 +51,7 @@ async function run() {
     if (running.value) return;
     const { due } = split.value;
     running.value = true;
-    const result = await actions.wrapUpDay();
+    const result = await planning.wrapUpDay();
     running.value = false;
     if (result === null) {
         await nextTick();

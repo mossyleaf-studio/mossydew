@@ -68,7 +68,6 @@ const membersGuard = {
 const composableFolders = ['assets/vue/application/', 'assets/vue/infrastructure/', 'assets/vue/presentation/composables/'];
 
 export const wideComposables = {
-    'assets/vue/application/useTaskActions.ts': 'every write on a task',
     'assets/vue/infrastructure/useApi.ts': 'every way to call the server',
     'assets/vue/application/useSelection.ts': 'the selection of tasks',
     'assets/vue/application/useDates.ts': 'every date the app shows',
@@ -88,7 +87,7 @@ export const wrongImports = {
     'assets/vue/presentation/components/tasks/SubtaskChecklist.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/components/tasks/TaskEditor.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/components/tasks/WrapUpDay.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/components/tasks/BulkBar.vue': ['infrastructure/useApi.ts', 'infrastructure/pendingDeletes.ts'],
+    'assets/vue/presentation/components/tasks/BulkBar.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/components/tasks/DayBudget.vue': ['infrastructure/device/storage.ts'],
 
     'assets/vue/presentation/components/settings/ApiTokenSettings.vue': ['infrastructure/useApi.ts'],
@@ -101,7 +100,6 @@ export const wrongImports = {
     'assets/vue/presentation/pages/ProjectPage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/TodayPage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/UpcomingPage.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/pages/InboxSortPage.vue': ['infrastructure/useApi.ts', 'infrastructure/pendingDeletes.ts'],
 };
 
 const directions = {

@@ -5,7 +5,7 @@ import { DialogClose } from 'reka-ui';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import { useStepSheet } from '../../../application/useStepSheet.ts';
-import { useTaskActions } from '../../../application/useTaskActions.ts';
+import { useTaskChanges } from '../../../application/useTaskChanges.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
 const CHIPS = ['open', 'gather', 'sentence', 'message', 'desk', 'things'];
@@ -13,7 +13,7 @@ const MAX_STEPS = 5;
 
 const { t } = useI18n();
 const sheet = useStepSheet();
-const actions = useTaskActions();
+const changes = useTaskChanges();
 const added = ref<string[]>([]);
 const title = ref('');
 const saving = ref(false);
@@ -43,7 +43,7 @@ async function add(text: string) {
     if (!task || !step || saving.value || full.value) return;
     const first = added.value.length === 0;
     saving.value = true;
-    const created = await actions.addSubtask(task, step);
+    const created = await changes.addSubtask(task, step);
     saving.value = false;
     if (created === null) return;
     if (first) onFirstAdd?.();

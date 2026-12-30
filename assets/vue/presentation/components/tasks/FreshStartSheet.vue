@@ -4,7 +4,7 @@ import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseModal from '../ui/BaseModal.vue';
 import { useApi } from '../../../infrastructure/useApi.ts';
-import { useTaskActions } from '../../../application/useTaskActions.ts';
+import { useTaskPlanning } from '../../../application/useTaskPlanning.ts';
 import { useToast } from '../../../application/useToast.ts';
 import { runEach } from '../../../domain/tasks/bulk.ts';
 import { describeError } from '../../../application/describeError.ts';
@@ -18,7 +18,7 @@ const running = defineModel<boolean>('running', { default: false });
 const { t } = useI18n();
 const api = useApi();
 const toast = useToast();
-const actions = useTaskActions();
+const planning = useTaskPlanning();
 
 const count = ref(props.tasks.length);
 watch(() => props.tasks.length, (n) => {
@@ -39,8 +39,8 @@ async function unplan(snapshot: Moved[]) {
 }
 
 const RUN = {
-    today: async (snapshot: Moved[]) => ((await actions.moveOverdueToToday()) === null ? [] : snapshot),
-    spread: async (snapshot: Moved[]) => ((await actions.spreadEarlier()) === null ? [] : snapshot),
+    today: async (snapshot: Moved[]) => ((await planning.moveOverdueToToday()) === null ? [] : snapshot),
+    spread: async (snapshot: Moved[]) => ((await planning.spreadEarlier()) === null ? [] : snapshot),
     unplan,
 };
 

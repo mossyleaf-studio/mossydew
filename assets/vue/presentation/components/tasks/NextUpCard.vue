@@ -6,7 +6,8 @@ import { useRouter } from 'vue-router';
 import { Sunrise } from '../../icons.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import { useDates } from '../../../application/useDates.ts';
-import { useTaskActions } from '../../../application/useTaskActions.ts';
+import { useTaskCompletion } from '../../../application/useTaskCompletion.ts';
+import { useTaskPlanning } from '../../../application/useTaskPlanning.ts';
 import { minutesLeft, remaining, type Timer } from '../../../domain/focus/timer.ts';
 import { doneAround, durationWords } from '../../../domain/tasks/estimates.ts';
 import { reasonWords, type NextReason } from '../../../domain/tasks/nextUp.ts';
@@ -25,7 +26,8 @@ const emit = defineEmits<{ swap: [] }>();
 const { t } = useI18n();
 const router = useRouter();
 const dates = useDates();
-const actions = useTaskActions();
+const completion = useTaskCompletion();
+const planning = useTaskPlanning();
 type ButtonRef = Ref<InstanceType<typeof BaseButton> | null>;
 
 const busy = ref<'done' | 'tomorrow' | null>(null);
@@ -72,8 +74,8 @@ async function run(kind: 'done' | 'tomorrow', button: ButtonRef, action: () => P
     if (hadFocus && el?.isConnected) el.focus({ preventScroll: true });
 }
 
-const done = () => run('done', doneButton, () => actions.complete(task.value));
-const tomorrow = () => run('tomorrow', tomorrowButton, () => actions.postpone(head.value, props.listed));
+const done = () => run('done', doneButton, () => completion.complete(task.value));
+const tomorrow = () => run('tomorrow', tomorrowButton, () => planning.postpone(head.value, props.listed));
 </script>
 
 <template>
