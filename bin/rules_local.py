@@ -3,12 +3,26 @@ import re
 
 from rules import files_under, read_text
 
+CONTEXTS = ("Gamification", "Identity", "Mystery", "Planning", "Progress", "Shared", "Social")
+LAYER = re.compile(r"^src/(%s)/(Domain|Application|Infrastructure|Presentation)/" % "|".join(CONTEXTS))
 ROUTE = re.compile(r"#\[Route\((.*?)\)\]\s*\n", re.S)
 METHODS = re.compile(r"methods:\s*(\[[^\]]*\]|['\"]\w+['\"])")
-USED = re.compile(r"^use App\\(Application\\[\w\\]+)", re.M)
+USED = re.compile(r"^use App\\(\w+\\Application\\[\w\\]+)", re.M)
 FUNCTION = re.compile(r"\bfunction\b")
 ORDERING = re.compile(r"->(orderBy|addOrderBy|findBy|findOneBy)\(|(#)\[(?:ORM\\)?OrderBy\(")
 ARGUMENT_TOKEN = re.compile(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|[\[({]|[\])}]|,|[^'\"\[\](){},]+")
+
+
+def layer_of(path):
+    found = LAYER.match(path)
+    return found.group(2) if found else None
+
+
+def rule_layout(path, text, config):
+    if not path.startswith("src/") or not path.endswith(".php") or path == "src/Kernel.php":
+        return
+    if layer_of(path) is None:
+        yield 1, "put it in src/<Context>/<Domain|Application|Infrastructure|Presentation>/, no layer covers this path"
 
 
 def answers_get(text):
@@ -46,7 +60,7 @@ def writer_behind(controller, texts):
 def rule_get_route_writes(root, files, config):
     texts = dict(files)
     for path, text in files:
-        if not path.startswith("src/Presentation/") or not answers_get(text):
+        if layer_of(path) != "Presentation" or not answers_get(text):
             continue
         writer = writer_behind(path, texts)
         if writer:
@@ -261,5 +275,5 @@ def rule_api_load(root, files, config):
 
 
 BUSINESS_RULE = re.compile(r"^- \*\*([A-Z]+\d+[a-z]?)\*\*", re.M)
-PER_FILE = {"unique-order": rule_unique_order}
+PER_FILE = {"unique-order": rule_unique_order, "layout": rule_layout}
 PER_REPO = {"api-load": rule_api_load, "get-route-writes": rule_get_route_writes, "untyped-front": rule_untyped_front, "claude-guide": rule_claude_guide, "business-numbers": rule_business_numbers}

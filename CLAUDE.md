@@ -43,16 +43,18 @@ make qa              # every check and e2e at the same time, whatever changed
 
 Shared make targets (`common.mk`, `android.mk`), CI and the PHPUnit config are synced from `~/Sites/mossyleaf-studio/toolchain`: change them there and run its `./sync`, never edit the copies here. `deptrac.yaml` belongs to MossyDew: `.toolchain-own` lists it so that `./sync` leaves it alone, edit it here.
 
-## Backend architecture (Onion) — `src/`
+## Backend architecture (Onion) — `src/<Context>/<Layer>/`
+
+`src/` holds one folder per bounded context, plus `Shared` (the technical code no context owns) and `Kernel.php`. `make rules` refuses a file anywhere else (`layout`).
 
 | Layer | Contains | May depend on |
 |---|---|---|
 | `Domain/` | Entities (rich, **no setters**), value objects, domain services (`RewardPolicy`, `AchievementReferee`), repository **interfaces**, exceptions | nothing |
-| `Application/` | Use cases `<Context>/<UseCase>/{Command, Handler}`, views (`TaskView`, `PlayerView`), ports (`TaskQueries`, `PlayerStatsLedger`, `CurrentUser`, `Transaction`) | Domain |
+| `Application/` | Use cases `<UseCase>/{Command, Handler}`, views (`TaskView`, `PlayerView`), ports (`TaskQueries`, `PlayerStatsLedger`, `CurrentUser`, `Transaction`) | Domain |
 | `Infrastructure/` | Doctrine repositories and read ports, security adapters (mossyleaf accounts OIDC client), console | Domain, Application |
 | `Presentation/` | `Api/` JSON controllers + payload DTOs, `Web/` Twig shells and auth pages | Application, Domain |
 
-Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`. `make deptrac` enforces the Domain dependencies below and the Application ones of [backend.md](docs/guides/backend.md#application-dependencies); a new context folder must be declared in `deptrac.yaml`.
+Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`, and `Progress` (where a completed task meets the game: complete, reopen, statistics; no `Domain`). `make deptrac` enforces the Domain dependencies below and the Application ones of [backend.md](docs/guides/backend.md#application-dependencies); a new context folder must be declared in `deptrac.yaml` and `bin/rules_local.py`.
 
 - **Allowed Domain dependencies** (each context also uses `Shared`, which uses no context): Identity none; Planning, Social, Mystery: Identity; Gamification: Identity, Planning.
 

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Fixtures\Factory;
 
-use App\Domain\Planning\Project;
-use App\Domain\Planning\ProjectColor;
+use App\Planning\Domain\Project;
+use App\Planning\Domain\ProjectColor;
 use Zenstruck\Foundry\Object\Instantiator;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 

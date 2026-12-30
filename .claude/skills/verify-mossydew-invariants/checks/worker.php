@@ -105,7 +105,7 @@ while (false !== $line = fgets(\STDIN)) {
         }
         $operations[$job['op']]($services, ...$job['args']);
         $answer = 'ok';
-    } catch (App\Domain\Shared\Exception\DomainException $refusal) {
+    } catch (App\Shared\Domain\Exception\DomainException $refusal) {
         $answer = 'refused';
     } catch (Doctrine\DBAL\Exception\UniqueConstraintViolationException $violation) {
         $answer = preg_match('/"(project|api_token)_owner_name"/', $violation->getMessage()) ? 'refused' : 'crashed: '.strtok($violation->getMessage(), "\n");

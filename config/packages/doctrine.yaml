@@ -4,7 +4,7 @@ doctrine:
         server_version: '18'
         profiling_collect_backtrace: '%kernel.debug%'
         types:
-            settings: App\Infrastructure\Persistence\Doctrine\SettingsType
+            settings: App\Identity\Infrastructure\Persistence\Doctrine\SettingsType
     orm:
         validate_xml_mapping: true
         naming_strategy: doctrine.orm.naming_strategy.underscore
@@ -12,12 +12,36 @@ doctrine:
             Doctrine\DBAL\Platforms\PostgreSQLPlatform: identity
         auto_mapping: true
         mappings:
-            App:
+            Identity:
                 type: attribute
                 is_bundle: false
-                dir: '%kernel.project_dir%/src/Domain'
-                prefix: 'App\Domain'
-                alias: App
+                dir: '%kernel.project_dir%/src/Identity/Domain'
+                prefix: 'App\Identity\Domain'
+                alias: Identity
+            Planning:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Planning/Domain'
+                prefix: 'App\Planning\Domain'
+                alias: Planning
+            Gamification:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Gamification/Domain'
+                prefix: 'App\Gamification\Domain'
+                alias: Gamification
+            Social:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Social/Domain'
+                prefix: 'App\Social\Domain'
+                alias: Social
+            Mystery:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Mystery/Domain'
+                prefix: 'App\Mystery\Domain'
+                alias: Mystery
 
 when@test:
     doctrine:

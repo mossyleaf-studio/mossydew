@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Fixtures\Story;
 
-use App\Domain\Planning\ProjectColor;
-use App\Domain\Planning\Quadrant;
 use App\Fixtures\Factory\GreenhouseFactory;
 use App\Fixtures\Factory\PlayerFactory;
 use App\Fixtures\Factory\ProjectFactory;
 use App\Fixtures\Factory\TaskFactory;
 use App\Fixtures\Factory\UserFactory;
+use App\Planning\Domain\ProjectColor;
+use App\Planning\Domain\Quadrant;
 use Psr\Clock\ClockInterface;
 use Zenstruck\Foundry\Story;
 

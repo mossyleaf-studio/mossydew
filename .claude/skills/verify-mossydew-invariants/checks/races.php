@@ -5,27 +5,27 @@ declare(strict_types=1);
 require __DIR__.'/bootstrap.php';
 require __DIR__.'/lanes.php';
 
-use App\Domain\Gamification\Achievement\AchievementReferee;
-use App\Domain\Gamification\Achievement\AchievementRule;
-use App\Domain\Gamification\Greenhouse\DewGain;
-use App\Domain\Gamification\Greenhouse\Greenhouse;
-use App\Domain\Gamification\Herbarium\SpeciesCatalog;
-use App\Domain\Gamification\Herbarium\Specimen;
-use App\Domain\Gamification\Player;
-use App\Domain\Gamification\Reward;
-use App\Domain\Identity\User;
-use App\Domain\Mystery\CaseGenerator;
-use App\Domain\Mystery\Investigation;
-use App\Domain\Planning\Project;
-use App\Domain\Planning\ProjectColor;
-use App\Domain\Planning\Quadrant;
-use App\Domain\Planning\Recurrence;
-use App\Domain\Planning\RecurrenceUnit;
-use App\Domain\Planning\Task;
-use App\Domain\Shared\Day;
-use App\Domain\Social\FriendInvite;
-use App\Domain\Social\Friendship;
-use App\Domain\Social\SharedGoal;
+use App\Gamification\Domain\Achievement\AchievementReferee;
+use App\Gamification\Domain\Achievement\AchievementRule;
+use App\Gamification\Domain\Greenhouse\DewGain;
+use App\Gamification\Domain\Greenhouse\Greenhouse;
+use App\Gamification\Domain\Herbarium\SpeciesCatalog;
+use App\Gamification\Domain\Herbarium\Specimen;
+use App\Gamification\Domain\Player;
+use App\Gamification\Domain\Reward;
+use App\Identity\Domain\User;
+use App\Mystery\Domain\CaseGenerator;
+use App\Mystery\Domain\Investigation;
+use App\Planning\Domain\Project;
+use App\Planning\Domain\ProjectColor;
+use App\Planning\Domain\Quadrant;
+use App\Planning\Domain\Recurrence;
+use App\Planning\Domain\RecurrenceUnit;
+use App\Planning\Domain\Task;
+use App\Shared\Domain\Day;
+use App\Social\Domain\FriendInvite;
+use App\Social\Domain\Friendship;
+use App\Social\Domain\SharedGoal;
 use Symfony\Component\Uid\Ulid;
 
 $services = services(kernel());
@@ -80,7 +80,7 @@ $by = static fn (User $user, string $op, mixed ...$args): array => ['op' => $op,
 
 $complete = static function (User $user, Task $task) use ($services): void {
     actAs($services, (string) $user->id());
-    $services->get(App\Application\Planning\CompleteTask\CompleteTaskHandler::class)($task->id());
+    $services->get(App\Progress\Application\CompleteTask\CompleteTaskHandler::class)($task->id());
 };
 
 $look = static function (User ...$users) use ($em): Closure {

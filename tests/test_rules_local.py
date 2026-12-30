@@ -6,11 +6,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parents[1] / "bin"))
 import rules_local
 
-CONTROLLER = "src/Presentation/Api/ShowController.php"
+CONTROLLER = "src/Planning/Presentation/Api/ShowController.php"
 
 
 def controller(route="'/a', methods: ['GET']"):
-    return "use App\\Application\\Show\\ShowHandler;\n#[Route(%s)]\nfinal class ShowController\n{\n}\n" % route
+    return "use App\\Planning\\Application\\Show\\ShowHandler;\n#[Route(%s)]\nfinal class ShowController\n{\n}\n" % route
 
 
 class GetRouteWritesTest(unittest.TestCase):
@@ -21,20 +21,20 @@ class GetRouteWritesTest(unittest.TestCase):
         self.assertEqual([CONTROLLER], self.refused({CONTROLLER: controller() + "$this->transaction->commit();"}))
 
     def test_a_write_of_a_helper_beside_the_controller_is_refused(self):
-        helper = "src/Presentation/Api/RunBatch.php"
+        helper = "src/Planning/Presentation/Api/RunBatch.php"
         sources = {CONTROLLER: controller() + "private RunBatch $run;", helper: "$this->transaction->commit();"}
         self.assertEqual([helper], self.refused(sources))
 
     def test_a_write_of_a_used_class_is_refused(self):
-        handler = "src/Application/Show/ShowHandler.php"
+        handler = "src/Planning/Application/Show/ShowHandler.php"
         self.assertEqual([handler], self.refused({CONTROLLER: controller(), handler: "$this->transaction->commit();"}))
         self.assertEqual([handler], self.refused({CONTROLLER: controller("'/a'"), handler: "AtomicChange $a; $this->a->apply($x);"}))
 
     def test_a_write_several_classes_away_is_refused(self):
-        check, writer = "src/Application/Game/Check.php", "src/Application/Game/Writer.php"
+        check, writer = "src/Gamification/Application/Game/Check.php", "src/Gamification/Application/Game/Writer.php"
         sources = {
             CONTROLLER: controller(),
-            "src/Application/Show/ShowHandler.php": "use App\\Application\\Game\\Check;",
+            "src/Planning/Application/Show/ShowHandler.php": "use App\\Gamification\\Application\\Game\\Check;",
             check: "private Writer $writer;",
             writer: "$this->transaction->commit();",
         }
@@ -42,8 +42,21 @@ class GetRouteWritesTest(unittest.TestCase):
 
     def test_a_route_that_does_not_answer_get_may_write(self):
         for method in ("POST", "PUT", "PATCH", "DELETE"):
-            sources = {CONTROLLER: controller("'/a', methods: ['%s']" % method), "src/Application/Show/ShowHandler.php": "$this->transaction->commit();"}
+            sources = {CONTROLLER: controller("'/a', methods: ['%s']" % method), "src/Planning/Application/Show/ShowHandler.php": "$this->transaction->commit();"}
             self.assertEqual([], self.refused(sources))
+
+
+class LayoutTest(unittest.TestCase):
+    def refused(self, path):
+        return list(rules_local.rule_layout(path, "<?php\n", {}))
+
+    def test_a_file_in_a_layer_of_a_context_and_the_kernel_are_accepted(self):
+        for path in ("src/Planning/Domain/Task.php", "src/Shared/Presentation/LocaleListener.php", "src/Kernel.php"):
+            self.assertEqual([], self.refused(path), path)
+
+    def test_a_file_outside_a_layer_of_a_known_context_is_refused(self):
+        for path in ("src/Planning/Task.php", "src/Domain/Planning/Task.php", "src/Billing/Domain/Invoice.php"):
+            self.assertEqual(1, len(self.refused(path)), path)
 
 
 class UntypedFrontTest(unittest.TestCase):
@@ -94,7 +107,7 @@ class GuideRulesTest(unittest.TestCase):
 
 
 class UniqueOrderTest(unittest.TestCase):
-    def refused(self, body, path="src/Infrastructure/Repository.php"):
+    def refused(self, body, path="src/Planning/Infrastructure/Repository.php"):
         return [line for line, _ in rules_local.rule_unique_order(path, "<?php\nfinal class R\n{\n%s\n}\n" % body, {})]
 
     def method(self, statement, parameters=""):
