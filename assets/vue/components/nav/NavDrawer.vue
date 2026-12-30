@@ -19,13 +19,17 @@ function newProject() {
     open.value = false;
     emit('new-project');
 }
+
+function showFocused(event: FocusEvent) {
+    (event.target as HTMLElement).scrollIntoView({ block: 'nearest' });
+}
 </script>
 
 <template>
     <DialogRoot v-model:open="open">
         <DialogPortal>
             <DialogOverlay class="nav-drawer__overlay">
-                <DialogContent class="nav-drawer" :aria-describedby="undefined" @interact-outside="ignoreToasts">
+                <DialogContent class="nav-drawer" :aria-describedby="undefined" @interact-outside="ignoreToasts" @focusin="showFocused">
                     <DialogTitle class="visually-hidden">{{ t('nav.menu') }}</DialogTitle>
                     <DialogClose class="nav-drawer__close" :aria-label="t('common.close')"><X size="1.25rem" aria-hidden="true" /></DialogClose>
                     <NavMenu @new-project="newProject" />
