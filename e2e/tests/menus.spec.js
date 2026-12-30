@@ -345,3 +345,37 @@ test('a right click opens the row menu, which deletes the task after a confirmat
     await expect(row(page, title)).toBeHidden();
     await expect(page.locator('#main :focus')).toBeVisible();
 });
+
+test('a right release chooses nothing, one menu stays open, and done or selectable rows have none', async ({ page }) => {
+    await freshAccount(page);
+    const [first, second, done] = ['First', 'Second', 'Done'].map((name) => unique(name));
+    for (const title of [first, second]) await seedTask(page, title, { plan: 'today' });
+    const id = await seedTask(page, done, { plan: 'today' });
+    expect((await page.request.post(`/api/tasks/${id}/complete`)).ok()).toBeTruthy();
+    expect((await page.request.post('/api/achievements/seen')).ok()).toBeTruthy();
+    await page.goto('/');
+    const menu = menuOf(page);
+
+    await row(page, first).hover();
+    await page.mouse.down({ button: 'right' });
+    await menu.getByRole('menuitem', { name: 'Edit' }).hover();
+    await page.mouse.up({ button: 'right' });
+    await expect(menu).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await row(page, second).click({ button: 'right', position: { x: 10, y: 10 } });
+    await expect(opener(page, second)).toHaveAttribute('data-state', 'open');
+    await expect(menu).toHaveCount(1);
+    await closeMenu(page);
+
+    await row(page, done).click({ button: 'right' });
+    await expect(menu).toHaveCount(0);
+
+    await switchAdhdOn(page);
+    await page.goto('/inbox');
+    await row(page, first).focus();
+    await page.keyboard.press('x');
+    await expect(bulkBar(page)).toContainText('1 selected');
+    await row(page, second).click({ button: 'right' });
+    await expect(menu).toHaveCount(0);
+});
