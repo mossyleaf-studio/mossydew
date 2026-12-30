@@ -100,7 +100,6 @@ export const wrongImports = {
     'assets/vue/presentation/pages/GreenhousePage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/JoinFriendPage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/MatrixPage.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/pages/ProjectPage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/TodayPage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/UpcomingPage.vue': ['infrastructure/useApi.ts'],
 };
