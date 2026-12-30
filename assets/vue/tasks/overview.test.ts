@@ -11,7 +11,6 @@ const task = (overrides: Partial<Task> & Pick<Task, 'id'>) => ({
     rank: 0,
     plannedOn: null,
     dueOn: null,
-    plannedOn: null,
     subtaskCount: 0,
     subtasksDone: 0,
     createdAt: '2026-10-01T10:00:00+00:00',
