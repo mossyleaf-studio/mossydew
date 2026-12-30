@@ -82,7 +82,7 @@ function toggle() {
 </template>
 
 <style scoped>
-.nav-menu { display: flex; flex: 1; flex-direction: column; gap: var(--space-6); min-height: 100%; }
+.nav-menu { display: flex; flex: 1; flex-direction: column; gap: var(--space-6); }
 .nav-menu__brand { padding: 0 var(--space-3); color: var(--color-ink); font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 1.6rem; line-height: 1; text-decoration: none; }
 .nav-menu__links { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 .nav-menu__links--secondary { margin-top: auto; }

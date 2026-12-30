@@ -156,6 +156,86 @@ test('the rail and the strip speak French', async ({ page }) => {
     await expect(page.getByRole('navigation', { name: 'Progression' }).locator('[aria-current="page"]')).toHaveText('Statistiques');
 });
 
+const outlineShows = (element) => {
+    const { outlineStyle, outlineOffset, outlineWidth } = getComputedStyle(element);
+    const reach = Math.max(0, parseFloat(outlineOffset) + parseFloat(outlineWidth));
+    const box = element.getBoundingClientRect();
+    const scroller = element.closest('.shell__rail, .nav-drawer');
+    const view = scroller.getBoundingClientRect();
+    const top = view.top + scroller.clientTop;
+    const left = view.left + scroller.clientLeft;
+    return outlineStyle !== 'none'
+        && box.top - reach >= top - 0.5 && box.bottom + reach <= top + scroller.clientHeight + 0.5
+        && box.left - reach >= left - 0.5 && box.right + reach <= left + scroller.clientWidth + 0.5;
+};
+
+async function tabThrough(page, menu, key, until) {
+    const focused = page.locator(':focus');
+    for (let step = 0; step < 60; step++) {
+        await page.keyboard.press(key);
+        await expect(menu.locator(':focus')).toHaveCount(1);
+        const label = (await focused.getAttribute('aria-label')) ?? (await focused.innerText()).trim();
+        expect(await focused.evaluate(outlineShows), `outline of ${label}`).toBe(true);
+        if (label === until) return;
+    }
+    throw new Error(`${until} never focused`);
+}
+
+const scrolls = (locator) => locator.evaluate((element) => element.scrollHeight > element.clientHeight);
+
+const spaceUnderSettings = (locator) => locator.evaluate((element) => {
+    element.scrollTo(0, element.scrollHeight);
+    const settings = element.querySelector('a[href="/settings"]').getBoundingClientRect();
+    return Math.round(element.getBoundingClientRect().bottom - settings.bottom - parseFloat(getComputedStyle(element).paddingBottom));
+});
+
+for (const height of [900, 600]) {
+    test(`every focus outline of a scrolling rail shows whole at 1440x${height}`, async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height });
+        await freshAccount(page);
+        await seedProjects(page);
+        await page.reload();
+        await expect(rail(page).locator('.nav-menu__link--project')).toHaveCount(20);
+        expect(await scrolls(rail(page))).toBe(true);
+        await rail(page).getByRole('link', { name: 'mossydew', exact: true }).focus();
+        await tabThrough(page, rail(page), 'Tab', 'Settings');
+        await tabThrough(page, rail(page), 'Shift+Tab', 'mossydew');
+    });
+}
+
+test('the rail keeps its bottom padding under Settings, scrolling or not', async ({ page }) => {
+    await freshAccount(page);
+    expect(await scrolls(rail(page))).toBe(false);
+    expect(await spaceUnderSettings(rail(page))).toBe(0);
+    await seedProjects(page);
+    await page.reload();
+    await expect(rail(page).locator('.nav-menu__link--project')).toHaveCount(20);
+    expect(await scrolls(rail(page))).toBe(true);
+    expect(await spaceUnderSettings(rail(page))).toBe(0);
+});
+
+test.describe('in the Menu drawer', () => {
+    test.use({ viewport: { width: 390, height: 900 } });
+
+    test('Settings stays at the bottom when all fits and shows its whole outline when it scrolls', async ({ page }) => {
+        await freshAccount(page);
+        const drawer = page.locator('.nav-drawer');
+        const open = page.getByRole('button', { name: 'Menu' });
+        await open.click();
+        await expect(drawer.getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
+        expect(await scrolls(drawer)).toBe(false);
+        await expect.poll(() => spaceUnderSettings(drawer)).toBe(0);
+        await seedProjects(page);
+        await page.setViewportSize({ width: 390, height: 600 });
+        await page.reload();
+        await open.click();
+        await expect(drawer.locator('.nav-menu__link--project')).toHaveCount(20);
+        expect(await scrolls(drawer)).toBe(true);
+        await drawer.getByRole('link', { name: 'mossydew', exact: true }).focus();
+        await tabThrough(page, drawer, 'Tab', 'Settings');
+    });
+});
+
 test.describe('on an iPad', () => {
     test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true });
 
