@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import { useDates } from '../../../application/useDates.ts';
-import { useTaskActions } from '../../../application/useTaskActions.ts';
+import { useTaskPlanning } from '../../../application/useTaskPlanning.ts';
 import { canMakeSmaller, hasOpenSubtasks } from '../../../domain/tasks/subtasks.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
@@ -23,7 +23,7 @@ const emit = defineEmits<{ steps: []; five: []; stop: []; moved: [when: When] }>
 
 const { t } = useI18n();
 const dates = useDates();
-const actions = useTaskActions();
+const planner = useTaskPlanning();
 const view = ref<'options' | 'scary' | 'notToday'>('options');
 const from = ref<'scary' | 'notToday' | null>(null);
 const lead = ref<HTMLElement | null>(null);
@@ -86,7 +86,7 @@ function stop() {
 
 async function plan(when: When) {
     planning.value = when;
-    const planned = await actions.plan({ id: whole.value.id }, when, null, true);
+    const planned = await planner.plan({ id: whole.value.id }, when, null, true);
     planning.value = null;
     if (planned === null) {
         await nextTick();

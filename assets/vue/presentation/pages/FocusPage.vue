@@ -19,7 +19,8 @@ import { useEstimatePick } from '../../application/useEstimatePick.ts';
 import { useFocusTimer } from '../../application/useFocusTimer.ts';
 import { focusPlaced } from '../composables/useKeptFocus.ts';
 import { useStepSheet } from '../../application/useStepSheet.ts';
-import { useTaskActions } from '../../application/useTaskActions.ts';
+import { useTaskCompletion } from '../../application/useTaskCompletion.ts';
+import { useTaskPlanning } from '../../application/useTaskPlanning.ts';
 import { useToast } from '../../application/useToast.ts';
 import { afterDone } from '../../domain/focus/afterDone.ts';
 import { dueText } from '../../domain/focus/due.ts';
@@ -40,7 +41,8 @@ const router = useRouter();
 const api = useApi();
 const dates = useDates();
 const toast = useToast();
-const actions = useTaskActions();
+const completing = useTaskCompletion();
+const planner = useTaskPlanning();
 const focusTimer = useFocusTimer();
 const stepSheet = useStepSheet();
 type After = { task: Task; reason: null; today?: string } | { task: Task; reason: NextReason; dueOn: string | null; today: string };
@@ -143,7 +145,7 @@ async function complete(source: string) {
     if (!whole || !next) return;
     busy.value = source;
     const kept = focusTimer.timer.value?.taskId === id ? focusTimer.timer.value : null;
-    const completion = await actions.complete(next, { onUndo: () => focusTimer.resume(kept) });
+    const completion = await completing.complete(next, { onUndo: () => focusTimer.resume(kept) });
     if (completion && (whole.done || timerEnded(id))) focusTimer.clear(id);
     busy.value = null;
     asking.value = false;
@@ -154,7 +156,7 @@ function notYet() {
     const pending = current.value;
     asking.value = false;
     busy.value = null;
-    if (parent.value) stepSheet.open(parent.value, { prompt: 'next', onFirstAdd: () => pending && actions.complete(pending) });
+    if (parent.value) stepSheet.open(parent.value, { prompt: 'next', onFirstAdd: () => pending && completing.complete(pending) });
 }
 
 async function changeEstimate() {
@@ -178,7 +180,7 @@ function leave() {
 async function later(when: string) {
     if (!task.value) return;
     busy.value = 'later';
-    const planned = await actions.plan(task.value, when);
+    const planned = await planner.plan(task.value, when);
     busy.value = null;
     if (planned === null) return;
     focusTimer.clear(props.id);
@@ -189,10 +191,6 @@ async function later(when: string) {
 function smaller() {
     stuckButton.value?.$el.focus();
     if (task.value) stepSheet.open(task.value);
-}
-
-function fiveMinutes() {
-    timerPanel.value?.begin(5, 'focus.stuck.cheer');
 }
 
 function stopForNow() {
@@ -270,7 +268,7 @@ function moved(when: string) {
                     <DurationChips :model-value="shownEstimate" :label="t('focus.estimate')" @update:model-value="estimate" />
                 </template>
             </div>
-            <StuckSheet v-model:open="stuckOpen" :task="task" :step="step" @steps="smaller" @five="fiveMinutes" @stop="stopForNow" @moved="moved" />
+            <StuckSheet v-model:open="stuckOpen" :task="task" :step="step" @steps="smaller" @five="timerPanel?.begin(5, 'focus.stuck.cheer')" @stop="stopForNow" @moved="moved" />
             <div class="focus__actions">
                 <BaseButton variant="ghost" @click="leave">{{ t('focus.leave') }}</BaseButton>
                 <LaterMenu :disabled="busy !== null" :loading="busy === 'later'" @later="later" />

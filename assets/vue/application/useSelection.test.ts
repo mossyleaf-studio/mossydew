@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Task } from '../domain/tasks/task.ts';
 import { useSelection } from './useSelection.ts';
 
-vi.mock('./useTaskActions.ts', () => ({ settling: new Set() }));
+vi.mock('./useTaskCompletion.ts', () => ({ settling: new Set() }));
 
 describe('useSelection', () => {
     it('hands out the current task of the row, not the one that was selected', () => {
