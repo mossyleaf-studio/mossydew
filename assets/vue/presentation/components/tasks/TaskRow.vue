@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { QuickActions, Task } from '../../../domain/tasks/task.ts';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { AlignLeft, Check, ChevronRight, Clock, CornerDownRight, ListChecks, Repeat, Sun, Sunrise, Target } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -16,6 +16,7 @@ import { useDueLabel } from '../../composables/useDueLabel.ts';
 import { useHoldToSelect } from '../../composables/useHoldToSelect.ts';
 import { useProjects } from '../../../application/useProjects.ts';
 import { useRowDrag } from '../../composables/useRowDrag.ts';
+import { useSelectableRow } from '../../composables/useSelectableRow.ts';
 import { useSelection } from '../../../application/useSelection.ts';
 import { useSubtaskComposer } from '../../../application/useSubtaskComposer.ts';
 import { useTaskChanges } from '../../../application/useTaskChanges.ts';
@@ -72,8 +73,6 @@ const calm = computed(() => adhdMode.value && overdue.value);
 const plannedLabel = computed(() => (!props.showPlanned || !props.task.plannedOn || done.value ? null : dayLabel(props.task.plannedOn)));
 
 const locked = computed(() => hasOpenSubtasks(props.task));
-const selected = computed(() => selection.has(props.task));
-const selectMode = computed(() => (selection.active.value || (adhdMode.value && selection.selecting.value)) && !done.value);
 const postponing = ref(false);
 
 async function postpone() {
@@ -82,20 +81,8 @@ async function postpone() {
     postponing.value = false;
 }
 
-function select() {
-    if (!done.value) selection.toggle(props.task);
-}
-
 const line = useTemplateRef<HTMLElement>('line');
-
-async function selectFromMenu() {
-    select();
-    await nextTick();
-    const selector = line.value?.querySelector<HTMLElement>('.task-row__selector');
-    if (!selector) return;
-    selector.focus();
-    requestAnimationFrame(() => requestAnimationFrame(() => line.value?.scrollIntoView({ block: 'nearest' })));
-}
+const { selected, selectMode, select, extend, selectFromMenu, selectKey } = useSelectableRow(() => props.task, done, line);
 
 const menu = useTemplateRef('menu');
 const hasMenu = computed(() => !done.value && !selectMode.value);
@@ -116,16 +103,13 @@ function onClick(event: MouseEvent) {
     if (!onTitle && target.closest('button, a, input')) return;
     const selecting = event.metaKey || event.ctrlKey || event.shiftKey || selection.count.value > 0 || selectMode.value;
     if (selecting && !done.value) {
-        if (event.shiftKey) selection.extend(props.task);
+        if (event.shiftKey) extend();
         else select();
     } else if (onTitle) {
         editor.edit(props.task);
     }
 }
 
-const current = () => props.task;
-onMounted(() => selection.show(props.task.id, current));
-onBeforeUnmount(() => selection.hide(props.task.id, current));
 const parentLabel = computed(() => (props.nested ? null : props.task.parentTitle));
 const checkLabel = computed(() => {
     if (locked.value) return t('tasks.subtasks.locked', { title: props.task.title });
@@ -162,12 +146,6 @@ async function promote() {
 const { draggable, dragged, dropping, onDragStart, onDragEnd, onDragOver, onDragLeave, onDrop } = useRowDrag(props, { done, selected, selectMode, hold });
 
 const plan = (when: string, date: string | null = null) => { planning.plan(props.task, when, date); };
-
-function selectKey(event: KeyboardEvent) {
-    if (![' ', 'Enter', 'x'].includes(event.key)) return;
-    event.preventDefault();
-    select();
-}
 
 function onKeydown(event: KeyboardEvent) {
     hold.key();

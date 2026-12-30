@@ -69,31 +69,21 @@ const composableFolders = ['assets/vue/application/', 'assets/vue/infrastructure
 
 export const wideComposables = {
     'assets/vue/infrastructure/useApi.ts': 'every way to call the server',
-    'assets/vue/application/useSelection.ts': 'the selection of tasks',
     'assets/vue/application/useDates.ts': 'every date the app shows',
 };
 
 export const wrongImports = {
     'assets/vue/domain/herbarium/catalog.ts': ['herbarium/species.json'],
 
-    'assets/vue/presentation/components/tasks/BrainDumpButton.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/components/tasks/FreshStartSheet.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/components/tasks/LowEnergyChip.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/components/tasks/ParentSheet.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/components/tasks/SubtaskChecklist.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/components/tasks/TaskEditor.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/components/tasks/WrapUpDay.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/components/tasks/BulkBar.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/components/tasks/DayBudget.vue': ['infrastructure/device/storage.ts'],
 
-    'assets/vue/presentation/components/friends/GoalDialog.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/components/settings/ApiTokenSettings.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/SettingsPage.vue': ['infrastructure/useApi.ts', 'infrastructure/useSession.ts', 'infrastructure/device/storage.ts', 'infrastructure/device/accountStorage.ts'],
 
     'assets/vue/presentation/pages/FocusPage.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/pages/FriendsPage.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/pages/JoinFriendPage.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/pages/ProjectPage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/TodayPage.vue': ['infrastructure/useApi.ts'],
 };
 
