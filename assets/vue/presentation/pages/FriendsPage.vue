@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useLoad } from '../../application/useLoad.ts';
 import { ref } from 'vue';
 import { Flame, Leaf, LogOut, Plus, UserMinus } from '../icons.ts';
 import { useI18n } from 'vue-i18n';
@@ -9,78 +8,21 @@ import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
-import { ApiError, useApi } from '../../infrastructure/useApi.ts';
 import { useClipboard } from '../composables/useClipboard.ts';
 import { useDates } from '../../application/useDates.ts';
-import { useToast } from '../../application/useToast.ts';
+import { useFriends } from '../../application/useFriends.ts';
 import { progressChoice } from '../../i18n/progressChoice.ts';
-import { describeError } from '../../application/describeError.ts';
+import type { Goal } from '../../domain/social/goal.ts';
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const { copy } = useClipboard();
-
-interface Friend {
-    id: string;
-    displayName: string;
-    level: number;
-    xp: number;
-    streak: number;
-    bestStreak: number;
-    speciesCollected: number;
-    since: string;
-}
-
-interface Goal {
-    id: string;
-    title: string;
-    target: number;
-    total: number;
-    departed: number;
-    endsOn: string;
-    reachedAt: string | null;
-    active: boolean;
-    members: { id: string; displayName: string; contributed: number; me: boolean }[];
-}
-
-const page = ref<{ friends: Friend[]; goals: Goal[] } | null>(null);
-const invite = ref<string | null>(null);
-const goalOpen = ref(false);
 const dates = useDates();
-useLoad('/api/friends', page);
-
-async function createInvite() {
-    try {
-        const { token } = await api.post<{ token: string }>('/api/friends/invites');
-        invite.value = `${window.location.origin}/friends/join/${token}`;
-    } catch (error) {
-        toast.error(describeError(error));
-    }
-}
+const { page, invite, createInvite, leave, remove, createGoal } = useFriends();
+const goalOpen = ref(false);
 
 function leaveConsequence(goal: Goal) {
     if (goal.members.length === 1) return t('friends.goals.deleted');
     return goal.active ? t('friends.goals.stopsCounting') : undefined;
-}
-
-async function leave(goal: Goal) {
-    try {
-        await api.post(`/api/goals/${goal.id}/leave`);
-        toast.success(t('friends.goals.left', { title: goal.title }));
-    } catch (error) {
-        toast.error(describeError(error));
-        if (error instanceof ApiError && error.status === 404) await api.reload('/api/friends').catch(() => {});
-    }
-}
-
-async function remove(friend: Friend) {
-    try {
-        await api.del(`/api/friends/${friend.id}`);
-        toast.success(t('friends.removed', { name: friend.displayName }));
-    } catch (error) {
-        toast.error(describeError(error));
-    }
 }
 </script>
 
@@ -119,7 +61,7 @@ async function remove(friend: Friend) {
                     <p class="goals__meta">{{ goal.reachedAt ? t('friends.goals.reached', { date: dates.short(dates.dayOf(goal.reachedAt)) }) : (goal.active ? t('friends.goals.until', { date: dates.short(goal.endsOn) }) : t('friends.goals.ended', { date: dates.short(goal.endsOn) })) }}</p>
                 </li>
             </ul>
-            <GoalDialog v-model:open="goalOpen" :friends="page.friends" />
+            <GoalDialog v-model:open="goalOpen" :friends="page.friends" :create="createGoal" />
         </PageSection>
         <PageSection v-if="page" :title="t('friends.list')" :count="page.friends.length">
             <EmptyState v-if="!page.friends.length" :title="t('friends.empty')" :hint="t('friends.emptyHint')" />
