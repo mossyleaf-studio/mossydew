@@ -39,8 +39,8 @@ async function accept() {
         toast.success(t('friends.join.accepted', { name: friend.displayName }));
         router.push('/friends');
     } catch (error) {
-        if (error instanceof ApiError && error.status === 0) toast.error(error.message);
-        else problem.value = (error as Error).message;
+        if (error instanceof ApiError && error.status >= 400 && error.status < 500) problem.value = error.message;
+        else toast.error((error as Error).message);
     } finally {
         accepting.value = false;
     }
