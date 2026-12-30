@@ -124,7 +124,7 @@ export function useTaskActions() {
             if (withSubtasks === null) return null;
             return attempt(() => api.post<Task>(`/api/tasks/${task.id}/classify`, { quadrant, withSubtasks }));
         },
-        reorder: (quadrant: Quadrant, ids: string[], withSubtasks = false) => attempt(() => api.put(`/api/matrix/${quadrant}/order`, { ids, withSubtasks })),
+        reorder: (quadrant: Quadrant, ids: string[], withSubtasks = false) => attempt(() => api.put(`/api/matrix/${quadrant}/order`, { ids, withSubtasks }).then(() => true)),
         addSubtask: (parent: Pick<Task, 'id'>, title: string) => attempt(() => api.post(`/api/tasks/${parent.id}/subtasks`, { title })),
         nest: (task: Pick<Task, 'id'>, parent: Pick<Task, 'id'>) => attempt(() => api.post(`/api/tasks/${task.id}/parent`, { parentId: parent.id })),
         promote: (task: Pick<Task, 'id'>) => attempt(() => api.post(`/api/tasks/${task.id}/parent`, { parentId: null })),
