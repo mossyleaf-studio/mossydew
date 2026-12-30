@@ -35,6 +35,23 @@ describe('the focused task', () => {
         expect(calls.loadSubtasks).not.toHaveBeenCalledWith('p', expect.anything());
     });
 
+    it('loads the steps of the new parent when the fresh answer moved the cached step', async () => {
+        calls.loadTask.mockImplementation((_id, target) => {
+            target.value = item('s', { parentId: 'p' });
+            return Promise.resolve(target.value);
+        });
+        calls.loadSubtasks.mockImplementation((of, target) => {
+            target.value = of === 's' ? [] : [item('s', { parentId: of })];
+            return Promise.resolve(target.value);
+        });
+        const focused = effectScope().run(() => useFocusedTask(() => 's'))!;
+        focused.task.value = item('s', { parentId: 'q' });
+        await settle();
+
+        expect(calls.loadSubtasks).toHaveBeenCalledWith('q', expect.anything());
+        expect(focused.ready.value).toBe(true);
+    });
+
     it('offers the next step of the parent without asking for Today, or nothing when the search fails', async () => {
         const task = ref<Task | null>(null);
         const after = effectScope().run(() => useWhatComesNext(() => 'a', task, ref(null)))!;

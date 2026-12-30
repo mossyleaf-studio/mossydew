@@ -10,17 +10,25 @@ export function useFocusedTask(id: () => string) {
     const siblings = ref<Task[] | null>(null);
     const failure = ref<'missing' | 'error' | null>(null);
 
+    function fail(asked: string) {
+        return (error: unknown) => {
+            if (asked === id()) failure.value = error instanceof ApiError && error.status === 404 ? 'missing' : 'error';
+        };
+    }
+
+    function loadSiblings(parentId: string | null | undefined) {
+        if (parentId) loadSubtasks(parentId, siblings).catch(fail(id()));
+    }
+
     function load() {
         const asked = id();
+        const known = task.value?.parentId;
         failure.value = null;
-        Promise.all([
-            loadTask(asked, task).then<unknown>((loaded) => asked === id() && loaded?.parentId && loadSubtasks(loaded.parentId, siblings)),
-            loadSubtasks(asked, subtasks),
-        ])
-            .catch((error) => {
-                if (asked === id()) failure.value = error instanceof ApiError && error.status === 404 ? 'missing' : 'error';
-            });
+        Promise.all([loadTask(asked, task), loadSubtasks(asked, subtasks)]).catch(fail(asked));
+        loadSiblings(known);
     }
+
+    watch(() => task.value?.parentId, loadSiblings, { flush: 'sync' });
 
     watch(id, () => {
         task.value = null;
