@@ -14,15 +14,22 @@ function toggle(task: Task) {
     else selected.set(task.id, task);
 }
 
-function extend(task: Task) {
-    const order = [...document.querySelectorAll<HTMLElement>('[data-task]')].flatMap((row) => row.dataset['task'] ?? []);
-    const ids = rangeBetween(order, anchor, task.id);
-    if (ids === null) {
-        toggle(task);
-        return;
-    }
-    ids.map((id) => shown.get(id)?.()).filter((each): each is Task => !!each && !each.done && !settling.has(each.id)).forEach((each) => selected.set(each.id, each));
-    window.getSelection()?.removeAllRanges();
+export function useSelectionRows() {
+    return {
+        show: (id: string, task: () => Task | undefined) => shown.set(id, task),
+        hide: (id: string, task: () => Task | undefined) => {
+            if (shown.get(id) === task) shown.delete(id);
+        },
+        extend(task: Task, order: readonly string[]) {
+            const ids = rangeBetween(order, anchor, task.id);
+            if (ids === null) {
+                toggle(task);
+                return false;
+            }
+            ids.map((id) => shown.get(id)?.()).filter((each): each is Task => !!each && !each.done && !settling.has(each.id)).forEach((each) => selected.set(each.id, each));
+            return true;
+        },
+    };
 }
 
 export function useSelection() {
@@ -34,11 +41,6 @@ export function useSelection() {
         start: () => { active.value = true; },
         has: (task: Pick<Task, 'id'>) => selected.has(task.id),
         toggle,
-        extend,
-        show: (id: string, task: () => Task | undefined) => shown.set(id, task),
-        hide: (id: string, task: () => Task | undefined) => {
-            if (shown.get(id) === task) shown.delete(id);
-        },
         clear: () => {
             selected.clear();
             active.value = false;
