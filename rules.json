@@ -6,11 +6,11 @@
         "assets/vue/presentation/components/tasks/SubtaskChecklist.vue": {"calls": 1, "reason": "caught and reported by a toast, in the task dialog"},
         "assets/vue/application/useLoad.ts": {"calls": 1, "reason": "the shared loader, which keeps the failure and shows it"},
         "assets/vue/application/useTodayPick.ts": {"calls": 1, "reason": "run through useRequest, which shows the failure"},
-        "assets/vue/presentation/pages/DonePage.vue": {"calls": 1, "reason": "older days: caught and reported by a toast, the button stays"},
+        "assets/vue/application/useDoneTasks.ts": {"calls": 1, "reason": "older days: caught and reported by a toast, the button stays"},
         "assets/vue/presentation/pages/FocusPage.vue": {"calls": 3, "reason": "caught into the focus page's own failure screen"},
         "assets/vue/presentation/pages/ProjectPage.vue": {"calls": 1, "reason": "run through useRequest, which shows the failure"},
         "assets/vue/presentation/pages/TodayPage.vue": {"calls": 1, "reason": "the task of a running timer: without it the usual next card shows"},
-        "assets/vue/presentation/pages/UpcomingPage.vue": {"calls": 1, "reason": "caught into the page's own failure message"}
+        "assets/vue/application/useUpcoming.ts": {"calls": 1, "reason": "caught into the page's own failure message"}
     },
     "gate": {
         "image": "mossydew-dev",

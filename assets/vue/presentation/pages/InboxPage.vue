@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { useLoad } from '../../application/useLoad.ts';
-import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { ListChecks } from '../icons.ts';
@@ -11,15 +9,11 @@ import BrainDumpButton from '../components/tasks/BrainDumpButton.vue';
 import SelectToggle from '../components/tasks/SelectToggle.vue';
 import TaskComposer from '../components/tasks/TaskComposer.vue';
 import TaskList from '../components/tasks/TaskList.vue';
-import { queueToSort } from '../../application/useSortQueue.ts';
-import type { Task } from '../../domain/tasks/task.ts';
+import { useInbox } from '../../application/useInbox.ts';
 
 const { t } = useI18n();
 const router = useRouter();
-const tasks = ref<Task[] | null>(null);
-useLoad('/api/tasks/inbox', tasks);
-
-const sortable = computed(() => tasks.value !== null && queueToSort(tasks.value).length > 0);
+const { tasks, sortable } = useInbox();
 </script>
 
 <template>
