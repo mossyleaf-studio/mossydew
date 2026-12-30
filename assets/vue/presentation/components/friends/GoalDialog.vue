@@ -6,24 +6,24 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
-import { useApi, type ApiError } from '../../../infrastructure/useApi.ts';
 import { useChanged } from '../../composables/useChanged.ts';
 import { useDates } from '../../../application/useDates.ts';
 import { useToast } from '../../../application/useToast.ts';
 import { addDays } from '../../../domain/tasks/days.ts';
 import { describeError, fieldErrors } from '../../../application/describeError.ts';
+import type { NewGoal } from '../../../domain/social/goal.ts';
 
 const props = defineProps<{
     friends: readonly { id: string; displayName: string }[];
+    create: (goal: NewGoal) => Promise<unknown>;
 }>();
 const open = defineModel<boolean>('open', { required: true });
 
 const { t } = useI18n();
-const api = useApi();
 const toast = useToast();
 const { today } = useDates();
 const saving = ref(false);
-const errors = ref<ApiError['fieldErrors']>({});
+const errors = ref<Record<string, string | undefined>>({});
 const formId = useId();
 const form = reactive<{ title: string; target: string; endsOn: string | null; friendIds: string[] }>({ title: '', target: '20', endsOn: null, friendIds: [] });
 const { changed, take } = useChanged(() => ({ ...form, friendIds: [...form.friendIds].sort() }));
@@ -42,7 +42,7 @@ function toggle(id: string) {
 async function save() {
     saving.value = true;
     try {
-        await api.post('/api/goals', { ...form, target: Number.parseInt(form.target, 10) || 0 });
+        await props.create({ ...form, target: Number.parseInt(form.target, 10) || 0 });
         toast.success(t('friends.goals.created', { title: form.title.trim() }));
         open.value = false;
     } catch (error) {

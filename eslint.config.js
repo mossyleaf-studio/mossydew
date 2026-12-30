@@ -86,14 +86,11 @@ export const wrongImports = {
     'assets/vue/presentation/components/tasks/BulkBar.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/components/tasks/DayBudget.vue': ['infrastructure/device/storage.ts'],
 
-    'assets/vue/presentation/components/friends/GoalDialog.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/components/settings/ApiTokenSettings.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/SettingsPage.vue': ['infrastructure/useApi.ts', 'infrastructure/useSession.ts', 'infrastructure/device/storage.ts', 'infrastructure/device/accountStorage.ts'],
 
     'assets/vue/presentation/pages/DonePage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/FocusPage.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/pages/FriendsPage.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/pages/JoinFriendPage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/MatrixPage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/ProjectPage.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/TodayPage.vue': ['infrastructure/useApi.ts'],
