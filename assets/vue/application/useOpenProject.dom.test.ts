@@ -50,6 +50,21 @@ describe('useOpenProject', () => {
         expect(page.missing.value).toBe(true);
     });
 
+    it.each([['never visited', false], ['visited before', true]])('says a listed project missing when its tasks answer 404, %s', async (_, visited) => {
+        const { server, id, page } = await start(['a', 'b']);
+        if (visited) {
+            (await server.next(tasksOf('a'))).answer(200, []);
+            await settled();
+            id.value = 'b';
+            (await server.next(tasksOf('b'))).answer(200, []);
+            await settled();
+            id.value = 'a';
+        }
+        (await server.next(tasksOf('a'))).answer(404);
+        await settled();
+        expect(page.missing.value).toBe(true);
+    });
+
     it.each([['a server error', 500, 'Boom'], ['no answer', 0, 'common.error']])('says why an unlisted project is not available after %s, then retries', async (_, status, reason) => {
         const { server, page } = await start([]);
         (await server.next(tasksOf('a'))).answer(200, []);
