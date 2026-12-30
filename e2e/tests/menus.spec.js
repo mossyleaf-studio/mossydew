@@ -341,7 +341,7 @@ test('a right click opens the row menu, which deletes the task after a confirmat
     await row(page, title).click({ button: 'right' });
     await remove.click();
     await confirmation.getByRole('button', { name: 'Delete task' }).click();
-    await expect(page.getByText(`“${title}” deleted.`)).toBeVisible();
+    await expect(page.getByTestId('toast').getByText(`“${title}” deleted.`)).toBeVisible();
     await expect(row(page, title)).toBeHidden();
     await expect(page.locator('#main :focus')).toBeVisible();
 });
