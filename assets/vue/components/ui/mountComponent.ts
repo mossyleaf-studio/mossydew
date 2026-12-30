@@ -22,7 +22,7 @@ export async function mount(component: Component, props: Record<string, unknown>
     if ('open' in state) state['onUpdate:open'] = (value: unknown) => { state.open = value; };
     const router = createRouter({
         history: createMemoryHistory(),
-        routes: [{ path: '/', name: 'home', component: blank }, { path: '/focus', name: 'focus', component: blank }],
+        routes: [{ path: '/', name: 'home', component: blank }, { path: '/focus', name: 'focus', component: blank }, { path: '/friends', name: 'friends', component: blank }],
     });
     await router.push(path);
     const app = createApp({
