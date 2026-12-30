@@ -210,13 +210,12 @@
         ".php": 0
     },
     "fileLimits": {
-        "assets/vue/presentation/components/tasks/TaskRow.vue": 377,
+        "assets/vue/presentation/components/tasks/TaskRow.vue": 376,
         "assets/vue/infrastructure/useApi.ts": 186,
         "assets/vue/infrastructure/useApi.test.ts": 197,
-        "assets/vue/application/useTaskActions.test.ts": 182,
         "assets/vue/domain/mysteries/clues.test.ts": 354,
-        "assets/vue/presentation/pages/FocusPage.vue": 321,
-        "assets/vue/presentation/pages/InboxSortPage.vue": 269,
+        "assets/vue/presentation/pages/FocusPage.vue": 319,
+        "assets/vue/presentation/pages/InboxSortPage.vue": 258,
         "assets/vue/domain/tasks/overview.test.ts": 202,
         "src/Domain/Mystery/ClueDraw.php": 531,
         "src/Domain/Mystery/Deduction.php": 762,

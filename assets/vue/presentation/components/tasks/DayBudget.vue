@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { ChevronRight } from '../../icons.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import { adhdMode } from '../../../application/useAdhdMode.ts';
-import { useTaskActions } from '../../../application/useTaskActions.ts';
+import { useTaskPlanning } from '../../../application/useTaskPlanning.ts';
 import { withStorage } from '../../../infrastructure/device/storage.ts';
 import { dayBudget, durationWords } from '../../../domain/tasks/estimates.ts';
 
@@ -20,7 +20,7 @@ const props = withDefaults(defineProps<{
 }>(), { nextId: null });
 
 const { t } = useI18n();
-const actions = useTaskActions();
+const planning = useTaskPlanning();
 
 const dismissedOn = ref(withStorage((storage) => storage.getItem(KEY)));
 const moving = ref(false);
@@ -43,7 +43,7 @@ async function move() {
     const task = suggestion.value;
     if (!task) return;
     moving.value = true;
-    const planned = await actions.plan(task, 'tomorrow');
+    const planned = await planning.plan(task, 'tomorrow');
     moving.value = false;
     await nextTick();
     (planned === null ? moveButton.value?.$el : line.value)?.focus();

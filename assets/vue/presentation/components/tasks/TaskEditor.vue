@@ -17,7 +17,7 @@ import { adhdMode } from '../../../application/useAdhdMode.ts';
 import { useApi, type ApiError } from '../../../infrastructure/useApi.ts';
 import { useChanged } from '../../composables/useChanged.ts';
 import { useProjects } from '../../../application/useProjects.ts';
-import { useTaskActions } from '../../../application/useTaskActions.ts';
+import { useTaskChanges } from '../../../application/useTaskChanges.ts';
 import { useTaskEditor } from '../../../application/useTaskEditor.ts';
 import { useToast } from '../../../application/useToast.ts';
 import { deleteConsequence } from '../../../domain/tasks/deleteConsequence.ts';
@@ -43,7 +43,7 @@ interface Form {
 const { t } = useI18n();
 const api = useApi();
 const toast = useToast();
-const actions = useTaskActions();
+const changes = useTaskChanges();
 const { projects } = useProjects();
 
 const form = reactive<Form>({ title: '', notes: '', projectId: null, dueOn: null, quadrant: null, estimateMinutes: null, repeatUnit: null, repeatInterval: '1' });
@@ -118,7 +118,7 @@ function openSubtask(subtask: Task) {
 }
 
 async function remove() {
-    if (props.task && await actions.remove(props.task)) open.value = false;
+    if (props.task && await changes.remove(props.task)) open.value = false;
 }
 </script>
 

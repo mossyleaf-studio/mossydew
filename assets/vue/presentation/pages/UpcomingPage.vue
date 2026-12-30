@@ -15,7 +15,7 @@ import TaskRow from '../components/tasks/TaskRow.vue';
 import { ApiError, useApi } from '../../infrastructure/useApi.ts';
 import { useDates } from '../../application/useDates.ts';
 import { useSelection } from '../../application/useSelection.ts';
-import { useTaskActions } from '../../application/useTaskActions.ts';
+import { useTaskPlanning } from '../../application/useTaskPlanning.ts';
 import { useTaskDrag } from '../../application/useTaskDrag.ts';
 import { useZoneDrop } from '../../application/useZoneDrop.ts';
 import { sortTasks } from '../../domain/tasks/compareTasks.ts';
@@ -30,7 +30,7 @@ const route = useRoute();
 const router = useRouter();
 const api = useApi();
 const dates = useDates();
-const actions = useTaskActions();
+const planning = useTaskPlanning();
 const drag = useTaskDrag();
 const dropOnZone = useZoneDrop();
 const selection = useSelection();
@@ -147,7 +147,7 @@ function released(event: DragEnd) {
 
 function dropped(event: DragEnd, day: string) {
     const task = taskOf(event);
-    if (task && !selection.has(task) && !drag.state.zoned && !overZones(event)) actions.plan(task, 'date', day);
+    if (task && !selection.has(task) && !drag.state.zoned && !overZones(event)) planning.plan(task, 'date', day);
 }
 
 function heading(day: string) {

@@ -1,6 +1,6 @@
 import { computed, reactive, ref, shallowReactive } from 'vue';
 import { rangeBetween } from '../domain/tasks/selectionRange.ts';
-import { settling } from './useTaskActions.ts';
+import { settling } from './useTaskCompletion.ts';
 import type { Task } from '../domain/tasks/task.ts';
 
 const selected = reactive(new Map<string, Task>());

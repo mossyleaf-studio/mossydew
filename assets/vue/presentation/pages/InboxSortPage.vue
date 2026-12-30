@@ -8,28 +8,26 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import DurationChips from '../components/tasks/DurationChips.vue';
 import { adhdMode } from '../../application/useAdhdMode.ts';
-import { useApi } from '../../infrastructure/useApi.ts';
+import { useDelayedDelete } from '../../application/useDelayedDelete.ts';
 import { useDates } from '../../application/useDates.ts';
 import { useDueLabel } from '../composables/useDueLabel.ts';
 import { useProjects } from '../../application/useProjects.ts';
 import { useSortQueue } from '../../application/useSortQueue.ts';
-import { useTaskActions } from '../../application/useTaskActions.ts';
-import { useToast } from '../../application/useToast.ts';
+import { useTaskChanges } from '../../application/useTaskChanges.ts';
+import { useTaskPlanning } from '../../application/useTaskPlanning.ts';
 import { movePayload } from '../../domain/tasks/bulk.ts';
 import { addDays, isOverdue, nextMonday } from '../../domain/tasks/days.ts';
-import { pendingDeletes } from '../../infrastructure/pendingDeletes.ts';
 import { QUADRANTS } from '../../domain/tasks/quadrants.ts';
 import { putBack } from '../../domain/tasks/sortQueue.ts';
 import { ignoreWhenUnavailable } from '../composables/unavailableClick.ts';
 import type { Task } from '../../domain/tasks/task.ts';
-import { describeError } from '../../application/describeError.ts';
 
 const { t } = useI18n();
 const router = useRouter();
-const api = useApi();
-const actions = useTaskActions();
-const toast = useToast();
+const changes = useTaskChanges();
+const planning = useTaskPlanning();
 const dates = useDates();
+const deleteLater = useDelayedDelete();
 const { dueLabel } = useDueLabel();
 const { projects, byId } = useProjects();
 
@@ -66,7 +64,7 @@ async function decide(request: () => Promise<unknown>) {
     if (result !== null) position.value += 1;
 }
 
-const plan = (when: string) => { const task = current.value; if (task) decide(() => actions.plan(task, when)); };
+const plan = (when: string) => { const task = current.value; if (task) decide(() => planning.plan(task, when)); };
 
 let tapped: HTMLButtonElement | null = null;
 const remember = (event: Event) => { tapped = event.target instanceof Element ? event.target.closest('button') : null; };
@@ -85,13 +83,13 @@ async function move(value: unknown) {
     const task = current.value;
     if (!task || typeof value !== 'string' || !value || value === place.value) return;
     const projectId = value === 'inbox' ? null : value;
-    if (!await save(() => actions.edit(task, movePayload(task, projectId)))) return;
+    if (!await save(() => changes.edit(task, movePayload(task, projectId)))) return;
     moved.value = projectId ? t('inbox.sort.moved', { project: byId.value.get(projectId)?.name ?? '' }) : t('inbox.sort.movedToInbox');
 }
 
 function classify(quadrant: unknown) {
     const task = current.value;
-    if (task) save(() => actions.classify(task, QUADRANTS.find((known) => known.value === quadrant)?.value ?? null));
+    if (task) save(() => changes.classify(task, QUADRANTS.find((known) => known.value === quadrant)?.value ?? null));
 }
 
 const someday = () => { position.value += 1; };
@@ -100,20 +98,11 @@ function remove() {
     const task = current.value;
     if (!task) return;
     position.value += 1;
-    pendingDeletes.add(task.id);
-    toast.success(t('tasks.deleted', { title: task.title }), {
-        label: t('ui.toast.undo'),
-        run: () => {
-            pendingDeletes.delete(task.id);
-            if (!queue.value) return;
-            const restored = putBack(queue.value, position.value, task.id);
-            queue.value = restored.queue;
-            position.value = restored.position;
-        },
-        expire: () => api.del(`/api/tasks/${task.id}`).catch((error) => {
-            pendingDeletes.delete(task.id);
-            toast.error(describeError(error));
-        }),
+    deleteLater([task], t('tasks.deleted', { title: task.title }), (_done, _failed, error) => error, () => {
+        if (!queue.value) return;
+        const restored = putBack(queue.value, position.value, task.id);
+        queue.value = restored.queue;
+        position.value = restored.position;
     });
 }
 
@@ -130,7 +119,7 @@ function estimate(minutes: number | null) {
 
 async function saveEstimate(task: Task, minutes: number | null) {
     if (picked.get(task.id) !== minutes) return;
-    const updated = await actions.estimate(task, minutes);
+    const updated = await changes.estimate(task, minutes);
     if (picked.get(task.id) !== minutes) return;
     picked.delete(task.id);
     if (!updated || !queue.value) return;

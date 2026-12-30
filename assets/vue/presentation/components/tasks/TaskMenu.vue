@@ -13,7 +13,7 @@ import { menuKeydown } from '../../composables/menuKeydown.ts';
 import { adhdMode } from '../../../application/useAdhdMode.ts';
 import { useParentSheet } from '../../../application/useParentSheet.ts';
 import { useStepSheet } from '../../../application/useStepSheet.ts';
-import { useTaskActions } from '../../../application/useTaskActions.ts';
+import { useTaskChanges } from '../../../application/useTaskChanges.ts';
 import { deleteConsequence } from '../../../domain/tasks/deleteConsequence.ts';
 import { QUADRANTS } from '../../../domain/tasks/quadrants.ts';
 import { canMakeSmaller } from '../../../domain/tasks/subtasks.ts';
@@ -30,7 +30,7 @@ const UNSORTED = 'unsorted' as const;
 const stepSheet = useStepSheet();
 const parentSheet = useParentSheet();
 
-const actions = useTaskActions();
+const changes = useTaskChanges();
 const open = ref(false);
 const confirming = ref(false);
 const point = ref<{ getBoundingClientRect: () => DOMRect }>();
@@ -99,7 +99,7 @@ const quadrant = computed({
             </DropdownMenuContent>
         </DropdownMenuPortal>
     </DropdownMenuRoot>
-    <ConfirmDialog v-model:open="confirming" :action="t('tasks.editor.deleteTitle', { title: task.title })" :consequence="consequence" :message="t('tasks.editor.deleteMessage')" :confirm-label="t('tasks.editor.delete')" @confirm="actions.remove(task)" @close-auto-focus="focusTrigger" />
+    <ConfirmDialog v-model:open="confirming" :action="t('tasks.editor.deleteTitle', { title: task.title })" :consequence="consequence" :message="t('tasks.editor.deleteMessage')" :confirm-label="t('tasks.editor.delete')" @confirm="changes.remove(task)" @close-auto-focus="focusTrigger" />
 </template>
 
 <style scoped>

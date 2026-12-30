@@ -1,7 +1,7 @@
 import { useI18n } from 'vue-i18n';
 import { movePayload, runEach } from '../domain/tasks/bulk.ts';
 import { accepts, unchanged, type Zone } from '../domain/tasks/dropZones.ts';
-import { useApi } from '../infrastructure/useApi.ts';
+import { classifyTask, editTask } from '../infrastructure/api/tasks.ts';
 import { useSelection } from './useSelection.ts';
 import { useSubtaskQuestion } from './useSubtaskQuestion.ts';
 import { useToast } from './useToast.ts';
@@ -9,7 +9,6 @@ import type { Quadrant, Task } from '../domain/tasks/task.ts';
 import { describeError } from './describeError.ts';
 
 export function useBulkApply() {
-    const api = useApi();
     const toast = useToast();
     const selection = useSelection();
     const question = useSubtaskQuestion();
@@ -28,8 +27,8 @@ export function useBulkApply() {
         const withSubtasks = quadrant ? await question.ask(moving, zone.value as Quadrant | null) : false;
         if (withSubtasks === null) return;
         const send = (task: Task) => (quadrant
-            ? api.post(`/api/tasks/${task.id}/classify`, { quadrant: zone.value, withSubtasks })
-            : api.patch(`/api/tasks/${task.id}`, movePayload(task, zone.value)));
+            ? classifyTask(task, zone.value as Quadrant | null, withSubtasks)
+            : editTask(task, movePayload(task, zone.value)));
         const following = quadrant ? [] : tasks.filter((task) => moving.some((parent) => parent.id === task.parentId));
         const refused = new Map<string | null, unknown>();
         await run(async (task) => {
