@@ -4,7 +4,7 @@ import type { Task } from './task.ts';
 
 export const PEEK = 5;
 
-type Listed = Sortable & Partial<Pick<Task, 'parentId' | 'projectId'>> & Pick<Task, 'createdAt'>;
+type Listed = Sortable & Partial<Pick<Task, 'parentId' | 'projectId'>>;
 
 const nullsLast = (a: string | null | undefined, b: string | null | undefined) => {
     if (a === b) return 0;

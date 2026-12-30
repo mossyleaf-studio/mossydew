@@ -1,7 +1,7 @@
 import { quadrantPriority } from './quadrants.ts';
 import type { Task } from './task.ts';
 
-export type Sortable = Pick<Task, 'id' | 'done' | 'quadrant' | 'dueOn' | 'plannedOn' | 'title'>;
+export type Sortable = Pick<Task, 'id' | 'done' | 'quadrant' | 'dueOn' | 'plannedOn' | 'title' | 'createdAt'>;
 
 const titles = new Intl.Collator('en');
 
