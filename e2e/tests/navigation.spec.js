@@ -233,6 +233,15 @@ test.describe('in the Menu drawer', () => {
         expect(await scrolls(drawer)).toBe(true);
         await drawer.getByRole('link', { name: 'mossydew', exact: true }).focus();
         await tabThrough(page, drawer, 'Tab', 'Settings');
+        const close = drawer.getByRole('button', { name: 'Close' });
+        await close.focus();
+        await page.keyboard.press('Shift+Tab');
+        const settings = drawer.getByRole('link', { name: 'Settings', exact: true });
+        await expect(settings).toBeFocused();
+        expect(await settings.evaluate(outlineShows)).toBe(true);
+        await page.keyboard.press('Tab');
+        await expect(close).toBeFocused();
+        expect(await close.evaluate(outlineShows)).toBe(true);
     });
 });
 
