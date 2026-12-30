@@ -21,7 +21,7 @@ export const completeTask = (task: Id, held: boolean) => api.post<Completion>(`/
 export const reopenTask = (task: Id) => api.post(`/api/tasks/${task.id}/reopen`);
 export const planTask = (task: Id, payload: object) => api.post(`/api/tasks/${task.id}/plan`, payload);
 export const estimateTask = (task: Id, minutes: number | null) => api.post<Task>(`/api/tasks/${task.id}/estimate`, { minutes });
-export const classifyTask = (task: Id, quadrant: Quadrant | null, withSubtasks: boolean) => api.post<Task>(`/api/tasks/${task.id}/classify`, { quadrant, withSubtasks });
+export const classifyTask = (task: Id, quadrant: Quadrant | null, withSubtasks?: boolean) => api.post<Task>(`/api/tasks/${task.id}/classify`, { quadrant, withSubtasks });
 export const reorderQuadrant = (quadrant: Quadrant, ids: string[], withSubtasks: boolean) => api.put(`/api/matrix/${quadrant}/order`, { ids, withSubtasks });
 export const addSubtask = (parent: Id, title: string) => api.post(`/api/tasks/${parent.id}/subtasks`, { title });
 export const moveUnder = (task: Id, parentId: string | null) => api.post(`/api/tasks/${task.id}/parent`, { parentId });

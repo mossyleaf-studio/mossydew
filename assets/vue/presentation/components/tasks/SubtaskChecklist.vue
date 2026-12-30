@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import type { Task } from '../../../domain/tasks/task.ts';
-import { ref, watch } from 'vue';
+import { ref } from 'vue';
 import { Plus } from '../../icons.ts';
 import { useI18n } from 'vue-i18n';
 import DropCheck from './DropCheck.vue';
-import { useApi } from '../../../infrastructure/useApi.ts';
+import { useChecklist } from '../../../application/useChecklist.ts';
+import { useTaskChanges } from '../../../application/useTaskChanges.ts';
 import { useTaskCompletion } from '../../../application/useTaskCompletion.ts';
-import { useToast } from '../../../application/useToast.ts';
-import { describeError } from '../../../application/describeError.ts';
 
 const props = defineProps<{
     task: Pick<Task, 'id'>;
@@ -17,16 +16,10 @@ const saving = defineModel<boolean>('saving', { required: true });
 const emit = defineEmits<{ edit: [subtask: Task] }>();
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const completion = useTaskCompletion();
-const subtasks = ref<Task[] | null>(null);
+const changes = useTaskChanges();
+const { subtasks } = useChecklist(() => props.task.id);
 const input = ref<HTMLInputElement | null>(null);
-
-watch(() => props.task.id, (id) => {
-    subtasks.value = null;
-    api.load(`/api/tasks/${id}/subtasks`, subtasks).catch((error) => toast.error(describeError(error)));
-}, { immediate: true });
 
 defineExpose({ subtasks });
 
@@ -39,14 +32,8 @@ async function add() {
     if (!text || saving.value) return;
     input.value?.focus();
     saving.value = true;
-    try {
-        await api.post(`/api/tasks/${props.task.id}/subtasks`, { title: text });
-        title.value = '';
-    } catch (error) {
-        toast.error(describeError(error));
-    } finally {
-        saving.value = false;
-    }
+    if (await changes.addSubtask(props.task, text) !== null) title.value = '';
+    saving.value = false;
 }
 </script>
 
