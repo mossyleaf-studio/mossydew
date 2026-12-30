@@ -95,4 +95,50 @@ describe('useInvestigation', () => {
         app.unmount();
         expect(removed).toHaveBeenCalledWith('visibilitychange', expect.any(Function));
     });
+
+    it('sends the pending notes when the page is left', () => {
+        const page = mount();
+        page.mark(0, 0);
+
+        app.unmount();
+
+        expect(api.put).toHaveBeenCalledTimes(1);
+    });
+
+    it('never sends the unsaved marks of a replaced case', async () => {
+        vi.useFakeTimers();
+        const page = mount();
+        page.mark(0, 0);
+
+        target.value = { investigation: openCase('b'), solved: 1 };
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect(api.put).not.toHaveBeenCalled();
+        app.unmount();
+        vi.useRealTimers();
+    });
+
+    it('keeps the marks of a failed save through a refresh', async () => {
+        api.put.mockRejectedValue(new Error('down'));
+        const page = mount();
+        page.mark(0, 0);
+        hideTab();
+        await new Promise((resolve) => setTimeout(resolve));
+
+        target.value = { investigation: openCase('a'), solved: 0 };
+        await nextTick();
+
+        expect(page.notes.value?.placements).toEqual([0, null]);
+        app.unmount();
+    });
+
+    it('frees the button when opening a case is refused', async () => {
+        api.post.mockRejectedValue(new Error('refused'));
+        const page = mount();
+
+        await page.openCase();
+
+        expect(page.opening.value).toBe(false);
+        app.unmount();
+    });
 });
