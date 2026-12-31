@@ -11,63 +11,33 @@ import BaseSelect from '../components/ui/BaseSelect.vue';
 import FormField from '../components/ui/FormField.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
+import { useAccount } from '../../application/useAccount.ts';
+import { useBackupImport } from '../../application/useBackupImport.ts';
 import { adhdMode, chooseAdhdMode } from '../../application/useAdhdMode.ts';
-import { useApi } from '../../infrastructure/useApi.ts';
 import { dropZones } from '../../application/useDropZones.ts';
 import { useInstall } from '../../application/useInstall.ts';
 import { chooseMysteries, mysteriesEnabled } from '../../application/useMysteries.ts';
-import { useSession } from '../../infrastructure/useSession.ts';
 import { saveSettings } from '../../application/useSettings.ts';
 import { useSound } from '../../application/useSound.ts';
 import { savedTimezone } from '../../application/useTimezone.ts';
 import { useToast } from '../../application/useToast.ts';
 import { LANGUAGES, currentLanguage } from '../../i18n/locale.ts';
-import { forgetAccount } from '../../infrastructure/device/accountStorage.ts';
-import { withStorage } from '../../infrastructure/device/storage.ts';
 import { describeError } from '../../application/describeError.ts';
 
 const { t } = useI18n();
-const api = useApi();
 const toast = useToast();
-const session = useSession();
+const { session, signOut } = useAccount();
+const { importing, importBackup } = useBackupImport();
 const { enabled: sound, drip } = useSound();
 const { state: installState, install } = useInstall();
 const backupInput = ref<HTMLInputElement | null>(null);
 
-interface Backup {
-    task?: unknown;
-    project?: unknown;
-    boards?: unknown;
-}
-const importing = ref(false);
-const IMPORT_LIMIT_MIB = 16;
-
-async function importBackup(event: Event) {
+function pickBackup(event: Event) {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) return;
     const file = input.files?.[0];
     input.value = '';
-    if (!file) return;
-    importing.value = true;
-    try {
-        const parsed: (Backup & { data?: Backup | null }) | null = JSON.parse(await file.text());
-        if (parsed === null) {
-            toast.error(t('settings.import.notJson'));
-            return;
-        }
-        const { task, project, boards } = parsed.data ?? parsed;
-        const backup = { task, project, boards };
-        if (new Blob([JSON.stringify(backup)]).size > IMPORT_LIMIT_MIB * 1024 * 1024) {
-            toast.error(t('settings.import.tooLarge', { limit: IMPORT_LIMIT_MIB }));
-            return;
-        }
-        const report = await api.post<{ imported: number; skipped: number; projects: number }>('/api/imports/super-productivity', backup);
-        toast.success(t('settings.import.done', { ...report }));
-    } catch (error) {
-        toast.error(error instanceof SyntaxError ? t('settings.import.notJson') : describeError(error));
-    } finally {
-        importing.value = false;
-    }
+    if (file) void importBackup(file);
 }
 
 const timezones = computed(() => [...new Set([...Intl.supportedValuesOf('timeZone'), 'UTC', savedTimezone.value])].filter((zone): zone is string => Boolean(zone))
@@ -120,10 +90,6 @@ function returnFromAdhdIntro(event: Event) {
     event.preventDefault();
     document.getElementById(adhdIntroFrom.value)?.focus();
 }
-
-function signOut() {
-    withStorage(forgetAccount);
-}
 </script>
 
 <template>
@@ -172,7 +138,7 @@ function signOut() {
         <PageSection :title="t('settings.import.title')">
             <p class="settings__intro">{{ t('settings.import.intro') }}</p>
             <div>
-                <input ref="backupInput" type="file" accept="application/json,.json" hidden @change="importBackup">
+                <input ref="backupInput" type="file" accept="application/json,.json" hidden @change="pickBackup">
                 <BaseButton variant="secondary" :loading="importing" @click="backupInput?.click()">{{ t(importing ? 'settings.import.running' : 'settings.import.choose') }}</BaseButton>
             </div>
         </PageSection>

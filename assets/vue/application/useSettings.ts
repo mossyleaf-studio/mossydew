@@ -1,5 +1,5 @@
 import { reactive } from 'vue';
-import { useApi } from '../infrastructure/useApi.ts';
+import { patchSettings } from '../infrastructure/api/settings.ts';
 import { useSession } from '../infrastructure/useSession.ts';
 import type { Settings } from '../domain/settings/settings.ts';
 
@@ -9,7 +9,7 @@ export async function saveSettings(changes: Partial<Settings>) {
     const previous = Object.fromEntries((Object.keys(changes) as (keyof Settings)[]).map((name) => [name, settings[name]]));
     Object.assign(settings, changes);
     try {
-        await useApi().patch('/api/me/settings', changes);
+        await patchSettings(changes);
     } catch (error) {
         Object.assign(settings, previous);
         throw error;

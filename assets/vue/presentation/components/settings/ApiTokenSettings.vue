@@ -1,67 +1,17 @@
 <script setup lang="ts">
-import SectionFailure from '../ui/SectionFailure.vue';
-import { sectionLoads, useLoad } from '../../../application/useLoad.ts';
-import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import SectionFailure from '../ui/SectionFailure.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import FormField from '../ui/FormField.vue';
-import { useApi } from '../../../infrastructure/useApi.ts';
 import { useClipboard } from '../../composables/useClipboard.ts';
-import { useToast } from '../../../application/useToast.ts';
+import { useApiTokens } from '../../../application/useApiTokens.ts';
 import { useDates } from '../../../application/useDates.ts';
-import { describeError, fieldErrors } from '../../../application/describeError.ts';
-
-const URL = '/api/tokens';
-
-interface Token {
-    id: string;
-    name: string;
-    createdAt: string;
-    lastUsedAt: string | null;
-}
-
-type Created = { apiToken: Token; token: string };
 
 const { t } = useI18n();
-const api = useApi();
 const dates = useDates();
-const toast = useToast();
 const { copy } = useClipboard();
-const tokens = ref<Token[] | null>(null);
-const created = ref<Created | null>(null);
-const name = ref('');
-const error = ref<string | null>(null);
-const saving = ref(false);
-
-const list = useLoad(URL, tokens, sectionLoads);
-
-async function create() {
-    if (saving.value) return;
-    saving.value = true;
-    error.value = null;
-    const sent = name.value;
-    try {
-        created.value = await api.post<Created>(URL, { name: sent });
-        if (name.value === sent) name.value = '';
-        await api.load(URL, tokens);
-    } catch (failure) {
-        error.value = fieldErrors(failure)?.['name'] ?? describeError(failure);
-    } finally {
-        saving.value = false;
-    }
-}
-
-async function revoke(token: Token) {
-    try {
-        await api.del(`${URL}/${token.id}`);
-        if (created.value?.apiToken.id === token.id) created.value = null;
-        await api.load(URL, tokens);
-        toast.success(t('settings.api.revoked', { name: token.name }));
-    } catch (failure) {
-        toast.error(describeError(failure));
-    }
-}
+const { tokens, list, created, name, error, saving, create, revoke } = useApiTokens();
 </script>
 
 <template>

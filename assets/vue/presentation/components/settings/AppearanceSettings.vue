@@ -1,42 +1,31 @@
 <script setup lang="ts">
-import { computed, ref, type Component } from 'vue';
+import { computed, type Component } from 'vue';
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { Leaf as LucideLeaf } from '@lucide/vue';
 import { PhLeaf } from '@phosphor-icons/vue';
 import { useToast } from '../../../application/useToast.ts';
-import { DESIGNS, THEMES, applyDesign, applyTheme, presetOf, themeNamed, useTheme } from '../../../application/useTheme.ts';
+import { useTheme } from '../../../application/useTheme.ts';
+import { DESIGNS, THEMES, presetOf, themeNamed } from '../../../domain/settings/theme.ts';
 import { ICON_SETS, iconSet } from '../../icons.ts';
 
 const { t } = useI18n();
 const toast = useToast();
-const { saved, savedDesign, choose, chooseDesign, chooseIcons } = useTheme();
+const { theme, design, choose, chooseDesign, chooseIcons } = useTheme();
 
-const kept = ref({ ...saved });
-const preset = computed(() => presetOf(kept.value));
-const design = ref(savedDesign);
+const preset = computed(() => presetOf(theme.value));
 const samples: Record<string, Component> = { lucide: LucideLeaf, phosphor: PhLeaf };
 
 async function pick(name: unknown) {
     if (typeof name !== 'string') return;
     const next = themeNamed(name);
     if (!next || preset.value === name) return;
-    const previous = { ...kept.value };
-    kept.value = { background: next.background, accent: next.accent };
-    if (!await toast.attempt(() => choose(next), t('settings.appearance.saved'))) {
-        kept.value = previous;
-        applyTheme(previous);
-    }
+    await toast.attempt(() => choose(next), t('settings.appearance.saved'));
 }
 
 async function pickDesign(next: unknown) {
     if (typeof next !== 'string') return;
-    const previous = design.value;
-    design.value = next;
-    if (!await toast.attempt(() => chooseDesign(next), t('settings.appearance.saved'))) {
-        design.value = previous;
-        applyDesign(previous);
-    }
+    await toast.attempt(() => chooseDesign(next), t('settings.appearance.saved'));
 }
 
 async function pickIcons(next: unknown) {

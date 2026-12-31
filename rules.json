@@ -2,7 +2,7 @@
     "layout": "src/<Context>/<Layer>",
     "claudeMdMaxBytes": 14000,
     "apiLoads": {
-        "assets/vue/presentation/components/settings/ApiTokenSettings.vue": {"calls": 2, "reason": "reloads after a write, caught into the form error or a toast"},
+        "assets/vue/application/useApiTokens.ts": {"calls": 2, "reason": "reloads after a write, caught into the form error or a toast"},
         "assets/vue/application/useParentChoices.ts": {"calls": 1, "reason": "caught into the sheet's own error line"},
         "assets/vue/application/useChecklist.ts": {"calls": 1, "reason": "caught and reported by a toast, in the task dialog"},
         "assets/vue/application/useRunningTask.ts": {"calls": 1, "reason": "the task of a running timer: without it the usual next card shows"},
