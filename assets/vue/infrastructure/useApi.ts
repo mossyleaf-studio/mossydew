@@ -151,16 +151,16 @@ async function load(url: string, target: Target<unknown>, staleFailed: (error: u
 
 function change<T = unknown>(method: Write, url: string, body?: unknown, options?: { held?: boolean }): Promise<T>;
 async function change(method: Write, url: string, body?: unknown, { held = false } = {}): Promise<unknown> {
-    const { data, refreshed = {} } = await send(method, url, body, [...targets.keys()]);
+    const sent = [...targets.keys()];
+    const { data, refreshed = {} } = await send(method, url, body, sent);
     generation += 1;
     if (!held) settle();
     Object.entries(refreshed).forEach(([refreshedUrl, value]) => publish(refreshedUrl, value));
+    void refreshAll(sent);
     return data;
 }
 
-async function refreshAll() {
-    await Promise.allSettled([...targets.keys()].map((url) => fresh(url)));
-}
+async function refreshAll(except: string[] = []) { await Promise.allSettled([...targets.keys()].filter((url) => !except.includes(url)).map(fresh)); }
 
 export function useApi() {
     return {

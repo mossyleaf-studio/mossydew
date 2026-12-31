@@ -97,6 +97,47 @@ test('completed tasks feed a greenhouse whose mosses raise every task reward', a
     await expect(page.locator('.expedition:focus, .expedition :focus')).toHaveCount(1);
 });
 
+test('a moss found after the player left the greenhouse shows in the open herbarium, without the dialog', async ({ page }) => {
+    await freshAccount(page);
+    for (let task = 0; task < 13; task++) {
+        const id = await createPlantTask(page, `Sow ${task}`);
+        expect((await page.request.post(`/api/tasks/${id}/complete`)).ok()).toBeTruthy();
+    }
+    await page.request.post('/api/achievements/seen');
+    const before = (await (await page.request.get('/api/herbarium')).json()).specimens.length;
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    await page.route('**/api/greenhouse/expeditions', async (route) => {
+        await gate;
+        await route.continue();
+    });
+    await page.goto('/greenhouse');
+
+    const sent = page.waitForRequest('**/api/greenhouse/expeditions');
+    await page.getByTestId('expedition').click();
+    await sent;
+    const loaded = page.waitForResponse((response) => response.url().endsWith('/api/herbarium'));
+    await page.getByRole('link', { name: 'Herbarium', exact: true }).click();
+    await loaded;
+    const cards = page.getByTestId('species-card');
+    await expect(cards).toHaveCount(before);
+    release();
+
+    await expect(cards).toHaveCount(before + 1);
+    await expect(cards.first()).toContainText(`No. ${before + 1}`);
+    const { specimens, total } = await (await page.request.get('/api/herbarium')).json();
+    await expect(page.locator('.shell__main')).toContainText(`${specimens.length} of ${total} mosses`);
+    await expect(page.locator('.shell__main')).toContainText(`${total - specimens.length} mosses left to find`);
+    await expect(page.locator('.shell__rail [data-test=species]')).toContainText(`${before + 1} of ${total}`);
+    await expect(page.getByRole('dialog', { name: 'New achievement' })).toContainText('Field trip');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.locator('.shell__rail a[href="/greenhouse"]').first().click();
+    await expect(page.getByTestId('expedition')).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
 const UPGRADES = {
     en: {
         sentence: 'Levels never drop, so this cannot be undone.',
