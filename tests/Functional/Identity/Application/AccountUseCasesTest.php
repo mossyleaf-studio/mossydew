@@ -200,13 +200,13 @@ final class AccountUseCasesTest extends KernelTestCase
         self::assertFalse(self::getContainer()->get(UserRepository::class)->get($user->id())->hasLowEnergy($day));
     }
 
-    /** @return list<int> */
+    /** @return list<mixed> */
     private static function accountRows(): array
     {
         $connection = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
 
         return array_map(
-            static fn (string $table): int => (int) $connection->fetchOne('SELECT COUNT(*) FROM '.$table),
+            static fn (string $table): mixed => $connection->fetchOne('SELECT COUNT(*) FROM '.$table),
             ['app_user', 'player', 'greenhouse'],
         );
     }
