@@ -1,5 +1,5 @@
 import { computed, ref, watch, type Ref } from 'vue';
-import { useApi } from '../infrastructure/useApi.ts';
+import { loadMatrix } from '../infrastructure/api/tasks.ts';
 import { sectionLoads, useRequest } from './useLoad.ts';
 import { SWAP_COUNT } from '../domain/tasks/nextUp.ts';
 import { queueToSort } from './useSortQueue.ts';
@@ -8,10 +8,9 @@ import { pickQueue } from '../domain/tasks/todayPick.ts';
 import type { Task } from '../domain/tasks/task.ts';
 
 export function useTodayPick(clear: Readonly<Ref<boolean>>, date: Readonly<Ref<string | undefined>>) {
-    const api = useApi();
     const tasks = ref<Task[] | null>(null);
     const skipped = ref<string[]>([]);
-    const load = useRequest(() => api.load('/api/matrix', tasks), () => tasks.value !== null, sectionLoads);
+    const load = useRequest(() => loadMatrix(tasks), () => tasks.value !== null, sectionLoads);
     watch(clear, (on) => {
         if (on && tasks.value === null) void load.retry();
     }, { immediate: true });

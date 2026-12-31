@@ -14,7 +14,7 @@ SETTINGS = json.loads((ROOT / "rules.json").read_text())["gate"]
 class GateSettingsTest(unittest.TestCase):
     def test_the_layout_check_of_this_app_is_followed(self):
         for path in ("layout.js", "measure.js", "layout-known.json"):
-            planned = gate.steps(["e2e/tests/support/" + path], ["crap"], [], {}, SETTINGS, ROOT)
+            planned = gate.steps(["e2e/tests/support/" + path], ["crap"], [], [], SETTINGS, "origin/main", root=ROOT)
             command = next(command for name, command, _ in planned if name == "e2e")
             self.assertIn("tests/layout.spec.js", command[2], path)
 
@@ -22,7 +22,7 @@ class GateSettingsTest(unittest.TestCase):
         invariants = SETTINGS["invariants"]
         self.assertTrue((ROOT / invariants["command"].split()[-1]).is_file())
         for folder in invariants["folders"]:
-            self.assertTrue((ROOT / folder.removesuffix("*")).is_dir(), folder)
+            self.assertTrue((ROOT / folder.removesuffix("*")).exists(), folder)
 
     def test_the_journeys_of_this_app_exist(self):
         journeys = SETTINGS["journeys"]

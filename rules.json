@@ -5,19 +5,19 @@
         "assets/vue/presentation/components/settings/ApiTokenSettings.vue": {"calls": 2, "reason": "reloads after a write, caught into the form error or a toast"},
         "assets/vue/application/useParentChoices.ts": {"calls": 1, "reason": "caught into the sheet's own error line"},
         "assets/vue/application/useChecklist.ts": {"calls": 1, "reason": "caught and reported by a toast, in the task dialog"},
+        "assets/vue/application/useRunningTask.ts": {"calls": 1, "reason": "the task of a running timer: without it the usual next card shows"},
         "assets/vue/application/useLoad.ts": {"calls": 1, "reason": "the shared loader, which keeps the failure and shows it"},
         "assets/vue/application/useTodayPick.ts": {"calls": 1, "reason": "run through useRequest, which shows the failure"},
         "assets/vue/presentation/pages/DonePage.vue": {"calls": 1, "reason": "older days: caught and reported by a toast, the button stays"},
         "assets/vue/presentation/pages/FocusPage.vue": {"calls": 3, "reason": "caught into the focus page's own failure screen"},
         "assets/vue/application/useOpenProject.ts": {"calls": 1, "reason": "run through useRequest, which shows the failure"},
-        "assets/vue/presentation/pages/TodayPage.vue": {"calls": 1, "reason": "the task of a running timer: without it the usual next card shows"},
         "assets/vue/presentation/pages/UpcomingPage.vue": {"calls": 1, "reason": "caught into the page's own failure message"}
     },
     "gate": {
         "image": "mossydew-dev",
         "invariants": {
             "command": "exec lockf -k -t 1800 ${TMPDIR:-/tmp}/ticket-verify-mossydew.lock .claude/skills/verify-mossydew-invariants/run",
-            "folders": ["src/*", "config/*", "migrations/*", ".claude/skills/verify-mossydew-invariants/*"]
+            "folders": ["src/*", "config/*", "migrations/*", ".claude/skills/verify-mossydew-invariants/*", "Dockerfile", "docker/*"]
         },
         "journeys": {
             "command": ".claude/skills/verify-mossydew/scripts/verify journeys",
@@ -25,7 +25,46 @@
             "folders": [".claude/skills/verify-mossydew/scripts/*", ".claude/skills/verify-mossydew/compose.verify.yaml"]
         },
         "frontSpecs": ["e2e/tests/layout.spec.js"],
-        "everySpecNeeds": ["fixtures/*", ".env.test", "tests/Support/EndToEnd*.php", "tests/Support/FakeAccounts.php"]
+        "testedBy": {
+            "Gamification": [
+                "tests/Functional/Shared/Infrastructure/Persistence",
+                "tests/Functional/Progress/Application/CompleteTaskTest.php"
+            ],
+            "Identity": [
+                "tests/Functional/Shared/Infrastructure/Persistence",
+                "tests/Functional/Planning/Presentation/Api/PublicApiTest.php",
+                "tests/Functional/Shared/Presentation/Api/NameUniquenessTest.php",
+                "tests/Functional/Shared/Presentation/Api/SameOriginGuardTest.php",
+                "tests/Functional/Shared/Presentation/Api/UniqueViolationTest.php",
+                "tests/Functional/Shared/Presentation/Api/WidgetApiTest.php",
+                "tests/Functional/Shared/Presentation/Web/ShellTest.php"
+            ],
+            "Mystery": [
+                "tests/Functional/Shared/Infrastructure/Persistence"
+            ],
+            "Planning": [
+                "tests/Functional/Shared/Infrastructure/Persistence",
+                "tests/Functional/Shared/Presentation/Api/NameUniquenessTest.php",
+                "tests/Functional/Shared/Presentation/Api/UniqueViolationTest.php",
+                "tests/Functional/Shared/Presentation/Api/WidgetApiTest.php",
+                "tests/Functional/Shared/Infrastructure/Monitoring/ExceptionReportingTest.php"
+            ],
+            "Progress": [
+                "tests/Functional/Shared/Infrastructure/Persistence",
+                "tests/Functional/Planning/Presentation/Api/BatchCostTest.php",
+                "tests/Functional/Planning/Presentation/Api/BatchSlotTest.php",
+                "tests/Functional/Planning/Presentation/Api/PublicApiTest.php",
+                "tests/Functional/Planning/Presentation/Api/TaskApiTest.php",
+                "tests/Functional/Shared/Presentation/Api/WidgetApiTest.php"
+            ],
+            "Shared": [
+                "tests/Functional/Planning/Presentation/Api/ImportApiTest.php"
+            ],
+            "Social": [
+                "tests/Functional/Shared/Infrastructure/Persistence",
+                "tests/Functional/Progress/Application/CompleteTaskTest.php"
+            ]
+        }
     },
     "roots": [
         "assets",
@@ -226,8 +265,8 @@
         "tests/Functional/Planning/Presentation/Api/PublicApiTest.php": 781,
         "tests/Functional/Planning/Presentation/Api/TaskApiTest.php": 644,
         "tests/Functional/Shared/Presentation/Api/UniqueViolationTest.php": 304,
-        "tests/Functional/Gamification/Application/GreenhouseUseCasesTest.php": 334,
-        "tests/Functional/Mystery/Application/MysteryUseCasesTest.php": 511,
+        "tests/Functional/Gamification/Application/GreenhouseUseCasesTest.php": 331,
+        "tests/Functional/Mystery/Application/MysteryUseCasesTest.php": 508,
         "tests/Functional/Progress/Application/CompleteTaskTest.php": 365,
         "tests/Functional/Shared/Infrastructure/Monitoring/ExceptionReportingTest.php": 317,
         "tests/Unit/Mystery/Domain/CaseGeneratorTest.php": 521,

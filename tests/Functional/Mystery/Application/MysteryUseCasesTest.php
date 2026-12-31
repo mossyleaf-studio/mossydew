@@ -31,6 +31,7 @@ use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\FreezesClock;
 use App\Tests\Support\PlansTasks;
 use App\Tests\Support\ReadyMadeCase;
+use App\Tests\Support\RecordsStatements;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Clock;
@@ -41,6 +42,7 @@ final class MysteryUseCasesTest extends KernelTestCase
     use ActsAsUser;
     use FreezesClock;
     use PlansTasks;
+    use RecordsStatements;
 
     private User $user;
 
@@ -409,12 +411,7 @@ final class MysteryUseCasesTest extends KernelTestCase
 
     private function locksTheCase(\Closure $change): bool
     {
-        $queries = self::getContainer()->get('doctrine.debug_data_holder');
-        $queries->reset();
-        $change();
-        $sql = array_column(array_merge([], ...array_values($queries->getData())), 'sql');
-
-        return [] !== preg_grep('/\bFROM investigation\b.*\bFOR UPDATE\b/s', array_filter($sql, is_string(...)));
+        return [] !== preg_grep('/\bFROM investigation\b.*\bFOR UPDATE\b/s', $this->statements($change));
     }
 
     private function show(): InvestigationView
