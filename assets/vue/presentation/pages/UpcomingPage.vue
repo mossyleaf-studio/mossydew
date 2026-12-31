@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import SectionFailure from '../components/ui/SectionFailure.vue';
-import { sectionLoads } from '../../application/useLoad.ts';
-import { computed, ref, watch, reactive, onBeforeUnmount } from 'vue';
+import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ChevronLeft, ChevronRight } from '../icons.ts';
 import { VueDraggable } from 'vue-draggable-plus';
@@ -12,34 +11,22 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import IconButton from '../components/ui/IconButton.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import TaskRow from '../components/tasks/TaskRow.vue';
-import { ApiError, useApi } from '../../infrastructure/useApi.ts';
 import { useDates } from '../../application/useDates.ts';
 import { useSelection } from '../../application/useSelection.ts';
-import { useTaskPlanning } from '../../application/useTaskPlanning.ts';
 import { useTaskDrag } from '../../application/useTaskDrag.ts';
+import { useUpcoming } from '../../application/useUpcoming.ts';
 import { useZoneDrop } from '../../application/useZoneDrop.ts';
-import { sortTasks } from '../../domain/tasks/compareTasks.ts';
 import { addDays, FIRST_DAY, LAST_DAY } from '../../domain/tasks/days.ts';
 import { acceptsAny, zoneOfKey } from '../../domain/tasks/dropZones.ts';
 import { tolerateTremor } from '../composables/holdGesture.ts';
-import type { Task } from '../../domain/tasks/task.ts';
-import { describeError } from '../../application/describeError.ts';
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
-const api = useApi();
 const dates = useDates();
-const planning = useTaskPlanning();
 const drag = useTaskDrag();
 const dropOnZone = useZoneDrop();
 const selection = useSelection();
-
-interface UpcomingView {
-    today: string;
-    days: string[];
-    tasks: Task[];
-}
 
 interface Point {
     clientX?: number;
@@ -50,59 +37,11 @@ interface Point {
 
 type DragEnd = SortableEvent & { originalEvent?: Point };
 
-const view = ref<UpcomingView | null>(null);
-const columns = ref<{ day: string; tasks: Task[] }[]>([]);
-const refusal = ref<string | null>(null);
-const failure = ref<string | null>(null);
-const loading = ref(false);
-
 const from = computed(() => (typeof route.query['from'] === 'string' && route.query['from']) || null);
-
-const isAllowedDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= FIRST_DAY && day <= LAST_DAY;
-const asked = computed(() => {
-    if (!from.value) return view.value?.today;
-    return isAllowedDay(from.value) ? from.value : view.value?.days[0];
-});
-
-const shown = computed(() => view.value && view.value.days[0] === (from.value ?? view.value.today));
+const { view, columns, refusal, week, asked, shown, find, rebuild, plan } = useUpcoming(() => from.value);
 
 const atFirstWeek = computed(() => !!refusal.value || !asked.value || addDays(asked.value, -7) < FIRST_DAY);
 const atLastWeek = computed(() => !!refusal.value || !asked.value || addDays(asked.value, 7) > LAST_DAY);
-
-function load() {
-    const day = from.value;
-    loading.value = true;
-    api.load(day ? `/api/tasks/upcoming?from=${encodeURIComponent(day)}` : '/api/tasks/upcoming', view).catch((error) => {
-        if (day !== from.value) return;
-        if (!(error instanceof ApiError && error.status === 422)) {
-            failure.value = describeError(error);
-            return;
-        }
-        view.value = null;
-        failure.value = null;
-        refusal.value = describeError(error);
-    }).finally(() => {
-        if (day === from.value) loading.value = false;
-    });
-}
-
-const week = reactive({ failure, loading, retry: async () => load(), reset: () => {} });
-sectionLoads.add(week);
-onBeforeUnmount(() => sectionLoads.delete(week));
-
-watch(from, () => {
-    refusal.value = null;
-    failure.value = null;
-    load();
-}, { immediate: true });
-
-function build() {
-    const loaded = view.value;
-    if (!loaded) return;
-    columns.value = loaded.days.map((day) => ({ day, tasks: sortTasks(loaded.tasks.filter((task) => (task.plannedOn ?? task.dueOn) === day)) }));
-}
-
-watch(view, build, { immediate: true });
 
 function shift(days: number) {
     if (!asked.value) return;
@@ -110,7 +49,7 @@ function shift(days: number) {
     router.replace({ query: start === view.value?.today ? {} : { from: start } });
 }
 
-const taskOf = (event: SortableEvent) => view.value?.tasks.find((candidate) => candidate.id === event.item.dataset['task']);
+const taskOf = (event: SortableEvent) => find(event.item.dataset['task']);
 
 function elementAt(point: Point | undefined) {
     const spot = point?.changedTouches?.[0] ?? point?.touches?.[0] ?? point;
@@ -141,13 +80,13 @@ function released(event: DragEnd) {
     const zone = section && elementAt(event.originalEvent)?.closest<HTMLElement>('[data-zone]')?.dataset['zone'];
     drag.end();
     const moved = taskOf(event);
-    if (handled || section || (moved && selection.has(moved))) build();
+    if (handled || section || (moved && selection.has(moved))) rebuild();
     if (carried.task && !handled && zone) dropOnZone({ ...carried, task: carried.task }, zoneOfKey(zone));
 }
 
 function dropped(event: DragEnd, day: string) {
     const task = taskOf(event);
-    if (task && !selection.has(task) && !drag.state.zoned && !overZones(event)) planning.plan(task, 'date', day);
+    if (task && !selection.has(task) && !drag.state.zoned && !overZones(event)) plan(task, day);
 }
 
 function heading(day: string) {
@@ -198,7 +137,7 @@ function heading(day: string) {
                 </div>
             </section>
         </div>
-        <SectionFailure v-else-if="failure" :load="week" :title="t('upcoming.failed')" :retry-label="t('upcoming.retry')" />
+        <SectionFailure v-else-if="week.failure" :load="week" :title="t('upcoming.failed')" :retry-label="t('upcoming.retry')" />
     </div>
 </template>
 

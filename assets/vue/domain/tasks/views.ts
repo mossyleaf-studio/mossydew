@@ -9,3 +9,14 @@ export interface TodayView {
     next: { task: Task; reason: NextReason; dueOn: string | null }[] | null;
     lowEnergy: boolean | null;
 }
+
+export interface UpcomingView {
+    today: string;
+    days: string[];
+    tasks: Task[];
+}
+
+export interface DoneView {
+    days: { date: string; tasks: Task[] }[];
+    older: string | null;
+}

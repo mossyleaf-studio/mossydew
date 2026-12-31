@@ -13,6 +13,7 @@ export const loadSubtasks = (id: string, target: Ref<Task[] | null>) => api.load
 export const loadToday = (target: Ref<TodayView | null>) => api.load('/api/tasks/today', target);
 export const loadInbox = (target: Ref<Task[] | null>) => api.load('/api/tasks/inbox', target);
 export const loadMatrix = (target: Ref<Task[] | null>) => api.load('/api/matrix', target);
+export const reloadMatrix = () => api.reload('/api/matrix');
 
 export const createTask = (payload: object) => api.post('/api/tasks', payload);
 export const editTask = (task: Id, payload: object) => api.patch<Task>(`/api/tasks/${task.id}`, payload);

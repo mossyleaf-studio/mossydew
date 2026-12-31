@@ -1,21 +1,16 @@
 <script setup lang="ts">
-import { useLoad } from '../../application/useLoad.ts';
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import TaskGroup from '../components/tasks/TaskGroup.vue';
-import { useProjects } from '../../application/useProjects.ts';
-import { overview, splitColumns } from '../../domain/tasks/overview.ts';
-import type { Task } from '../../domain/tasks/task.ts';
+import { useAllTasks } from '../../application/useAllTasks.ts';
+import { splitColumns } from '../../domain/tasks/overview.ts';
 
 const { t } = useI18n();
-const { projects } = useProjects();
-const tasks = ref<Task[] | null>(null);
-useLoad('/api/matrix', tasks);
+const { tasks, view } = useAllTasks();
 
 const folders = reactive(new Map<string, 'peek' | 'all'>());
-const view = computed(() => overview(tasks.value ?? [], projects.value));
 const columns = computed(() => splitColumns(view.value.groups));
 const subtitle = computed(() => {
     const { tasks: count, subtasks } = view.value;

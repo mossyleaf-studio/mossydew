@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { useLoad } from '../../application/useLoad.ts';
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { VueDraggable } from 'vue-draggable-plus';
 import { useI18n } from 'vue-i18n';
@@ -8,63 +7,24 @@ import type { SortableEvent } from 'sortablejs';
 import ProjectFilter from '../components/matrix/ProjectFilter.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import TaskRow from '../components/tasks/TaskRow.vue';
+import { useMatrix } from '../../application/useMatrix.ts';
 import { useSelection } from '../../application/useSelection.ts';
-import { useApi } from '../../infrastructure/useApi.ts';
-import { useSubtaskQuestion } from '../../application/useSubtaskQuestion.ts';
-import { useTaskChanges } from '../../application/useTaskChanges.ts';
-import { sortByRank } from '../../domain/tasks/compareTasks.ts';
 import { tolerateTremor } from '../composables/holdGesture.ts';
-import { formatSelection, matchesSelection, mergeOrder, parseSelection } from '../../domain/tasks/projectFilter.ts';
+import { formatSelection, parseSelection } from '../../domain/tasks/projectFilter.ts';
 import { QUADRANTS } from '../../domain/tasks/quadrants.ts';
-import type { Quadrant, Task } from '../../domain/tasks/task.ts';
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
-const changes = useTaskChanges();
-const api = useApi();
-const question = useSubtaskQuestion();
-const tasks = ref<Task[] | null>(null);
-useLoad('/api/matrix', tasks);
-
-const zones = ref<Record<Quadrant, Task[]>>({ do_first: [], schedule: [], delegate: [], eliminate: [] });
-const unsorted = ref<Task[]>([]);
 
 const selection = computed({
     get: () => parseSelection(route.query['projects']),
     set: (value: string[]) => router.replace({ query: { ...route.query, projects: formatSelection(value) } }),
 });
 
-const inQuadrant = (quadrant: Quadrant | null) => sortByRank((tasks.value ?? []).filter((task) => task.quadrant === quadrant));
+const { tasks, zones, unsorted, arrange, unsort } = useMatrix(() => selection.value);
 
-function layout() {
-    if (!tasks.value) return;
-    const shown = (quadrant: Quadrant | null) => inQuadrant(quadrant).filter((task) => matchesSelection(task, selection.value));
-    zones.value = { do_first: shown('do_first'), schedule: shown('schedule'), delegate: shown('delegate'), eliminate: shown('eliminate') };
-    unsorted.value = shown(null);
-}
-
-watch([tasks, selection], layout, { immediate: true });
-
-const dropped = (event: SortableEvent) => tasks.value?.find((candidate) => candidate.id === event.item.dataset['task']);
-
-async function arranged(quadrant: Quadrant, event: SortableEvent | null = null) {
-    const task = event && dropped(event);
-    const withSubtasks = task ? await question.ask([task], quadrant) : false;
-    if (withSubtasks === null) {
-        layout();
-        return;
-    }
-    const all = inQuadrant(quadrant).map((each) => each.id);
-    if (await changes.reorder(quadrant, mergeOrder(all, zones.value[quadrant].map((each) => each.id)), withSubtasks)) return;
-    layout();
-    await api.reload('/api/matrix').catch(() => {});
-}
-
-async function unclassified(event: SortableEvent) {
-    const task = dropped(event);
-    if (task && await changes.classify(task, null) === null) layout();
-}
+const movedTask = (event: SortableEvent) => event.item.dataset['task'];
 
 const bulk = useSelection();
 const draggable = computed(() => ({ group: 'matrix', animation: 160, delay: 180, delayOnTouchOnly: true, ghostClass: 'matrix__ghost', disabled: bulk.count.value > 0 }));
@@ -83,7 +43,7 @@ const draggable = computed(() => ({ group: 'matrix', animation: 160, delay: 180,
                         <h2 class="matrix__name">{{ t(`matrix.quadrants.${quadrant.value}.name`) }} <span class="matrix__count">{{ zones[quadrant.value].length }}</span></h2>
                         <p class="matrix__plain">{{ t(`matrix.quadrants.${quadrant.value}.plain`) }} · {{ t(`matrix.quadrants.${quadrant.value}.advice`) }}</p>
                     </header>
-                    <VueDraggable :ref="tolerateTremor" v-model="zones[quadrant.value]" v-bind="draggable" tag="ul" class="matrix__tasks" @update="arranged(quadrant.value)" @add="(event) => arranged(quadrant.value, event)">
+                    <VueDraggable :ref="tolerateTremor" v-model="zones[quadrant.value]" v-bind="draggable" tag="ul" class="matrix__tasks" @update="arrange(quadrant.value)" @add="(event) => arrange(quadrant.value, movedTask(event))">
                         <TaskRow v-for="task in zones[quadrant.value]" :key="task.id" :task="task" compact />
                     </VueDraggable>
                 </section>
@@ -93,7 +53,7 @@ const draggable = computed(() => ({ group: 'matrix', animation: 160, delay: 180,
                     <h2>{{ t('matrix.unsorted') }} <span class="matrix__count">{{ unsorted.length }}</span></h2>
                     <p class="matrix__plain">{{ t('matrix.unsortedHint') }}</p>
                 </header>
-                <VueDraggable :ref="tolerateTremor" v-model="unsorted" v-bind="draggable" tag="ul" class="matrix__tasks matrix__tasks--tray" @add="unclassified">
+                <VueDraggable :ref="tolerateTremor" v-model="unsorted" v-bind="draggable" tag="ul" class="matrix__tasks matrix__tasks--tray" @add="(event) => unsort(movedTask(event))">
                     <TaskRow v-for="task in unsorted" :key="task.id" :task="task" compact />
                 </VueDraggable>
             </section>
