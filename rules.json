@@ -8,10 +8,10 @@
         "assets/vue/application/useRunningTask.ts": {"calls": 1, "reason": "the task of a running timer: without it the usual next card shows"},
         "assets/vue/application/useLoad.ts": {"calls": 1, "reason": "the shared loader, which keeps the failure and shows it"},
         "assets/vue/application/useTodayPick.ts": {"calls": 1, "reason": "run through useRequest, which shows the failure"},
-        "assets/vue/presentation/pages/DonePage.vue": {"calls": 1, "reason": "older days: caught and reported by a toast, the button stays"},
+        "assets/vue/application/useDoneTasks.ts": {"calls": 1, "reason": "older days: caught and reported by a toast, the button stays"},
         "assets/vue/application/useFocusedTask.ts": {"calls": 3, "reason": "caught into the focus page's own failure screen"},
         "assets/vue/application/useOpenProject.ts": {"calls": 1, "reason": "run through useRequest, which shows the failure"},
-        "assets/vue/presentation/pages/UpcomingPage.vue": {"calls": 1, "reason": "caught into the page's own failure message"}
+        "assets/vue/application/useUpcoming.ts": {"calls": 1, "reason": "caught into the page's own failure message"}
     },
     "gate": {
         "image": "mossydew-dev",

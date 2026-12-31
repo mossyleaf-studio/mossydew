@@ -169,7 +169,7 @@ describe('exceptions', { timeout: 60000 }, () => {
     });
 
     it('refuses a wrong import that a listed file does not name', async () => {
-        expect(await importsOf("import a from '../../infrastructure/useSession.ts';\na();\n", 'assets/vue/presentation/pages/DonePage.vue')).toHaveLength(1);
+        expect(await importsOf("import a from '../../infrastructure/useSession.ts';\na();\n", 'assets/vue/presentation/pages/FocusPage.vue')).toHaveLength(1);
     });
 
     it.each(Object.keys(wideComposables))('%s still returns more than 10 members', async (file) => {

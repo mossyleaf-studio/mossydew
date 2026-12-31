@@ -78,9 +78,6 @@ export const wrongImports = {
     'assets/vue/presentation/components/settings/ApiTokenSettings.vue': ['infrastructure/useApi.ts'],
     'assets/vue/presentation/pages/SettingsPage.vue': ['infrastructure/useApi.ts', 'infrastructure/useSession.ts', 'infrastructure/device/storage.ts', 'infrastructure/device/accountStorage.ts'],
 
-    'assets/vue/presentation/pages/DonePage.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/pages/MatrixPage.vue': ['infrastructure/useApi.ts'],
-    'assets/vue/presentation/pages/UpcomingPage.vue': ['infrastructure/useApi.ts'],
 };
 
 const directions = {
