@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Planning\Application\ClassifyTask;
 
-use App\Gamification\Application\AchievementCheck;
+use App\Planning\Application\SortedTasks;
 use App\Planning\Application\TaskView;
 use App\Planning\Domain\TaskRepository;
 use App\Shared\Application\Transaction;
@@ -14,7 +14,7 @@ final readonly class ClassifyTaskHandler
     public function __construct(
         private TaskRepository $tasks,
         private Transaction $transaction,
-        private AchievementCheck $achievements,
+        private SortedTasks $sortedTasks,
     ) {
     }
 
@@ -32,7 +32,7 @@ final readonly class ClassifyTaskHandler
             }
         }
         $this->transaction->commit();
-        ($this->achievements)();
+        $this->sortedTasks->announce();
 
         return TaskView::of($task);
     }

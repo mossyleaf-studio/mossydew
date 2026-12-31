@@ -8,8 +8,8 @@ Read this before changing a handler, a repository, a controller, an exception, a
 
 | Application of | also uses the Application of | also uses the Domain of |
 |---|---|---|
-| Identity | none | Gamification |
-| Planning | Gamification, Identity | Gamification, Identity |
+| Identity | none | none |
+| Planning | Identity | Identity |
 | Gamification | Identity | Identity, Planning |
 | Social | Gamification, Identity | Gamification, Identity |
 | Mystery | Gamification, Identity | Identity |

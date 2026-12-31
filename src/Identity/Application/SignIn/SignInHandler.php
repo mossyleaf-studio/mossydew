@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace App\Identity\Application\SignIn;
 
-use App\Gamification\Domain\Greenhouse\Greenhouse;
-use App\Gamification\Domain\Greenhouse\GreenhouseRepository;
-use App\Gamification\Domain\Player;
-use App\Gamification\Domain\PlayerRepository;
+use App\Identity\Application\NewMembers;
 use App\Identity\Domain\Exception\EmailAlreadyTaken;
 use App\Identity\Domain\Exception\InvalidEmail;
 use App\Identity\Domain\User;
@@ -23,8 +20,7 @@ final readonly class SignInHandler
 
     public function __construct(
         private UserRepository $users,
-        private PlayerRepository $players,
-        private GreenhouseRepository $greenhouses,
+        private NewMembers $newMembers,
         private ClockInterface $clock,
         private Transaction $transaction,
     ) {
@@ -64,8 +60,7 @@ final readonly class SignInHandler
         $email = User::normalizeEmail($command->email ?? throw new InvalidEmail(''));
         $user = User::join($command->accountId, $email, $this->displayName($command, $email), $this->timezone($command), $this->clock->now());
         $this->users->add($user);
-        $this->players->add(Player::start($user));
-        $this->greenhouses->add(Greenhouse::open($user));
+        $this->newMembers->joined($user);
 
         return $user;
     }

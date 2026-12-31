@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Planning\Application\PatchTask;
 
-use App\Gamification\Domain\PlayerRepository;
 use App\Identity\Application\CallingApp;
 use App\Identity\Application\CurrentUser;
 use App\Planning\Application\Api\ExternalId;
+use App\Planning\Application\OwnerLock;
 use App\Planning\Domain\Exception\RevisionWithoutExternalId;
 use App\Planning\Domain\ProjectRepository;
 use App\Planning\Domain\Task;
@@ -23,7 +23,7 @@ final readonly class PatchTaskHandler
         private CallingApp $app,
         private Transaction $transaction,
         private AtomicChange $atomicChange,
-        private PlayerRepository $players,
+        private OwnerLock $lock,
         private CurrentUser $currentUser,
     ) {
     }
@@ -33,7 +33,7 @@ final readonly class PatchTaskHandler
         $user = $this->currentUser->get();
 
         $this->atomicChange->apply(function () use ($command, $user): void {
-            $this->players->lockedOf($user);
+            $this->lock->take($user);
             $task = $this->tasks->get($command->id);
             $this->describe($task, $command);
             $this->schedule($task, $command);

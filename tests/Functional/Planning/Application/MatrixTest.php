@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Planning\Application;
 
+use App\Gamification\Application\ShowPlayer\ShowPlayerHandler;
 use App\Planning\Application\ClassifyTask\ClassifyTask;
 use App\Planning\Application\ClassifyTask\ClassifyTaskHandler;
 use App\Planning\Application\ReorderQuadrant\ReorderQuadrant;
@@ -122,6 +123,41 @@ final class MatrixTest extends KernelTestCase
         $this->expectExceptionObject(new TaskNotOpen('Done'));
 
         $this->reorder(Quadrant::DoFirst, $done, $open);
+    }
+
+    public function testSortingTheTwentiethTaskUnlocksMatrixSorter(): void
+    {
+        $task = $this->sortNineteenTasks();
+
+        $this->classify($task, Quadrant::DoFirst);
+
+        self::assertContains('matrix_sorter', $this->newAchievements());
+    }
+
+    public function testReorderingATwentiethTaskInUnlocksMatrixSorter(): void
+    {
+        $task = $this->sortNineteenTasks();
+
+        $this->reorder(Quadrant::DoFirst, $task);
+
+        self::assertContains('matrix_sorter', $this->newAchievements());
+    }
+
+    private function sortNineteenTasks(): TaskView
+    {
+        for ($i = 1; $i <= 19; ++$i) {
+            self::createTask('Sorted '.$i, quadrant: Quadrant::Schedule);
+        }
+
+        return self::createTask('Twentieth');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function newAchievements(): array
+    {
+        return self::getContainer()->get(ShowPlayerHandler::class)()->newAchievements;
     }
 
     private function classify(TaskView $task, ?Quadrant $quadrant, bool $withSubtasks = false): TaskView

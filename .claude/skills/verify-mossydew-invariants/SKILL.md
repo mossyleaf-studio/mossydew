@@ -31,7 +31,7 @@ What it does not cover: three or more real requests at once, a request stopped t
 | Changed code | Part |
 | --- | --- |
 | `CompleteTaskHandler`, `ReopenTaskHandler`, `DeleteTaskHandler`, `CompleteAndRepeat`, `ContinueSeries`, `RewardTasks`, `TakeBackRewards`, `GatherTaskDew`, `AdvanceGoals`, `WithdrawFromGoals`, `RevealClues`, `CollectSpecies`, `AchievementCheck`, `Player`, `Task::claimReward()` and `forfeitReward()` | `races`, `model` |
-| `ChangeParentHandler`, `AddSubtaskHandler`, `ImportSuperProductivityHandler`, `EditTaskHandler`, `PatchTaskHandler`, `DeleteTaskHandler`, `PlanTaskHandler`, `ClassifyTaskHandler`, `ReorderQuadrantHandler`, `Task::nestUnder()`, `addSubtask()`, `repeat()`, `fileUnder()`, `detach()` | `races` |
+| `ChangeParentHandler`, `AddSubtaskHandler`, `ImportSuperProductivityHandler`, `EditTaskHandler`, `PatchTaskHandler`, `DeleteTaskHandler`, `PlanTaskHandler`, `ClassifyTaskHandler`, `ReorderQuadrantHandler`, `PlayerRowLock`, `CheckAchievementsOnSorting`, `Task::nestUnder()`, `addSubtask()`, `repeat()`, `fileUnder()`, `detach()` | `races` |
 | `lockedOf()` of `DoctrinePlayerRepository` and `DoctrineGreenhouseRepository`, `lockedOpenOf()` of `DoctrineSharedGoalRepository`, `openLockedOf()` of `DoctrineInvestigationRepository`, `lockedWithSecret()` of `DoctrineFriendInviteRepository`, `DoctrineAtomicChange` | `races`, `model` |
 | `UpgradeFacilityHandler`, `LaunchExpeditionHandler`, `PlantMossHandler`, `CreateProjectHandler`, `CreateApiTokenHandler`, the name indexes of `Project` and `ApiToken`, `TakeNotesHandler`, `AccuseHandler`, `AcceptInviteHandler` | `races` |
 | any controller or route, `OwnerScope`, any Doctrine repository or `*Queries` | `isolation` |
@@ -72,8 +72,8 @@ Before you trust a change to a check, break the real code once, see FAIL, and pu
 | Break | Scenario that fails |
 | --- | --- |
 | no lock in `lockedOf()` | facility upgraded twice, expeditions, and more |
-| no `lockedOf()` in `ChangeParentHandler` | a task moved under another while a subtask, a move or an import arrives |
-| no `lockedOf()` in `EditTaskHandler`, `PatchTaskHandler`, `DeleteTaskHandler` or `PlanTaskHandler` | a task set to repeat, filed, deleted or planned while a subtask or a move arrives |
+| no `OwnerLock::take()` in `ChangeParentHandler` | a task moved under another while a subtask, a move or an import arrives |
+| no `OwnerLock::take()` in `EditTaskHandler`, `PatchTaskHandler`, `DeleteTaskHandler` or `PlanTaskHandler` | a task set to repeat, filed, deleted or planned while a subtask or a move arrives |
 | no lock in `lockedOpenOf()` | two friends complete the last task of a shared goal |
 | no lock in `openLockedOf()` | case notes saved while the case is solved |
 | no lock on the invite (`lockedWithSecret()`) | two people accept the same invite, one person accepts it twice |
