@@ -26,8 +26,8 @@ final readonly class TakeBackRewards
         $xp = 0;
         $dew = 0;
         foreach ($reopened as $task) {
-            $xp += $task->rewardXp() ?? 0;
-            $dew += $task->rewardDew() ?? 0;
+            $xp += (int) $task->rewardXp();
+            $dew += (int) $task->rewardDew();
             $task->forfeitReward();
         }
         $player->forfeit(new Reward($xp));
