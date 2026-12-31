@@ -95,9 +95,7 @@ deptrac:
       - Shared.Application
       - Planning.Domain
       - Identity.Application
-      - Gamification.Application
       - Identity.Domain
-      - Gamification.Domain
     Gamification.Application:
       - Shared.Domain
       - Shared.Application

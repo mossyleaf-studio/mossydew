@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Planning\Application\ReorderQuadrant;
 
-use App\Gamification\Application\AchievementCheck;
+use App\Planning\Application\SortedTasks;
 use App\Planning\Domain\Exception\TaskNotOpen;
 use App\Planning\Domain\Task;
 use App\Planning\Domain\TaskRepository;
@@ -15,7 +15,7 @@ final readonly class ReorderQuadrantHandler
     public function __construct(
         private TaskRepository $tasks,
         private Transaction $transaction,
-        private AchievementCheck $achievements,
+        private SortedTasks $sortedTasks,
     ) {
     }
 
@@ -45,6 +45,6 @@ final readonly class ReorderQuadrantHandler
             $task->classify($command->quadrant, $rank);
         }
         $this->transaction->commit();
-        ($this->achievements)();
+        $this->sortedTasks->announce();
     }
 }
