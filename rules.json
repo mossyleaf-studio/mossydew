@@ -274,9 +274,8 @@
     "paramLimits": {
         "src/Gamification/Application/AchievementCheck.php::__construct": 8,
         "src/Gamification/Application/LaunchExpedition/LaunchExpeditionHandler.php::__construct": 8,
-        "src/Progress/Application/CompleteTask/CompleteTaskHandler.php::__construct": 15,
+        "src/Progress/Application/CompleteTask/CompleteTaskHandler.php::__construct": 13,
         "src/Planning/Application/ImportSuperProductivity/ImportSuperProductivityHandler.php::__construct": 8,
-        "src/Progress/Application/ReopenTask/ReopenTaskHandler.php::__construct": 8,
         "src/Social/Application/AcceptInvite/AcceptInviteHandler.php::__construct": 8
     },
     "publicMethodLimits": {

@@ -4,17 +4,15 @@ declare(strict_types=1);
 
 namespace App\Progress\Application\ReopenTask;
 
-use App\Gamification\Domain\Greenhouse\GreenhouseRepository;
+use App\Gamification\Application\TakeBackRewards;
 use App\Gamification\Domain\PlayerRepository;
-use App\Gamification\Domain\Reward;
 use App\Identity\Application\CurrentUser;
-use App\Identity\Application\Today;
 use App\Planning\Application\TaskView;
 use App\Planning\Domain\Task;
 use App\Planning\Domain\TaskRepository;
 use App\Shared\Application\AtomicChange;
 use App\Shared\Application\Transaction;
-use App\Social\Domain\SharedGoalRepository;
+use App\Social\Application\WithdrawFromGoals;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class ReopenTaskHandler
@@ -22,12 +20,11 @@ final readonly class ReopenTaskHandler
     public function __construct(
         private TaskRepository $tasks,
         private PlayerRepository $players,
-        private GreenhouseRepository $greenhouses,
-        private SharedGoalRepository $goals,
         private CurrentUser $currentUser,
-        private Today $today,
         private Transaction $transaction,
         private AtomicChange $atomicChange,
+        private WithdrawFromGoals $withdrawFromGoals,
+        private TakeBackRewards $takeBackRewards,
     ) {
     }
 
@@ -37,26 +34,9 @@ final readonly class ReopenTaskHandler
         $task = $this->atomicChange->apply(function () use ($id, $user): Task {
             $player = $this->players->lockedOf($user);
             $task = $this->tasks->get($id);
-            $xp = 0;
-            $dew = 0;
-            $forfeited = 0;
-            foreach ($task->reopen() as $reopened) {
-                $earned = $reopened->rewardXp();
-                if (null === $earned) {
-                    continue;
-                }
-                $xp += $earned;
-                $dew += $reopened->rewardDew() ?? 0;
-                ++$forfeited;
-                $reopened->forfeitReward();
-            }
-            if ($forfeited > 0) {
-                $player->forfeit(new Reward($xp));
-                foreach ($this->goals->lockedOpenOf($user) as $goal) {
-                    $goal->withdraw($user, $forfeited, $this->today->date());
-                }
-                $this->greenhouses->lockedOf($user)->giveBack($dew);
-            }
+            $rewarded = array_values(array_filter($task->reopen(), static fn (Task $reopened): bool => null !== $reopened->rewardXp()));
+            ($this->withdrawFromGoals)($user, \count($rewarded));
+            ($this->takeBackRewards)($player, $rewarded);
             $this->transaction->commit();
 
             return $task;
