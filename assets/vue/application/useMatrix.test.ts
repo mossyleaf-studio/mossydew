@@ -58,13 +58,14 @@ describe('useMatrix', () => {
         const b = task('b', 0, 'eliminate', 1);
         const c = task('c', 1);
         const opened = await open([a, b, c]);
-        const { zones, arrange, server } = opened;
+        const { zones, arrange, server, tasks } = opened;
+        const card = (id: string) => (tasks.value ?? []).filter((each) => each.id === id);
         zones.value.schedule = [];
         zones.value.eliminate = [];
-        zones.value.do_first = [a, c];
+        zones.value.do_first = [...card('a'), ...card('c')];
         const first = arrange('do_first', 'a');
         const save = await server.next('PUT /api/matrix/do_first/order');
-        zones.value.do_first = [b, ...zones.value.do_first];
+        zones.value.do_first = [...card('b'), ...zones.value.do_first];
         const second = arrange('do_first', 'b');
         const accept = () => save.refresh('/api/matrix', [{ ...a, quadrant: 'do_first' }, b, c]);
         const refuse = async () => {
