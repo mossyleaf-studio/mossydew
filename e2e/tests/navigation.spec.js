@@ -101,6 +101,7 @@ test('every old URL opens its page with the right entry and tab', async ({ page 
         [`/projects/${id}`, name, name, null],
         ['/friends', 'Friends', 'Friends', null],
         ['/settings', 'Settings', 'Settings', null],
+        ['/settings/changelog', 'What\'s new', 'Settings', null],
         ['/credits', 'Credits', 'Settings', null],
         ['/inbox/sort', 'Sort the inbox', 'Inbox', null],
     ];

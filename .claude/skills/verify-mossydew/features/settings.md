@@ -18,11 +18,12 @@ Everything the user chooses for their account: the day's time zone, language, so
 - `manage-account` link `Manage my mossyleaf account`.
 - `sign-out` button `Sign out`, which also ends the mossyleaf session and clears the account from the device (accounts.md A2b).
 - `credits` link `Credits and licences` opens `/credits`: fonts, icons, libraries, the sound note, and a licence line per moss photo (`Moss photos`). The rail keeps Settings lit.
+- `changelog` link `What's new` opens `/settings/changelog`: one fold per release (tag and date, newest open), its sections (Features, Bug Fixes and Performance Improvements open), a `#N` link per pull request, or `The patch notes are unavailable for now.` The rail keeps Settings lit.
 
 ## How to get to it (user POV)
 
 - Rail `Settings` (`/settings`), the phone drawer, `Turn it on in Settings` on Mysteries.
-- `Credits and licences` at the end of Settings.
+- `Credits and licences` and `What's new` at the end of Settings.
 - `What ADHD mode changes` shows only while the mode is on. `Install MossyDew` depends on the browser offering installation.
 
 ## Driving it with verify
@@ -33,7 +34,7 @@ Preconditions: `verify reset`.
 .claude/skills/verify-mossydew/scripts/verify run .claude/skills/verify-mossydew/steps/settings.mjs
 ```
 
-- **Journey drives.** The account e-mail and section labels, Night, Cozy and Phosphor then back to Moss, Classic and Lucide, French then English, the time zone list opening, the import button and install hint being shown, adding and revoking an API token, Credits, and the widget request without a token (401 or 403).
+- **Journey drives.** The account e-mail and section labels, Night, Cozy and Phosphor then back to Moss, Classic and Lucide, French then English, the time zone list opening, the import button and install hint being shown, adding and revoking an API token, Credits, What's new (heading and lit entry only: in dev its releases come from GitHub), and the widget request without a token (401 or 403).
 - Handles: switches and radios by name, `getByRole('combobox', { name: /time zone/i })` and `{ name: /language/i }`, `.api-tokens__secret code`. A token reads `Last used …` after `curl -H 'Authorization: Bearer <token>' <base>/api/v1/projects`.
 - **Not driven.** changing `timezone`; toggling `sound` and `drop-zones-switch`; `mysteries-switch` (in `mysteries`) and `adhd-switch` (in `adhd-mode`); an `import` (file chooser); copying a token, `Last used` and the duplicate name in `api-tokens`; pressing `install` (needs the browser's offer); following `manage-account` (leaves the app); `sign-out` (ends the session).
 

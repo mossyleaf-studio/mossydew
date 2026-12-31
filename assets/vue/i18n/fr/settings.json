@@ -76,6 +76,7 @@
     "manageAccount": "Gérer mon compte mossyleaf",
     "logout": "Se déconnecter",
     "credits": "Crédits et licences",
+    "changelog": "Nouveautés",
     "appearance": {
         "title": "Apparence",
         "intro": "Choisissez les couleurs, le style et les icônes de l’application. Ils ne s’appliquent qu’à votre compte, sur tous vos appareils. MossyDew reprend les thèmes de MossyTrunk ; le style douillet et les icônes Phosphor sont ceux de muhmeal.",

@@ -15,10 +15,10 @@ The rail, the phone drawer and the phone tab bar share one map of the app: seven
     | Garden | `/greenhouse` | `/greenhouse`, `/herbarium`, `/mysteries` | Greenhouse, Herbarium, Mysteries (only when enabled) ("Garden") |
     | Progress | `/stats` | `/stats`, `/achievements` | Statistics, Achievements ("Progress") |
     | Friends | `/friends` | `/friends`, `/friends/join/*` | none |
-    | Settings | `/settings` | `/settings`, `/credits` | none |
+    | Settings | `/settings` | `/settings`, `/settings/changelog`, `/credits` | none |
 
-  - `/projects`, `/projects/:id`, `/focus/:id` and the 404 page belong to no section: no entry is highlighted (apart from the current project row) and no strip shows. Credits stays a link on Settings.
-  - **Taps from Today**: Today, Inbox, Matrix (Tasks), Greenhouse (Garden), Statistics (Progress), Friends, Settings, All projects: 1; Upcoming, All tasks, Done, Herbarium (also 1 through the species count), Mysteries, Achievements, Credits: 2; a project: 1 when the group is open, 2 when folded.
+  - `/projects`, `/projects/:id`, `/focus/:id` and the 404 page belong to no section: no entry is highlighted (apart from the current project row) and no strip shows. Credits and What's new stay links on Settings.
+  - **Taps from Today**: Today, Inbox, Matrix (Tasks), Greenhouse (Garden), Statistics (Progress), Friends, Settings, All projects: 1; Upcoming, All tasks, Done, Herbarium (also 1 through the species count), Mysteries, Achievements, Credits, What's new: 2; a project: 1 when the group is open, 2 when folded.
   - **Phone**: the tab bar is Today, Inbox, Tasks, Garden, Menu; Tasks and Garden are active on their section's pages, Menu on every other page (Progress pages, Friends, Settings and the pages of no section). The drawer holds the same menu as the rail. Greenhouse is 1 tap (Garden tab), Herbarium and Statistics (Menu, Progress) 2, Achievements 3, accepted like Credits because the 2-tap rule is measured on the rail, which the product owner uses on the iPad.
   - **Keyboard**: a control reached with Tab or Shift+Tab is shown entirely above the tab bar, the selection bar and the Brain dump pill; a click or a tap never moves the page. A button's tooltip opens on keyboard focus, never after a click or a tap that moves the focus. — `assets/vue/presentation/composables/useTabInView.ts`, `assets/vue/presentation/layouts/AppShell.vue`
   - **Tasks entry**: the entry for the four task views is named Tasks and opens the Matrix, the page the product owner sorts with, so it is 1 tap and Upcoming becomes 2; a neutral label because All tasks and Done are not upcoming. A 7th entry for the Matrix was rejected, because it would add a rail entry and a 6th phone tab.

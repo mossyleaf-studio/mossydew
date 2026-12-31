@@ -36,6 +36,7 @@ for (const [path, url] of [
     ['/stats', '/api/stats'],
     ['/achievements', '/api/achievements'],
     ['/settings', '/api/tokens'],
+    ['/settings/changelog', '/api/changelog'],
 ]) {
     test(`${path} says it could not load, then loads when tried again`, async ({ page }) => {
         await page.goto('/upcoming');

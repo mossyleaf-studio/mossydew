@@ -24,4 +24,5 @@
 | Friends, invitation link, shared goal | `Social\Domain\{FriendInvite, Friendship, SharedGoal}` | [social.md](social.md) |
 | Android and iPad apps, home-screen widget, device token | `Identity\Domain\DeviceToken`, `Planning\Application\ListWidgetTasks\*` | [apps.md](apps.md) |
 | Navigation: rail, Projects group, section tabs, phone tab bar | `assets/vue/presentation/components/nav/sections.ts`, `NavMenu.vue`, `SectionTabs.vue` | [navigation.md](navigation.md) |
+| What's new, release, patch notes | `Shared\Application\{Changelog, ListChangelog}`, `assets/vue/presentation/pages/ChangelogPage.vue` | [changelog.md](changelog.md) |
 | Content column, page width | `assets/vue/presentation/layouts/AppShell.vue` (`.page`, `.page--wide`) | [layout.md](layout.md) |

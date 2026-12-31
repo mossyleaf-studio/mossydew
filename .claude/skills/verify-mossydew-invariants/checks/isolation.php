@@ -130,7 +130,7 @@ $targeted = [
 ];
 
 $plain = [
-    'api_achievements' => [], 'api_achievements_seen' => [], 'api_friends_list' => [], 'api_friends_invites_create' => [], 'api_greenhouse' => [],
+    'api_changelog' => [], 'api_achievements' => [], 'api_achievements_seen' => [], 'api_friends_list' => [], 'api_friends_invites_create' => [], 'api_greenhouse' => [],
     'api_greenhouse_expedition' => [], 'api_greenhouse_upgrade' => [], 'api_greenhouse_unplant' => [], 'api_herbarium' => [],
     'api_imports_super_productivity' => ['task' => ['ids' => [], 'entities' => []]], 'api_matrix' => [], 'api_me_low_energy' => ['on' => true],
     'api_me_settings' => ['design' => 'cozy', 'adhdMode' => true, 'mysteries' => true], 'api_mystery' => [], 'api_mystery_open' => [],
