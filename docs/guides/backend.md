@@ -26,4 +26,4 @@ Read this before changing a handler, a repository, a controller, an exception, a
 
 ## User settings
 
-A new setting is one constructor line with its default in `Identity\Domain\Settings`, with no migration: `User` keeps them together in one JSON column, `PATCH /api/me/settings` saves the ones it names under a row lock, and the SPA reads `settings.<name>` and calls `saveSettings({ <name>: value })` (`assets/vue/application/useSettings.ts`, which also types it). `make rules` rejects a new property on `User` or a new `/api/me/` endpoint. Low energy keeps its own endpoint (AD12).
+A new setting is one constructor line with its default in `Identity\Domain\Settings`, with no migration: `User` keeps them together in one JSON column, `PATCH /api/me/settings` saves the ones it names under a row lock, and the SPA reads `settings.<name>` and calls `saveSettings({ <name>: value })` (`assets/vue/application/useSettings.ts`; its type is in `assets/vue/domain/settings/settings.ts`). `make rules` rejects a new property on `User` or a new `/api/me/` endpoint. Low energy keeps its own endpoint (AD12).

@@ -21,6 +21,8 @@ import ToastHost from '../components/ui/ToastHost.vue';
 import { dropZones } from '../../application/useDropZones.ts';
 import { usePlayer } from '../../application/usePlayer.ts';
 import { useKeptFocus } from '../composables/useKeptFocus.ts';
+import { useRootTheme } from '../composables/useRootTheme.ts';
+import { useTheme } from '../../application/useTheme.ts';
 import { useProjects } from '../../application/useProjects.ts';
 import { useSelection } from '../../application/useSelection.ts';
 import { useSync } from '../../application/useSync.ts';
@@ -44,6 +46,8 @@ loadPlayer();
 useSync();
 useKeptFocus();
 useTabInView();
+const { theme, design } = useTheme();
+useRootTheme(theme, design);
 
 const TABS = [
     { to: '/', icon: Sun, label: 'nav.today' },
