@@ -32,6 +32,22 @@ class GateSettingsTest(unittest.TestCase):
     def test_the_development_image_is_the_one_of_compose(self):
         self.assertIn(SETTINGS["image"], re.findall(r"^\s+image: (\S+)", (ROOT / "compose.yaml").read_text(), re.M))
 
+    def test_each_listed_page_is_a_page_file_and_a_route(self):
+        self.assertEqual(set(), {file for file in SETTINGS["pages"] if not (ROOT / file).is_file()})
+        self.assertEqual(set(), set(SETTINGS["pages"].values()) - routed_addresses())
+
+    def test_every_routed_page_is_listed(self):
+        unrouted = {"LoadFailedPage.vue", "NotFoundPage.vue", "auth/LoginPage.vue"}
+        folder = ROOT / "assets/vue/presentation/pages"
+        files = {path.relative_to(ROOT).as_posix() for path in folder.rglob("*.vue") if path.relative_to(folder).as_posix() not in unrouted}
+        self.assertEqual(set(), files - set(SETTINGS["pages"]))
+        self.assertEqual(set(), routed_addresses() - set(SETTINGS["pages"].values()))
+
+
+def routed_addresses():
+    routes = re.findall(r"\{ path: '([^']+)', (?!redirect)", (ROOT / "assets/router.ts").read_text())
+    return {route for route in routes if route != "/:path(.*)*"}
+
 
 def load_tests(loader, tests, pattern):
     tests.addTests(loader.loadTestsFromNames(["tests.test_gate_invariants", "tests.test_verify", "tests.test_rules_local"]))
