@@ -23,11 +23,9 @@ final readonly class TakeBackRewards
         if ([] === $reopened) {
             return;
         }
-        $xp = 0;
-        $dew = 0;
+        $xp = array_sum(array_map(static fn (Task $task): ?int => $task->rewardXp(), $reopened));
+        $dew = array_sum(array_map(static fn (Task $task): ?int => $task->rewardDew(), $reopened));
         foreach ($reopened as $task) {
-            $xp += (int) $task->rewardXp();
-            $dew += (int) $task->rewardDew();
             $task->forfeitReward();
         }
         $player->forfeit(new Reward($xp));
