@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Fixtures\Factory;
 
-use App\Domain\Gamification\Greenhouse\Greenhouse;
+use App\Gamification\Domain\Greenhouse\Greenhouse;
 use Zenstruck\Foundry\Object\Instantiator;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 

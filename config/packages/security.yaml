@@ -1,7 +1,7 @@
 security:
     providers:
         app_users:
-            id: App\Infrastructure\Security\UserProvider
+            id: App\Identity\Infrastructure\Security\UserProvider
 
     firewalls:
         dev:
@@ -12,19 +12,19 @@ security:
             stateless: true
             provider: app_users
             access_token:
-                token_handler: App\Infrastructure\Security\ApiTokenHandler
+                token_handler: App\Identity\Infrastructure\Security\ApiTokenHandler
         widget:
             pattern: ^/widget/
             stateless: true
             provider: app_users
             access_token:
-                token_handler: App\Infrastructure\Security\DeviceTokenHandler
+                token_handler: App\Identity\Infrastructure\Security\DeviceTokenHandler
         main:
             lazy: true
             provider: app_users
-            entry_point: App\Presentation\Web\Security\AuthenticationEntryPoint
+            entry_point: App\Identity\Presentation\Web\Security\AuthenticationEntryPoint
             custom_authenticators:
-                - App\Infrastructure\Security\Accounts\AccountsAuthenticator
+                - App\Identity\Infrastructure\Security\Accounts\AccountsAuthenticator
             remember_me:
                 secret: '%kernel.secret%'
                 lifetime: 2592000

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Domain\Identity\User;
+use App\Identity\Domain\User;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class FirstOwner

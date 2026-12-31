@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Fixtures\Factory;
 
-use App\Domain\Planning\Project;
-use App\Domain\Planning\Quadrant;
-use App\Domain\Planning\Recurrence;
-use App\Domain\Planning\Task;
+use App\Planning\Domain\Project;
+use App\Planning\Domain\Quadrant;
+use App\Planning\Domain\Recurrence;
+use App\Planning\Domain\Task;
 use Zenstruck\Foundry\Object\Instantiator;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 

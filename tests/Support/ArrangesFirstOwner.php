@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Domain\Gamification\Achievement\Rule\CommonGround;
-use App\Domain\Gamification\Achievement\UnlockedAchievement;
-use App\Domain\Gamification\Herbarium\SpeciesCatalog;
-use App\Domain\Gamification\Herbarium\Specimen;
-use App\Domain\Identity\ApiToken;
-use App\Domain\Mystery\Investigation;
-use App\Domain\Planning\Project;
-use App\Domain\Planning\ProjectColor;
-use App\Domain\Planning\Quadrant;
-use App\Domain\Planning\Task;
-use App\Domain\Social\Friendship;
-use App\Domain\Social\SharedGoal;
+use App\Gamification\Domain\Achievement\Rule\CommonGround;
+use App\Gamification\Domain\Achievement\UnlockedAchievement;
+use App\Gamification\Domain\Herbarium\SpeciesCatalog;
+use App\Gamification\Domain\Herbarium\Specimen;
+use App\Identity\Domain\ApiToken;
+use App\Mystery\Domain\Investigation;
+use App\Planning\Domain\Project;
+use App\Planning\Domain\ProjectColor;
+use App\Planning\Domain\Quadrant;
+use App\Planning\Domain\Task;
+use App\Social\Domain\Friendship;
+use App\Social\Domain\SharedGoal;
 use Doctrine\ORM\EntityManagerInterface;
 
 trait ArrangesFirstOwner
