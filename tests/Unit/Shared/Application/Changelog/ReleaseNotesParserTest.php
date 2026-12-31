@@ -50,6 +50,13 @@ final class ReleaseNotesParserTest extends TestCase
         ])], $sections);
     }
 
+    public function testCharactersHoldingTheNextLineByteAreNotCut(): void
+    {
+        $sections = (new ReleaseNotesParser())->parse('- ✅ Visit Ålesund (#1)');
+
+        self::assertEquals([new NoteSection('', [new NoteItem(null, '✅ Visit Ålesund', 1)])], $sections);
+    }
+
     public function testEmptyNotesAndEmptySectionsAreLeftOut(): void
     {
         self::assertSame([], (new ReleaseNotesParser())->parse(''));

@@ -31,7 +31,7 @@ The frame around every page: the left rail on wide screens, the strip and tab ba
 ## How to get to it (user POV)
 
 - Rail on screens 48 rem and wider; tab bar and `Menu` drawer below that. The strip replaces the rail's player progress on a phone.
-- Rail entries stay lit by section: Tasks stays lit on Matrix, Upcoming, All tasks, Done; Garden on Greenhouse, Herbarium, Mysteries; Progress on Statistics, Achievements; Settings on Credits.
+- Rail entries stay lit by section: Tasks stays lit on Matrix, Upcoming, All tasks, Done; Garden on Greenhouse, Herbarium, Mysteries; Progress on Statistics, Achievements; Settings on Credits and What's new.
 - Section tabs appear under the title of those pages only.
 - `n`: any page with an add-a-task field. Tab from the top of any page for the skip link.
 - Any unknown URL gives `not-found`. `/login` starts sign-in; the sign-in error page is the same address when sign-in failed.

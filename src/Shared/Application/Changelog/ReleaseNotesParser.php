@@ -17,7 +17,7 @@ final readonly class ReleaseNotesParser
     {
         $titles = [''];
         $items = [[]];
-        foreach (preg_split('/\R/', $notes) ?: [] as $line) {
+        foreach (preg_split('/\R/u', $notes) ?: [] as $line) {
             $line = trim($line);
             if ('' === $line) {
                 continue;
