@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Planning\Application\EditTask;
 
-use App\Gamification\Domain\PlayerRepository;
 use App\Identity\Application\CurrentUser;
+use App\Planning\Application\OwnerLock;
 use App\Planning\Application\TaskView;
 use App\Planning\Domain\ProjectRepository;
 use App\Planning\Domain\TaskRepository;
@@ -19,7 +19,7 @@ final readonly class EditTaskHandler
         private ProjectRepository $projects,
         private Transaction $transaction,
         private AtomicChange $atomicChange,
-        private PlayerRepository $players,
+        private OwnerLock $lock,
         private CurrentUser $currentUser,
     ) {
     }
@@ -29,7 +29,7 @@ final readonly class EditTaskHandler
         $user = $this->currentUser->get();
 
         return $this->atomicChange->apply(function () use ($command, $user): TaskView {
-            $this->players->lockedOf($user);
+            $this->lock->take($user);
             $task = $this->tasks->get($command->id);
             $task->rename($command->title);
             $task->describe($command->notes);
