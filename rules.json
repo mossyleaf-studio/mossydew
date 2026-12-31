@@ -16,7 +16,7 @@
         "image": "mossydew-dev",
         "invariants": {
             "command": "exec lockf -k -t 1800 ${TMPDIR:-/tmp}/ticket-verify-mossydew.lock .claude/skills/verify-mossydew-invariants/run",
-            "folders": ["src/*", "config/*", "migrations/*", ".claude/skills/verify-mossydew-invariants/*"]
+            "folders": ["src/*", "config/*", "migrations/*", ".claude/skills/verify-mossydew-invariants/*", "Dockerfile", "docker/*"]
         },
         "journeys": {
             "command": ".claude/skills/verify-mossydew/scripts/verify journeys",
@@ -24,7 +24,19 @@
             "folders": [".claude/skills/verify-mossydew/scripts/*", ".claude/skills/verify-mossydew/compose.verify.yaml"]
         },
         "frontSpecs": ["e2e/tests/layout.spec.js"],
-        "everySpecNeeds": ["fixtures/*", ".env.test", "tests/Support/EndToEnd*.php", "tests/Support/FakeAccounts.php"]
+        "testedBy": {
+            "Doctrine": ["tests/Functional/Infrastructure/Persistence", "tests/Functional/Api/FriendsApiTest.php", "tests/Functional/Api/PublicApiTest.php", "tests/Functional/Api/GoalsApiTest.php", "tests/Functional/Api/MysteryApiTest.php", "tests/Functional/Api/WidgetApiTest.php", "tests/Functional/Application/Identity/AccountUseCasesTest.php"],
+            "Gamification": ["tests/Functional/Api/GamificationApiTest.php", "tests/Functional/Api/GreenhouseApiTest.php", "tests/Functional/Application/Planning/CompleteTaskTest.php"],
+            "Identity": ["tests/Functional/Api/AccountApiTest.php", "tests/Functional/Api/PublicApiTest.php", "tests/Functional/Api/WidgetApiTest.php", "tests/Functional/Web/AuthenticationTest.php"],
+            "Mystery": ["tests/Functional/Api/MysteryApiTest.php"],
+            "Planning": ["tests/Functional/Api/TaskApiTest.php", "tests/Functional/Api/ProjectApiTest.php", "tests/Functional/Api/HistoryApiTest.php", "tests/Functional/Api/ImportApiTest.php", "tests/Functional/Api/WidgetApiTest.php", "tests/Functional/Api/PublicApiTest.php"],
+            "Security": ["tests/Functional/Web/AuthenticationTest.php", "tests/Functional/Api/SameOriginGuardTest.php", "tests/Functional/Api/PublicApiTest.php", "tests/Functional/Web/ShellTest.php"],
+            "Shared": ["tests/Functional/Api/ImportApiTest.php"],
+            "Social": ["tests/Functional/Api/FriendsApiTest.php", "tests/Functional/Api/GoalsApiTest.php", "tests/Functional/Application/Planning/CompleteTaskTest.php"],
+            "Tokens": ["tests/Functional/Api/NameUniquenessTest.php", "tests/Functional/Api/UniqueViolationTest.php", "tests/Functional/Api/PublicApiTest.php"],
+            "V1": ["tests/Functional/Api/PublicApiTest.php", "tests/Functional/Api/BatchSlotTest.php", "tests/Functional/Api/BatchCostTest.php", "tests/Functional/Infrastructure/Monitoring/ExceptionReportingTest.php"],
+            "Widget": ["tests/Functional/Api/WidgetApiTest.php"]
+        }
     },
     "roots": [
         "assets",
@@ -225,8 +237,8 @@
         "tests/Functional/Api/PublicApiTest.php": 781,
         "tests/Functional/Api/TaskApiTest.php": 644,
         "tests/Functional/Api/UniqueViolationTest.php": 304,
-        "tests/Functional/Application/Gamification/GreenhouseUseCasesTest.php": 334,
-        "tests/Functional/Application/Mystery/MysteryUseCasesTest.php": 511,
+        "tests/Functional/Application/Gamification/GreenhouseUseCasesTest.php": 331,
+        "tests/Functional/Application/Mystery/MysteryUseCasesTest.php": 508,
         "tests/Functional/Application/Planning/CompleteTaskTest.php": 365,
         "tests/Functional/Infrastructure/Monitoring/ExceptionReportingTest.php": 317,
         "tests/Unit/Domain/Mystery/CaseGeneratorTest.php": 521,

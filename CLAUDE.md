@@ -35,13 +35,15 @@ make lint-js         # ESLint on assets and e2e, 0 warnings, then vue-tsc (types
 make deptrac / make cs / make cs-fix / make phpstan   # keep all at 0
 make e2e             # Playwright against php-e2e (APP_ENV=test), 4 lanes: one FrankenPHP worker and one database per lane (E2E_LANES=1 for one, 4 at most); every test starts from the fixtures
 make audit           # composer audit + npm audit (high and above)
-make gate            # before the pull request: the checks its CI runs for what the branch changed, the invariants when src, config or migrations changed, and only the browser specs the branch touched (CI runs the rest); a step that passed on the same files is not run again
+make gate            # before the pull request: checks what the branch changed, on a copy of the checkout in a stack of its own, after fixing its style; CI runs the rest (docs/guides/testing.md)
 make check           # while coding: fixes the style of the changed files and runs their types and tests (needs `make up`; BASE=<commit>, TESTS=<paths>)
 make journeys JOURNEYS="<steps files>" # replays scripts of verify-mossydew, each on fresh fixtures
 make qa              # every check and e2e at the same time, whatever changed
 ```
 
-Shared make targets (`common.mk`, `android.mk`), CI and the PHPUnit config are synced from `~/Sites/mossyleaf-studio/toolchain`: change them there and run its `./sync`, never edit the copies here. `deptrac.yaml` belongs to MossyDew: `.toolchain-own` lists it so that `./sync` leaves it alone, edit it here.
+`make gate` runs the house rules, then, for what changed only: Deptrac and PHPStan, `vue-tsc` and Vitest, PHPUnit on the tests concerned (changed, importing or namesake, the context's test folders and `gate.testedBy` of `rules.json`), CRAP and mutants on the changed classes (`git add` a new file first), the invariants, the journeys, the changed specs and `test-timing`. Every other test and spec is left to CI.
+
+Shared make targets (`common.mk`, `android.mk`), the gate and its tools (`bin/`), CI and the PHPUnit config are synced from `~/Sites/mossyleaf-studio/toolchain`: change them there and run its `./sync`, never edit the copies here. `deptrac.yaml` belongs to MossyDew: `.toolchain-own` lists it so that `./sync` leaves it alone, edit it here.
 
 ## Backend architecture (Onion) — `src/`
 

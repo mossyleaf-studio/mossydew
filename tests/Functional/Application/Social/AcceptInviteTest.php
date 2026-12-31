@@ -13,6 +13,7 @@ use App\Domain\Social\FriendInviteRepository;
 use App\Domain\Social\Friendship;
 use App\Domain\Social\FriendshipRepository;
 use App\Tests\Support\ActsAsUser;
+use App\Tests\Support\RecordsStatements;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -21,6 +22,7 @@ use Symfony\Component\Clock\Clock;
 final class AcceptInviteTest extends KernelTestCase
 {
     use ActsAsUser;
+    use RecordsStatements;
 
     private const string SECRET = 'one-link';
 
@@ -39,13 +41,9 @@ final class AcceptInviteTest extends KernelTestCase
 
     public function testAcceptingWaitsForTheOneBeforeIt(): void
     {
-        $queries = self::getContainer()->get('doctrine.debug_data_holder');
-        $queries->reset();
+        $sql = $this->statements(fn () => $this->accept());
 
-        $this->accept();
-
-        $sql = array_column(array_merge([], ...array_values($queries->getData())), 'sql');
-        self::assertNotSame([], preg_grep('/\bFROM friend_invite\b.*\bFOR UPDATE\b/s', array_filter($sql, is_string(...))));
+        self::assertNotSame([], preg_grep('/\bFROM friend_invite\b.*\bFOR UPDATE\b/s', $sql));
     }
 
     public function testALinkUsedMeanwhileIsRefused(): void
