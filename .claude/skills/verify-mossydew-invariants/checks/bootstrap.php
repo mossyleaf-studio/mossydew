@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domain\Identity\User;
-use App\Infrastructure\Security\SecurityUser;
+use App\Identity\Domain\User;
+use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Kernel;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Container\ContainerInterface;

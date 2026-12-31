@@ -7,10 +7,8 @@ import { ChevronRight } from '../../icons.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import { adhdMode } from '../../../application/useAdhdMode.ts';
 import { useTaskPlanning } from '../../../application/useTaskPlanning.ts';
-import { withStorage } from '../../../infrastructure/device/storage.ts';
+import { useBudgetNote } from '../../../application/useBudgetNote.ts';
 import { dayBudget, durationWords } from '../../../domain/tasks/estimates.ts';
-
-const KEY = 'mossydew.dayBudget';
 
 const props = withDefaults(defineProps<{
     tasks: readonly Task[];
@@ -22,7 +20,7 @@ const props = withDefaults(defineProps<{
 const { t } = useI18n();
 const planning = useTaskPlanning();
 
-const dismissedOn = ref(withStorage((storage) => storage.getItem(KEY)));
+const { dismissedOn, dismiss } = useBudgetNote();
 const moving = ref(false);
 const line = ref<HTMLElement | null>(null);
 const moveButton = ref<InstanceType<typeof BaseButton> | null>(null);
@@ -49,10 +47,9 @@ async function move() {
     (planned === null ? moveButton.value?.$el : line.value)?.focus();
 }
 
-function dismiss() {
-    dismissedOn.value = props.date;
+function keep() {
+    dismiss(props.date);
     nextTick(() => line.value?.focus());
-    withStorage((storage) => storage.setItem(KEY, props.date));
 }
 </script>
 
@@ -66,7 +63,7 @@ function dismiss() {
             <p v-if="suggestion" class="day-budget__suggestion">{{ t('today.budget.suggest', { title: suggestion.title, duration: durationWords(suggestion.estimateMinutes, t) }) }}</p>
             <div class="day-budget__buttons">
                 <BaseButton v-if="suggestion" ref="moveButton" variant="secondary" :loading="moving" :aria-label="t('today.budget.moveLabel', { title: suggestion.title })" @click="move">{{ t('today.budget.move') }}</BaseButton>
-                <BaseButton variant="ghost" @click="dismiss">{{ t('today.budget.keep') }}</BaseButton>
+                <BaseButton variant="ghost" @click="keep">{{ t('today.budget.keep') }}</BaseButton>
             </div>
         </CollapsibleContent>
     </CollapsibleRoot>

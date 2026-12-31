@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Domain\Mystery\Blueprint;
-use App\Domain\Mystery\CaseSource;
-use App\Domain\Mystery\Clue;
-use App\Domain\Mystery\ClueKind;
-use App\Domain\Mystery\Floorplan;
-use App\Domain\Mystery\Furniture;
-use App\Domain\Mystery\Gender;
-use App\Domain\Mystery\RoomKind;
+use App\Mystery\Domain\Blueprint;
+use App\Mystery\Domain\CaseSource;
+use App\Mystery\Domain\Clue;
+use App\Mystery\Domain\ClueKind;
+use App\Mystery\Domain\Floorplan;
+use App\Mystery\Domain\Furniture;
+use App\Mystery\Domain\Gender;
+use App\Mystery\Domain\RoomKind;
 
 final readonly class ReadyMadeCase implements CaseSource
 {

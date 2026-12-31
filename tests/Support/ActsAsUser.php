@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Domain\Gamification\Greenhouse\Greenhouse;
-use App\Domain\Gamification\Player;
-use App\Domain\Identity\Settings;
-use App\Domain\Identity\User;
-use App\Infrastructure\Security\SecurityUser;
+use App\Gamification\Domain\Greenhouse\Greenhouse;
+use App\Gamification\Domain\Player;
+use App\Identity\Domain\Settings;
+use App\Identity\Domain\User;
+use App\Identity\Infrastructure\Security\SecurityUser;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;

@@ -17,7 +17,7 @@ when@prod:
                 database_query_data: false
                 queues: false
                 stack_frame_variables: false
-            before_send: App\Infrastructure\Monitoring\ErrorEventFilter
+            before_send: App\Shared\Infrastructure\Monitoring\ErrorEventFilter
 
 when@test:
     sentry:

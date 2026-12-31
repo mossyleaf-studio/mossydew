@@ -1,6 +1,6 @@
 # MossyDew — project guide for Claude
 
-Gamified task manager from the MossyTrunk ecosystem, with a moss herbarium to fill. Tasks (with a planned day and an optional deadline) live in projects or in the inbox; **Today** is a work context that gathers tasks from every project; the **Eisenhower matrix** orders every list; completing tasks earns XP and streaks; every level (flat 150 XP) crossed adds a random moss species (iNaturalist photo, rarity-weighted) to the user's herbarium, alongside achievements; collected mosses grow in an upgradable **greenhouse** that never produces over time: completed tasks bring dew (Plant most), and the bigger the greenhouse, the more dew each task brings; dew is spent on instant facility upgrades and expeditions for new mosses. Optional **Moss Mysteries** (Settings toggle): a generated logic grid (`Domain\Mystery\CaseGenerator`, proven unique by `Solver`) whose clues are revealed one per completed task. Optional **ADHD mode** (Settings toggle, off by default, `docs/business/adhd.md`): one per-user switch under which touch-first helpers for prioritising and starting tasks are added; off leaves MossyDew unchanged.
+Gamified task manager from the MossyTrunk ecosystem, with a moss herbarium to fill. Tasks (with a planned day and an optional deadline) live in projects or in the inbox; **Today** is a work context that gathers tasks from every project; the **Eisenhower matrix** orders every list; completing tasks earns XP and streaks; every level (flat 150 XP) crossed adds a random moss species (iNaturalist photo, rarity-weighted) to the user's herbarium, alongside achievements; collected mosses grow in an upgradable **greenhouse** that never produces over time: completed tasks bring dew (Plant most), and the bigger the greenhouse, the more dew each task brings; dew is spent on instant facility upgrades and expeditions for new mosses. Optional **Moss Mysteries** (Settings toggle): a generated logic grid (`Mystery\Domain\CaseGenerator`, proven unique by `Solver`) whose clues are revealed one per completed task. Optional **ADHD mode** (Settings toggle, off by default, `docs/business/adhd.md`): one per-user switch under which touch-first helpers for prioritising and starting tasks are added; off leaves MossyDew unchanged.
 UI languages: **English and French**. URLs, code, commits: **English**.
 
 **Business rules live in [`docs/business/`](docs/business/README.md)** — read the relevant page before touching a domain concept, and update it in the same commit when a rule changes.
@@ -47,14 +47,16 @@ Shared make targets (`common.mk`, `android.mk`), the gate and its tools (`bin/`)
 
 ## Backend architecture (Onion) — `src/`
 
+`src/` holds one folder per bounded context, plus `Shared` (the technical code no context owns) and `Kernel.php`. `make rules` refuses a file anywhere else (`layout`).
+
 | Layer | Contains | May depend on |
 |---|---|---|
 | `Domain/` | Entities (rich, **no setters**), value objects, domain services (`RewardPolicy`, `AchievementReferee`), repository **interfaces**, exceptions | nothing |
-| `Application/` | Use cases `<Context>/<UseCase>/{Command, Handler}`, views (`TaskView`, `PlayerView`), ports (`TaskQueries`, `PlayerStatsLedger`, `CurrentUser`, `Transaction`) | Domain |
+| `Application/` | Use cases `<UseCase>/{Command, Handler}`, views (`TaskView`, `PlayerView`), ports (`TaskQueries`, `PlayerStatsLedger`, `CurrentUser`, `Transaction`) | Domain |
 | `Infrastructure/` | Doctrine repositories and read ports, security adapters (mossyleaf accounts OIDC client), console | Domain, Application |
 | `Presentation/` | `Api/` JSON controllers + payload DTOs, `Web/` Twig shells and auth pages | Application, Domain |
 
-Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`. `make deptrac` enforces the Domain dependencies below and the Application ones of [backend.md](docs/guides/backend.md#application-dependencies); a new context folder must be declared in `deptrac.yaml`.
+Contexts: `Identity`, `Planning`, `Gamification`, `Social`, `Mystery`, and `Progress` (where a completed task meets the game: complete, reopen, statistics; no `Domain`). `make deptrac` enforces the Domain dependencies below and the Application ones of [backend.md](docs/guides/backend.md#application-dependencies); a new context folder must be declared in `deptrac.yaml` and `bin/rules_local.py`.
 
 - **Allowed Domain dependencies** (each context also uses `Shared`, which uses no context): Identity none; Planning, Social, Mystery: Identity; Gamification: Identity, Planning.
 

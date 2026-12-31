@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace DoctrineMigrations;
 
-use App\Domain\Mystery\CaseGenerator;
-use App\Domain\Mystery\Clue;
-use App\Domain\Mystery\Gender;
+use App\Mystery\Domain\CaseGenerator;
+use App\Mystery\Domain\Clue;
+use App\Mystery\Domain\Gender;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Migrations\AbstractMigration;

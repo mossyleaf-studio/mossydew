@@ -1,30 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue';
 import { Toggle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { Check } from '../../icons.ts';
-import { useApi } from '../../../infrastructure/useApi.ts';
-import { useToast } from '../../../application/useToast.ts';
-import { describeError } from '../../../application/describeError.ts';
+import { useLowEnergyChoice } from '../../../application/useLowEnergyChoice.ts';
 
 const model = defineModel<boolean>({ required: true });
 const { t } = useI18n();
-const busy = ref(false);
-
-async function choose(on: boolean) {
-    if (busy.value) return;
-    const previous = model.value;
-    model.value = on;
-    busy.value = true;
-    try {
-        await useApi().put('/api/me/low-energy', { on });
-    } catch (error) {
-        model.value = previous;
-        useToast().error(describeError(error));
-    } finally {
-        busy.value = false;
-    }
-}
+const { busy, choose } = useLowEnergyChoice(model);
 </script>
 
 <template>
