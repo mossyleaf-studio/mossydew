@@ -97,7 +97,7 @@ test('completed tasks feed a greenhouse whose mosses raise every task reward', a
     await expect(page.locator('.expedition:focus, .expedition :focus')).toHaveCount(1);
 });
 
-test('a moss found after the player left the greenhouse shows in the open herbarium, without the dialog', async ({ page }) => {
+async function launchHeldAndOpenHerbarium(page) {
     await freshAccount(page);
     for (let task = 0; task < 13; task++) {
         const id = await createPlantTask(page, `Sow ${task}`);
@@ -121,6 +121,11 @@ test('a moss found after the player left the greenhouse shows in the open herbar
     await loaded;
     const cards = page.getByTestId('species-card');
     await expect(cards).toHaveCount(before);
+    return { before, cards, release };
+}
+
+test('a moss found after the player left the greenhouse shows in the open herbarium, without the dialog', async ({ page }) => {
+    const { before, cards, release } = await launchHeldAndOpenHerbarium(page);
     release();
 
     await expect(cards).toHaveCount(before + 1);
@@ -135,6 +140,18 @@ test('a moss found after the player left the greenhouse shows in the open herbar
 
     await page.locator('.shell__rail a[href="/greenhouse"]').first().click();
     await expect(page.getByTestId('expedition')).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a player back on the greenhouse before the expedition is answered gets no dialog about the moss', async ({ page }) => {
+    const { before, release } = await launchHeldAndOpenHerbarium(page);
+    await page.locator('.shell__rail a[href="/greenhouse"]').first().click();
+    await expect(page.getByTestId('expedition')).toBeVisible();
+    release();
+
+    await expect(page.locator('.shell__rail [data-test=species]')).toContainText(`${before + 1} of`);
+    await expect(page.getByRole('dialog', { name: 'New achievement' })).toContainText('Field trip');
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
