@@ -57,6 +57,12 @@ export default async ({ page, expect, rail, main, go, heading, step }) => {
         await expect(main.getByText('Moss photos')).toBeVisible();
         await expect(rail.getByRole('link', { name: 'Settings', exact: true })).toHaveClass(/active/);
     });
+    await step('changelog-page', async () => {
+        await go('/settings');
+        await main.getByRole('link', { name: 'What\'s new' }).click();
+        await heading('What\'s new');
+        await expect(rail.getByRole('link', { name: 'Settings', exact: true })).toHaveClass(/active/);
+    });
     await step('adhd-widget-endpoint-needs-token', async () => {
         const response = await page.request.get('/widget/today');
         expect([401, 403]).toContain(response.status());

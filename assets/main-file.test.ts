@@ -24,7 +24,7 @@ describe('what the app downloads before it shows', () => {
         expect(files).toContain('./vue/presentation/icons.ts');
     });
 
-    it.each(['Achievements', 'Credits', 'Focus', 'Friends', 'Greenhouse', 'Herbarium', 'Mysteries', 'Settings', 'Stats'])('leaves %s for when it is opened', (page) => {
+    it.each(['Achievements', 'Changelog', 'Credits', 'Focus', 'Friends', 'Greenhouse', 'Herbarium', 'Mysteries', 'Settings', 'Stats'])('leaves %s for when it is opened', (page) => {
         const file = `./vue/presentation/pages/${page}Page.vue`;
         expect(Object.keys(sources)).toContain(file);
         expect(files).not.toContain(file);

@@ -32,7 +32,7 @@ describe('sectionOf', () => {
         expect(sectionOf(path, true)).toEqual(sectionOf(path, false));
     });
 
-    it.each(['/', '/inbox', '/inbox/sort', '/projects', '/projects/01HX', '/friends', '/settings', '/credits', '/focus/01HX', '/nope'])('%s has no section', (path) => {
+    it.each(['/', '/inbox', '/inbox/sort', '/projects', '/projects/01HX', '/friends', '/settings', '/settings/changelog', '/credits', '/focus/01HX', '/nope'])('%s has no section', (path) => {
         expect(sectionOf(path)).toBeNull();
     });
 
@@ -64,6 +64,7 @@ describe('entryOf', () => {
         ['/friends', '/friends'],
         ['/friends/join/abc', '/friends'],
         ['/settings', '/settings'],
+        ['/settings/changelog', '/settings'],
         ['/credits', '/settings'],
         ['/projects', null],
         ['/projects/01HX', null],

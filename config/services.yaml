@@ -51,6 +51,11 @@ when@test:
             decorates: http_client
             arguments: ['@.inner']
 
+        App\Tests\Support\FakeGithubReleases:
+            public: true
+
+        App\Shared\Application\Changelog\PublishedReleases: '@App\Tests\Support\FakeGithubReleases'
+
         App\Tests\Support\EndToEndSignInController:
             autowire: true
             tags: [controller.service_arguments]

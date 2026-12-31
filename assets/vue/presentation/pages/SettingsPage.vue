@@ -192,7 +192,10 @@ function signOut() {
                 </form>
             </div>
         </PageSection>
-        <RouterLink to="/credits" class="settings__credits">{{ t('settings.credits') }}</RouterLink>
+        <div class="settings__links">
+            <RouterLink to="/credits" class="settings__link">{{ t('settings.credits') }}</RouterLink>
+            <RouterLink to="/settings/changelog" class="settings__link">{{ t('settings.changelog') }}</RouterLink>
+        </div>
         <AdhdIntroSheet v-model:open="adhdIntro" @close-auto-focus="returnFromAdhdIntro" />
     </div>
 </template>
@@ -212,5 +215,6 @@ function signOut() {
 .switch__thumb[data-state="checked"] { transform: translateX(1.1875rem); }
 .settings__intro { max-width: 36rem; color: var(--color-muted); font-size: var(--font-size-md); }
 .settings__account { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.settings__credits { color: var(--color-muted); font-size: var(--font-size-sm); }
+.settings__links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+.settings__link { color: var(--color-muted); font-size: var(--font-size-sm); }
 </style>

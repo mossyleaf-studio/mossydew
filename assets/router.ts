@@ -37,6 +37,7 @@ function onOpening(load: PageModule) {
 
 const pages = {
     achievements: onOpening(() => import('./vue/presentation/pages/AchievementsPage.vue')),
+    changelog: onOpening(() => import('./vue/presentation/pages/ChangelogPage.vue')),
     credits: onOpening(() => import('./vue/presentation/pages/CreditsPage.vue')),
     focus: onOpening(() => import('./vue/presentation/pages/FocusPage.vue')),
     friends: onOpening(() => import('./vue/presentation/pages/FriendsPage.vue')),
@@ -73,6 +74,7 @@ export const router = createRouter({
         { path: '/friends/join/:token', name: 'join-friend', component: JoinFriendPage, props: true },
         { path: '/stats', name: 'stats', component: pages.stats },
         { path: '/settings', name: 'settings', component: pages.settings },
+        { path: '/settings/changelog', name: 'changelog', component: pages.changelog },
         { path: '/credits', name: 'credits', component: pages.credits },
         { path: '/focus/:id([0-9A-HJKMNP-TV-Z]{26})', name: 'focus', component: pages.focus, props: true, beforeEnter: () => (adhdMode.value ? true : { name: 'today' }) },
         { path: '/:path(.*)*', name: 'not-found', component: NotFoundPage },
