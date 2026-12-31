@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope } from 'vue';
-import { fakeServer } from '../application/fakeServer.ts';
+import { fakeServer } from './fakeServer.ts';
 
 const RAIL = '/api/player';
 const PAGE = '/api/herbarium';
 const WRITE = 'POST /api/greenhouse/expeditions';
 
 describe('useApi data watched during a write', () => {
-    let api: ReturnType<typeof import('./useApi.ts').useApi>;
+    let api: ReturnType<typeof import('../infrastructure/useApi.ts').useApi>;
     let server: ReturnType<typeof fakeServer>;
     let page: { value: unknown };
     let scope: ReturnType<typeof effectScope>;
@@ -16,7 +16,7 @@ describe('useApi data watched during a write', () => {
         vi.resetModules();
         server = fakeServer();
         vi.stubGlobal('document', { getElementById: () => null });
-        api = (await import('./useApi.ts')).useApi();
+        api = (await import('../infrastructure/useApi.ts')).useApi();
         const rail = { value: null };
         const loading = api.load(RAIL, rail);
         (await server.next(`GET ${RAIL}`)).answer(200, 'p1');
