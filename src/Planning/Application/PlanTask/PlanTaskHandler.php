@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Planning\Application\PlanTask;
 
-use App\Gamification\Domain\PlayerRepository;
 use App\Identity\Application\CurrentUser;
 use App\Identity\Application\Today;
+use App\Planning\Application\OwnerLock;
 use App\Planning\Application\TaskView;
 use App\Planning\Domain\TaskRepository;
 use App\Shared\Application\AtomicChange;
@@ -19,7 +19,7 @@ final readonly class PlanTaskHandler
         private Today $today,
         private Transaction $transaction,
         private AtomicChange $atomicChange,
-        private PlayerRepository $players,
+        private OwnerLock $lock,
         private CurrentUser $currentUser,
     ) {
     }
@@ -29,7 +29,7 @@ final readonly class PlanTaskHandler
         $user = $this->currentUser->get();
 
         return $this->atomicChange->apply(function () use ($command, $user): TaskView {
-            $this->players->lockedOf($user);
+            $this->lock->take($user);
             $task = $this->tasks->get($command->id);
             $day = $command->when->resolve($this->today->date(), $command->date);
             foreach ([$task, ...($command->withSubtasks ? $task->openSubtasks() : [])] as $each) {

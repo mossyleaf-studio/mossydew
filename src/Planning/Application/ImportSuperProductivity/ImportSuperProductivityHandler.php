@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Planning\Application\ImportSuperProductivity;
 
-use App\Gamification\Domain\PlayerRepository;
 use App\Identity\Application\CurrentUser;
 use App\Identity\Application\Today;
 use App\Identity\Domain\User;
+use App\Planning\Application\OwnerLock;
 use App\Planning\Domain\Exception\ImportAlreadyRunning;
 use App\Planning\Domain\ProjectRepository;
 use App\Planning\Domain\Quadrant;
@@ -27,7 +27,7 @@ final readonly class ImportSuperProductivityHandler
         private Today $today,
         private Transaction $transaction,
         private AtomicChange $atomicChange,
-        private PlayerRepository $players,
+        private OwnerLock $lock,
         private ImportSlot $slot,
     ) {
     }
@@ -41,7 +41,7 @@ final readonly class ImportSuperProductivityHandler
                 throw new ImportAlreadyRunning();
             }
             $backup = ($command->backup)();
-            $this->players->lockedOf($owner);
+            $this->lock->take($owner);
 
             return $this->import($backup, $owner);
         });
