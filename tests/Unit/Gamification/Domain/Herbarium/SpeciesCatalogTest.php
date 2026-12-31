@@ -43,7 +43,7 @@ final class SpeciesCatalogTest extends TestCase
     public function testEverySpeciesHasAnOpenlyLicensedPhotoANameAndANote(): void
     {
         $slugs = array_map(static fn (Species $species): string => $species->slug, SpeciesCatalog::all());
-        $imported = Json::decode((string) file_get_contents(self::ROOT.'/assets/vue/herbarium/species.json'));
+        $imported = Json::decode((string) file_get_contents(self::ROOT.'/assets/vue/domain/herbarium/species.json'));
 
         self::assertSame($slugs, array_keys($imported));
         foreach ($slugs as $slug) {

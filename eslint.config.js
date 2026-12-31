@@ -72,12 +72,6 @@ export const wideComposables = {
     'assets/vue/application/useDates.ts': 'every date the app shows',
 };
 
-export const wrongImports = {
-    'assets/vue/domain/herbarium/catalog.ts': ['herbarium/species.json'],
-
-
-};
-
 const directions = {
     presentation: () => ({ regex: '^.*/infrastructure(/|$)', message: 'Presentation imports application/, domain/ and i18n/, never infrastructure/.' }),
     application: () => ({ regex: '^.*/presentation(/|$)', message: 'Application imports infrastructure/, domain/ and i18n/, never presentation/.' }),
@@ -87,16 +81,17 @@ const directions = {
     domainTest: (up) => ({ regex: `^(?![.]|vitest$|vue-i18n$)|^${up}(?!i18n/.*[.]json$|([.][.]/)+tests/Support/)`, message: 'Domain imports domain/ only, and its tests vitest, vue-i18n, the i18n/ JSON files and tests/Support/.' }),
 };
 
-const importRules = (path, allowed = []) => {
+const importRules = (path) => {
     const [, , layer, ...below] = path.split('/');
     const direction = layer === 'domain' && path.includes('.test.') ? directions.domainTest : directions[layer];
     const { regex, message } = direction(`([.][.]/){${below.length}}`);
-    const except = allowed.length ? `(?!([.][.]/)+(${allowed.join('|').replaceAll('.ts', '[.]ts').replaceAll('.json', '[.]json')})$)` : '';
 
-    return { 'no-restricted-imports': ['error', { patterns: [{ regex: `^${except}(?:${regex})`, message }] }] };
+    return { 'no-restricted-imports': ['error', { patterns: [{ regex, message }] }] };
 };
 
-const layerImports = Object.keys(directions).filter((name) => name !== 'domainTest').flatMap((layer) => ['*', '*/*', '*/*/*'].flatMap((depth) => {
+const depths = Array.from({ length: 10 }, (_, i) => `${'*/'.repeat(i)}*`);
+
+const layerImports = Object.keys(directions).filter((name) => name !== 'domainTest').flatMap((layer) => depths.flatMap((depth) => {
     const path = `assets/vue/${layer}/${depth}`;
     const block = (suffix, name) => ({ files: [`${path}.${suffix}`], rules: importRules(name) });
 
@@ -131,5 +126,4 @@ export default [
     ...exempted.map((file) => ({ files: [file], rules: fileRules(file) })),
     ...Object.keys(testFiles).map((file) => ({ files: [file], rules: restrictions({ requests: false, stored: false, clock: false, nonNull: false }) })),
     ...layerImports,
-    ...Object.entries(wrongImports).map(([file, allowed]) => ({ files: [file], rules: importRules(file, allowed) })),
 ];

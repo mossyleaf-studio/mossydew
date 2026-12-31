@@ -10,7 +10,6 @@ const REFRESHED_HEADER = 'X-Refreshed';
 const cache = new Map<string, unknown>();
 const targets = new Map<string, Set<Target<unknown>>>();
 const fetching = new Map<string, Promise<unknown>>();
-const pending = ref(0);
 const PLAYER_URL = '/api/player';
 const heldUrls = new Set<string>();
 const deferredUrls = new Set<string>();
@@ -79,38 +78,33 @@ function send<T = unknown>(method: 'GET', url: string): Promise<T>;
 function send(method: Write, url: string, body: unknown, refresh: string[]): Promise<Changed>;
 async function send(method: 'GET' | Write, url: string, body?: unknown, refresh: string[] = []): Promise<unknown> {
     const json = body !== undefined;
-    pending.value += 1;
-    try {
-        const response = await fetch(url, {
-            method,
-            credentials: 'same-origin',
-            headers: {
-                Accept: 'application/json',
-                ...(json ? { 'Content-Type': 'application/json' } : {}),
-                ...(refresh.length > 0 ? { [REFRESH_HEADER]: JSON.stringify(refresh) } : {}),
-            },
-            ...(json ? { body: JSON.stringify(body) } : {}),
-        }).catch(() => {
-            throw new ApiError(undefined, 0);
-        });
+    const response = await fetch(url, {
+        method,
+        credentials: 'same-origin',
+        headers: {
+            Accept: 'application/json',
+            ...(json ? { 'Content-Type': 'application/json' } : {}),
+            ...(refresh.length > 0 ? { [REFRESH_HEADER]: JSON.stringify(refresh) } : {}),
+        },
+        ...(json ? { body: JSON.stringify(body) } : {}),
+    }).catch(() => {
+        throw new ApiError(undefined, 0);
+    });
 
-        if (response.status === 401) {
-            window.location.assign('/login');
-        }
-
-        const payload = response.status === 204 ? null : await response.json().catch(() => null);
-
-        if (!response.ok) {
-            const problem: Problem | null = payload;
-            throw new ApiError(problem?.detail ?? problem?.title, response.status, problem?.violations ?? []);
-        }
-
-        if (method === 'GET') return payload;
-
-        return response.headers.has(REFRESHED_HEADER) ? payload : { data: payload, refreshed: {} };
-    } finally {
-        pending.value -= 1;
+    if (response.status === 401) {
+        window.location.assign('/login');
     }
+
+    const payload = response.status === 204 ? null : await response.json().catch(() => null);
+
+    if (!response.ok) {
+        const problem: Problem | null = payload;
+        throw new ApiError(problem?.detail ?? problem?.title, response.status, problem?.violations ?? []);
+    }
+
+    if (method === 'GET') return payload;
+
+    return response.headers.has(REFRESHED_HEADER) ? payload : { data: payload, refreshed: {} };
 }
 
 function fresh(url: string): Promise<unknown> {
@@ -176,7 +170,6 @@ export function useApi() {
         hold,
         settle,
         holding,
-        pending,
         get: <T = unknown>(url: string) => send<T>('GET', url),
         post: <T = unknown>(url: string, body: unknown = {}, options: { held?: boolean } = {}) => change<T>('POST', url, body, options),
         put: <T = unknown>(url: string, body: unknown = {}) => change<T>('PUT', url, body),

@@ -1,4 +1,4 @@
-import SPECIES from '../../herbarium/species.json';
+import SPECIES from './species.json';
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'very_rare';
 

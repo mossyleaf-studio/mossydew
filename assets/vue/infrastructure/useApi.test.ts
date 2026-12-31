@@ -176,7 +176,6 @@ describe('useApi with no answer from the server', () => {
 
     it.each(['post', 'put', 'patch', 'del', 'get'] as const)('%s raises the unreachable message', async (method) => {
         await expect(api[method]('/api/tasks')).rejects.toMatchObject({ code: 'common.unreachable', status: 0, violations: [] });
-        expect(api.pending.value).toBe(0);
     });
 
     it('a first load raises it and the next one asks the server again', async () => {

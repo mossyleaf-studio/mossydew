@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
-import { endpointWriters, staleAnswerGuard, wideComposables, wrongImports } from './eslint.config.js';
+import { endpointWriters, staleAnswerGuard, wideComposables } from './eslint.config.js';
 
 const eslint = new ESLint();
 
@@ -133,6 +133,12 @@ describe('import directions', { timeout: 60000 }, () => {
         ['assets/vue/domain/tasks/b.test.ts', '../../../../../tests/Support/title-order.json', 'vue'],
         ['assets/vue/domain/tasks/c.test.ts', 'vitest', '../../infrastructure/pendingDeletes.ts'],
         ['assets/vue/i18n/a.ts', '../domain/tasks/task.ts', '../application/useSettings.ts'],
+        ['assets/vue/presentation/components/a/b/x.ts', '../../../../application/useToast.ts', '../../../../infrastructure/useApi.ts'],
+        ['assets/vue/application/a/b/c/x.ts', '../../../../infrastructure/useApi.ts', '../../../../presentation/icons.ts'],
+        ['assets/vue/infrastructure/a/b/c/x.ts', '../../../../domain/tasks/task.ts', '../../../../application/useToast.ts'],
+        ['assets/vue/domain/a/b/c/x.ts', '../../../tasks/task.ts', '../../../../i18n/index.ts'],
+        ['assets/vue/domain/a/b/c/x.test.ts', '../../../../i18n/en/tasks.json', '../../../../i18n/index.ts'],
+        ['assets/vue/i18n/a/b/c/x.ts', '../../../../domain/tasks/task.ts', '../../../../application/useToast.ts'],
     ])('in %s accepts %s and refuses %s', async (file, accepted, refused) => {
         expect(await importsOf(`import a from '${accepted}';\na();\n`, file)).toEqual([]);
         for (const code of [`import a from '${refused}';\na();\n`, `import type { A } from '${refused}';\nexport const a: A[] = [];\n`]) {
@@ -159,19 +165,6 @@ const unexcepted = async (file) => {
 };
 
 describe('exceptions', { timeout: 60000 }, () => {
-    it.each(Object.entries(wrongImports))('%s still needs each of its wrong imports', async (file, targets) => {
-        expect(existsSync(file), `${file} is gone: delete its line`).toBe(true);
-        const refused = (await unexcepted(file)).filter((message) => message.ruleId === 'no-restricted-imports').map((message) => message.message);
-        for (const target of targets) {
-            expect(refused.filter((message) => message.includes(`${target}' import`)), `${file} no longer imports ${target}`).not.toEqual([]);
-        }
-        expect(await rulesOf(readFileSync(file, 'utf8'), file, 'no-restricted-imports')).toEqual([]);
-    });
-
-    it('refuses a wrong import that a listed file does not name', async () => {
-        expect(await importsOf("import a from '../../infrastructure/useSession.ts';\na();\n", 'assets/vue/presentation/pages/FocusPage.vue')).toHaveLength(1);
-    });
-
     it.each(Object.keys(wideComposables))('%s still returns more than 10 members', async (file) => {
         expect(existsSync(file), `${file} is gone: delete its line`).toBe(true);
         expect((await unexcepted(file)).filter((message) => message.message.includes('at most 10')), `${file} is no longer wide`).not.toEqual([]);
