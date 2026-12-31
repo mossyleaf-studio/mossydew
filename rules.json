@@ -9,7 +9,7 @@
         "assets/vue/application/useLoad.ts": {"calls": 1, "reason": "the shared loader, which keeps the failure and shows it"},
         "assets/vue/application/useTodayPick.ts": {"calls": 1, "reason": "run through useRequest, which shows the failure"},
         "assets/vue/application/useDoneTasks.ts": {"calls": 1, "reason": "older days: caught and reported by a toast, the button stays"},
-        "assets/vue/presentation/pages/FocusPage.vue": {"calls": 3, "reason": "caught into the focus page's own failure screen"},
+        "assets/vue/application/useFocusedTask.ts": {"calls": 3, "reason": "caught into the focus page's own failure screen"},
         "assets/vue/application/useOpenProject.ts": {"calls": 1, "reason": "run through useRequest, which shows the failure"},
         "assets/vue/application/useUpcoming.ts": {"calls": 1, "reason": "caught into the page's own failure message"}
     },
@@ -254,8 +254,6 @@
         "assets/vue/infrastructure/useApi.ts": 186,
         "assets/vue/infrastructure/useApi.test.ts": 197,
         "assets/vue/domain/mysteries/clues.test.ts": 354,
-        "assets/vue/presentation/pages/FocusPage.vue": 319,
-        "assets/vue/presentation/pages/InboxSortPage.vue": 258,
         "assets/vue/domain/tasks/overview.test.ts": 202,
         "src/Mystery/Domain/ClueDraw.php": 531,
         "src/Mystery/Domain/Deduction.php": 762,

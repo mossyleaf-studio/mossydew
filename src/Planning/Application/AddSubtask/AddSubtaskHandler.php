@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Planning\Application\AddSubtask;
 
-use App\Gamification\Domain\PlayerRepository;
 use App\Identity\Application\CurrentUser;
 use App\Identity\Application\Today;
+use App\Planning\Application\OwnerLock;
 use App\Planning\Application\TaskView;
 use App\Planning\Domain\TaskRepository;
 use App\Shared\Application\AtomicChange;
@@ -19,7 +19,7 @@ final readonly class AddSubtaskHandler
         private Today $today,
         private Transaction $transaction,
         private AtomicChange $atomicChange,
-        private PlayerRepository $players,
+        private OwnerLock $lock,
         private CurrentUser $currentUser,
     ) {
     }
@@ -29,7 +29,7 @@ final readonly class AddSubtaskHandler
         $user = $this->currentUser->get();
 
         return $this->atomicChange->apply(function () use ($command, $user): TaskView {
-            $this->players->lockedOf($user);
+            $this->lock->take($user);
             $subtask = $this->tasks->get($command->parentId)->addSubtask($command->title, $this->today->now());
             $this->tasks->add($subtask);
             $this->transaction->commit();

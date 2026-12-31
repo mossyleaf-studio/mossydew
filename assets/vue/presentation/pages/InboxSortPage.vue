@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -8,37 +8,25 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import DurationChips from '../components/tasks/DurationChips.vue';
 import { adhdMode } from '../../application/useAdhdMode.ts';
-import { useDelayedDelete } from '../../application/useDelayedDelete.ts';
 import { useDates } from '../../application/useDates.ts';
 import { useDueLabel } from '../composables/useDueLabel.ts';
 import { useProjects } from '../../application/useProjects.ts';
-import { useSortQueue } from '../../application/useSortQueue.ts';
-import { useTaskChanges } from '../../application/useTaskChanges.ts';
-import { useTaskPlanning } from '../../application/useTaskPlanning.ts';
-import { movePayload } from '../../domain/tasks/bulk.ts';
+import { useSorting } from '../../application/useSorting.ts';
 import { addDays, isOverdue, nextMonday } from '../../domain/tasks/days.ts';
 import { QUADRANTS } from '../../domain/tasks/quadrants.ts';
-import { putBack } from '../../domain/tasks/sortQueue.ts';
 import { ignoreWhenUnavailable } from '../composables/unavailableClick.ts';
-import type { Task } from '../../domain/tasks/task.ts';
 
 const { t } = useI18n();
 const router = useRouter();
-const changes = useTaskChanges();
-const planning = useTaskPlanning();
 const dates = useDates();
-const deleteLater = useDelayedDelete();
 const { dueLabel } = useDueLabel();
 const { projects, byId } = useProjects();
+const { queue, position, current, busy, plan, move, classify, remove, shownEstimate, estimate } = useSorting();
 
-const queue = useSortQueue();
-const position = ref(0);
-const busy = ref(false);
 const title = ref<HTMLElement | null>(null);
 const end = ref<HTMLElement | null>(null);
 const moved = ref('');
 
-const current = computed(() => queue.value?.[position.value] ?? null);
 const days = computed((): [when: string, key: string, day: string][] => [
     ['today', 'today', dates.today.value],
     ['tomorrow', 'tomorrow', addDays(dates.today.value, 1)],
@@ -57,74 +45,22 @@ watch(current, (value) => {
     if (!value && queue.value?.length) nextTick(() => end.value?.querySelector('button')?.focus());
 });
 
-async function decide(request: () => Promise<unknown>) {
-    busy.value = true;
-    const result = await request();
-    busy.value = false;
-    if (result !== null) position.value += 1;
-}
-
-const plan = (when: string) => { const task = current.value; if (task) decide(() => planning.plan(task, when)); };
-
 let tapped: HTMLButtonElement | null = null;
 const remember = (event: Event) => { tapped = event.target instanceof Element ? event.target.closest('button') : null; };
 
-async function save(request: () => Promise<Task | null>) {
+async function keepFocus(save: () => Promise<unknown>) {
     const chip = tapped;
-    busy.value = true;
-    const updated = await request();
-    busy.value = false;
-    nextTick(() => chip?.focus({ preventScroll: true }));
-    if (updated && queue.value) queue.value[position.value] = updated;
-    return updated;
+    const id = current.value?.id;
+    await save();
+    nextTick(() => { if (current.value?.id === id) chip?.focus({ preventScroll: true }); });
 }
 
-async function move(value: unknown) {
-    const task = current.value;
-    if (!task || typeof value !== 'string' || !value || value === place.value) return;
+async function moveTo(value: unknown) {
+    if (typeof value !== 'string' || !value || value === place.value) return;
     const projectId = value === 'inbox' ? null : value;
-    if (!await save(() => changes.edit(task, movePayload(task, projectId)))) return;
-    moved.value = projectId ? t('inbox.sort.moved', { project: byId.value.get(projectId)?.name ?? '' }) : t('inbox.sort.movedToInbox');
-}
-
-function classify(quadrant: unknown) {
-    const task = current.value;
-    if (task) save(() => changes.classify(task, QUADRANTS.find((known) => known.value === quadrant)?.value ?? null));
-}
-
-const someday = () => { position.value += 1; };
-
-function remove() {
-    const task = current.value;
-    if (!task) return;
-    position.value += 1;
-    deleteLater([task], t('tasks.deleted', { title: task.title }), (_done, _failed, error) => error, () => {
-        if (!queue.value) return;
-        const restored = putBack(queue.value, position.value, task.id);
-        queue.value = restored.queue;
-        position.value = restored.position;
-    });
-}
-
-const picked = reactive(new Map<string, number | null>());
-let saving = Promise.resolve();
-const estimateShown = computed(() => (picked.has(current.value?.id ?? '') ? picked.get(current.value?.id ?? '') ?? null : current.value?.estimateMinutes ?? null));
-
-function estimate(minutes: number | null) {
-    const task = current.value;
-    if (!task) return;
-    picked.set(task.id, minutes);
-    saving = saving.then(() => saveEstimate(task, minutes));
-}
-
-async function saveEstimate(task: Task, minutes: number | null) {
-    if (picked.get(task.id) !== minutes) return;
-    const updated = await changes.estimate(task, minutes);
-    if (picked.get(task.id) !== minutes) return;
-    picked.delete(task.id);
-    if (!updated || !queue.value) return;
-    const index = queue.value.findIndex((each) => each.id === task.id);
-    if (index !== -1) queue.value[index] = updated;
+    let saved = false;
+    await keepFocus(async () => { saved = await move(projectId); });
+    if (saved) moved.value = projectId ? t('inbox.sort.moved', { project: byId.value.get(projectId)?.name ?? '' }) : t('inbox.sort.movedToInbox');
 }
 </script>
 
@@ -164,20 +100,20 @@ async function saveEstimate(task: Task, minutes: number | null) {
                     </div>
                     <div v-if="projects.length" class="sort__row">
                         <p class="sort__label">{{ t('inbox.sort.project') }}</p>
-                        <ToggleGroupRoot type="single" :model-value="place" :aria-label="t('inbox.sort.project')" :disabled="busy" class="sort__chips" data-test="sort-project" @click.capture="remember" @update:model-value="move">
+                        <ToggleGroupRoot type="single" :model-value="place" :aria-label="t('inbox.sort.project')" :disabled="busy" class="sort__chips" data-test="sort-project" @click.capture="remember" @update:model-value="moveTo">
                             <ToggleGroupItem value="inbox" class="chip sort__chip"><span class="sort__chip-name">{{ t('inbox.sort.inbox') }}</span></ToggleGroupItem>
                             <ToggleGroupItem v-for="project in projects" :key="project.id" :value="project.id" class="chip sort__chip sort__chip--dot" :style="{ '--dot': `var(--project-${project.color})` }"><span class="sort__chip-name" :title="project.name">{{ project.name }}</span></ToggleGroupItem>
                         </ToggleGroupRoot>
                     </div>
                     <div class="sort__row">
                         <p class="sort__label">{{ t('inbox.sort.important') }}</p>
-                        <ToggleGroupRoot type="single" :model-value="current.quadrant ?? ''" :aria-label="t('inbox.sort.important')" :disabled="busy" class="sort__chips" @click.capture="remember" @update:model-value="classify">
+                        <ToggleGroupRoot type="single" :model-value="current.quadrant ?? ''" :aria-label="t('inbox.sort.important')" :disabled="busy" class="sort__chips" @click.capture="remember" @update:model-value="(quadrant) => keepFocus(() => classify(quadrant))">
                             <ToggleGroupItem v-for="{ value } in QUADRANTS" :key="value" :value="value" class="chip sort__chip sort__chip--dot" :style="{ '--dot': `var(--quadrant-${value.replace('_', '-')})` }"><span class="sort__chip-name">{{ t(`matrix.quadrants.${value}.plain`) }}</span></ToggleGroupItem>
                         </ToggleGroupRoot>
                     </div>
                     <div v-if="adhdMode" class="sort__row">
                         <p class="sort__label">{{ t('inbox.sort.estimate') }}</p>
-                        <DurationChips :model-value="estimateShown" :label="t('inbox.sort.estimate')" :disabled="busy" @update:model-value="estimate" />
+                        <DurationChips :model-value="shownEstimate" :label="t('inbox.sort.estimate')" :disabled="busy" @update:model-value="estimate" />
                     </div>
                 </div>
                 <div class="sort__when-head">
@@ -189,7 +125,7 @@ async function saveEstimate(task: Task, minutes: number | null) {
                         <span class="sort__option-title">{{ t(`inbox.sort.${key}`) }}</span>
                         <span class="sort__option-hint">{{ dates.short(day) }}</span>
                     </button>
-                    <button type="button" class="sort__option" :aria-disabled="busy || undefined" @click.capture="ignoreWhenUnavailable" @click="someday">
+                    <button type="button" class="sort__option" :aria-disabled="busy || undefined" @click.capture="ignoreWhenUnavailable" @click="plan('someday')">
                         <span class="sort__option-title">{{ t('inbox.sort.someday') }}</span>
                         <span class="sort__option-hint">{{ t('inbox.sort.somedayHint') }}</span>
                     </button>

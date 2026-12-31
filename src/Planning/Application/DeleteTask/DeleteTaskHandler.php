@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Planning\Application\DeleteTask;
 
-use App\Gamification\Domain\PlayerRepository;
 use App\Identity\Application\CurrentUser;
+use App\Planning\Application\OwnerLock;
 use App\Planning\Domain\TaskRepository;
 use App\Shared\Application\AtomicChange;
 use App\Shared\Application\Transaction;
@@ -17,7 +17,7 @@ final readonly class DeleteTaskHandler
         private TaskRepository $tasks,
         private Transaction $transaction,
         private AtomicChange $atomicChange,
-        private PlayerRepository $players,
+        private OwnerLock $lock,
         private CurrentUser $currentUser,
     ) {
     }
@@ -27,7 +27,7 @@ final readonly class DeleteTaskHandler
         $user = $this->currentUser->get();
 
         $this->atomicChange->apply(function () use ($id, $user): void {
-            $this->players->lockedOf($user);
+            $this->lock->take($user);
             $this->tasks->remove($this->tasks->get($id));
             $this->transaction->commit();
         });

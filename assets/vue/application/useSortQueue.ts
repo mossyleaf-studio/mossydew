@@ -1,6 +1,7 @@
 import { ref, watch } from 'vue';
 import { useApi } from '../infrastructure/useApi.ts';
 import { useLoad } from './useLoad.ts';
+import { loadInbox } from '../infrastructure/api/tasks.ts';
 import { sortQueue } from '../domain/tasks/sortQueue.ts';
 import type { Task } from '../domain/tasks/task.ts';
 import { pendingDeletes } from '../infrastructure/pendingDeletes.ts';
@@ -17,9 +18,8 @@ export function useSortQueue() {
     const inbox = ref<Task[] | null>(null);
     const queue = ref<Task[] | null>(null);
     const settled = ref(false);
-    const url = '/api/tasks/inbox';
-    useLoad(url, inbox);
-    useApi().reload(url).catch(() => {}).finally(() => { settled.value = true; });
+    useLoad(loadInbox, inbox);
+    useApi().reload('/api/tasks/inbox').catch(() => {}).finally(() => { settled.value = true; });
     watch([inbox, settled], () => {
         if (settled.value && inbox.value && !queue.value) queue.value = queueToSort(inbox.value, askedIds());
     });
