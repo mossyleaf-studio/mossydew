@@ -1,5 +1,4 @@
 import { computed, getCurrentScope, onScopeDispose, reactive, ref, shallowReactive, type Ref } from 'vue';
-import { useApi } from '../infrastructure/useApi.ts';
 import { describeError } from './describeError.ts';
 
 export interface Load {
@@ -58,20 +57,14 @@ export function useRequest(run: () => unknown, known: () => boolean, loads = pag
 
 type Endpoint<T> = (target: Ref<T | null>) => Promise<unknown>;
 
-function fetching<T>(source: string | Endpoint<T>, target: Ref<T | null>) {
-    if (typeof source !== 'string') return () => source(target);
-    const api = useApi();
-    return () => api.load(source, target);
-}
-
-export function useLoad<T>(source: string | Endpoint<T>, target: Ref<T | null>, loads = pageLoads) {
-    const load = useRequest(fetching(source, target), () => target.value !== null, loads);
+export function useLoad<T>(source: Endpoint<T>, target: Ref<T | null>, loads = pageLoads) {
+    const load = useRequest(() => source(target), () => target.value !== null, loads);
     void load.retry();
     return load;
 }
 
-export function sharedLoad<T>(source: string | Endpoint<T>, target: Ref<T | null>) {
-    const load = createLoad(fetching(source, target), () => target.value !== null);
+export function sharedLoad<T>(source: Endpoint<T>, target: Ref<T | null>) {
+    const load = createLoad(() => source(target), () => target.value !== null);
     sharedLoads.add(load);
     return load;
 }

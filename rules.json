@@ -6,7 +6,6 @@
         "assets/vue/application/useParentChoices.ts": {"calls": 1, "reason": "caught into the sheet's own error line"},
         "assets/vue/application/useChecklist.ts": {"calls": 1, "reason": "caught and reported by a toast, in the task dialog"},
         "assets/vue/application/useRunningTask.ts": {"calls": 1, "reason": "the task of a running timer: without it the usual next card shows"},
-        "assets/vue/application/useLoad.ts": {"calls": 1, "reason": "the shared loader, which keeps the failure and shows it"},
         "assets/vue/application/useTodayPick.ts": {"calls": 1, "reason": "run through useRequest, which shows the failure"},
         "assets/vue/application/useDoneTasks.ts": {"calls": 1, "reason": "older days: caught and reported by a toast, the button stays"},
         "assets/vue/application/useFocusedTask.ts": {"calls": 3, "reason": "caught into the focus page's own failure screen"},
@@ -238,7 +237,7 @@
     },
     "ci": {
         "crap": [
-            "assets/vue/herbarium/*",
+            "assets/vue/domain/herbarium/species.json",
             "assets/vue/i18n/*"
         ]
     },
@@ -251,8 +250,8 @@
     },
     "fileLimits": {
         "assets/vue/presentation/components/tasks/TaskRow.vue": 354,
-        "assets/vue/infrastructure/useApi.ts": 186,
-        "assets/vue/infrastructure/useApi.test.ts": 197,
+        "assets/vue/infrastructure/useApi.ts": 179,
+        "assets/vue/infrastructure/useApi.test.ts": 196,
         "assets/vue/domain/mysteries/clues.test.ts": 354,
         "assets/vue/domain/tasks/overview.test.ts": 202,
         "src/Mystery/Domain/ClueDraw.php": 531,

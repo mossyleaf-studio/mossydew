@@ -22,7 +22,7 @@ final readonly class ImportSpeciesCommand
     private const array LOCALES = ['en', 'fr'];
     private const int PAUSE_SECONDS = 1;
     private const int RETRIES = 5;
-    private const string CATALOG = 'assets/vue/herbarium/species.json';
+    private const string CATALOG = 'assets/vue/domain/herbarium/species.json';
 
     private HttpClientInterface $httpClient;
 

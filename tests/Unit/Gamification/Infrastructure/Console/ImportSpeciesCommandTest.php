@@ -40,7 +40,7 @@ final class ImportSpeciesCommandTest extends TestCase
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertStringContainsString(\sprintf('%d species imported.', \count($catalog)), $tester->getDisplay());
-        self::assertSame($catalog, $this->json('assets/vue/herbarium/species.json'));
+        self::assertSame($catalog, $this->json('assets/vue/domain/herbarium/species.json'));
         self::assertSame(array_map(static fn (array $entry): string => 'Name of '.$entry['scientificName'], $catalog), $this->json('assets/vue/i18n/fr/species.json'));
     }
 
@@ -54,7 +54,7 @@ final class ImportSpeciesCommandTest extends TestCase
 
         self::assertSame(Command::FAILURE, $tester->getStatusCode());
         self::assertStringContainsString('No openly licensed photo for: '.$unknown->scientificName, $tester->getDisplay());
-        $catalog = $this->json('assets/vue/herbarium/species.json');
+        $catalog = $this->json('assets/vue/domain/herbarium/species.json');
         self::assertSame([
             'scientificName' => $fromTaxon->scientificName,
             'taxon' => 'https://www.inaturalist.org/taxa/68293',
@@ -147,7 +147,7 @@ final class ImportSpeciesCommandTest extends TestCase
             $filesystem->dumpFile($this->projectDir.'/public/herbarium/'.$one->slug.'.jpg', 'photo');
         }
         $names = array_map(static fn (array $entry): string => 'Name of '.$entry['scientificName'], $catalog);
-        $filesystem->dumpFile($this->projectDir.'/assets/vue/herbarium/species.json', json_encode($catalog, \JSON_THROW_ON_ERROR));
+        $filesystem->dumpFile($this->projectDir.'/assets/vue/domain/herbarium/species.json', json_encode($catalog, \JSON_THROW_ON_ERROR));
         $filesystem->dumpFile($this->projectDir.'/assets/vue/i18n/en/species.json', json_encode($names, \JSON_THROW_ON_ERROR));
         $filesystem->dumpFile($this->projectDir.'/assets/vue/i18n/fr/species.json', json_encode($names, \JSON_THROW_ON_ERROR));
 
