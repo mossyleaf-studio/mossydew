@@ -1,4 +1,3 @@
-import { flushPromises } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, type Ref } from 'vue';
 import { useSortQueue } from './useSortQueue.ts';
@@ -9,6 +8,8 @@ const { loadInbox, reloadInbox } = vi.hoisted(() => ({
 }));
 
 vi.mock('../infrastructure/api/tasks.ts', () => ({ loadInbox, reloadInbox }));
+
+const flushPromises = () => new Promise((resolve) => setTimeout(resolve));
 
 describe('useSortQueue', () => {
     beforeEach(() => {
