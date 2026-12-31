@@ -31,13 +31,16 @@ export function useMatrix(projects: () => readonly string[]) {
 
     async function arrange(quadrant: Quadrant, movedIn: string | undefined = undefined) {
         const task = find(movedIn);
+        const dropped = zones.value[quadrant].map((each) => each.id);
         const withSubtasks = task ? await question.ask([task], quadrant) : false;
         if (withSubtasks === null) {
             layout();
             return;
         }
         const all = inQuadrant(quadrant).map((each) => each.id);
-        if (await changes.reorder(quadrant, mergeOrder(all, zones.value[quadrant].map((each) => each.id)), withSubtasks)) return;
+        const shown = new Set(zones.value[quadrant].map((each) => each.id));
+        const visible = dropped.filter((id) => id === movedIn || shown.has(id));
+        if (await changes.reorder(quadrant, mergeOrder(all, visible), withSubtasks)) return;
         layout();
         await reloadMatrix().catch(() => {});
     }
