@@ -6,7 +6,7 @@ namespace App\Mystery\Application;
 
 use App\Identity\Domain\User;
 use App\Mystery\Domain\InvestigationRepository;
-use App\Planning\Domain\Task;
+use Symfony\Component\Uid\Ulid;
 
 final readonly class RevealClues
 {
@@ -15,7 +15,7 @@ final readonly class RevealClues
     }
 
     /**
-     * @param list<Task> $rewarded
+     * @param list<Ulid> $rewarded
      */
     public function __invoke(User $owner, array $rewarded): int
     {
@@ -27,8 +27,8 @@ final readonly class RevealClues
             return 0;
         }
         $revealed = 0;
-        foreach ($rewarded as $task) {
-            if ($investigation->revealFor($task->id())) {
+        foreach ($rewarded as $taskId) {
+            if ($investigation->revealFor($taskId)) {
                 ++$revealed;
             }
         }

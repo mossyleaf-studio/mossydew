@@ -30,7 +30,7 @@ What it does not cover: three or more real requests at once, a request stopped t
 
 | Changed code | Part |
 | --- | --- |
-| `CompleteTaskHandler`, `ReopenTaskHandler`, `DeleteTaskHandler`, `ContinueSeries`, `GatherTaskDew`, `AdvanceGoals`, `RevealClues`, `CollectSpecies`, `AchievementCheck`, `Player`, `Task::claimReward()` and `forfeitReward()` | `races`, `model` |
+| `CompleteTaskHandler`, `ReopenTaskHandler`, `DeleteTaskHandler`, `CompleteAndRepeat`, `ContinueSeries`, `RewardTasks`, `TakeBackRewards`, `GatherTaskDew`, `AdvanceGoals`, `WithdrawFromGoals`, `RevealClues`, `CollectSpecies`, `AchievementCheck`, `Player`, `Task::claimReward()` and `forfeitReward()` | `races`, `model` |
 | `ChangeParentHandler`, `AddSubtaskHandler`, `ImportSuperProductivityHandler`, `EditTaskHandler`, `PatchTaskHandler`, `DeleteTaskHandler`, `PlanTaskHandler`, `ClassifyTaskHandler`, `ReorderQuadrantHandler`, `Task::nestUnder()`, `addSubtask()`, `repeat()`, `fileUnder()`, `detach()` | `races` |
 | `lockedOf()` of `DoctrinePlayerRepository` and `DoctrineGreenhouseRepository`, `lockedOpenOf()` of `DoctrineSharedGoalRepository`, `openLockedOf()` of `DoctrineInvestigationRepository`, `lockedWithSecret()` of `DoctrineFriendInviteRepository`, `DoctrineAtomicChange` | `races`, `model` |
 | `UpgradeFacilityHandler`, `LaunchExpeditionHandler`, `PlantMossHandler`, `CreateProjectHandler`, `CreateApiTokenHandler`, the name indexes of `Project` and `ApiToken`, `TakeNotesHandler`, `AccuseHandler`, `AcceptInviteHandler` | `races` |
