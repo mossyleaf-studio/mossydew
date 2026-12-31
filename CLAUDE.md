@@ -41,7 +41,7 @@ make journeys JOURNEYS="<steps files>" # replays scripts of verify-mossydew, eac
 make qa              # every check and e2e at the same time, whatever changed
 ```
 
-`make gate` runs the house rules, then, for what changed only: Deptrac and PHPStan, `vue-tsc` and Vitest, PHPUnit on the tests concerned (changed, importing or namesake, the context's test folders and `gate.testedBy` of `rules.json`), CRAP and mutants on the changed classes (`git add` a new file first), the invariants, the journeys, the changed specs and `test-timing`. Every other test and spec is left to CI.
+`make gate` runs the house rules, then, for what changed only: Deptrac and PHPStan, `vue-tsc` and Vitest, PHPUnit on the tests concerned (changed, importing or namesake, the context's test folders and `gate.testedBy` of `rules.json`), CRAP and mutants on the changed classes (`git add` a new file first), the invariants, the journeys, the changed specs, the specs of the changed pages and `test-timing`. Every other test and spec is left to CI.
 
 Shared make targets (`common.mk`, `android.mk`), the gate and its tools (`bin/`), CI and the PHPUnit config are synced from `~/Sites/mossyleaf-studio/toolchain`: change them there and run its `./sync`, never edit the copies here. `deptrac.yaml` belongs to MossyDew: `.toolchain-own` lists it so that `./sync` leaves it alone, edit it here.
 

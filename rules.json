@@ -24,6 +24,28 @@
             "folders": [".claude/skills/verify-mossydew/scripts/*", ".claude/skills/verify-mossydew/compose.verify.yaml"]
         },
         "frontSpecs": ["e2e/tests/layout.spec.js"],
+        "pages": {
+            "assets/vue/presentation/pages/TodayPage.vue": "/",
+            "assets/vue/presentation/pages/UpcomingPage.vue": "/upcoming",
+            "assets/vue/presentation/pages/AllTasksPage.vue": "/all",
+            "assets/vue/presentation/pages/InboxPage.vue": "/inbox",
+            "assets/vue/presentation/pages/InboxSortPage.vue": "/inbox/sort",
+            "assets/vue/presentation/pages/MatrixPage.vue": "/matrix",
+            "assets/vue/presentation/pages/DonePage.vue": "/done",
+            "assets/vue/presentation/pages/ProjectsPage.vue": "/projects",
+            "assets/vue/presentation/pages/ProjectPage.vue": "/projects/:id",
+            "assets/vue/presentation/pages/HerbariumPage.vue": "/herbarium",
+            "assets/vue/presentation/pages/GreenhousePage.vue": "/greenhouse",
+            "assets/vue/presentation/pages/MysteriesPage.vue": "/mysteries",
+            "assets/vue/presentation/pages/AchievementsPage.vue": "/achievements",
+            "assets/vue/presentation/pages/FriendsPage.vue": "/friends",
+            "assets/vue/presentation/pages/JoinFriendPage.vue": "/friends/join/:token",
+            "assets/vue/presentation/pages/StatsPage.vue": "/stats",
+            "assets/vue/presentation/pages/SettingsPage.vue": "/settings",
+            "assets/vue/presentation/pages/ChangelogPage.vue": "/settings/changelog",
+            "assets/vue/presentation/pages/CreditsPage.vue": "/credits",
+            "assets/vue/presentation/pages/FocusPage.vue": "/focus/:id([0-9A-HJKMNP-TV-Z]{26})"
+        },
         "testedBy": {
             "Gamification": [
                 "tests/Functional/Shared/Infrastructure/Persistence",

@@ -6,7 +6,8 @@ import check
 
 
 def problems(output, sources):
-    names = [" %s:" % ("App\\" + path[len("src/"):-len(".php")].replace("/", "\\")) for path in sources]
+    classes = ["App\\" + path[len("src/"):-len(".php")].replace("/", "\\") for path in sources]
+    names = [" %s%s" % (name, end) for name in classes for end in (":", " is gone:")]
     return [line for line in output.splitlines() if any(name in line for name in names)]
 
 

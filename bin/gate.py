@@ -69,9 +69,25 @@ def users_of(path, root):
     return found
 
 
-def browser_specs(changed, settings, root):
-    specs = set()
+def opened_pages(changed, settings, root):
+    pages = settings.get("pages", {})
+    found = []
     for path in changed:
+        address = pages.get(path, "/")
+        if address == "/":
+            continue
+        parts = ("[^/'\"`?#]+" if part.startswith(":") else re.escape(part) for part in address.split("/"))
+        named = re.compile("['\"`]%s(?=['\"`?#])" % "/".join(parts))
+        specs = sorted(spec.relative_to(root).as_posix() for spec in root.glob("e2e/tests/**/*.spec.[jt]s") if named.search(spec.read_text()))
+        found.append((path, address, specs))
+    return found
+
+
+def browser_specs(changed, settings, root):
+    specs = {spec for _, _, opening in opened_pages(changed, settings, root) for spec in opening}
+    for path in changed:
+        if path in settings.get("frontSpecs", []):
+            specs.update(settings["frontSpecs"])
         if path.startswith("e2e/"):
             specs |= {user for user in users_of(path, root) | {path} if ci_plan.matches(user, ["e2e/tests/*.spec.[jt]s"])}
         elif path.startswith(FRONT) and not is_unit_test(path):
@@ -114,7 +130,8 @@ def steps(changed, checks, after, mutation, settings, base, processes="4", root=
     ):
         command = ["npm", "run", "typecheck"] if script else ["npx", "--no-install", "vue-tsc", "--noEmit"]
         planned.append(("typecheck", ["docker", "compose", "run", "-T", "--rm", "--no-deps", "node", *command], ()))
-    built = "build" in manifest.get("scripts", {}) and (tests or (not specs and (front or any(ci_plan.matches(path, ci_plan.JS) for path in changed))))
+    awaited = bool(tests) and settings.get("testsNeedAssets", True)
+    built = "build" in manifest.get("scripts", {}) and (awaited or (not specs and (front or any(ci_plan.matches(path, ci_plan.JS) for path in changed))))
     if built:
         planned.append(("assets", ["make", "assets"], ()))
     if tests:
@@ -124,11 +141,11 @@ def steps(changed, checks, after, mutation, settings, base, processes="4", root=
             phpunit = phpunit.replace(" php ", " php -d pcov.enabled=1 ") + " --passthru-php='-d pcov.enabled=1'"
             reports = COVERAGE + " "
         command = ["make", "test", "PHPUNIT=" + phpunit, "PHPUNIT_ARGS=" + reports + "--exclude-group timing", "PHPUNIT_PROCESSES=" + processes]
-        planned.append(("phpunit", command, ("assets",) if built else ()))
-    if tests and existing:
-        if "crap" in checks:
-            planned.append(("crap", ["python3", "bin/crap_changed.py", *existing], ("phpunit",)))
-        if mutation:
+        planned.append(("phpunit", command, ("assets",) if built and awaited else ()))
+    if tests:
+        if sources and "crap" in checks:
+            planned.append(("crap", ["python3", "bin/crap_changed.py", *sources], ("phpunit",)))
+        if existing and mutation:
             command = ["make", *mutation, "COVERED=1", "MUTATION_BASE=" + base, "PHPUNIT_PROCESSES=" + processes]
             planned.append(("mutants", command, ("phpunit", "phpstan") if "phpstan" in checks else ("phpunit",)))
     served = [path for path in present if path.startswith("assets/") and path.endswith(SERVED)]
@@ -203,10 +220,11 @@ def left_to_run(planned, prints, passed):
     return [(name, command, tuple(needed for needed in after if needed in left)) for name, command, after in planned if name in left]
 
 
-def browser_report(planned, left, changed):
+def browser_report(planned, left, changed, opened=()):
     command = next((command for name, command, _ in left if name == "e2e"), None)
     if command:
-        return "e2e runs %s (CI runs the rest)" % command[2].removeprefix("PLAYWRIGHT_ARGS=")
+        reasons = ["  %s changed, specs naming %s: %s" % (path, address, " ".join(spec.removeprefix("e2e/") for spec in specs) or "none") for path, address, specs in opened]
+        return "\n".join(["e2e runs %s (CI runs the rest)" % command[2].removeprefix("PLAYWRIGHT_ARGS="), *reasons])
     if all(name != "e2e" for name, _, _ in planned) and ci_plan.plan([], changed, {})["e2e"]:
         return "no browser test here, the pull request's CI runs them"
     return None
@@ -228,7 +246,7 @@ def server_death():
     if not state:
         return None
     if state.get("State") == "running" and state.get("Health") != "unhealthy":
-        if check.execute([*compose, "exec", "-T", service, "curl", "-s", "-o", "/dev/null", "-m", "10", "http://localhost/"]).returncode == 0:
+        if check.execute([*compose, "exec", "-T", service, "curl", "-s", "-o", "/dev/null", "-m", "10", "http://localhost:2019/metrics"]).returncode == 0:
             return None
     logs = check.execute([*compose, "logs", "--tail", "40", service]).stdout
     return "the browser test server died (exit code %s), no second run\n%s" % (state.get("ExitCode", "unknown"), logs)
@@ -341,7 +359,7 @@ def main(base="origin/main"):
     print("%d files changed since %s" % (len(changed), base), flush=True)
     for name in [name for name in prints if name not in names]:
         print("%-11s ok       0s  (passed before on the same files)" % name, flush=True)
-    report = browser_report(planned, left, changed)
+    report = browser_report(planned, left, changed, opened_pages(changed, settings, Path(".")))
     if report:
         print(report, flush=True)
     copied = any(name not in WITHOUT_COPY for name in names)
