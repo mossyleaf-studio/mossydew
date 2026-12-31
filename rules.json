@@ -1,4 +1,5 @@
 {
+    "layout": "src/<Context>/<Layer>",
     "claudeMdMaxBytes": 14000,
     "apiLoads": {
         "assets/vue/presentation/components/settings/ApiTokenSettings.vue": {"calls": 2, "reason": "reloads after a write, caught into the form error or a toast"},
@@ -25,17 +26,44 @@
         },
         "frontSpecs": ["e2e/tests/layout.spec.js"],
         "testedBy": {
-            "Doctrine": ["tests/Functional/Infrastructure/Persistence", "tests/Functional/Api/FriendsApiTest.php", "tests/Functional/Api/PublicApiTest.php", "tests/Functional/Api/GoalsApiTest.php", "tests/Functional/Api/MysteryApiTest.php", "tests/Functional/Api/WidgetApiTest.php", "tests/Functional/Application/Identity/AccountUseCasesTest.php"],
-            "Gamification": ["tests/Functional/Api/GamificationApiTest.php", "tests/Functional/Api/GreenhouseApiTest.php", "tests/Functional/Application/Planning/CompleteTaskTest.php"],
-            "Identity": ["tests/Functional/Api/AccountApiTest.php", "tests/Functional/Api/PublicApiTest.php", "tests/Functional/Api/WidgetApiTest.php", "tests/Functional/Web/AuthenticationTest.php"],
-            "Mystery": ["tests/Functional/Api/MysteryApiTest.php"],
-            "Planning": ["tests/Functional/Api/TaskApiTest.php", "tests/Functional/Api/ProjectApiTest.php", "tests/Functional/Api/HistoryApiTest.php", "tests/Functional/Api/ImportApiTest.php", "tests/Functional/Api/WidgetApiTest.php", "tests/Functional/Api/PublicApiTest.php"],
-            "Security": ["tests/Functional/Web/AuthenticationTest.php", "tests/Functional/Api/SameOriginGuardTest.php", "tests/Functional/Api/PublicApiTest.php", "tests/Functional/Web/ShellTest.php"],
-            "Shared": ["tests/Functional/Api/ImportApiTest.php"],
-            "Social": ["tests/Functional/Api/FriendsApiTest.php", "tests/Functional/Api/GoalsApiTest.php", "tests/Functional/Application/Planning/CompleteTaskTest.php"],
-            "Tokens": ["tests/Functional/Api/NameUniquenessTest.php", "tests/Functional/Api/UniqueViolationTest.php", "tests/Functional/Api/PublicApiTest.php"],
-            "V1": ["tests/Functional/Api/PublicApiTest.php", "tests/Functional/Api/BatchSlotTest.php", "tests/Functional/Api/BatchCostTest.php", "tests/Functional/Infrastructure/Monitoring/ExceptionReportingTest.php"],
-            "Widget": ["tests/Functional/Api/WidgetApiTest.php"]
+            "Gamification": [
+                "tests/Functional/Shared/Infrastructure/Persistence",
+                "tests/Functional/Progress/Application/CompleteTaskTest.php"
+            ],
+            "Identity": [
+                "tests/Functional/Shared/Infrastructure/Persistence",
+                "tests/Functional/Planning/Presentation/Api/PublicApiTest.php",
+                "tests/Functional/Shared/Presentation/Api/NameUniquenessTest.php",
+                "tests/Functional/Shared/Presentation/Api/SameOriginGuardTest.php",
+                "tests/Functional/Shared/Presentation/Api/UniqueViolationTest.php",
+                "tests/Functional/Shared/Presentation/Api/WidgetApiTest.php",
+                "tests/Functional/Shared/Presentation/Web/ShellTest.php"
+            ],
+            "Mystery": [
+                "tests/Functional/Shared/Infrastructure/Persistence"
+            ],
+            "Planning": [
+                "tests/Functional/Shared/Infrastructure/Persistence",
+                "tests/Functional/Shared/Presentation/Api/NameUniquenessTest.php",
+                "tests/Functional/Shared/Presentation/Api/UniqueViolationTest.php",
+                "tests/Functional/Shared/Presentation/Api/WidgetApiTest.php",
+                "tests/Functional/Shared/Infrastructure/Monitoring/ExceptionReportingTest.php"
+            ],
+            "Progress": [
+                "tests/Functional/Shared/Infrastructure/Persistence",
+                "tests/Functional/Planning/Presentation/Api/BatchCostTest.php",
+                "tests/Functional/Planning/Presentation/Api/BatchSlotTest.php",
+                "tests/Functional/Planning/Presentation/Api/PublicApiTest.php",
+                "tests/Functional/Planning/Presentation/Api/TaskApiTest.php",
+                "tests/Functional/Shared/Presentation/Api/WidgetApiTest.php"
+            ],
+            "Shared": [
+                "tests/Functional/Planning/Presentation/Api/ImportApiTest.php"
+            ],
+            "Social": [
+                "tests/Functional/Shared/Infrastructure/Persistence",
+                "tests/Functional/Progress/Application/CompleteTaskTest.php"
+            ]
         }
     },
     "roots": [
@@ -45,8 +73,8 @@
         "tests"
     ],
     "restricted": [
-        {"pattern": "(?m)^\\s*(?:private|protected|public) (?:[\\w\\\\|?]+ )+\\$(?!(?:id|email|accountId|displayName|createdAt|settings|lowEnergyOn)\\b)", "paths": ["src/Domain/Identity/User.php"], "reason": "User holds who someone is: a new setting is one line in Domain/Identity/Settings.php"},
-        {"pattern": "#\\[Route\\('/api/me/(?!settings'|low-energy')", "paths": ["src/Presentation/Api/*"], "reason": "every setting is saved through PATCH /api/me/settings: add it to Domain/Identity/Settings.php, not a new endpoint"},
+        {"pattern": "(?m)^\\s*(?:private|protected|public) (?:[\\w\\\\|?]+ )+\\$(?!(?:id|email|accountId|displayName|createdAt|settings|lowEnergyOn)\\b)", "paths": ["src/Identity/Domain/User.php"], "reason": "User holds who someone is: a new setting is one line in src/Identity/Domain/Settings.php"},
+        {"pattern": "#\\[Route\\('/api/me/(?!settings'|low-energy')", "paths": ["src/*/Presentation/Api/*"], "reason": "every setting is saved through PATCH /api/me/settings: add it to src/Identity/Domain/Settings.php, not a new endpoint"},
         {
             "pattern": "\\b(?:hrtime|microtime)\\s*\\(",
             "paths": [
@@ -61,36 +89,36 @@
             "pattern": "(?<!scope->restrict\\(\\$this->entityManager)->(?:getRepository|createQueryBuilder|createQuery|createNativeQuery)\\(|[eE]ntityManager\\s*->(?:find|getReference)\\(",
             "reason": "a query must filter on the owner: use OwnerScope, or list the file in rules.json with its reason",
             "allow": [
-                "src/Infrastructure/Persistence/Doctrine/OwnerScope.php",
-                "src/Infrastructure/Persistence/Doctrine/Planning/TaskChangeTracker.php",
-                "src/Infrastructure/Security/UserProvider.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineApiTokenRepository.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineDeviceTokenRepository.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineFriendInviteRepository.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineFriendshipRepository.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineGreenhouseRepository.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineInvestigationRepository.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrinePlayerRepository.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineSharedGoalRepository.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineSpecimenRepository.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineUnlockedAchievementRepository.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php"
+                "src/Shared/Infrastructure/Persistence/Doctrine/OwnerScope.php",
+                "src/Planning/Infrastructure/Persistence/Doctrine/TaskChangeTracker.php",
+                "src/Identity/Infrastructure/Security/UserProvider.php",
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineApiTokenRepository.php",
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineDeviceTokenRepository.php",
+                "src/Social/Infrastructure/Persistence/Doctrine/DoctrineFriendInviteRepository.php",
+                "src/Social/Infrastructure/Persistence/Doctrine/DoctrineFriendshipRepository.php",
+                "src/Gamification/Infrastructure/Persistence/Doctrine/DoctrineGreenhouseRepository.php",
+                "src/Mystery/Infrastructure/Persistence/Doctrine/DoctrineInvestigationRepository.php",
+                "src/Gamification/Infrastructure/Persistence/Doctrine/DoctrinePlayerRepository.php",
+                "src/Social/Infrastructure/Persistence/Doctrine/DoctrineSharedGoalRepository.php",
+                "src/Gamification/Infrastructure/Persistence/Doctrine/DoctrineSpecimenRepository.php",
+                "src/Gamification/Infrastructure/Persistence/Doctrine/DoctrineUnlockedAchievementRepository.php",
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php"
             ],
             "allowReasons": {
-                "src/Infrastructure/Persistence/Doctrine/OwnerScope.php": "it is the owner filter itself",
-                "src/Infrastructure/Persistence/Doctrine/Planning/TaskChangeTracker.php": "touches the tasks of a project being deleted, which was loaded for its owner",
-                "src/Infrastructure/Security/UserProvider.php": "loads the signed-in user, before there is an owner to filter on",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineApiTokenRepository.php": "finds a token by the hash of its secret, before anybody is signed in",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineDeviceTokenRepository.php": "finds a widget token by the hash of its secret, before anybody is signed in",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineFriendInviteRepository.php": "an invite is found by the hash of its secret, by the person invited, not its owner",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineFriendshipRepository.php": "a friendship belongs to two users and is filtered on both sides by the user given",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineGreenhouseRepository.php": "filters on the owner the caller gives",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineInvestigationRepository.php": "filters on the owner the caller gives",
-                "src/Infrastructure/Persistence/Doctrine/DoctrinePlayerRepository.php": "filters on the owner the caller gives, who may be a friend",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineSharedGoalRepository.php": "a goal has members rather than one owner and is filtered on the member given",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineSpecimenRepository.php": "filters on the owner the caller gives",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineUnlockedAchievementRepository.php": "filters on the owner the caller gives",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php": "a user is read by id, e-mail or account, for sign-in and friends"
+                "src/Shared/Infrastructure/Persistence/Doctrine/OwnerScope.php": "it is the owner filter itself",
+                "src/Planning/Infrastructure/Persistence/Doctrine/TaskChangeTracker.php": "touches the tasks of a project being deleted, which was loaded for its owner",
+                "src/Identity/Infrastructure/Security/UserProvider.php": "loads the signed-in user, before there is an owner to filter on",
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineApiTokenRepository.php": "finds a token by the hash of its secret, before anybody is signed in",
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineDeviceTokenRepository.php": "finds a widget token by the hash of its secret, before anybody is signed in",
+                "src/Social/Infrastructure/Persistence/Doctrine/DoctrineFriendInviteRepository.php": "an invite is found by the hash of its secret, by the person invited, not its owner",
+                "src/Social/Infrastructure/Persistence/Doctrine/DoctrineFriendshipRepository.php": "a friendship belongs to two users and is filtered on both sides by the user given",
+                "src/Gamification/Infrastructure/Persistence/Doctrine/DoctrineGreenhouseRepository.php": "filters on the owner the caller gives",
+                "src/Mystery/Infrastructure/Persistence/Doctrine/DoctrineInvestigationRepository.php": "filters on the owner the caller gives",
+                "src/Gamification/Infrastructure/Persistence/Doctrine/DoctrinePlayerRepository.php": "filters on the owner the caller gives, who may be a friend",
+                "src/Social/Infrastructure/Persistence/Doctrine/DoctrineSharedGoalRepository.php": "a goal has members rather than one owner and is filtered on the member given",
+                "src/Gamification/Infrastructure/Persistence/Doctrine/DoctrineSpecimenRepository.php": "filters on the owner the caller gives",
+                "src/Gamification/Infrastructure/Persistence/Doctrine/DoctrineUnlockedAchievementRepository.php": "filters on the owner the caller gives",
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php": "a user is read by id, e-mail or account, for sign-in and friends"
             }
         },
         {
@@ -107,7 +135,7 @@
             ],
             "reason": "save through Transaction::commit(), from a handler",
             "allow": [
-                "src/Infrastructure/Persistence/Doctrine/DoctrineTransaction.php"
+                "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineTransaction.php"
             ]
         },
         {
@@ -117,7 +145,7 @@
             ],
             "reason": "do not drive a database transaction yourself: wrap the work in AtomicChange::apply()",
             "allow": [
-                "src/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php"
+                "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php"
             ]
         },
         {
@@ -127,24 +155,24 @@
             ],
             "reason": "lock through a repository or slot that already does, or list the file in rules.json with its reason",
             "allow": [
-                "src/Infrastructure/Persistence/Doctrine/DoctrineGreenhouseRepository.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineInvestigationRepository.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineSharedGoalRepository.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrinePlayerRepository.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineFriendInviteRepository.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineBatchSlot.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineImportSlot.php",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php"
+                "src/Gamification/Infrastructure/Persistence/Doctrine/DoctrineGreenhouseRepository.php",
+                "src/Mystery/Infrastructure/Persistence/Doctrine/DoctrineInvestigationRepository.php",
+                "src/Social/Infrastructure/Persistence/Doctrine/DoctrineSharedGoalRepository.php",
+                "src/Gamification/Infrastructure/Persistence/Doctrine/DoctrinePlayerRepository.php",
+                "src/Social/Infrastructure/Persistence/Doctrine/DoctrineFriendInviteRepository.php",
+                "src/Planning/Infrastructure/Persistence/Doctrine/DoctrineBatchSlot.php",
+                "src/Planning/Infrastructure/Persistence/Doctrine/DoctrineImportSlot.php",
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php"
             ],
             "allowReasons": {
-                "src/Infrastructure/Persistence/Doctrine/DoctrineGreenhouseRepository.php": "locks a greenhouse so two gains or spendings of dew do not overwrite each other",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineInvestigationRepository.php": "locks an investigation so two accusations or notes do not both apply",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineSharedGoalRepository.php": "locks the open goals so two members' contributions are both counted",
-                "src/Infrastructure/Persistence/Doctrine/DoctrinePlayerRepository.php": "locks a player so a reward or an achievement is given once",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineFriendInviteRepository.php": "locks an invite so it is accepted once",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineBatchSlot.php": "a session lock that lets one batch of tasks run at a time per user",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineImportSlot.php": "a transaction lock that lets one import run at a time per user",
-                "src/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php": "locks a user so two devices saving different settings keep both"
+                "src/Gamification/Infrastructure/Persistence/Doctrine/DoctrineGreenhouseRepository.php": "locks a greenhouse so two gains or spendings of dew do not overwrite each other",
+                "src/Mystery/Infrastructure/Persistence/Doctrine/DoctrineInvestigationRepository.php": "locks an investigation so two accusations or notes do not both apply",
+                "src/Social/Infrastructure/Persistence/Doctrine/DoctrineSharedGoalRepository.php": "locks the open goals so two members' contributions are both counted",
+                "src/Gamification/Infrastructure/Persistence/Doctrine/DoctrinePlayerRepository.php": "locks a player so a reward or an achievement is given once",
+                "src/Social/Infrastructure/Persistence/Doctrine/DoctrineFriendInviteRepository.php": "locks an invite so it is accepted once",
+                "src/Planning/Infrastructure/Persistence/Doctrine/DoctrineBatchSlot.php": "a session lock that lets one batch of tasks run at a time per user",
+                "src/Planning/Infrastructure/Persistence/Doctrine/DoctrineImportSlot.php": "a transaction lock that lets one import run at a time per user",
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php": "locks a user so two devices saving different settings keep both"
             }
         },
         {
@@ -161,10 +189,10 @@
             ],
             "reason": "a bulk UPDATE or DELETE skips the unit of work: change the entities, then commit",
             "allow": [
-                "src/Infrastructure/Persistence/Doctrine/Planning/TaskChangeTracker.php"
+                "src/Planning/Infrastructure/Persistence/Doctrine/TaskChangeTracker.php"
             ],
             "allowReasons": {
-                "src/Infrastructure/Persistence/Doctrine/Planning/TaskChangeTracker.php": "touches the tasks of a project being deleted, without loading them"
+                "src/Planning/Infrastructure/Persistence/Doctrine/TaskChangeTracker.php": "touches the tasks of a project being deleted, without loading them"
             }
         },
         {
@@ -174,15 +202,15 @@
             ],
             "reason": "only a handler calls Transaction::commit(): move the save to the handler, or list the file in rules.json with its reason",
             "allow": [
-                "src/Application/*Handler.php",
-                "src/Application/Gamification/AchievementCheck.php",
-                "src/Application/Social/AdvanceGoals.php",
-                "src/Infrastructure/Security/ApiTokenHandler.php"
+                "src/*/Application/*Handler.php",
+                "src/Gamification/Application/AchievementCheck.php",
+                "src/Social/Application/AdvanceGoals.php",
+                "src/Identity/Infrastructure/Security/ApiTokenHandler.php"
             ],
             "allowReasons": {
-                "src/Application/Gamification/AchievementCheck.php": "a step of its own, in its own AtomicChange, run by six handlers after theirs has ended",
-                "src/Application/Social/AdvanceGoals.php": "runs inside CompleteTaskHandler's AtomicChange and must flush before each next locked read, which refreshes the row",
-                "src/Infrastructure/Security/ApiTokenHandler.php": "called by Symfony Security, not by a use case, to record when a token was last used"
+                "src/Gamification/Application/AchievementCheck.php": "a step of its own, in its own AtomicChange, run by six handlers after theirs has ended",
+                "src/Social/Application/AdvanceGoals.php": "runs inside CompleteTaskHandler's AtomicChange and must flush before each next locked read, which refreshes the row",
+                "src/Identity/Infrastructure/Security/ApiTokenHandler.php": "called by Symfony Security, not by a use case, to record when a token was last used"
             }
         }
     ],
@@ -198,14 +226,14 @@
     },
     "allow": {
         "unique-order": [
-            "src/Domain/Gamification/Greenhouse/Greenhouse.php",
-            "src/Infrastructure/Persistence/Doctrine/DoctrineTaskTombstoneRepository.php"
+            "src/Gamification/Domain/Greenhouse/Greenhouse.php",
+            "src/Planning/Infrastructure/Persistence/Doctrine/DoctrineTaskTombstoneRepository.php"
         ]
     },
     "allowReasons": {
         "unique-order": {
-            "src/Domain/Gamification/Greenhouse/Greenhouse.php": "pots are ordered by number, unique per greenhouse",
-            "src/Infrastructure/Persistence/Doctrine/DoctrineTaskTombstoneRepository.php": "tombstones end on taskId, their identifier"
+            "src/Gamification/Domain/Greenhouse/Greenhouse.php": "pots are ordered by number, unique per greenhouse",
+            "src/Planning/Infrastructure/Persistence/Doctrine/DoctrineTaskTombstoneRepository.php": "tombstones end on taskId, their identifier"
         }
     },
     "ci": {
@@ -229,32 +257,32 @@
         "assets/vue/presentation/pages/FocusPage.vue": 319,
         "assets/vue/presentation/pages/InboxSortPage.vue": 258,
         "assets/vue/domain/tasks/overview.test.ts": 202,
-        "src/Domain/Mystery/ClueDraw.php": 531,
-        "src/Domain/Mystery/Deduction.php": 762,
-        "src/Domain/Mystery/Search.php": 622,
-        "src/Domain/Planning/Task.php": 587,
-        "tests/Functional/Api/MysteryApiTest.php": 362,
-        "tests/Functional/Api/PublicApiTest.php": 781,
-        "tests/Functional/Api/TaskApiTest.php": 644,
-        "tests/Functional/Api/UniqueViolationTest.php": 304,
-        "tests/Functional/Application/Gamification/GreenhouseUseCasesTest.php": 331,
-        "tests/Functional/Application/Mystery/MysteryUseCasesTest.php": 508,
-        "tests/Functional/Application/Planning/CompleteTaskTest.php": 365,
-        "tests/Functional/Infrastructure/Monitoring/ExceptionReportingTest.php": 317,
-        "tests/Unit/Domain/Mystery/CaseGeneratorTest.php": 521,
-        "tests/Unit/Domain/Planning/SubtaskTest.php": 318,
-        "tests/Unit/Domain/Planning/TaskTest.php": 613
+        "src/Mystery/Domain/ClueDraw.php": 531,
+        "src/Mystery/Domain/Deduction.php": 762,
+        "src/Mystery/Domain/Search.php": 622,
+        "src/Planning/Domain/Task.php": 587,
+        "tests/Functional/Mystery/Presentation/Api/MysteryApiTest.php": 362,
+        "tests/Functional/Planning/Presentation/Api/PublicApiTest.php": 781,
+        "tests/Functional/Planning/Presentation/Api/TaskApiTest.php": 644,
+        "tests/Functional/Shared/Presentation/Api/UniqueViolationTest.php": 304,
+        "tests/Functional/Gamification/Application/GreenhouseUseCasesTest.php": 331,
+        "tests/Functional/Mystery/Application/MysteryUseCasesTest.php": 508,
+        "tests/Functional/Progress/Application/CompleteTaskTest.php": 365,
+        "tests/Functional/Shared/Infrastructure/Monitoring/ExceptionReportingTest.php": 317,
+        "tests/Unit/Mystery/Domain/CaseGeneratorTest.php": 521,
+        "tests/Unit/Planning/Domain/SubtaskTest.php": 318,
+        "tests/Unit/Planning/Domain/TaskTest.php": 613
     },
     "paramLimits": {
-        "src/Application/Gamification/AchievementCheck.php::__construct": 8,
-        "src/Application/Gamification/LaunchExpedition/LaunchExpeditionHandler.php::__construct": 8,
-        "src/Application/Planning/CompleteTask/CompleteTaskHandler.php::__construct": 15,
-        "src/Application/Planning/ImportSuperProductivity/ImportSuperProductivityHandler.php::__construct": 8,
-        "src/Application/Planning/ReopenTask/ReopenTaskHandler.php::__construct": 8,
-        "src/Application/Social/AcceptInvite/AcceptInviteHandler.php::__construct": 8
+        "src/Gamification/Application/AchievementCheck.php::__construct": 8,
+        "src/Gamification/Application/LaunchExpedition/LaunchExpeditionHandler.php::__construct": 8,
+        "src/Progress/Application/CompleteTask/CompleteTaskHandler.php::__construct": 15,
+        "src/Planning/Application/ImportSuperProductivity/ImportSuperProductivityHandler.php::__construct": 8,
+        "src/Progress/Application/ReopenTask/ReopenTaskHandler.php::__construct": 8,
+        "src/Social/Application/AcceptInvite/AcceptInviteHandler.php::__construct": 8
     },
     "publicMethodLimits": {
-        "src/Application/Planning/TaskQueries.php": {
+        "src/Planning/Application/TaskQueries.php": {
             "max": 10,
             "reason": "the read port of tasks, one query per view"
         }
@@ -262,54 +290,54 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Domain\\Mystery\\Deduction": 216,
-            "App\\Domain\\Mystery\\Search": 158,
-            "App\\Domain\\Mystery\\ClueDraw": 128,
-            "App\\Domain\\Planning\\Task": 117,
-            "App\\Domain\\Mystery\\Clue": 90,
-            "App\\Infrastructure\\Console\\ImportSpeciesCommand": 55
+            "App\\Mystery\\Domain\\Deduction": 216,
+            "App\\Mystery\\Domain\\Search": 158,
+            "App\\Mystery\\Domain\\ClueDraw": 128,
+            "App\\Planning\\Domain\\Task": 117,
+            "App\\Mystery\\Domain\\Clue": 90,
+            "App\\Gamification\\Infrastructure\\Console\\ImportSpeciesCommand": 55
         }
     },
     "unprovenRefusals": {
         "AlreadyFriends": {
             "reason": "thrown by AcceptInviteHandler, a handler",
-            "test": "tests/Functional/Application/Social/AcceptInviteTest.php"
+            "test": "tests/Functional/Social/Application/AcceptInviteTest.php"
         },
         "BatchAlreadyRunning": {
             "reason": "thrown by BatchTasksController, a controller",
-            "test": "tests/Functional/Api/BatchSlotTest.php"
+            "test": "tests/Functional/Planning/Presentation/Api/BatchSlotTest.php"
         },
         "CaseStillOpen": {
             "reason": "thrown by OpenInvestigationHandler, a handler",
-            "test": "tests/Functional/Application/Mystery/MysteryUseCasesTest.php"
+            "test": "tests/Functional/Mystery/Application/MysteryUseCasesTest.php"
         },
         "DuplicateApiTokenName": {
             "reason": "thrown by CreateApiTokenHandler, a handler",
-            "test": "tests/Functional/Application/Identity/ApiTokenUseCasesTest.php"
+            "test": "tests/Functional/Identity/Application/ApiTokenUseCasesTest.php"
         },
         "DuplicateProjectName": {
             "reason": "thrown by CreateProjectHandler, a handler",
-            "test": "tests/Functional/Application/Planning/ProjectUseCasesTest.php"
+            "test": "tests/Functional/Planning/Application/ProjectUseCasesTest.php"
         },
         "EmailAlreadyTaken": {
             "reason": "thrown by SignInHandler, a handler",
-            "test": "tests/Functional/Application/Identity/AccountUseCasesTest.php"
+            "test": "tests/Functional/Identity/Application/AccountUseCasesTest.php"
         },
         "HerbariumComplete": {
             "reason": "thrown by LaunchExpeditionHandler, a handler",
-            "test": "tests/Functional/Application/Gamification/GreenhouseUseCasesTest.php"
+            "test": "tests/Functional/Gamification/Application/GreenhouseUseCasesTest.php"
         },
         "ImportAlreadyRunning": {
             "reason": "thrown by ImportSuperProductivityHandler, a handler",
-            "test": "tests/Functional/Application/Planning/ImportSuperProductivityTest.php"
+            "test": "tests/Functional/Planning/Application/ImportSuperProductivityTest.php"
         },
         "RevisionWithoutExternalId": {
             "reason": "thrown by CreateTaskHandler, a handler",
-            "test": "tests/Functional/Application/Planning/TaskUseCasesTest.php"
+            "test": "tests/Functional/Planning/Application/TaskUseCasesTest.php"
         },
         "TaskNotOpen": {
             "reason": "thrown by ReorderQuadrantHandler, a handler",
-            "test": "tests/Functional/Application/Planning/MatrixTest.php"
+            "test": "tests/Functional/Planning/Application/MatrixTest.php"
         }
     }
 }

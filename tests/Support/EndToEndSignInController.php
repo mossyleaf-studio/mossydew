@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Application\Identity\SignIn\SignInHandler;
-use App\Infrastructure\Security\SecurityUser;
+use App\Identity\Application\SignIn\SignInHandler;
+use App\Identity\Infrastructure\Security\SecurityUser;
 use Mossyleaf\SignIn\Application\SignIn;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;

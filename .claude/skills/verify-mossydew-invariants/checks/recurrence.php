@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 require __DIR__.'/bootstrap.php';
 
-use App\Domain\Identity\User;
-use App\Domain\Planning\Recurrence;
-use App\Domain\Planning\RecurrenceUnit;
-use App\Domain\Planning\Task;
+use App\Identity\Domain\User;
+use App\Planning\Domain\Recurrence;
+use App\Planning\Domain\RecurrenceUnit;
+use App\Planning\Domain\Task;
 
 const KNOWN = [];
 

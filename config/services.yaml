@@ -10,10 +10,10 @@ services:
         resource: '../src/'
 
     _instanceof:
-        App\Domain\Gamification\Achievement\AchievementRule:
+        App\Gamification\Domain\Achievement\AchievementRule:
             tags: ['app.achievement_rule']
 
-    App\Domain\Gamification\Achievement\AchievementReferee:
+    App\Gamification\Domain\Achievement\AchievementReferee:
         arguments: [!tagged_iterator app.achievement_rule]
 
     Random\Randomizer: ~

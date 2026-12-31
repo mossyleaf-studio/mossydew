@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Application\Planning\AddSubtask\AddSubtask;
-use App\Application\Planning\AddSubtask\AddSubtaskHandler;
-use App\Application\Planning\CompleteTask\CompleteTaskHandler;
-use App\Application\Planning\CompleteTask\CompletionView;
-use App\Application\Planning\CreateProject\CreateProject;
-use App\Application\Planning\CreateProject\CreateProjectHandler;
-use App\Application\Planning\CreateTask\CreateTask;
-use App\Application\Planning\CreateTask\CreateTaskHandler;
-use App\Application\Planning\ProjectView;
-use App\Application\Planning\TaskView;
-use App\Domain\Planning\PlanShortcut;
-use App\Domain\Planning\ProjectColor;
-use App\Domain\Planning\Quadrant;
-use App\Domain\Shared\Day;
+use App\Planning\Application\AddSubtask\AddSubtask;
+use App\Planning\Application\AddSubtask\AddSubtaskHandler;
+use App\Planning\Application\CreateProject\CreateProject;
+use App\Planning\Application\CreateProject\CreateProjectHandler;
+use App\Planning\Application\CreateTask\CreateTask;
+use App\Planning\Application\CreateTask\CreateTaskHandler;
+use App\Planning\Application\ProjectView;
+use App\Planning\Application\TaskView;
+use App\Planning\Domain\PlanShortcut;
+use App\Planning\Domain\ProjectColor;
+use App\Planning\Domain\Quadrant;
+use App\Progress\Application\CompleteTask\CompleteTaskHandler;
+use App\Progress\Application\CompleteTask\CompletionView;
+use App\Shared\Domain\Day;
 use Symfony\Component\Uid\Ulid;
 
 trait PlansTasks

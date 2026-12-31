@@ -5,63 +5,67 @@ deptrac:
     - name: Shared.Domain
       collectors:
         - type: directory
-          value: src/Domain/Shared/.*
+          value: src/Shared/Domain/.*
     - name: Identity.Domain
       collectors:
         - type: directory
-          value: src/Domain/Identity/.*
+          value: src/Identity/Domain/.*
     - name: Planning.Domain
       collectors:
         - type: directory
-          value: src/Domain/Planning/.*
+          value: src/Planning/Domain/.*
     - name: Gamification.Domain
       collectors:
         - type: directory
-          value: src/Domain/Gamification/.*
+          value: src/Gamification/Domain/.*
     - name: Social.Domain
       collectors:
         - type: directory
-          value: src/Domain/Social/.*
+          value: src/Social/Domain/.*
     - name: Mystery.Domain
       collectors:
         - type: directory
-          value: src/Domain/Mystery/.*
+          value: src/Mystery/Domain/.*
     - name: Shared.Application
       collectors:
         - type: directory
-          value: src/Application/[^/]+\.php$
+          value: src/Shared/Application/.*
     - name: Identity.Application
       collectors:
         - type: directory
-          value: src/Application/Identity/.*
+          value: src/Identity/Application/.*
     - name: Planning.Application
       collectors:
         - type: directory
-          value: src/Application/Planning/.*
+          value: src/Planning/Application/.*
     - name: Gamification.Application
       collectors:
         - type: directory
-          value: src/Application/Gamification/.*
+          value: src/Gamification/Application/.*
     - name: Social.Application
       collectors:
         - type: directory
-          value: src/Application/Social/.*
+          value: src/Social/Application/.*
     - name: Mystery.Application
       collectors:
         - type: directory
-          value: src/Application/Mystery/.*
+          value: src/Mystery/Application/.*
+    - name: Progress.Application
+      collectors:
+        - type: directory
+          value: src/Progress/Application/.*
     - name: Infrastructure
       collectors:
         - type: directory
-          value: src/Infrastructure/.*
+          value: src/[^/]+/Infrastructure/.*
     - name: Presentation
       collectors:
         - type: directory
-          value: src/Presentation/.*
+          value: src/[^/]+/Presentation/.*
     - name: Unclaimed
       collectors:
         - type: directory
-          value: src/(Domain/(?!(Shared|Identity|Planning|Gamification|Social|Mystery)/)|Application/(?!(Identity|Planning|Gamification|Social|Mystery)/|[^/]+\.php$)).*
+          value: src/(?!Kernel\.php$)(?!(Shared|Identity|Planning|Gamification|Social|Mystery|Progress)/(Application|Infrastructure|Presentation)/)(?!(Shared|Identity|Planning|Gamification|Social|Mystery)/Domain/).*
   ruleset:
     Shared.Domain: ~
     Identity.Domain:
@@ -82,46 +86,52 @@ deptrac:
     Shared.Application:
       - Shared.Domain
     Identity.Application:
-      - Identity.Domain
       - Shared.Domain
       - Shared.Application
+      - Identity.Domain
       - Gamification.Domain
     Planning.Application:
+      - Shared.Domain
+      - Shared.Application
       - Planning.Domain
-      - Shared.Domain
-      - Shared.Application
+      - Identity.Application
       - Gamification.Application
-      - Identity.Application
-      - Mystery.Application
-      - Social.Application
-      - Gamification.Domain
       - Identity.Domain
-      - Social.Domain
-    Gamification.Application:
       - Gamification.Domain
+    Gamification.Application:
       - Shared.Domain
       - Shared.Application
+      - Gamification.Domain
       - Identity.Application
-      - Planning.Application
       - Identity.Domain
       - Planning.Domain
     Social.Application:
+      - Shared.Domain
+      - Shared.Application
       - Social.Domain
-      - Shared.Domain
-      - Shared.Application
-      - Gamification.Application
       - Identity.Application
-      - Planning.Application
-      - Gamification.Domain
+      - Gamification.Application
       - Identity.Domain
+      - Gamification.Domain
     Mystery.Application:
-      - Mystery.Domain
       - Shared.Domain
       - Shared.Application
-      - Gamification.Application
+      - Mystery.Domain
       - Identity.Application
+      - Gamification.Application
       - Identity.Domain
       - Planning.Domain
+    Progress.Application:
+      - Shared.Domain
+      - Shared.Application
+      - Identity.Application
+      - Planning.Application
+      - Gamification.Application
+      - Social.Application
+      - Mystery.Application
+      - Planning.Domain
+      - Gamification.Domain
+      - Social.Domain
     Infrastructure:
       - Shared.Domain
       - Identity.Domain
@@ -135,6 +145,7 @@ deptrac:
       - Gamification.Application
       - Social.Application
       - Mystery.Application
+      - Progress.Application
     Presentation:
       - Shared.Domain
       - Identity.Domain
@@ -148,4 +159,5 @@ deptrac:
       - Gamification.Application
       - Social.Application
       - Mystery.Application
+      - Progress.Application
     Unclaimed: ~
