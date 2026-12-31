@@ -18,7 +18,9 @@ use App\Identity\Domain\User;
 use App\Identity\Domain\UserRepository;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\FreezesClock;
+use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use Mossyleaf\SignIn\Application\SignIn;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -40,6 +42,7 @@ final class AccountUseCasesTest extends KernelTestCase
         self::assertSame(['account-1', 'louis@example.com', 'Louis', 'Asia/Tokyo', null], [$user->accountId(), $user->email(), $user->displayName(), $user->settings()->timezone, $user->settings()->language]);
         $player = self::getContainer()->get(PlayerRepository::class)->of($user);
         self::assertSame([0, 1], [$player->xp(), $player->level()]);
+        self::assertSame([1, 1, 1], self::accountRows());
     }
 
     public function testAFirstSignInOpensASmallGreenhouse(): void
@@ -76,9 +79,34 @@ final class AccountUseCasesTest extends KernelTestCase
 
     public function testAnAccountWithoutEmailCannotJoin(): void
     {
-        $this->expectExceptionObject(new InvalidEmail(''));
+        try {
+            $this->signIn(new SignIn('account-1', null));
+            self::fail('The sign-in was not refused.');
+        } catch (InvalidEmail) {
+        }
 
-        $this->signIn(new SignIn('account-1', null));
+        self::assertSame([0, 0, 0], self::accountRows());
+    }
+
+    public function testAFirstSignInLeavesNothingWhenThePlayerCannotBeSaved(): void
+    {
+        $connection = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->executeStatement("CREATE FUNCTION refuse_player() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''no player''; END'");
+        $connection->executeStatement('CREATE TRIGGER refuse_player BEFORE INSERT ON player FOR EACH ROW EXECUTE FUNCTION refuse_player()');
+
+        try {
+            $this->signIn(new SignIn('account-1', 'louis@example.com'));
+            self::fail('The sign-in was not refused.');
+        } catch (DriverException) {
+        }
+
+        self::assertSame([0, 0, 0], self::accountRows());
+
+        $connection->executeStatement('DROP TRIGGER refuse_player ON player');
+        self::getContainer()->get(ManagerRegistry::class)->resetManager();
+        $this->signIn(new SignIn('account-1', 'louis@example.com'));
+
+        self::assertSame([1, 1, 1], self::accountRows());
     }
 
     public function testAnExistingUserIsLinkedByEmailAndKeepsTheirData(): void
@@ -90,25 +118,37 @@ final class AccountUseCasesTest extends KernelTestCase
         self::assertSame($existing->id()->toBase32(), $user->id()->toBase32());
         self::assertSame(['account-1', 'Louis', 'Europe/Paris'], [$user->accountId(), $user->displayName(), $user->settings()->timezone]);
         self::assertSame(1, self::getContainer()->get(PlayerRepository::class)->of($user)->level());
+        self::assertSame([1, 1, 1], self::accountRows());
     }
 
     public function testTheAccountIsFoundAgainAfterItsEmailChanges(): void
     {
         $first = $this->signIn(new SignIn('account-1', 'louis@example.com'));
+        $connection = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->executeStatement('UPDATE player SET xp = 40');
+        $connection->executeStatement('UPDATE greenhouse SET dew = 7');
 
         $again = $this->signIn(new SignIn('account-1', 'lou@example.com'));
 
         self::assertSame($first->id()->toBase32(), $again->id()->toBase32());
         self::assertSame('lou@example.com', $again->email());
+        self::assertSame([1, 1, 1], self::accountRows());
+        self::assertSame(40, self::getContainer()->get(PlayerRepository::class)->of($again)->xp());
+        self::assertSame(7, self::getContainer()->get(GreenhouseRepository::class)->of($again)->dew());
     }
 
     public function testAnEmailAlreadyLinkedToAnotherAccountIsRefused(): void
     {
         $this->signIn(new SignIn('account-1', 'louis@example.com'));
 
-        $this->expectExceptionObject(new EmailAlreadyTaken('louis@example.com'));
+        try {
+            $this->signIn(new SignIn('account-2', 'louis@example.com'));
+            self::fail('The sign-in was not refused.');
+        } catch (EmailAlreadyTaken $refusal) {
+            self::assertEquals(new EmailAlreadyTaken('louis@example.com')->getMessage(), $refusal->getMessage());
+        }
 
-        $this->signIn(new SignIn('account-2', 'louis@example.com'));
+        self::assertSame([1, 1, 1], self::accountRows());
     }
 
     public function testAnAccountCannotTakeTheEmailOfAnotherUser(): void
@@ -158,6 +198,17 @@ final class AccountUseCasesTest extends KernelTestCase
         self::getContainer()->get(ChooseLowEnergyHandler::class)(false);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         self::assertFalse(self::getContainer()->get(UserRepository::class)->get($user->id())->hasLowEnergy($day));
+    }
+
+    /** @return list<int> */
+    private static function accountRows(): array
+    {
+        $connection = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+
+        return array_map(
+            static fn (string $table): int => (int) $connection->fetchOne('SELECT COUNT(*) FROM '.$table),
+            ['app_user', 'player', 'greenhouse'],
+        );
     }
 
     private function signIn(SignIn $command): User
