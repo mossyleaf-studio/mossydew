@@ -35,7 +35,7 @@ final class GithubReleasesTest extends TestCase
         $clock->sleep(3590);
         $second = $gateway->latest();
 
-        self::assertSame([['GET', 'https://api.github.com/repos/mossyleaf-studio/mossydew/releases?per_page=30', 'User-Agent: mossydew', 'Accept: application/vnd.github+json', false, 5.0, 5.0, 0]], $requests);
+        self::assertSame([['GET', 'https://api.github.com/repos/mossyleaf-studio/mossydew/releases?per_page=30', 'User-Agent: mossydew', 'Accept: application/vnd.github+json', false, 2.0, 2.0, 0]], $requests);
         self::assertEquals([new Release('v2030.01.15.0900', '2030-01-15T09:00:00Z', '### Features'), new Release('v2030.01.15.0900', '2030-01-15T09:00:00Z', '')], $first);
         self::assertEquals($first, $second);
 
@@ -46,14 +46,23 @@ final class GithubReleasesTest extends TestCase
     }
 
     #[DataProvider('failures')]
-    public function testAFailedReadIsUnavailableAndNotCached(MockResponse $failure): void
+    public function testAFailedReadIsUnavailableForAMinuteThenReadAgain(MockResponse $failure): void
     {
-        $gateway = new GithubReleases(new MockHttpClient([$failure, new JsonMockResponse([self::RELEASE])]), new ArrayAdapter());
+        $client = new MockHttpClient([$failure, new JsonMockResponse([self::RELEASE])]);
+        $clock = new MockClock();
+        $gateway = new GithubReleases($client, new ArrayAdapter(clock: $clock));
 
         $failed = $gateway->latest();
-        $retried = $gateway->latest();
+        $clock->sleep(50);
+        $remembered = $gateway->latest();
 
         self::assertNull($failed);
+        self::assertNull($remembered);
+        self::assertSame(1, $client->getRequestsCount());
+
+        $clock->sleep(20);
+        $retried = $gateway->latest();
+
         self::assertCount(1, $retried ?? []);
     }
 

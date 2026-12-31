@@ -16,7 +16,8 @@ final readonly class GithubReleases implements PublishedReleases
     private const string URL = 'https://api.github.com/repos/mossyleaf-studio/mossydew/releases?per_page=30';
     private const string CACHE_KEY = 'github.releases';
     private const int TTL = 3600;
-    private const int TIME_LIMIT = 5;
+    private const int FAILURE_TTL = 60;
+    private const int TIME_LIMIT = 2;
 
     public function __construct(private HttpClientInterface $client, private CacheInterface $cache)
     {
@@ -24,13 +25,19 @@ final readonly class GithubReleases implements PublishedReleases
 
     public function latest(): ?array
     {
-        try {
-            $releases = $this->cache->get(self::CACHE_KEY, function (ItemInterface $item): array {
-                $item->expiresAfter(self::TTL);
+        $releases = $this->cache->get(self::CACHE_KEY, function (ItemInterface $item): ?array {
+            try {
+                $releases = $this->fetch();
+            } catch (ExceptionInterface|\UnexpectedValueException) {
+                $item->expiresAfter(self::FAILURE_TTL);
 
-                return $this->fetch();
-            });
-        } catch (ExceptionInterface|\UnexpectedValueException) {
+                return null;
+            }
+            $item->expiresAfter(self::TTL);
+
+            return $releases;
+        });
+        if (null === $releases) {
             return null;
         }
 
