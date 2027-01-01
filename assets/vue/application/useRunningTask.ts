@@ -11,14 +11,17 @@ export function useRunningTask(view: Readonly<Ref<TodayView | null>>, calm: Read
     focusTimer.restore();
     const over = computed(() => focusTimer.timer.value !== null && isOver(focusTimer.timer.value, now.value));
     const live = computed(() => (calm.value && focusTimer.timer.value && !over.value ? focusTimer.timer.value : null));
-    const fetched = ref<Task | null>(null);
+    const listed = computed(() => (live.value && view.value ? runningTask(view.value, live.value.taskId) : undefined));
+    const known = ref<Task | null>(null);
     const scope = getCurrentScope();
-    watch(() => live.value?.taskId, (id) => {
-        if (!id || !view.value || runningTask(view.value, id)) return;
-        scope?.run(() => loadTask(id, fetched).catch(() => {}));
+    watch(listed, (task) => { if (task) known.value = task; }, { immediate: true });
+    watch(() => (view.value && !listed.value ? live.value?.taskId : undefined), (id) => {
+        if (!id) return;
+        const drop = () => { if (known.value?.id === id) known.value = null; };
+        scope?.run(() => loadTask(id, known, drop).catch(drop));
     }, { immediate: true });
     return computed(() => {
-        const found = live.value && view.value && (runningTask(view.value, live.value.taskId) ?? (fetched.value?.id === live.value.taskId ? fetched.value : null));
-        return found && !found.done ? { task: found, timer: live.value } : null;
+        const found = listed.value ?? (known.value?.id === live.value?.taskId ? known.value : null);
+        return live.value && view.value && found && !found.done ? { task: found, timer: live.value } : null;
     });
 }

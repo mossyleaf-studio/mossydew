@@ -20,6 +20,10 @@ export default async ({ page, expect, sql, base, main, go, row, setSwitch, step 
         await expect(next).toBeVisible();
         for (const text of ['Start', 'Done', 'Tomorrow', 'Swap']) await expect(next.getByText(text, { exact: true })).toBeVisible();
         const title = await next.locator('.next-up__title').innerText();
+        await next.getByRole('button', { name: `More actions for “${title}”` }).click();
+        await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
+        await expect(page.getByRole('menuitem', { name: 'Focus' })).toHaveCount(0);
+        await page.keyboard.press('Escape');
         await next.getByText('Swap', { exact: true }).click();
         await expect(next.locator('.next-up__title')).not.toHaveText(title);
     });

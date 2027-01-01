@@ -128,7 +128,8 @@ onBeforeUnmount(() => {
 .focus-timer :deep(.focus-timer__start) { min-height: 3rem; }
 .focus-timer__lengths { align-self: stretch; display: flex; border: var(--border-width) solid var(--color-border-strong); border-radius: var(--radius); overflow: hidden; background: var(--color-surface); }
 .focus-timer__length { flex: 1 1 0; min-width: 0; min-height: 2.75rem; padding: 0 var(--space-1); border: none; border-inline-start: var(--border-width) solid var(--color-border-strong); background: none; color: var(--color-ink); font: inherit; font-size: var(--font-size-md); white-space: nowrap; cursor: pointer; }
-.focus-timer__length:first-child { border-inline-start: none; }
+.focus-timer__length:first-child { border-inline-start: none; border-start-start-radius: calc(var(--radius) - var(--border-width)); border-end-start-radius: calc(var(--radius) - var(--border-width)); }
+.focus-timer__length:last-child { border-start-end-radius: calc(var(--radius) - var(--border-width)); border-end-end-radius: calc(var(--radius) - var(--border-width)); }
 .focus-timer__length[data-state="on"] { background: var(--color-accent-soft); box-shadow: inset 0 0 0 var(--border-width) var(--color-accent); font-weight: 600; }
 .focus-timer__length:focus-visible { outline: 0.125rem solid var(--color-accent); outline-offset: -0.25rem; }
 .focus-timer__bar { align-self: stretch; height: 0.75rem; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-accent-soft); }

@@ -15,12 +15,12 @@ describe('useRunningTask', () => {
     let answers: Map<string, (response: Response) => void>;
     let request: ReturnType<typeof vi.fn>;
 
-    async function start() {
+    async function start(today: { id: string; done: boolean }[] = []) {
         const { useRunningTask } = await import('./useRunningTask.ts');
-        const view = ref({ date: '2026-12-30', today: [], earlier: [], done: [], next: [], lowEnergy: false });
+        const view = ref({ date: '2026-12-30', today: today as never[], earlier: [], done: [], next: [], lowEnergy: false });
         const scope = effectScope();
         const running = scope.run(() => useRunningTask(view, ref(true), ref(1000)))!;
-        return { running, scope };
+        return { running, scope, view };
     }
 
     beforeEach(() => {
@@ -45,6 +45,20 @@ describe('useRunningTask', () => {
     it('shows nothing and says nothing when the task cannot load', async () => {
         const { running } = await start();
         answers.get('/api/tasks/a')!(new Response('{}', { status: 500 }));
+        await flush();
+
+        expect(running.value).toBeNull();
+        expect(mocks.toast.error).not.toHaveBeenCalled();
+    });
+
+    it('keeps a task that leaves Today while its timer runs, then asks for it', async () => {
+        const { running, view } = await start([{ id: 'a', done: false }]);
+        expect(request).not.toHaveBeenCalled();
+        view.value = { ...view.value, today: [] };
+        await flush();
+
+        expect(running.value?.task.id).toBe('a');
+        answers.get('/api/tasks/a')!(new Response('{}', { status: 404 }));
         await flush();
 
         expect(running.value).toBeNull();

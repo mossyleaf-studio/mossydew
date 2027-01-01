@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import type { Task } from '../../../domain/tasks/task.ts';
 import { useTemplateRef } from 'vue';
-import TaskMenu from '../tasks/TaskMenu.vue';
-import { useTaskChanges } from '../../../application/useTaskChanges.ts';
-import { useTaskEditor } from '../../../application/useTaskEditor.ts';
+import InFocusTaskMenu from '../tasks/InFocusTaskMenu.vue';
 
 defineProps<{
     task: Task;
@@ -11,8 +9,6 @@ defineProps<{
     removed: (id: string) => void;
 }>();
 
-const editor = useTaskEditor();
-const changes = useTaskChanges();
 const heading = useTemplateRef('heading');
 
 defineExpose({ focus: () => heading.value?.focus({ preventScroll: true }) });
@@ -21,7 +17,7 @@ defineExpose({ focus: () => heading.value?.focus({ preventScroll: true }) });
 <template>
     <div class="focus__heading">
         <h1 ref="heading" tabindex="-1" class="focus__title">{{ task.title }}</h1>
-        <TaskMenu in-focus :task="task" :disabled="disabled" :removed="removed" @edit="editor.edit(task, { onDeleted: removed })" @classify="(quadrant) => changes.classify(task, quadrant)" @promote="changes.promote(task)" />
+        <InFocusTaskMenu :task="task" :disabled="disabled" :removed="removed" />
     </div>
 </template>
 

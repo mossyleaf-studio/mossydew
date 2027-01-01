@@ -255,7 +255,7 @@ test.describe('Next up time', () => {
         await expect(card(page)).toContainText(a);
         await expect(card(page).getByText(/^5 min left, until \d{1,2}:\d{2}$/)).toBeVisible();
         await expect(card(page).locator('.next-up__bar')).toBeVisible();
-        await expect(card(page).getByRole('button')).toHaveCount(1);
+        await expect(card(page).locator('.next-up__actions').getByRole('button')).toHaveCount(1);
         await expect(backToIt(page)).toBeVisible();
         expect(await touchHeight(page, backToIt(page))).toBeGreaterThanOrEqual(MIN_TOUCH_REM);
 
@@ -458,4 +458,117 @@ test.describe('Next up buttons keep their words whole', () => {
         await runFiveMinutes(page, id);
         await expectWholeWords(page, 1);
     });
+});
+
+test.describe('Next up task menu', () => {
+    const more = (page, title) => card(page).getByRole('button', { name: `More actions for “${title}”` });
+    const timerEnd = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('mossydew.focus'))?.endsAt ?? null);
+    const editor = (page) => page.getByRole('dialog', { name: 'Edit task' });
+    const openEditor = async (page, title) => {
+        await more(page, title).click();
+        await page.getByRole('menuitem', { name: 'Edit' }).click();
+    };
+    const rename = async (page, title, renamed) => {
+        await openEditor(page, title);
+        await editor(page).getByRole('textbox', { name: 'Title' }).fill(renamed);
+        await editor(page).getByRole('button', { name: 'Save changes' }).click();
+        await expect(editor(page)).toBeHidden();
+    };
+    const confirmDelete = (page) => page.getByRole('alertdialog').getByRole('button', { name: 'Delete task' }).click();
+    const expectFocusKept = (page) => expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('#main *')))).toBe(true);
+
+    test('edits the suggested task over Today, by keyboard', async ({ page }) => {
+        await freshAccount(page);
+        const [title, renamed] = [unique('Fox drawing'), unique('Owl drawing')];
+        await seed(page, title);
+        await page.goto('/');
+
+        expect(await touchHeight(page, more(page, title))).toBeGreaterThanOrEqual(MIN_TOUCH_REM);
+        await more(page, title).focus();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('menuitem', { name: 'Edit' })).toHaveText('Edit');
+        for (const name of ['Focus', 'Select', 'Add a subtask']) await expect(page.getByRole('menuitem', { name })).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await expect(more(page, title)).toBeFocused();
+
+        await rename(page, title, renamed);
+        await expect(card(page)).toContainText(renamed);
+        await expect(page).toHaveURL('/');
+        await expect(more(page, renamed)).toBeFocused();
+    });
+
+    test('edits the step the card shows', async ({ page }) => {
+        await freshAccount(page);
+        const [parent, step, renamed] = [unique('Repot'), unique('Buy soil'), unique('Buy pots')];
+        await seedStep(page, await seed(page, parent), step);
+        await page.goto('/');
+
+        await rename(page, step, renamed);
+        await expect(card(page).locator('.next-up__title')).toHaveText(renamed);
+        await expect(card(page)).toContainText(parent);
+    });
+
+    test('keeps a running timer, even when the task leaves Today', async ({ page }) => {
+        await freshAccount(page);
+        const [parent, step, renamed] = [unique('Repot'), unique('Buy soil'), unique('Buy pots')];
+        const other = unique('Water the ferns');
+        const id = await seedStep(page, await seed(page, parent, { quadrant: 'do_first' }), step);
+        await seed(page, other, { quadrant: 'eliminate' });
+        await runFiveMinutes(page, id);
+        const end = await timerEnd(page);
+
+        await more(page, step).click();
+        await page.getByRole('menuitem', { name: 'Make it a standalone task' }).click();
+        await expect(card(page)).not.toContainText(parent);
+        await rename(page, step, renamed);
+
+        await expect(card(page)).toContainText(renamed);
+        await expect(card(page)).not.toContainText(other);
+        await expect(backToIt(page)).toBeVisible();
+        await expect(card(page).getByText(/^5 min left, until \d{1,2}:\d{2}$/)).toBeVisible();
+        expect(await timerEnd(page)).toBe(end);
+    });
+
+    test('Delete shows the next suggestion, then the empty state', async ({ page }) => {
+        await freshAccount(page);
+        const [first, second] = [unique('Fox drawing'), unique('Water the ferns')];
+        const id = await seed(page, first, { quadrant: 'do_first' });
+        await seed(page, second, { quadrant: 'eliminate' });
+        await runFiveMinutes(page, id);
+
+        await more(page, first).click();
+        await page.getByRole('menuitem', { name: 'Delete task' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+        await expect(more(page, first)).toBeFocused();
+
+        await more(page, first).click();
+        await page.getByRole('menuitem', { name: 'Delete task' }).click();
+        await confirmDelete(page);
+        await expect(card(page)).toContainText(second);
+        expect(await timerEnd(page)).toBeNull();
+        expect((await page.request.get(`/api/tasks/${id}`)).status()).toBe(404);
+        await expectFocusKept(page);
+
+        await openEditor(page, second);
+        await editor(page).getByRole('button', { name: /^Delete/ }).click();
+        await confirmDelete(page);
+        await expect(card(page)).toHaveCount(0);
+        await expect(page.getByText('Nothing planned today')).toBeVisible();
+        await expectFocusKept(page);
+    });
+});
+
+test('deleting a running task that is not on Today keeps the focus on the page', async ({ page }) => {
+    await freshAccount(page);
+    const title = unique('Fox drawing');
+    const id = await seed(page, title, { plan: 'tomorrow' });
+    await page.goto('/');
+    await runFiveMinutes(page, id);
+
+    await card(page).getByRole('button', { name: `More actions for “${title}”` }).click();
+    await page.getByRole('menuitem', { name: 'Delete task' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete task' }).click();
+
+    await expect(card(page)).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('#main *')))).toBe(true);
 });

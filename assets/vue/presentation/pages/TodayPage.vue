@@ -104,6 +104,12 @@ watch(entry, (now, before) => {
     }
 }, { flush: 'post' });
 
+watch(() => card.value !== null && !entry.value, async (alone) => {
+    if (alone || card.value || !calm.value) return;
+    await nextTick();
+    if (!focusPlaced()) focusClear();
+});
+
 const subtitle = computed(() => {
     if (!view.value) return null;
     if (calm.value) return dates.long(view.value.date);

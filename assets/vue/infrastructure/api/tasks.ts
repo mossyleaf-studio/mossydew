@@ -8,7 +8,7 @@ type Id = Pick<Task, 'id'>;
 
 const api = useApi();
 
-export const loadTask = (id: string, target: Ref<Task | null>) => api.load(`/api/tasks/${id}`, target);
+export const loadTask = (id: string, target: Ref<Task | null>, staleFailed?: () => void) => api.load(`/api/tasks/${id}`, target, staleFailed);
 export const loadSubtasks = (id: string, target: Ref<Task[] | null>) => api.load(`/api/tasks/${id}/subtasks`, target);
 export const loadToday = (target: Ref<TodayView | null>) => api.load('/api/tasks/today', target);
 export const loadInbox = (target: Ref<Task[] | null>) => api.load('/api/tasks/inbox', target);
