@@ -198,6 +198,7 @@ for (const [language, design] of LOOKS) {
         const stepped = await seedTask(page, 'Repot the ferns');
         await seedStep(page, stepped, 'Buy potting soil');
         expect((await page.request.post(`/api/tasks/${stepped}/estimate`, { data: { minutes: 240 } })).ok()).toBeTruthy();
+        const long = [await seedTask(page, 'Repot every single fern on the north windowsill before the frost'), await seedTask(page, 'm'.repeat(200))];
         await choose(page, { language, design, adhd: true });
         const found = [];
         for (const [name, id] of [['plain', plain], ['with a step', stepped]]) {
@@ -214,6 +215,19 @@ for (const [language, design] of LOOKS) {
                 found.push(...await focusFaults(page, `${name}, timer ${state}`));
             }
             await page.evaluate(() => localStorage.removeItem('mossydew.focus'));
+        }
+        for (const id of long) {
+            await open(page, `/focus/${id}`);
+            found.push(...await focusFaults(page, 'long title'));
+            await resize(page, NARROW[0]);
+            const title = await page.locator('.focus__title').boundingBox();
+            const menu = page.locator('.focus__heading .task-menu__trigger');
+            const button = await menu.boundingBox();
+            expect(title.x + title.width).toBeLessThanOrEqual(button.x);
+            expect(button.x + button.width).toBeLessThanOrEqual(NARROW[0]);
+            await menu.click();
+            await expect(page.getByRole('menu')).toBeInViewport({ ratio: 1 });
+            await page.keyboard.press('Escape');
         }
         await open(page, `/focus/${stepped}`);
         await page.locator('.focus__done').click();

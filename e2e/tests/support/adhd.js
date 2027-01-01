@@ -79,7 +79,7 @@ export const seedStep = async (page, parentId, title) => (await (await page.requ
 
 export const buttonsAfterH1 = (page) => page.evaluate(() => {
     const h1 = document.querySelector('.focus h1');
-    return [...document.querySelectorAll('.focus button:not([role])')]
+    return [...document.querySelectorAll('.focus button:not([role], .task-menu__trigger)')]
         .filter((button) => h1.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)
         .map((button) => button.textContent.trim());
 });

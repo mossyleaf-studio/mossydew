@@ -271,7 +271,7 @@
         ".php": 0
     },
     "fileLimits": {
-        "assets/vue/presentation/components/tasks/TaskRow.vue": 354,
+        "assets/vue/presentation/components/tasks/TaskRow.vue": 348,
         "assets/vue/infrastructure/useApi.ts": 179,
         "assets/vue/infrastructure/useApi.test.ts": 196,
         "assets/vue/domain/mysteries/clues.test.ts": 354,
