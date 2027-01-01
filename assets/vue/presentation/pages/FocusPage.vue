@@ -5,12 +5,12 @@ import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui
 import { useI18n } from 'vue-i18n';
 import { ChevronRight } from '../icons.ts';
 import FocusTimer from '../components/focus/FocusTimer.vue';
+import FocusTitle from '../components/focus/FocusTitle.vue';
 import LaterMenu from '../components/focus/LaterMenu.vue';
 import StuckSheet from '../components/focus/StuckSheet.vue';
 import TaskContext from '../components/tasks/TaskContext.vue';
 import DurationChips from '../components/tasks/DurationChips.vue';
 import DropCheck from '../components/tasks/DropCheck.vue';
-import TaskMenu from '../components/tasks/TaskMenu.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageFailure from '../components/ui/PageFailure.vue';
@@ -21,8 +21,6 @@ import { useFocusedTask } from '../../application/useFocusedTask.ts';
 import { useFocusTimer } from '../../application/useFocusTimer.ts';
 import { focusPlaced } from '../composables/useKeptFocus.ts';
 import { useStepSheet } from '../../application/useStepSheet.ts';
-import { useTaskChanges } from '../../application/useTaskChanges.ts';
-import { useTaskEditor } from '../../application/useTaskEditor.ts';
 import { useToast } from '../../application/useToast.ts';
 import { useWhatComesNext } from '../../application/useWhatComesNext.ts';
 import { dueText } from '../../domain/focus/due.ts';
@@ -41,8 +39,6 @@ const dates = useDates();
 const toast = useToast();
 const focusTimer = useFocusTimer();
 const stepSheet = useStepSheet();
-const editor = useTaskEditor();
-const changes = useTaskChanges();
 
 const taskId = () => props.id;
 const focused = useFocusedTask(taskId);
@@ -54,7 +50,7 @@ const doneState = ref<InstanceType<typeof EmptyState> | null>(null);
 const estimateBox = ref<HTMLElement | null>(null);
 const estimateOpen = ref(false);
 const yes = ref<InstanceType<typeof BaseButton> | null>(null);
-const heading = ref<HTMLElement | null>(null);
+const heading = ref<InstanceType<typeof FocusTitle> | null>(null);
 const announcement = ref('');
 const stuckOpen = ref(false);
 const stuckButton = ref<InstanceType<typeof BaseButton> | null>(null);
@@ -68,7 +64,7 @@ watch(() => props.id, () => {
 const doneLabel = computed(() => t(step.value || task.value?.parentId ? 'focus.stepDone' : 'focus.done'));
 const dueLine = computed(() => task.value?.dueOn && dueText(task.value.dueOn, dates.today.value, t, dates));
 
-watch(heading, (element) => element?.focus({ preventScroll: true }));
+watch(heading, (title) => title?.focus());
 watch(yes, (button) => button?.$el.focus());
 watch(() => step.value?.id, (id, previous) => {
     if (id && previous && step.value) announcement.value = t('focus.next.announce', { title: step.value.title });
@@ -84,7 +80,7 @@ const { shownEstimate, estimate: saveEstimate } = useEstimatePick(task);
 const estimateCollapsed = computed(() => !estimateOpen.value && shownEstimate.value !== null);
 
 function stillWorking() {
-    heading.value?.focus({ preventScroll: true });
+    heading.value?.focus();
     notYet();
 }
 
@@ -160,10 +156,7 @@ function moved(when: string) {
         </EmptyState>
         <template v-else-if="task && ready">
             <TaskContext class="focus__context" :task="task" />
-            <div class="focus__heading">
-                <h1 ref="heading" tabindex="-1" class="focus__title">{{ task.title }}</h1>
-                <TaskMenu in-focus :task="task" :disabled="busy !== null" :removed="deleted" @edit="editor.edit(task, { onDeleted: deleted })" @classify="(quadrant) => task && changes.classify(task, quadrant)" @promote="task && changes.promote(task)" />
-            </div>
+            <FocusTitle ref="heading" :task="task" :disabled="busy !== null" :removed="deleted" />
             <p v-if="dueLine" class="focus__due">{{ dueLine }}</p>
             <section v-if="step || asking" class="focus__step">
                 <template v-if="step">
@@ -216,10 +209,6 @@ function moved(when: string) {
 <style scoped>
 .focus.page { flex: 1; width: 100%; max-width: 36rem; gap: var(--space-4); margin-inline: auto; }
 .focus :deep(.button) { min-height: 2.75rem; }
-.focus__heading { display: flex; align-items: flex-start; gap: var(--space-2); }
-.focus__heading :deep(.task-menu__trigger) { flex: none; }
-.focus__title { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 2rem; overflow-wrap: anywhere; }
-.focus__title:focus { outline: none; }
 .focus__due { margin: 0; color: var(--color-muted); }
 .focus__notes-toggle { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 2.75rem; padding: 0; border: none; background: none; color: var(--color-muted); cursor: pointer; }
 .focus__notes-toggle[data-state="open"] svg { transform: rotate(90deg); }
