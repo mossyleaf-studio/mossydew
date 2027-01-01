@@ -23,6 +23,7 @@ import TaskList from '../components/tasks/TaskList.vue';
 import { adhdMode } from '../../application/useAdhdMode.ts';
 import { useDates } from '../../application/useDates.ts';
 import { focusPlaced } from '../composables/useKeptFocus.ts';
+import { useTaskEditor } from '../../application/useTaskEditor.ts';
 import { useTaskPlanning } from '../../application/useTaskPlanning.ts';
 import { useToday } from '../../application/useToday.ts';
 import { useTodayPick } from '../../application/useTodayPick.ts';
@@ -31,6 +32,7 @@ import type { Task } from '../../domain/tasks/task.ts';
 const { t } = useI18n();
 const dates = useDates();
 const planner = useTaskPlanning();
+const editor = useTaskEditor();
 const router = useRouter();
 
 const earlierOpen = ref(false);
@@ -89,25 +91,31 @@ const quick = computed(() => (calm.value ? { pickable, pick, postpone } : null))
 
 async function focusClear() {
     await nextTick();
-    (pickCard.value?.today ?? inboxButton.value)?.$el.focus();
+    const control = pickCard.value?.today ?? inboxButton.value;
+    if (control) control.$el.focus();
+    else header.value?.title?.focus();
+}
+
+function once(condition: () => boolean, then: () => void) {
+    if (condition()) return then();
+    const off = watch(condition, (met) => {
+        if (!met) return;
+        off();
+        then();
+    });
 }
 
 watch(entry, (now, before) => {
     if (!before || now || !calm.value) return;
-    if (ready.value) focusClear();
-    else {
-        const off = watch(ready, (on) => {
-            if (!on) return;
-            off();
-            focusClear();
-        });
-    }
+    once(() => ready.value, focusClear);
 }, { flush: 'post' });
 
-watch(() => card.value !== null && !entry.value, async (alone) => {
+watch(() => card.value !== null && !entry.value, (alone) => {
     if (alone || card.value || !calm.value) return;
-    await nextTick();
-    if (!focusPlaced()) focusClear();
+    once(() => ready.value && !editor.state.open, async () => {
+        await nextTick();
+        if (!document.activeElement?.closest('#main *')) focusClear();
+    });
 });
 
 const subtitle = computed(() => {

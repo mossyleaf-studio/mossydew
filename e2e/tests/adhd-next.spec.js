@@ -558,17 +558,25 @@ test.describe('Next up task menu', () => {
     });
 });
 
-test('deleting a running task that is not on Today keeps the focus on the page', async ({ page }) => {
-    await freshAccount(page);
-    const title = unique('Fox drawing');
-    const id = await seed(page, title, { plan: 'tomorrow' });
-    await page.goto('/');
-    await runFiveMinutes(page, id);
+for (const from of ['menu', 'editor']) {
+    test(`deleting a running task that is not on Today from the ${from} keeps the focus on the page`, async ({ page }) => {
+        await freshAccount(page);
+        const title = unique('Fox drawing');
+        const id = await seed(page, title, { plan: 'tomorrow' });
+        await page.goto('/');
+        await runFiveMinutes(page, id);
 
-    await card(page).getByRole('button', { name: `More actions for “${title}”` }).click();
-    await page.getByRole('menuitem', { name: 'Delete task' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete task' }).click();
+        await card(page).getByRole('button', { name: `More actions for “${title}”` }).click();
+        if (from === 'editor') {
+            await page.getByRole('menuitem', { name: 'Edit' }).click();
+            await page.getByRole('dialog', { name: 'Edit task' }).getByRole('button', { name: /^Delete/ }).click();
+        } else {
+            await page.getByRole('menuitem', { name: 'Delete task' }).click();
+        }
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Delete task' }).click();
 
-    await expect(card(page)).toHaveCount(0);
-    await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('#main *')))).toBe(true);
-});
+        await expect(card(page)).toHaveCount(0);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('#main *')))).toBe(true);
+    });
+}
