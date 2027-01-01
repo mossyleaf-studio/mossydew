@@ -22,7 +22,10 @@ export function useTaskChanges() {
         reorder: (quadrant: Quadrant, ids: string[], withSubtasks = false) => attempt(() => reorderQuadrant(quadrant, ids, withSubtasks).then(() => true)),
         addSubtask: (parent: Pick<Task, 'id'>, title: string) => attempt(() => addSubtask(parent, title)),
         nest: (task: Pick<Task, 'id'>, parent: Pick<Task, 'id'>) => attempt(() => moveUnder(task, parent.id)),
-        promote: (task: Pick<Task, 'id'>) => attempt(() => moveUnder(task, null)),
+        promote: (task: Pick<Task, 'id' | 'title'>) => attempt(() => moveUnder(task, null).then((moved) => {
+            toast.success(t('tasks.subtasks.promoted', { title: task.title }));
+            return moved;
+        })),
         remove: async (task: Pick<Task, 'id' | 'title'>) => (await attempt(() => deleteTask(task).then(() => {
             toast.success(t('tasks.deleted', { title: task.title }));
             return true;

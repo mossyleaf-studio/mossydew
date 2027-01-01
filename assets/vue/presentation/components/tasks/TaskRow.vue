@@ -23,7 +23,6 @@ import { useTaskChanges } from '../../../application/useTaskChanges.ts';
 import { settling, useTaskCompletion } from '../../../application/useTaskCompletion.ts';
 import { useTaskPlanning } from '../../../application/useTaskPlanning.ts';
 import { useTaskEditor } from '../../../application/useTaskEditor.ts';
-import { useToast } from '../../../application/useToast.ts';
 import { isOverdue, isPlannedFor } from '../../../domain/tasks/days.ts';
 import { durationLabel } from '../../../domain/tasks/estimates.ts';
 import { recurrenceLabel } from '../../../domain/tasks/recurrence.ts';
@@ -55,7 +54,6 @@ const completion = useTaskCompletion();
 const planning = useTaskPlanning();
 const editor = useTaskEditor();
 const composer = useSubtaskComposer();
-const toast = useToast();
 const selection = useSelection();
 const collapse = useCollapsed();
 const controlled = computed(() => props.expanded !== null);
@@ -137,10 +135,6 @@ function addSubtask() {
     if (props.task.parentId) return;
     if (props.nestable) composer.open(props.task);
     else editor.edit(props.task);
-}
-
-async function promote() {
-    if (await changes.promote(props.task)) toast.success(t('tasks.subtasks.promoted', { title: props.task.title }));
 }
 
 const { draggable, dragged, dropping, onDragStart, onDragEnd, onDragOver, onDragLeave, onDrop } = useRowDrag(props, { done, selected, selectMode, hold });
@@ -234,7 +228,7 @@ function onKeydown(event: KeyboardEvent) {
                 @click="plan(inToday ? 'none' : 'today')"
             />
             <PlanMenu v-model:open="planOpen" :task="task" @plan="plan" />
-            <TaskMenu ref="menu" :task="task" :selected="selected" @edit="editor.edit(task)" @classify="(quadrant) => changes.classify(task, quadrant)" @add-subtask="addSubtask" @promote="promote" @select="selectFromMenu" />
+            <TaskMenu ref="menu" :task="task" :selected="selected" @edit="editor.edit(task)" @classify="(quadrant) => changes.classify(task, quadrant)" @add-subtask="addSubtask" @promote="changes.promote(task)" @select="selectFromMenu" />
         </div>
     </li>
 </template>

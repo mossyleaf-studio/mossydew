@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -10,6 +10,7 @@ import StuckSheet from '../components/focus/StuckSheet.vue';
 import TaskContext from '../components/tasks/TaskContext.vue';
 import DurationChips from '../components/tasks/DurationChips.vue';
 import DropCheck from '../components/tasks/DropCheck.vue';
+import TaskMenu from '../components/tasks/TaskMenu.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageFailure from '../components/ui/PageFailure.vue';
@@ -20,6 +21,8 @@ import { useFocusedTask } from '../../application/useFocusedTask.ts';
 import { useFocusTimer } from '../../application/useFocusTimer.ts';
 import { focusPlaced } from '../composables/useKeptFocus.ts';
 import { useStepSheet } from '../../application/useStepSheet.ts';
+import { useTaskChanges } from '../../application/useTaskChanges.ts';
+import { useTaskEditor } from '../../application/useTaskEditor.ts';
 import { useToast } from '../../application/useToast.ts';
 import { useWhatComesNext } from '../../application/useWhatComesNext.ts';
 import { dueText } from '../../domain/focus/due.ts';
@@ -38,6 +41,8 @@ const dates = useDates();
 const toast = useToast();
 const focusTimer = useFocusTimer();
 const stepSheet = useStepSheet();
+const editor = useTaskEditor();
+const changes = useTaskChanges();
 
 const taskId = () => props.id;
 const focused = useFocusedTask(taskId);
@@ -117,6 +122,14 @@ function stopForNow() {
     leave();
 }
 
+let left = false;
+onBeforeUnmount(() => { left = true; });
+
+function deleted(id: string) {
+    focusTimer.clear(id);
+    if (!left && id === props.id) leave();
+}
+
 function moved(when: string) {
     focusTimer.clear(props.id);
     toast.success(t(`focus.stuck.moved.${when}`));
@@ -147,7 +160,10 @@ function moved(when: string) {
         </EmptyState>
         <template v-else-if="task && ready">
             <TaskContext class="focus__context" :task="task" />
-            <h1 ref="heading" tabindex="-1" class="focus__title">{{ task.title }}</h1>
+            <div class="focus__heading">
+                <h1 ref="heading" tabindex="-1" class="focus__title">{{ task.title }}</h1>
+                <TaskMenu in-focus :task="task" :disabled="busy !== null" :removed="deleted" @edit="editor.edit(task, { onDeleted: deleted })" @classify="(quadrant) => task && changes.classify(task, quadrant)" @promote="task && changes.promote(task)" />
+            </div>
             <p v-if="dueLine" class="focus__due">{{ dueLine }}</p>
             <section v-if="step || asking" class="focus__step">
                 <template v-if="step">
@@ -200,7 +216,9 @@ function moved(when: string) {
 <style scoped>
 .focus.page { flex: 1; width: 100%; max-width: 36rem; gap: var(--space-4); margin-inline: auto; }
 .focus :deep(.button) { min-height: 2.75rem; }
-.focus__title { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 2rem; overflow-wrap: anywhere; }
+.focus__heading { display: flex; align-items: flex-start; gap: var(--space-2); }
+.focus__heading :deep(.task-menu__trigger) { flex: none; }
+.focus__title { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 2rem; overflow-wrap: anywhere; }
 .focus__title:focus { outline: none; }
 .focus__due { margin: 0; color: var(--color-muted); }
 .focus__notes-toggle { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 2.75rem; padding: 0; border: none; background: none; color: var(--color-muted); cursor: pointer; }

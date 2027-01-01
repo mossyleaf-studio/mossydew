@@ -68,7 +68,11 @@ function openSubtask(subtask: Task) {
 }
 
 async function remove() {
-    if (props.task && await changes.remove(props.task)) open.value = false;
+    const { task } = props;
+    const { onDeleted } = editor.state;
+    if (!task || !await changes.remove(task)) return;
+    open.value = false;
+    onDeleted?.(task.id);
 }
 </script>
 

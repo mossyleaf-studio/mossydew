@@ -21,6 +21,9 @@ import { canMakeSmaller } from '../../../domain/tasks/subtasks.ts';
 const props = defineProps<{
     task: Task;
     selected?: boolean;
+    inFocus?: boolean;
+    disabled?: boolean;
+    removed?: (id: string) => void;
 }>();
 const emit = defineEmits<{ edit: []; classify: [quadrant: Quadrant | null]; addSubtask: []; promote: []; select: [] }>();
 
@@ -53,6 +56,11 @@ function keepForDialog(event: Event) {
     if (confirming.value) event.preventDefault();
 }
 
+async function remove() {
+    const { task, removed } = props;
+    if (await changes.remove(task)) removed?.(task.id);
+}
+
 function ignoreRightRelease(event: PointerEvent) {
     if (event.button === 2 || event.ctrlKey) event.stopPropagation();
 }
@@ -70,18 +78,18 @@ const quadrant = computed({
 
 <template>
     <DropdownMenuRoot :open="open" :modal="false" @update:open="onOpen">
-        <DropdownMenuTrigger ref="trigger" class="task-menu__trigger" :aria-label="t('tasks.menu.open', { title: task.title })">
+        <DropdownMenuTrigger ref="trigger" class="task-menu__trigger" :disabled="disabled" :aria-label="t('tasks.menu.open', { title: task.title })">
             <Ellipsis size="1.125rem" aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
             <DropdownMenuContent class="popover popover--bounded task-menu" v-bind="point ? { reference: point } : {}" :side-offset="4" :collision-padding="8" prioritize-position :align="point ? 'start' : 'end'" @keydown="menuKeydown" @contextmenu.prevent @pointerup.capture="ignoreRightRelease" @close-auto-focus="keepForDialog">
-                <DropdownMenuItem v-if="adhdMode" class="popover__item" @select="router.push({ name: 'focus', params: { id: task.id } })">{{ t('tasks.menu.focus') }}</DropdownMenuItem>
+                <DropdownMenuItem v-if="adhdMode && !inFocus" class="popover__item" @select="router.push({ name: 'focus', params: { id: task.id } })">{{ t('tasks.menu.focus') }}</DropdownMenuItem>
                 <DropdownMenuItem v-if="adhdMode && canMakeSmaller(task)" class="popover__item" @select="stepSheet.open(task)">{{ t('tasks.menu.makeSmaller') }}</DropdownMenuItem>
-                <DropdownMenuItem class="popover__item" @select="emit('edit')">{{ t('tasks.menu.edit') }}<kbd class="popover__hint">e</kbd></DropdownMenuItem>
-                <DropdownMenuItem v-if="!task.parentId" class="popover__item" @select="emit('addSubtask')">{{ t('tasks.menu.addSubtask') }}<kbd class="popover__hint">s</kbd></DropdownMenuItem>
-                <DropdownMenuItem v-else class="popover__item" @select="emit('promote')">{{ t('tasks.menu.promote') }}</DropdownMenuItem>
+                <DropdownMenuItem class="popover__item" @select="emit('edit')">{{ t('tasks.menu.edit') }}<kbd v-if="!inFocus" class="popover__hint">e</kbd></DropdownMenuItem>
+                <DropdownMenuItem v-if="!task.parentId && !inFocus" class="popover__item" @select="emit('addSubtask')">{{ t('tasks.menu.addSubtask') }}<kbd class="popover__hint">s</kbd></DropdownMenuItem>
+                <DropdownMenuItem v-if="task.parentId" class="popover__item" @select="emit('promote')">{{ t('tasks.menu.promote') }}</DropdownMenuItem>
                 <DropdownMenuItem v-if="adhdMode && !task.parentId && !task.subtaskCount && !task.recurrence" class="popover__item" @select="parentSheet.open(task)">{{ t('tasks.menu.nest') }}</DropdownMenuItem>
-                <DropdownMenuItem class="popover__item" @select="emit('select')">{{ t(selected ? 'tasks.menu.deselect' : 'tasks.menu.select') }}<kbd class="popover__hint">x</kbd></DropdownMenuItem>
+                <DropdownMenuItem v-if="!inFocus" class="popover__item" @select="emit('select')">{{ t(selected ? 'tasks.menu.deselect' : 'tasks.menu.select') }}<kbd class="popover__hint">x</kbd></DropdownMenuItem>
                 <DropdownMenuSeparator class="popover__separator" />
                 <DropdownMenuLabel class="popover__label">{{ t('matrix.title') }}</DropdownMenuLabel>
                 <DropdownMenuRadioGroup v-model="quadrant">
@@ -99,12 +107,13 @@ const quadrant = computed({
             </DropdownMenuContent>
         </DropdownMenuPortal>
     </DropdownMenuRoot>
-    <ConfirmDialog v-model:open="confirming" :action="t('tasks.editor.deleteTitle', { title: task.title })" :consequence="consequence" :message="t('tasks.editor.deleteMessage')" :confirm-label="t('tasks.editor.delete')" @confirm="changes.remove(task)" @close-auto-focus="focusTrigger" />
+    <ConfirmDialog v-model:open="confirming" :action="t('tasks.editor.deleteTitle', { title: task.title })" :consequence="consequence" :message="t('tasks.editor.deleteMessage')" :confirm-label="t('tasks.editor.delete')" @confirm="remove" @close-auto-focus="focusTrigger" />
 </template>
 
 <style scoped>
 .task-menu__trigger { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border: none; border-radius: var(--radius-pill); background: none; color: var(--color-muted); cursor: pointer; }
-.task-menu__trigger:hover, .task-menu__trigger[data-state="open"] { color: var(--color-text); background: var(--color-hover); }
+.task-menu__trigger:hover:not(:disabled), .task-menu__trigger[data-state="open"] { color: var(--color-text); background: var(--color-hover); }
+.task-menu__trigger:disabled { opacity: 0.5; cursor: default; }
 </style>
 
 <style>

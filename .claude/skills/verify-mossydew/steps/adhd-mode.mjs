@@ -132,6 +132,9 @@ export default async ({ page, expect, sql, base, main, go, row, setSwitch, step 
         await expect(page.locator('.shell--bare')).toBeVisible();
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await expect(page.getByText('Just 5 minutes')).toBeVisible();
+        await page.getByRole('button', { name: /^More actions for/ }).click();
+        await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
+        await page.keyboard.press('Escape');
         await expect(page.getByRole('button', { name: 'Start 5 minutes' })).toBeVisible();
         await expect(page.getByRole('button', { name: /^How long|Leave$/ }).first()).toBeAttached();
         for (const name of ["I'm stuck", 'Make it smaller', 'Leave', 'Done']) await expect(page.getByRole('button', { name }).first()).toBeVisible();

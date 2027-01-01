@@ -1,6 +1,6 @@
 import { expect, test } from './support/test.js';
 import { row, unique } from './support/session.js';
-import { addStep, buttonsAfterH1, dismissCelebration, freshAccount, MIN_TOUCH_REM, newProject, newTask, openFocus, parisDay, seedStep, seedTask, switchAdhdOn, touchHeight } from './support/adhd.js';
+import { addStep, buttonsAfterH1, dismissCelebration, freshAccount, MIN_TOUCH_REM, newProject, newTask, openFocus, parisDay, seedCardFirst, seedStep, seedTask, switchAdhdOn, touchHeight } from './support/adhd.js';
 
 const bar = (page) => page.locator('.focus-timer__bar');
 
@@ -601,4 +601,99 @@ test('Focus on desktop opens from the menu and shows the task', async ({ page })
 
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start 5 minutes' })).toBeVisible();
+});
+
+test.describe('Focus task menu', () => {
+    const more = (page, title) => page.getByRole('button', { name: `More actions for “${title}”` });
+    const timerEnd = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('mossydew.focus'))?.endsAt ?? null);
+    const watchMissing = (page) => page.evaluate(() => {
+        new MutationObserver(() => {
+            if (document.body.textContent.includes("This task isn't here any more")) window.sawMissing = true;
+        }).observe(document.body, { childList: true, subtree: true });
+    });
+
+    async function focusWithTimer(page, data = {}) {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const title = unique('Fox drawing');
+        const id = await seedTask(page, title, { plan: 'today', ...data });
+        await page.goto('/');
+        await page.goto(`/focus/${id}`);
+        await page.getByRole('button', { name: 'Start 5 minutes' }).click();
+        await expect(bar(page)).toBeVisible();
+        return { id, title, end: await timerEnd(page) };
+    }
+
+    async function expectGone(page, id) {
+        await expect(page).toHaveURL('/');
+        await expect(page.locator('.shell__rail')).toBeVisible();
+        expect(await page.evaluate(() => window.sawMissing ?? false)).toBe(false);
+        expect(await timerEnd(page)).toBeNull();
+        expect((await page.request.get(`/api/tasks/${id}`)).status()).toBe(404);
+    }
+
+    test('edits the focused task over Focus and keeps the timer', async ({ page }) => {
+        const { id, title, end } = await focusWithTimer(page, { notes: 'Paper' });
+        await more(page, title).focus();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('menuitem', { name: 'Edit' })).toHaveText('Edit');
+        for (const name of ['Focus', 'Select', 'Add a subtask']) await expect(page.getByRole('menuitem', { name })).toHaveCount(0);
+        await expect(page.getByRole('menuitem', { name: 'Delete task' })).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(more(page, title)).toBeFocused();
+
+        await more(page, title).click();
+        await page.getByRole('menuitem', { name: 'Edit' }).click();
+        const editor = page.getByRole('dialog', { name: 'Edit task' });
+        const renamed = unique('Owl drawing');
+        await editor.getByRole('textbox', { name: 'Title' }).fill(renamed);
+        await editor.getByRole('textbox', { name: 'Notes' }).fill('');
+        await editor.getByRole('button', { name: 'Save changes' }).click();
+
+        await expect(editor).toBeHidden();
+        await expect(page).toHaveURL(`/focus/${id}`);
+        await expect(page.getByRole('heading', { level: 1, name: renamed })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Notes' })).toHaveCount(0);
+        await expect(more(page, renamed)).toBeFocused();
+        await expect(bar(page)).toBeVisible();
+        expect(await timerEnd(page)).toBe(end);
+    });
+
+    test('a row keeps Focus, Add a subtask, Select and the edit hint', async ({ page }) => {
+        await freshAccount(page);
+        await switchAdhdOn(page);
+        const title = unique('Fox drawing');
+        await seedTask(page, title, { plan: 'today' });
+        await seedCardFirst(page);
+        await page.goto('/');
+        await row(page, title).getByRole('button', { name: `More actions for “${title}”` }).click();
+        for (const name of ['Focus', 'Add a subtask', 'Select']) await expect(page.getByRole('menuitem', { name })).toBeVisible();
+        await expect(page.getByRole('menuitem', { name: 'Edit' }).locator('kbd')).toHaveText('e');
+    });
+
+    test('Delete task from the menu asks first, then leaves Focus', async ({ page }) => {
+        const { id, title, end } = await focusWithTimer(page);
+        const confirm = page.getByRole('alertdialog');
+        await more(page, title).click();
+        await page.getByRole('menuitem', { name: 'Delete task' }).click();
+        await confirm.getByRole('button', { name: 'Cancel' }).click();
+        await expect(more(page, title)).toBeFocused();
+        expect(await timerEnd(page)).toBe(end);
+
+        await watchMissing(page);
+        await more(page, title).click();
+        await page.getByRole('menuitem', { name: 'Delete task' }).click();
+        await confirm.getByRole('button', { name: 'Delete task' }).click();
+        await expectGone(page, id);
+    });
+
+    test('Delete inside the editor opened from Focus leaves Focus too', async ({ page }) => {
+        const { id, title } = await focusWithTimer(page);
+        await watchMissing(page);
+        await more(page, title).click();
+        await page.getByRole('menuitem', { name: 'Edit' }).click();
+        await page.getByRole('dialog', { name: 'Edit task' }).getByRole('button', { name: /^Delete/ }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Delete task' }).click();
+        await expectGone(page, id);
+    });
 });
