@@ -612,11 +612,12 @@ test.describe('Focus task menu', () => {
         }).observe(document.body, { childList: true, subtree: true });
     });
 
-    async function focusWithTimer(page, data = {}) {
+    async function focusWithTimer(page, data = {}, steps = []) {
         await freshAccount(page);
         await switchAdhdOn(page);
         const title = unique('Fox drawing');
         const id = await seedTask(page, title, { plan: 'today', ...data });
+        for (const step of steps) await seedStep(page, id, step);
         await page.goto('/');
         await page.goto(`/focus/${id}`);
         await page.getByRole('button', { name: 'Start 5 minutes' }).click();
@@ -695,5 +696,50 @@ test.describe('Focus task menu', () => {
         await page.getByRole('dialog', { name: 'Edit task' }).getByRole('button', { name: /^Delete/ }).click();
         await page.getByRole('alertdialog').getByRole('button', { name: 'Delete task' }).click();
         await expectGone(page, id);
+    });
+
+    test('a deletion answered after Leave does not move the user again', async ({ page }) => {
+        const { id, title } = await focusWithTimer(page);
+        let release;
+        const held = new Promise((resolve) => { release = resolve; });
+        await page.route(`**/api/tasks/${id}`, async (route) => {
+            if (route.request().method() === 'DELETE') await held;
+            await route.continue();
+        });
+        await more(page, title).click();
+        await page.getByRole('menuitem', { name: 'Delete task' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Delete task' }).click();
+        await page.getByRole('button', { name: 'Leave' }).click();
+        await expect(page).toHaveURL('/');
+        release();
+        await expect.poll(() => timerEnd(page)).toBeNull();
+        await expect(row(page, title)).toHaveCount(0);
+        await expect(page).toHaveURL('/');
+    });
+
+    test('deleting a step from the editor opened on Focus stays on the task', async ({ page }) => {
+        const first = unique('Sketch ears');
+        const second = unique('Ink tail');
+        const { id, title, end } = await focusWithTimer(page, {}, [first, second]);
+        await more(page, title).click();
+        await page.getByRole('menuitem', { name: 'Edit' }).click();
+        const editor = page.getByRole('dialog', { name: 'Edit task' });
+        await editor.getByRole('button', { name: first, exact: true }).click();
+        await expect(editor.getByRole('textbox', { name: 'Title' })).toHaveValue(first);
+        await editor.getByRole('button', { name: /^Delete/ }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Delete task' }).click();
+
+        await expect(editor).toBeHidden();
+        await expect(page.locator('.focus__step-title')).toHaveText(second);
+        await expect(page).toHaveURL(`/focus/${id}`);
+        expect(await timerEnd(page)).toBe(end);
+    });
+
+    test('the menu cannot be used while the last step question is shown', async ({ page }) => {
+        const { title } = await focusWithTimer(page, {}, [unique('Ink tail')]);
+        await expect(more(page, title)).toBeEnabled();
+        await page.locator('.focus__done').click();
+        await expect(page.locator('.focus__last')).toBeVisible();
+        await expect(more(page, title)).toBeDisabled();
     });
 });
