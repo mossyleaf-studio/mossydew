@@ -6,11 +6,13 @@ import { useRouter } from 'vue-router';
 import { Sunrise } from '../../icons.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import { useDates } from '../../../application/useDates.ts';
+import { useFocusTimer } from '../../../application/useFocusTimer.ts';
 import { useTaskCompletion } from '../../../application/useTaskCompletion.ts';
 import { useTaskPlanning } from '../../../application/useTaskPlanning.ts';
 import { minutesLeft, remaining, type Timer } from '../../../domain/focus/timer.ts';
 import { doneAround, durationWords } from '../../../domain/tasks/estimates.ts';
 import { reasonWords, type NextReason } from '../../../domain/tasks/nextUp.ts';
+import InFocusTaskMenu from './InFocusTaskMenu.vue';
 import TaskContext from './TaskContext.vue';
 
 const props = withDefaults(defineProps<{
@@ -28,6 +30,7 @@ const router = useRouter();
 const dates = useDates();
 const completion = useTaskCompletion();
 const planning = useTaskPlanning();
+const focusTimer = useFocusTimer();
 type ButtonRef = Ref<InstanceType<typeof BaseButton> | null>;
 
 const busy = ref<'done' | 'tomorrow' | null>(null);
@@ -84,7 +87,10 @@ const tomorrow = () => run('tomorrow', tomorrowButton, () => planning.postpone(h
         <Transition name="next-up" mode="out-in">
             <div :key="task.id" class="next-up__text">
                 <TaskContext class="next-up__context" :task="task" />
-                <p class="next-up__title" :title="task.title">{{ task.title }}</p>
+                <div class="next-up__heading">
+                    <p class="next-up__title" :title="task.title">{{ task.title }}</p>
+                    <InFocusTaskMenu :task="task" :disabled="busy !== null" :removed="focusTimer.clear" />
+                </div>
                 <template v-if="timer">
                     <div class="next-up__bar" aria-hidden="true"><span class="next-up__fill" :style="{ transform: `scaleX(${fill})` }" /></div>
                     <p class="next-up__reason next-up__time">{{ leftText }}</p>
@@ -111,7 +117,9 @@ const tomorrow = () => run('tomorrow', tomorrowButton, () => planning.postpone(h
 <style scoped>
 .next-up { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); border: var(--border-width) solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
 .next-up__text { display: flex; flex-direction: column; gap: var(--space-2); }
-.next-up__title { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 1.75rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.next-up__heading { display: flex; align-items: flex-start; gap: var(--space-2); }
+.next-up__heading :deep(.task-menu__trigger) { flex: none; }
+.next-up__title { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 1.75rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .next-up__reason { margin: 0; color: var(--color-muted); }
 .next-up__time { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .next-up__bar { height: 0.75rem; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-accent-soft); }

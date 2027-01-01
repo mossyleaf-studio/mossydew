@@ -491,3 +491,26 @@ test.describe('on a touch phone', () => {
         }).toBeLessThanOrEqual(0);
     });
 });
+
+for (const language of ['en', 'fr']) {
+    test(`a long title wraps beside the ⋯ of the Next up card (${language})`, async ({ page }) => {
+        await freshAccount(page);
+        await choose(page, { language, adhd: true });
+        for (const title of ['Repot every single fern on the north windowsill before the frost', 'm'.repeat(200)]) {
+            const id = await seedTask(page, title, { plan: 'today', quadrant: 'do_first' });
+            await open(page, '/');
+            await resize(page, NARROW[0]);
+            const heading = await page.locator('.next-up__title').boundingBox();
+            const menu = page.locator('.next-up__heading .task-menu__trigger');
+            const button = await menu.boundingBox();
+            const card = await page.locator('.next-up').boundingBox();
+            expect(heading.x + heading.width).toBeLessThanOrEqual(button.x);
+            expect(button.x + button.width).toBeLessThanOrEqual(card.x + card.width);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+            await menu.click();
+            await expect(page.getByRole('menu')).toBeInViewport({ ratio: 1 });
+            await page.keyboard.press('Escape');
+            expect((await page.request.delete(`/api/tasks/${id}`)).ok()).toBeTruthy();
+        }
+    });
+}
